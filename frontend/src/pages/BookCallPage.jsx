@@ -1,0 +1,292 @@
+import { useState } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Calendar, Clock, Loader2, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Textarea } from '../components/ui/textarea';
+import { Calendar as CalendarComponent } from '../components/ui/calendar';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import axios from 'axios';
+import { toast } from 'sonner';
+import { format, addDays, isWeekend } from 'date-fns';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
+
+const timeSlots = [
+  '09:00 AM', '10:00 AM', '11:00 AM',
+  '02:00 PM', '03:00 PM', '04:00 PM'
+];
+
+export default function BookCallPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { resultId, tier } = location.state || {};
+  
+  const [step, setStep] = useState(1);
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedTime, setSelectedTime] = useState('');
+  const [formData, setFormData] = useState({
+    email: '',
+    business_name: '',
+    phone: '',
+    notes: ''
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isBooked, setIsBooked] = useState(false);
+
+  const handleDateSelect = (date) => {
+    setSelectedDate(date);
+  };
+
+  const isDateDisabled = (date) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return date < today || isWeekend(date);
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedDate || !selectedTime || !formData.email) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      // Create lead first
+      const leadResponse = await axios.post(`${API_URL}/leads`, {
+        email: formData.email,
+        business_name: formData.business_name,
+        phone: formData.phone,
+        source: 'strategy_call',
+        quiz_result_id: resultId,
+        tier: tier,
+        notes: formData.notes
+      });
+
+      // Create booking
+      await axios.post(`${API_URL}/bookings`, {
+        lead_id: leadResponse.data.id,
+        date: format(selectedDate, 'yyyy-MM-dd'),
+        time_slot: selectedTime,
+        notes: formData.notes
+      });
+
+      setIsBooked(true);
+      toast.success('Your strategy call has been scheduled!');
+    } catch (error) {
+      console.error('Booking error:', error);
+      toast.error('Something went wrong. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (isBooked) {
+    return (
+      <div className="min-h-screen bg-swave-bg flex items-center justify-center px-6">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center max-w-lg"
+        >
+          <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-swave-success/10 flex items-center justify-center">
+            <CheckCircle2 className="w-10 h-10 text-swave-success" />
+          </div>
+          <h1 className="font-outfit text-3xl font-bold mb-4">You're All Set!</h1>
+          <p className="text-swave-text-muted mb-6">
+            Your strategy call is scheduled for{' '}
+            <span className="text-white font-semibold">
+              {format(selectedDate, 'MMMM d, yyyy')} at {selectedTime}
+            </span>
+            . We'll send you a confirmation email with all the details.
+          </p>
+          <Button 
+            onClick={() => navigate('/')}
+            className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full px-8"
+            data-testid="back-home-btn"
+          >
+            Back to Home
+          </Button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-swave-bg">
+      {/* Header */}
+      <header className="border-b border-swave-border">
+        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-3" data-testid="book-call-logo-link">
+            <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain" />
+            <span className="font-outfit font-bold text-xl text-white">SWAVE</span>
+          </Link>
+          <Button 
+            variant="ghost" 
+            onClick={() => navigate(-1)}
+            className="text-swave-text-muted"
+            data-testid="back-btn"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back
+          </Button>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-6 py-12">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12"
+        >
+          <h1 className="font-outfit text-3xl md:text-4xl font-bold mb-4" data-testid="book-call-title">
+            Book Your Free Strategy Call
+          </h1>
+          <p className="text-xl text-swave-text-muted">
+            Let's discuss how SWAVE can transform your business
+          </p>
+        </motion.div>
+
+        <div className="grid md:grid-cols-2 gap-8">
+          {/* Calendar Section */}
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 font-outfit">
+                <Calendar className="w-5 h-5 text-swave-primary" />
+                Select a Date
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CalendarComponent
+                mode="single"
+                selected={selectedDate}
+                onSelect={handleDateSelect}
+                disabled={isDateDisabled}
+                className="rounded-md"
+                data-testid="calendar"
+              />
+            </CardContent>
+          </Card>
+
+          {/* Time & Details Section */}
+          <div className="space-y-6">
+            {selectedDate && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 font-outfit">
+                      <Clock className="w-5 h-5 text-swave-primary" />
+                      Select a Time
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 gap-3">
+                      {timeSlots.map((time) => (
+                        <Button
+                          key={time}
+                          variant={selectedTime === time ? 'default' : 'outline'}
+                          onClick={() => setSelectedTime(time)}
+                          className={`${
+                            selectedTime === time 
+                              ? 'bg-swave-primary hover:bg-swave-primary-glow' 
+                              : 'border-swave-border hover:border-swave-primary'
+                          }`}
+                          data-testid={`time-slot-${time.replace(/\s/g, '-')}`}
+                        >
+                          {time}
+                        </Button>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {selectedTime && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit">Your Details</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div>
+                      <Label htmlFor="email">Email *</Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                        className="input-swave mt-1"
+                        placeholder="you@example.com"
+                        data-testid="email-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="business_name">Business Name</Label>
+                      <Input
+                        id="business_name"
+                        value={formData.business_name}
+                        onChange={(e) => setFormData(prev => ({ ...prev, business_name: e.target.value }))}
+                        className="input-swave mt-1"
+                        placeholder="Your Business"
+                        data-testid="business-name-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="phone">Phone</Label>
+                      <Input
+                        id="phone"
+                        type="tel"
+                        value={formData.phone}
+                        onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                        className="input-swave mt-1"
+                        placeholder="+1 (555) 000-0000"
+                        data-testid="phone-input"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="notes">Anything you'd like us to know?</Label>
+                      <Textarea
+                        id="notes"
+                        value={formData.notes}
+                        onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                        className="input-swave mt-1 min-h-[100px]"
+                        placeholder="Tell us about your goals..."
+                        data-testid="notes-input"
+                      />
+                    </div>
+                    <Button
+                      onClick={handleSubmit}
+                      disabled={isSubmitting || !formData.email}
+                      className="w-full bg-swave-secondary hover:bg-swave-secondary-glow rounded-full py-6 shadow-glow-orange"
+                      data-testid="submit-booking-btn"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                          Scheduling...
+                        </>
+                      ) : (
+                        'Confirm Booking'
+                      )}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
