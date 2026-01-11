@@ -205,6 +205,65 @@ PRICING_TIERS = {
 
 # ============== AUTH HELPERS ==============
 
+async def send_lead_notification_email(email: str, business_name: str, tier: str, result_id: str):
+    """Send email notification when a lead proceeds after quiz results"""
+    if not RESEND_API_KEY:
+        logger.warning("Resend API key not configured, skipping email")
+        return
+    
+    tier_info = PRICING_TIERS.get(tier, PRICING_TIERS["growth"])
+    
+    html_content = f"""
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0A0A0F; color: #ffffff; padding: 40px;">
+        <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #9B59B6; margin: 0;">SWAVE</h1>
+            <p style="color: #94A3B8; margin: 5px 0;">Growth Operating System</p>
+        </div>
+        
+        <h2 style="color: #E67E22;">Welcome to SWAVE, {business_name or 'there'}!</h2>
+        
+        <p style="color: #94A3B8; line-height: 1.6;">
+            Thank you for taking our Smart Estimate quiz! Based on your answers, we've recommended the 
+            <strong style="color: #9B59B6;">{tier_info['name']} Plan</strong> for your business.
+        </p>
+        
+        <div style="background-color: #13131A; border: 1px solid #2D2D3A; border-radius: 12px; padding: 20px; margin: 20px 0;">
+            <h3 style="color: #ffffff; margin-top: 0;">Your Recommended Plan</h3>
+            <p style="color: #E67E22; font-size: 24px; margin: 10px 0;">
+                ${tier_info['monthly_cost']}/month
+            </p>
+            <p style="color: #94A3B8;">Setup: ${tier_info['setup_cost']}</p>
+            <ul style="color: #94A3B8; padding-left: 20px;">
+                {"".join(f"<li>{feature}</li>" for feature in tier_info['features'][:4])}
+            </ul>
+        </div>
+        
+        <p style="color: #94A3B8; line-height: 1.6;">
+            Our team will be in touch shortly to discuss your growth goals and answer any questions.
+        </p>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <p style="color: #94A3B8; font-size: 12px;">
+                © 2025 SWAVE Online Growth Agency
+            </p>
+        </div>
+    </div>
+    """
+    
+    try:
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [email],
+            "subject": f"Your SWAVE Growth Plan is Ready - {tier_info['name']} Recommended",
+            "html": html_content
+        }
+        email_response = await asyncio.to_thread(resend.Emails.send, params)
+        logger.info(f"Email sent to {email}, ID: {email_response.get('id')}")
+        return email_response
+    except Exception as e:
+        logger.error(f"Failed to send email to {email}: {str(e)}")
+        return None
+
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
