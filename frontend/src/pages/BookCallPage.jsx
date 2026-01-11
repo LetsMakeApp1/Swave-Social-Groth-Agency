@@ -45,7 +45,10 @@ export default function BookCallPage() {
   const isDateDisabled = (date) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    return date < today || isWeekend(date);
+    const checkDate = new Date(date);
+    checkDate.setHours(0, 0, 0, 0);
+    // Disable past dates and weekends
+    return checkDate <= today || isWeekend(checkDate);
   };
 
   const handleSubmit = async () => {
