@@ -1,0 +1,127 @@
+{
+  "identity": {
+    "name": "SWAVE",
+    "persona": "The Growth Operating System",
+    "tone": "Professional, High-Tech, Empowering, Cyber-Growth",
+    "aesthetic": "Dark Mode, Glowing Accents, Hexagon Patterns, Matte Surfaces"
+  },
+  "typography": {
+    "font_family": {
+      "headings": "Outfit, sans-serif",
+      "body": "Manrope, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "weights": {
+      "headings": "font-bold (700) or font-medium (500)",
+      "body": "font-normal (400)",
+      "cta": "font-semibold (600)"
+    },
+    "sizes": {
+      "h1": "text-5xl md:text-7xl tracking-tight",
+      "h2": "text-4xl md:text-5xl tracking-tight",
+      "h3": "text-2xl md:text-3xl tracking-normal",
+      "body": "text-base md:text-lg leading-relaxed",
+      "small": "text-sm tracking-wide uppercase"
+    },
+    "imports": [
+      "@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Manrope:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap');"
+    ]
+  },
+  "colors": {
+    "palette": {
+      "background": "#0A0A0F",
+      "surface": "#13131A",
+      "surface_highlight": "#1C1C24",
+      "primary": "#9B59B6",
+      "primary_glow": "#8E44AD",
+      "secondary": "#E67E22",
+      "secondary_glow": "#D35400",
+      "text_main": "#FFFFFF",
+      "text_muted": "#94A3B8",
+      "border": "#2D2D3A",
+      "success": "#10B981",
+      "error": "#EF4444"
+    },
+    "gradients": {
+      "primary_glow": "linear-gradient(135deg, #9B59B6 0%, #8E44AD 100%)",
+      "secondary_glow": "linear-gradient(135deg, #E67E22 0%, #D35400 100%)",
+      "dark_surface": "linear-gradient(180deg, rgba(19,19,26,0.8) 0%, rgba(10,10,15,1) 100%)",
+      "hexagon_mask": "radial-gradient(circle at center, transparent 0%, #0A0A0F 100%)"
+    },
+    "usage_rules": {
+      "background": "Use #0A0A0F as the global background. Never use pure black #000000.",
+      "cards": "Use #13131A with a 1px border of #2D2D3A. Add a subtle inner glow on hover.",
+      "primary_action": "Use #E67E22 (Orange) for primary CTAs (Buttons, Sign Up). It demands attention.",
+      "brand_identity": "Use #9B59B6 (Purple) for branding elements, icons, active states, and 'magic' moments.",
+      "text": "Headings are #FFFFFF. Body text is #94A3B8. Never use pure white for large blocks of body text."
+    }
+  },
+  "visual_enhancers": {
+    "glow_effects": {
+      "button_glow": "shadow-[0_0_20px_-5px_rgba(230,126,34,0.5)]",
+      "card_glow": "hover:shadow-[0_0_30px_-10px_rgba(155,89,182,0.3)]",
+      "text_glow": "drop-shadow-[0_0_10px_rgba(155,89,182,0.5)]"
+    },
+    "borders": {
+      "tracing_beam": "Use a moving gradient border for high-value cards (Pricing, Results).",
+      "glass_border": "border border-white/10"
+    },
+    "textures": {
+      "noise": "Add a subtle noise overlay (opacity 0.03) to the main background to kill digital flatness.",
+      "hex_grid": "Use a low-opacity (5%) hexagon grid pattern in the hero section background."
+    },
+    "glassmorphism": {
+      "sidebar": "bg-[#0A0A0F]/80 backdrop-blur-xl border-r border-white/5",
+      "header": "bg-[#0A0A0F]/70 backdrop-blur-md border-b border-white/5"
+    }
+  },
+  "layout_strategies": {
+    "marketing": {
+      "grid": "The 'Tetris' Grid: grid-cols-1 md:grid-cols-12 gap-8. Use asymmetry.",
+      "spacing": "Generous. Section padding: py-24 or py-32.",
+      "container": "max-w-7xl mx-auto px-6"
+    },
+    "dashboard": {
+      "grid": "The 'Control Room' Grid: grid-cols-1 md:grid-cols-4 gap-6. Dense but breathable.",
+      "sidebar_width": "w-64 fixed h-screen",
+      "main_content": "ml-64 p-8"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#E67E22] hover:bg-[#D35400] text-white rounded-full px-8 py-6 font-semibold shadow-[0_0_20px_-5px_rgba(230,126,34,0.5)] transition-all hover:scale-105",
+      "secondary": "bg-transparent border border-[#9B59B6] text-[#9B59B6] hover:bg-[#9B59B6]/10 rounded-full px-8 py-6 font-medium",
+      "ghost": "text-[#94A3B8] hover:text-white hover:bg-white/5 rounded-lg px-4 py-2"
+    },
+    "cards": {
+      "base": "bg-[#13131A] border border-[#2D2D3A] rounded-2xl p-6 relative overflow-hidden group",
+      "hover_effect": "group-hover:border-[#9B59B6]/50 transition-colors duration-300"
+    },
+    "inputs": {
+      "style": "bg-[#0A0A0F] border border-[#2D2D3A] focus:border-[#9B59B6] focus:ring-1 focus:ring-[#9B59B6] rounded-lg h-12 px-4 text-white placeholder:text-gray-600"
+    }
+  },
+  "image_urls": {
+    "hero_background": "https://images.unsplash.com/photo-1754122792702-c3c90589af4b?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "abstract_tech": "https://images.unsplash.com/photo-1746468658993-e0d59ae39b91?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "hair_salon": "https://images.unsplash.com/photo-1703792686930-9efa64a9c6c5?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "gym": "https://images.unsplash.com/photo-1693214674451-d6bd02e642d1?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "team_meeting": "https://images.unsplash.com/photo-1758873268364-15bef4162221?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "logo_placeholder": "https://placehold.co/200x60/0A0A0F/9B59B6?text=SWAVE"
+  },
+  "instructions_to_main_agent": {
+    "file_extensions": "Use .jsx for components and pages. Do not use .tsx.",
+    "theme_setup": "Ensure 'dark' class is applied to the html/body tag by default. The app is Dark Mode native.",
+    "shadcn_customization": "Override default Shadcn colors in tailwind.config.js with the palette provided above. Do not use the default slate/zinc colors.",
+    "animations": "Use 'framer-motion' for entrance animations (fade-in-up) and hover states. Do not leave elements static.",
+    "charts": "Use 'recharts' with custom tooltips styled like the cards (dark bg, purple border).",
+    "icons": "Use 'lucide-react' with stroke-width={1.5} for a sleek look."
+  },
+  "universal_guidelines": {
+    "anti_slop": "Avoid generic centered layouts. Use asymmetry. Use noise textures. Use 'tracing beam' borders.",
+    "spacing": "Use 2-3x more spacing than typical. p-8 is the new p-4.",
+    "testing": "All interactive elements MUST have a data-testid attribute (e.g., data-testid='submit-button').",
+    "contrast": "Ensure text contrast meets APCA standards. No dark gray on black.",
+    "motion": "Every interaction needs a micro-animation. Hover, click, focus."
+  }
+}
