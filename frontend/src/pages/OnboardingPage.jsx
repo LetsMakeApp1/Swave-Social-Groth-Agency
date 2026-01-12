@@ -99,6 +99,14 @@ export default function OnboardingPage() {
   const selectedTier = tiers[tier];
   const depositAmount = selectedTier ? selectedTier.setup_cost * 0.5 : 0;
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-swave-bg flex items-center justify-center">
+        <Loader2 className="w-12 h-12 animate-spin text-swave-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-swave-bg">
       {/* Header */}
