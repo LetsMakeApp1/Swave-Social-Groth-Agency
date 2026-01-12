@@ -86,14 +86,30 @@ class TokenResponse(BaseModel):
 # Quiz Models
 class QuizAnswer(BaseModel):
     question_id: str
-    answer: str
+    answer: Any
 
 class QuizSubmission(BaseModel):
-    business_type: str
-    online_presence: str
-    booking_needs: str
-    growth_goals: str
-    budget_mindset: str
+    # Section 1: Business Profile
+    business_type: Optional[List[str]] = None
+    years_operating: Optional[str] = None
+    contact_channels: Optional[List[str]] = None
+    # Section 2: Online Presence
+    has_website: Optional[str] = None
+    brand_quality: Optional[str] = None
+    collects_info: Optional[str] = None
+    # Section 3: Sales & Growth
+    biggest_challenge: Optional[str] = None
+    what_helps: Optional[List[str]] = None
+    # Section 4: Bookings & Operations
+    relies_on_bookings: Optional[str] = None
+    system_features: Optional[List[str]] = None
+    # Section 5: Marketing
+    runs_promotions: Optional[str] = None
+    has_graphics: Optional[str] = None
+    # Section 6: Growth Intent
+    growth_seriousness: Optional[str] = None
+    investment_mindset: Optional[str] = None
+    # Contact
     email: Optional[EmailStr] = None
     business_name: Optional[str] = None
     phone: Optional[str] = None
@@ -102,11 +118,18 @@ class QuizResult(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str
     tier: str
+    tier_name: str
     score: int
-    setup_cost: float
+    setup_cost_min: float
+    setup_cost_max: float
+    onboarding_min: float
+    onboarding_max: float
     monthly_cost: float
+    currency: str
     features: List[str]
-    business_analysis: Dict[str, str]
+    outcome: str
+    business_analysis: Dict[str, Any]
+    recommended_addons: List[Dict[str, Any]]
     created_at: str
     email: Optional[str] = None
 
