@@ -499,6 +499,15 @@ async def create_lead(lead_data: LeadCreate):
     
     await db.leads.insert_one(lead_doc)
     
+    # Send email notification when lead proceeds (books call or starts onboarding)
+    if lead_data.email and lead_data.tier:
+        asyncio.create_task(send_lead_notification_email(
+            email=lead_data.email,
+            business_name=lead_data.business_name or "Business Owner",
+            tier=lead_data.tier,
+            result_id=lead_data.quiz_result_id or ""
+        ))
+    
     return Lead(**lead_doc)
 
 @api_router.get("/leads", response_model=List[Lead])
