@@ -454,57 +454,93 @@ async def get_me(current_user: dict = Depends(get_current_user)):
 # ============== QUIZ ROUTES ==============
 
 def calculate_tier_score(submission: QuizSubmission) -> tuple:
-    """Calculate score and recommended tier based on quiz answers"""
+    """Calculate score and recommended tier based on new quiz answers"""
     score = 0
+    recommended_addons = []
     
-    # Business type scoring
-    business_scores = {
-        "hair_beauty": 3,
-        "fitness_wellness": 3,
-        "rentals_services": 4,
-        "growing_brand": 5,
-        "other": 2
+    # Website status scoring (+2 for no/weak website)
+    website_scores = {
+        "no": 2,
+        "outdated": 2,
+        "no_leads": 1,
+        "works_well": 0
     }
-    score += business_scores.get(submission.business_type, 2)
+    score += website_scores.get(submission.has_website, 1)
     
-    # Online presence scoring
-    presence_scores = {
-        "none": 1,
-        "social_only": 2,  # Active social but no website
+    # Brand quality scoring (+2 for unprofessional/inconsistent)
+    brand_scores = {
+        "unprofessional": 2,
         "basic": 2,
-        "moderate": 3,
-        "strong": 4
+        "clean_inconsistent": 1,
+        "strong": 0
     }
-    score += presence_scores.get(submission.online_presence, 2)
+    brand_score = brand_scores.get(submission.brand_quality, 1)
+    score += brand_score
     
-    # Booking needs scoring
+    # Recommend branding add-on
+    if submission.brand_quality in ["unprofessional", "basic"]:
+        recommended_addons.append("logo_brand_kit")
+    
+    # Graphics scoring and add-on
+    if submission.has_graphics in ["no", "inconsistent"]:
+        recommended_addons.append("social_graphics")
+    
+    # Challenge scoring (+3 for wanting more customers/scaling)
+    challenge_scores = {
+        "not_enough_customers": 3,
+        "inquire_no_book": 2,
+        "unprofessional_brand": 2,
+        "busy_not_growing": 2,
+        "want_to_scale": 3
+    }
+    score += challenge_scores.get(submission.biggest_challenge, 2)
+    
+    # Bookings/rentals/payments need (+3)
     booking_scores = {
-        "none": 1,
-        "basic": 2,
-        "advanced": 4,
-        "full_automation": 5
+        "yes_heavily": 3,
+        "sometimes": 1,
+        "not_really": 0
     }
-    score += booking_scores.get(submission.booking_needs, 2)
+    score += booking_scores.get(submission.relies_on_bookings, 1)
     
-    # Growth goals scoring
-    goals_scores = {
-        "maintain": 1,
-        "steady_growth": 2,
-        "aggressive_growth": 4,
-        "scale": 5
+    # System features wanted (+3 for automation needs)
+    system_features = submission.system_features or []
+    if len(system_features) >= 3:
+        score += 3
+    elif len(system_features) >= 1:
+        score += 1
+    
+    # Recommend automation add-ons based on features
+    automation_triggers = ["booking_reminders", "auto_followup", "online_payments", "track_customers"]
+    if any(f in system_features for f in automation_triggers):
+        recommended_addons.append("lead_automation")
+    
+    # Promotions scoring and funnel add-on
+    if submission.runs_promotions in ["regularly", "want_to"]:
+        recommended_addons.append("sales_funnel")
+        score += 1
+    
+    # Business ops add-on
+    if "track_customers" in system_features:
+        recommended_addons.append("business_ops")
+    
+    # Growth seriousness (+4 for serious)
+    growth_scores = {
+        "simple": 0,
+        "steady": 2,
+        "real_brand": 4
     }
-    score += goals_scores.get(submission.growth_goals, 2)
+    score += growth_scores.get(submission.growth_seriousness, 1)
     
-    # Budget mindset scoring
-    budget_scores = {
-        "minimal": 1,
-        "moderate": 2,
-        "investment": 3,
-        "premium": 4
+    # Investment mindset
+    invest_scores = {
+        "affordable": 0,
+        "works": 1,
+        "invest_to_scale": 3
     }
-    score += budget_scores.get(submission.budget_mindset, 2)
+    score += invest_scores.get(submission.investment_mindset, 1)
     
-    # Determine tier
+    # Determine tier (5-8 Starter, 9-14 Growth, 15+ Scale)
     if score <= 8:
         tier = "starter"
     elif score <= 14:
@@ -512,32 +548,75 @@ def calculate_tier_score(submission: QuizSubmission) -> tuple:
     else:
         tier = "scale"
     
-    return score, tier
+    # Remove duplicates from addons
+    recommended_addons = list(set(recommended_addons))
+    
+    return score, tier, recommended_addons
 
-@api_router.post("/quiz/submit", response_model=QuizResult)
+@api_router.post("/quiz/submit")
 async def submit_quiz(submission: QuizSubmission):
-    score, tier = calculate_tier_score(submission)
+    score, tier, addon_keys = calculate_tier_score(submission)
     tier_info = PRICING_TIERS[tier]
     
     result_id = str(uuid.uuid4())
     
-    # Map presence values to friendly descriptions
-    presence_map = {
-        "none": "just getting started",
-        "social_only": "active on social media (no website yet)",
-        "basic": "basic with a simple website",
-        "moderate": "moderate with website and social",
-        "strong": "well-established"
-    }
-    presence_desc = presence_map.get(submission.online_presence, submission.online_presence.replace("_", " "))
+    # Build recommended addons list
+    recommended_addons = []
+    for key in addon_keys:
+        if key in ADDONS:
+            addon = ADDONS[key].copy()
+            addon["id"] = key
+            recommended_addons.append(addon)
     
+    # Build business analysis
+    business_types = submission.business_type or ["business"]
     business_analysis = {
-        "business_type": submission.business_type.replace("_", " ").title(),
-        "online_presence": f"Your online presence is {presence_desc}",
-        "booking_needs": f"You need {submission.booking_needs.replace('_', ' ')} booking capabilities",
-        "growth_goals": f"Your growth goal is {submission.growth_goals.replace('_', ' ')}",
-        "recommendation": f"Based on your profile, we recommend the {tier_info['name']} plan"
+        "business_type": ", ".join([b.replace("_", " ").title() for b in business_types]),
+        "website_status": {
+            "no": "You don't have a website yet",
+            "outdated": "Your website needs updating",
+            "no_leads": "Your website isn't generating leads",
+            "works_well": "Your website is performing well"
+        }.get(submission.has_website, "Website assessment pending"),
+        "brand_status": {
+            "unprofessional": "Your brand needs professional design",
+            "basic": "Your brand could use improvement",
+            "clean_inconsistent": "Your brand is clean but needs consistency",
+            "strong": "Your brand is strong and recognizable"
+        }.get(submission.brand_quality, "Brand assessment pending"),
+        "growth_intent": {
+            "simple": "You want something simple to start",
+            "steady": "You're ready for steady growth",
+            "real_brand": "You're serious about building a real brand"
+        }.get(submission.growth_seriousness, "Growth intent noted"),
+        "recommendation": f"Based on your profile, we recommend {tier_info['name']}"
     }
+    
+    result_doc = {
+        "id": result_id,
+        "tier": tier,
+        "tier_name": tier_info["name"],
+        "score": score,
+        "setup_cost_min": tier_info["setup_cost_min"],
+        "setup_cost_max": tier_info["setup_cost_max"],
+        "onboarding_min": tier_info["onboarding_min"],
+        "onboarding_max": tier_info["onboarding_max"],
+        "monthly_cost": tier_info["monthly_cost"],
+        "currency": tier_info["currency"],
+        "features": tier_info["features"],
+        "outcome": tier_info["outcome"],
+        "business_analysis": business_analysis,
+        "recommended_addons": recommended_addons,
+        "submission": submission.model_dump(),
+        "email": submission.email,
+        "business_name": submission.business_name,
+        "phone": submission.phone,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.quiz_results.insert_one(result_doc)
+    
+    return result_doc
     
     result_doc = {
         "id": result_id,
