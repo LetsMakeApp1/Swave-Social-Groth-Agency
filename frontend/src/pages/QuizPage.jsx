@@ -29,7 +29,8 @@ const questions = [
     subtitle: 'Be honest — this helps us recommend the right solution',
     options: [
       { value: 'none', label: 'Just Starting', desc: 'No website or social presence yet' },
-      { value: 'basic', label: 'Basic', desc: 'Simple website, minimal social' },
+      { value: 'social_only', label: 'Social Media Only', desc: 'Active social media, but no website' },
+      { value: 'basic', label: 'Basic Website', desc: 'Simple website, minimal social' },
       { value: 'moderate', label: 'Moderate', desc: 'Website + active social media' },
       { value: 'strong', label: 'Strong', desc: 'Well-established online presence' }
     ]
