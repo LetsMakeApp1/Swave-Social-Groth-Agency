@@ -88,10 +88,13 @@ export default function DashboardPage() {
   const [invoices, setInvoices] = useState(null);
   const [report, setReport] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [contentPosts, setContentPosts] = useState([]);
   
   // Support form
   const [supportForm, setSupportForm] = useState({ subject: '', message: '', category: 'general' });
   const [sendingMessage, setSendingMessage] = useState(false);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [selectedPost, setSelectedPost] = useState(null);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
