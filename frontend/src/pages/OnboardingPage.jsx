@@ -190,14 +190,14 @@ export default function OnboardingPage() {
                       <div>
                         <p className="font-semibold text-lg">{tierData.name}</p>
                         <p className="text-swave-text-muted text-sm">
-                          ${tierData.monthly_cost}/mo after setup
+                          {tierData.currency || 'EC$'}{tierData.monthly_cost}/mo care
                         </p>
                       </div>
                       <div className="text-right">
                         <p className="font-bold text-swave-secondary">
-                          ${tierData.setup_cost.toLocaleString()}
+                          {tierData.currency || 'EC$'}{tierData.setup_cost_min?.toLocaleString() || tierData.setup_cost?.toLocaleString()}
                         </p>
-                        <p className="text-xs text-swave-text-muted">setup</p>
+                        <p className="text-xs text-swave-text-muted">starting</p>
                       </div>
                     </div>
                   </button>
