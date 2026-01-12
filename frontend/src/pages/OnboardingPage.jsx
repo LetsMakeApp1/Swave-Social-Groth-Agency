@@ -85,7 +85,12 @@ export default function OnboardingPage() {
 
       // Redirect to Stripe
       if (response.data && response.data.url) {
-        window.location.href = response.data.url;
+        setIsRedirecting(true);
+        toast.success('Redirecting to secure checkout...');
+        // Small delay to show the redirecting state
+        setTimeout(() => {
+          window.location.replace(response.data.url);
+        }, 500);
       } else {
         throw new Error('No checkout URL received');
       }
@@ -94,6 +99,7 @@ export default function OnboardingPage() {
       const errorMessage = error.response?.data?.detail || error.message || 'Something went wrong. Please try again.';
       toast.error(errorMessage);
       setIsProcessing(false);
+      setIsRedirecting(false);
     }
   };
 
