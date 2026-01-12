@@ -111,13 +111,14 @@ export default function DashboardPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [statsRes, analyticsRes, profileRes, invoicesRes, reportRes, messagesRes] = await Promise.all([
+      const [statsRes, analyticsRes, profileRes, invoicesRes, reportRes, messagesRes, contentRes] = await Promise.all([
         axios.get(`${API_URL}/dashboard/stats`),
         axios.get(`${API_URL}/dashboard/analytics`),
         axios.get(`${API_URL}/client/profile`),
         axios.get(`${API_URL}/client/invoices`),
         axios.get(`${API_URL}/reports/monthly`),
-        axios.get(`${API_URL}/support/messages`)
+        axios.get(`${API_URL}/support/messages`),
+        axios.get(`${API_URL}/client/content`).catch(() => ({ data: { posts: [] } }))
       ]);
       
       setStats(statsRes.data);
@@ -126,6 +127,7 @@ export default function DashboardPage() {
       setInvoices(invoicesRes.data);
       setReport(reportRes.data);
       setMessages(messagesRes.data.messages || []);
+      setContentPosts(contentRes.data.posts || []);
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
@@ -137,6 +139,35 @@ export default function DashboardPage() {
     logout();
     navigate('/');
   };
+
+  // Content approval functions
+  const approvePost = async (postId) => {
+    try {
+      await axios.post(`${API_URL}/client/content/${postId}/approve`);
+      toast.success('Post approved! It will be scheduled for posting.');
+      loadAllData();
+    } catch (error) {
+      toast.error('Failed to approve post');
+    }
+  };
+
+  const requestChanges = async (postId) => {
+    if (!feedbackText.trim()) {
+      toast.error('Please provide feedback');
+      return;
+    }
+    try {
+      await axios.post(`${API_URL}/client/content/${postId}/feedback`, { feedback: feedbackText });
+      toast.success('Feedback sent to the SWAVE team.');
+      setFeedbackText('');
+      setSelectedPost(null);
+      loadAllData();
+    } catch (error) {
+      toast.error('Failed to send feedback');
+    }
+  };
+
+  const pendingApprovals = contentPosts.filter(p => p.status === 'pending_review');
 
   const updateOnboardingItem = async (itemId, status) => {
     try {
