@@ -238,6 +238,11 @@ export default function DashboardPage() {
                 >
                   <item.icon className="w-5 h-5" strokeWidth={1.5} />
                   <span className="font-medium">{item.label}</span>
+                  {item.id === 'content' && pendingApprovals.length > 0 && (
+                    <span className="ml-auto bg-yellow-500 text-black text-xs font-bold px-1.5 py-0.5 rounded-full">
+                      {pendingApprovals.length}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
