@@ -617,42 +617,13 @@ async def submit_quiz(submission: QuizSubmission):
     await db.quiz_results.insert_one(result_doc)
     
     return result_doc
-    
-    result_doc = {
-        "id": result_id,
-        "tier": tier,
-        "score": score,
-        "setup_cost": tier_info["setup_cost"],
-        "monthly_cost": tier_info["monthly_cost"],
-        "features": tier_info["features"],
-        "business_analysis": business_analysis,
-        "submission": submission.model_dump(),
-        "email": submission.email,
-        "business_name": submission.business_name,
-        "phone": submission.phone,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.quiz_results.insert_one(result_doc)
-    
-    return QuizResult(
-        id=result_id,
-        tier=tier,
-        score=score,
-        setup_cost=tier_info["setup_cost"],
-        monthly_cost=tier_info["monthly_cost"],
-        features=tier_info["features"],
-        business_analysis=business_analysis,
-        created_at=result_doc["created_at"],
-        email=submission.email
-    )
 
-@api_router.get("/quiz/result/{result_id}", response_model=QuizResult)
+@api_router.get("/quiz/result/{result_id}")
 async def get_quiz_result(result_id: str):
     result = await db.quiz_results.find_one({"id": result_id}, {"_id": 0})
     if not result:
         raise HTTPException(status_code=404, detail="Quiz result not found")
-    return QuizResult(**result)
+    return result
 
 # ============== LEAD ROUTES ==============
 
