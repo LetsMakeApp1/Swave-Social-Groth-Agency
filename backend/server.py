@@ -385,6 +385,7 @@ def calculate_tier_score(submission: QuizSubmission) -> tuple:
     # Online presence scoring
     presence_scores = {
         "none": 1,
+        "social_only": 2,  # Active social but no website
         "basic": 2,
         "moderate": 3,
         "strong": 4
