@@ -114,6 +114,19 @@ export default function OnboardingPage() {
     );
   }
 
+  if (isRedirecting) {
+    return (
+      <div className="min-h-screen bg-swave-bg flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-16 h-16 animate-spin text-swave-secondary mx-auto mb-6" />
+          <h2 className="font-outfit text-2xl font-bold mb-2">Redirecting to Secure Checkout</h2>
+          <p className="text-swave-text-muted">You'll be redirected to Stripe to complete your payment...</p>
+          <p className="text-sm text-swave-text-muted mt-4">If you're not redirected automatically, <a href="#" onClick={() => window.location.reload()} className="text-swave-primary underline">click here</a></p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-swave-bg">
       {/* Header */}
