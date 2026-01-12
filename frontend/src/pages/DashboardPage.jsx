@@ -3,39 +3,82 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
   LayoutDashboard, 
-  Users, 
-  Calendar, 
+  Layers,
+  ClipboardCheck,
   BarChart3, 
+  CreditCard,
+  FileText,
+  MessageSquare,
   Settings,
   LogOut,
   Menu,
   X,
   TrendingUp,
+  TrendingDown,
   ArrowUpRight,
-  Loader2
+  Loader2,
+  Globe,
+  Smartphone,
+  Share2,
+  PieChart,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  ChevronRight,
+  Send,
+  Upload,
+  ExternalLink
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
+import { Progress } from '../components/ui/progress';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Label } from '../components/ui/label';
 import { useAuth } from '../context/AuthContext';
+import { toast } from 'sonner';
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 const sidebarItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', active: true },
-  { icon: Users, label: 'Customers', active: false },
-  { icon: Calendar, label: 'Bookings', active: false },
-  { icon: BarChart3, label: 'Analytics', active: false },
-  { icon: Settings, label: 'Settings', active: false }
+  { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { id: 'system', icon: Layers, label: 'My System' },
+  { id: 'onboarding', icon: ClipboardCheck, label: 'Onboarding' },
+  { id: 'analytics', icon: BarChart3, label: 'Analytics' },
+  { id: 'payments', icon: CreditCard, label: 'Payments' },
+  { id: 'reports', icon: FileText, label: 'Reports' },
+  { id: 'support', icon: MessageSquare, label: 'Support' },
 ];
+
+const statusColors = {
+  onboarding: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Onboarding' },
+  building: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Building' },
+  live: { bg: 'bg-swave-success/10', text: 'text-swave-success', label: 'Live & Optimizing' },
+  pending: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Pending' },
+  active: { bg: 'bg-swave-success/10', text: 'text-swave-success', label: 'Active' }
+};
 
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { user, logout, isAuthenticated, loading: authLoading } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  
+  // Data states
+  const [stats, setStats] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [invoices, setInvoices] = useState(null);
+  const [report, setReport] = useState(null);
+  const [messages, setMessages] = useState([]);
+  
+  // Support form
+  const [supportForm, setSupportForm] = useState({ subject: '', message: '', category: 'general' });
+  const [sendingMessage, setSendingMessage] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -45,16 +88,30 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      fetchStats();
+      loadAllData();
     }
   }, [isAuthenticated]);
 
-  const fetchStats = async () => {
+  const loadAllData = async () => {
+    setLoading(true);
     try {
-      const response = await axios.get(`${API_URL}/dashboard/stats`);
-      setStats(response.data);
+      const [statsRes, analyticsRes, profileRes, invoicesRes, reportRes, messagesRes] = await Promise.all([
+        axios.get(`${API_URL}/dashboard/stats`),
+        axios.get(`${API_URL}/dashboard/analytics`),
+        axios.get(`${API_URL}/client/profile`),
+        axios.get(`${API_URL}/client/invoices`),
+        axios.get(`${API_URL}/reports/monthly`),
+        axios.get(`${API_URL}/support/messages`)
+      ]);
+      
+      setStats(statsRes.data);
+      setAnalytics(analyticsRes.data);
+      setProfile(profileRes.data);
+      setInvoices(invoicesRes.data);
+      setReport(reportRes.data);
+      setMessages(messagesRes.data.messages || []);
     } catch (error) {
-      console.error('Error fetching stats:', error);
+      console.error('Error loading data:', error);
     } finally {
       setLoading(false);
     }
@@ -65,6 +122,39 @@ export default function DashboardPage() {
     navigate('/');
   };
 
+  const updateOnboardingItem = async (itemId, status) => {
+    try {
+      await axios.post(`${API_URL}/client/onboarding/${itemId}?status=${status}`);
+      toast.success('Progress updated!');
+      // Refresh profile
+      const res = await axios.get(`${API_URL}/client/profile`);
+      setProfile(res.data);
+    } catch (error) {
+      toast.error('Failed to update');
+    }
+  };
+
+  const sendSupportMessage = async () => {
+    if (!supportForm.subject || !supportForm.message) {
+      toast.error('Please fill in all fields');
+      return;
+    }
+    
+    setSendingMessage(true);
+    try {
+      await axios.post(`${API_URL}/support/message`, supportForm);
+      toast.success('Message sent!');
+      setSupportForm({ subject: '', message: '', category: 'general' });
+      // Refresh messages
+      const res = await axios.get(`${API_URL}/support/messages`);
+      setMessages(res.data.messages || []);
+    } catch (error) {
+      toast.error('Failed to send message');
+    } finally {
+      setSendingMessage(false);
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-swave-bg flex items-center justify-center">
@@ -73,10 +163,12 @@ export default function DashboardPage() {
     );
   }
 
+  const clientStatus = statusColors[profile?.status] || statusColors.onboarding;
+
   return (
     <div className="min-h-screen bg-swave-bg flex">
       {/* Sidebar - Desktop */}
-      <aside className="hidden md:flex flex-col w-64 fixed h-screen bg-swave-surface/50 backdrop-blur-xl border-r border-swave-border">
+      <aside className="hidden lg:flex flex-col w-64 fixed h-screen bg-swave-surface/50 backdrop-blur-xl border-r border-swave-border">
         <div className="p-6">
           <Link to="/" className="flex items-center gap-3">
             <img src={SWAVE_LOGO} alt="SWAVE" className="h-10 w-10 object-contain" />
@@ -84,17 +176,18 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        <nav className="flex-1 px-4 py-6">
+        <nav className="flex-1 px-4 py-6 overflow-y-auto">
           <ul className="space-y-2">
-            {sidebarItems.map((item, i) => (
-              <li key={i}>
+            {sidebarItems.map((item) => (
+              <li key={item.id}>
                 <button
+                  onClick={() => setActiveTab(item.id)}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                    item.active 
+                    activeTab === item.id 
                       ? 'bg-swave-primary/10 text-swave-primary' 
                       : 'text-swave-text-muted hover:bg-swave-surface hover:text-white'
                   }`}
-                  data-testid={`sidebar-${item.label.toLowerCase()}`}
+                  data-testid={`sidebar-${item.id}`}
                 >
                   <item.icon className="w-5 h-5" strokeWidth={1.5} />
                   <span className="font-medium">{item.label}</span>
@@ -119,9 +212,9 @@ export default function DashboardPage() {
 
       {/* Mobile Sidebar */}
       {sidebarOpen && (
-        <div className="md:hidden fixed inset-0 z-50">
+        <div className="lg:hidden fixed inset-0 z-50">
           <div className="absolute inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
-          <aside className="absolute left-0 top-0 bottom-0 w-64 bg-swave-surface border-r border-swave-border">
+          <aside className="absolute left-0 top-0 bottom-0 w-64 bg-swave-surface border-r border-swave-border overflow-y-auto">
             <div className="p-6 flex items-center justify-between">
               <Link to="/" className="flex items-center gap-3">
                 <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain" />
@@ -133,11 +226,12 @@ export default function DashboardPage() {
             </div>
             <nav className="px-4 py-6">
               <ul className="space-y-2">
-                {sidebarItems.map((item, i) => (
-                  <li key={i}>
+                {sidebarItems.map((item) => (
+                  <li key={item.id}>
                     <button
+                      onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                        item.active 
+                        activeTab === item.id 
                           ? 'bg-swave-primary/10 text-swave-primary' 
                           : 'text-swave-text-muted hover:bg-swave-surface hover:text-white'
                       }`}
@@ -154,216 +248,718 @@ export default function DashboardPage() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 md:ml-64">
+      <main className="flex-1 lg:ml-64">
         {/* Top Bar */}
         <header className="sticky top-0 z-40 bg-swave-bg/70 backdrop-blur-md border-b border-swave-border">
           <div className="px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button 
-                className="md:hidden text-swave-text-muted"
+                className="lg:hidden text-swave-text-muted"
                 onClick={() => setSidebarOpen(true)}
               >
                 <Menu className="w-6 h-6" />
               </button>
-              <h1 className="font-outfit text-2xl font-bold" data-testid="dashboard-title">
-                Dashboard
-              </h1>
+              <div>
+                <h1 className="font-outfit text-2xl font-bold" data-testid="dashboard-title">
+                  {sidebarItems.find(i => i.id === activeTab)?.label || 'Dashboard'}
+                </h1>
+                <p className="text-sm text-swave-text-muted">
+                  {profile?.user?.business_name}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-4">
-              <div className="text-right">
-                <p className="font-medium">{user?.business_name}</p>
-                <p className="text-sm text-swave-text-muted">{user?.email}</p>
+              <div className={`px-3 py-1 rounded-full text-sm font-medium ${clientStatus.bg} ${clientStatus.text}`}>
+                {clientStatus.label}
               </div>
               <div className="w-10 h-10 rounded-full bg-swave-primary/20 flex items-center justify-center">
                 <span className="font-semibold text-swave-primary">
-                  {user?.business_name?.charAt(0) || 'U'}
+                  {user?.business_name?.charAt(0) || 'S'}
                 </span>
               </div>
             </div>
           </div>
         </header>
 
-        {/* Dashboard Content */}
-        <div className="p-6 space-y-6">
-          {/* Welcome Banner */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-r from-swave-primary/20 to-swave-secondary/20 rounded-2xl p-6 border border-swave-primary/20"
-          >
-            <h2 className="font-outfit text-2xl font-bold mb-2">
-              Welcome back, {user?.business_name}! 👋
-            </h2>
-            <p className="text-swave-text-muted">
-              Here's what's happening with your business today.
-            </p>
-          </motion.div>
-
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <Card className="bg-swave-surface border-swave-border">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-swave-text-muted">
-                    Total Leads
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-end justify-between">
-                    <p className="font-outfit text-3xl font-bold">
-                      {stats?.total_leads || 0}
+        {/* Content Area */}
+        <div className="p-6">
+          {/* DASHBOARD TAB */}
+          {activeTab === 'dashboard' && (
+            <div className="space-y-6">
+              {/* Welcome Banner */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-gradient-to-r from-swave-primary/20 to-swave-secondary/20 rounded-2xl p-6 border border-swave-primary/20"
+              >
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div>
+                    <h2 className="font-outfit text-2xl font-bold mb-2">
+                      Welcome back, {user?.business_name}! 👋
+                    </h2>
+                    <p className="text-swave-text-muted">
+                      Your {profile?.user?.tier?.toUpperCase() || 'GROWTH'} system is {profile?.status || 'in progress'}.
                     </p>
-                    <div className="flex items-center text-swave-success text-sm">
-                      <TrendingUp className="w-4 h-4 mr-1" />
-                      <span>+12%</span>
-                    </div>
                   </div>
-                </CardContent>
-              </Card>
-            </motion.div>
+                  <div className="flex items-center gap-2">
+                    <Button 
+                      onClick={() => setActiveTab('onboarding')}
+                      className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full"
+                    >
+                      Next Action
+                      <ChevronRight className="ml-1 w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-            >
+              {/* System at a Glance */}
+              <div>
+                <h3 className="font-outfit text-lg font-semibold mb-4">Your System at a Glance</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[
+                    { icon: Globe, title: 'Website', status: profile?.system?.website?.status || 'pending' },
+                    { icon: Smartphone, title: 'App', status: profile?.system?.app?.status || 'pending', included: profile?.system?.app?.included },
+                    { icon: Share2, title: 'Social Media', status: profile?.system?.social?.status || 'pending', included: profile?.system?.social?.included },
+                    { icon: PieChart, title: 'Analytics', status: profile?.system?.analytics?.status || 'active' }
+                  ].map((item, i) => {
+                    const statusInfo = statusColors[item.status] || statusColors.pending;
+                    return (
+                      <Card key={i} className="bg-swave-surface border-swave-border">
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="w-10 h-10 rounded-lg bg-swave-primary/10 flex items-center justify-center">
+                              <item.icon className="w-5 h-5 text-swave-primary" />
+                            </div>
+                            <span className={`px-2 py-1 rounded text-xs font-medium ${statusInfo.bg} ${statusInfo.text}`}>
+                              {statusInfo.label}
+                            </span>
+                          </div>
+                          <h4 className="font-semibold">{item.title}</h4>
+                          {item.included === false && (
+                            <p className="text-xs text-swave-text-muted mt-1">Upgrade to unlock</p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  { label: 'Total Leads', value: stats?.total_leads || 0, trend: 12, icon: TrendingUp },
+                  { label: 'Total Bookings', value: stats?.total_bookings || 0, trend: 8, icon: TrendingUp },
+                  { label: 'Quiz Completions', value: stats?.total_quiz_completions || 0, trend: 15, icon: TrendingUp },
+                  { label: 'Conversion Rate', value: `${stats?.conversion_rate || 0}%`, trend: null, icon: ArrowUpRight }
+                ].map((stat, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.1 }}
+                  >
+                    <Card className="bg-swave-surface border-swave-border">
+                      <CardContent className="p-4">
+                        <p className="text-sm text-swave-text-muted mb-1">{stat.label}</p>
+                        <div className="flex items-end justify-between">
+                          <p className="font-outfit text-3xl font-bold">{stat.value}</p>
+                          {stat.trend && (
+                            <div className="flex items-center text-swave-success text-sm">
+                              <stat.icon className="w-4 h-4 mr-1" />
+                              +{stat.trend}%
+                            </div>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* Charts Row */}
+              <div className="grid lg:grid-cols-2 gap-6">
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-lg">Weekly Leads</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="h-48 flex items-end gap-3">
+                      {(stats?.daily_leads || Array(7).fill({ day: '-', value: 0 })).map((d, i) => (
+                        <div key={i} className="flex-1 flex flex-col items-center gap-2">
+                          <div 
+                            className="w-full bg-gradient-to-t from-swave-primary to-swave-primary/50 rounded-t transition-all"
+                            style={{ height: `${Math.max(d.value * 20, 8)}%` }}
+                          />
+                          <span className="text-xs text-swave-text-muted">{d.day}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-lg">Weekly Bookings</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="h-48 flex items-end gap-3">
+                      {(stats?.daily_bookings || Array(7).fill({ day: '-', value: 0 })).map((d, i) => (
+                        <div key={i} className="flex-1 flex flex-col items-center gap-2">
+                          <div 
+                            className="w-full bg-gradient-to-t from-swave-secondary to-swave-secondary/50 rounded-t transition-all"
+                            style={{ height: `${Math.max(d.value * 20, 8)}%` }}
+                          />
+                          <span className="text-xs text-swave-text-muted">{d.day}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Quick Actions */}
               <Card className="bg-swave-surface border-swave-border">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-swave-text-muted">
-                    Total Bookings
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-end justify-between">
-                    <p className="font-outfit text-3xl font-bold">
-                      {stats?.total_bookings || 0}
-                    </p>
-                    <div className="flex items-center text-swave-success text-sm">
-                      <TrendingUp className="w-4 h-4 mr-1" />
-                      <span>+8%</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-            >
-              <Card className="bg-swave-surface border-swave-border">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-swave-text-muted">
-                    Quiz Completions
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-end justify-between">
-                    <p className="font-outfit text-3xl font-bold">
-                      {stats?.total_quiz_completions || 0}
-                    </p>
-                    <div className="flex items-center text-swave-success text-sm">
-                      <TrendingUp className="w-4 h-4 mr-1" />
-                      <span>+15%</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-            >
-              <Card className="bg-swave-surface border-swave-border">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-swave-text-muted">
-                    Conversion Rate
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-end justify-between">
-                    <p className="font-outfit text-3xl font-bold">
-                      {stats?.conversion_rate || 0}%
-                    </p>
-                    <div className="flex items-center text-swave-secondary text-sm">
-                      <ArrowUpRight className="w-4 h-4 mr-1" />
-                      <span>Goal: 25%</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          </div>
-
-          {/* Charts / Activity */}
-          <div className="grid lg:grid-cols-2 gap-6">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-            >
-              <Card className="bg-swave-surface border-swave-border h-full">
                 <CardHeader>
-                  <CardTitle className="font-outfit">Growth Overview</CardTitle>
+                  <CardTitle className="font-outfit text-lg">Quick Actions</CardTitle>
+                </CardHeader>
+                <CardContent className="grid md:grid-cols-3 gap-4">
+                  <Button 
+                    variant="outline"
+                    className="justify-start border-swave-border hover:bg-swave-surface-highlight"
+                    onClick={() => setActiveTab('onboarding')}
+                  >
+                    <ClipboardCheck className="w-5 h-5 mr-3 text-swave-primary" />
+                    Complete Onboarding
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    className="justify-start border-swave-border hover:bg-swave-surface-highlight"
+                    onClick={() => setActiveTab('analytics')}
+                  >
+                    <BarChart3 className="w-5 h-5 mr-3 text-swave-secondary" />
+                    View Analytics
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    className="justify-start border-swave-border hover:bg-swave-surface-highlight"
+                    onClick={() => setActiveTab('support')}
+                  >
+                    <MessageSquare className="w-5 h-5 mr-3 text-swave-success" />
+                    Contact Support
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* MY SYSTEM TAB */}
+          {activeTab === 'system' && (
+            <div className="space-y-6">
+              <p className="text-swave-text-muted">Everything SWAVE manages for your business.</p>
+              
+              <div className="grid md:grid-cols-2 gap-6">
+                {[
+                  {
+                    icon: Globe,
+                    title: 'Website',
+                    status: profile?.system?.website?.status,
+                    included: true,
+                    features: ['Professional design', 'Mobile optimized', 'SEO basics', 'Booking integration'],
+                    description: 'Your online storefront that converts visitors to customers.'
+                  },
+                  {
+                    icon: Smartphone,
+                    title: 'Custom App',
+                    status: profile?.system?.app?.status,
+                    included: profile?.system?.app?.included,
+                    features: ['Customer bookings', 'Push notifications', 'Loyalty tracking', 'In-app payments'],
+                    description: 'A dedicated app for your customers to book and engage.',
+                    upgrade: !profile?.system?.app?.included
+                  },
+                  {
+                    icon: Share2,
+                    title: 'Social Media',
+                    status: profile?.system?.social?.status,
+                    included: profile?.system?.social?.included,
+                    features: ['Content calendar', 'Post scheduling', 'Story templates', 'Monthly strategy'],
+                    description: 'Consistent social presence that builds your brand.',
+                    upgrade: !profile?.system?.social?.included
+                  },
+                  {
+                    icon: PieChart,
+                    title: 'Analytics',
+                    status: profile?.system?.analytics?.status,
+                    included: true,
+                    features: ['Lead tracking', 'Booking analytics', 'Growth reports', 'Performance insights'],
+                    description: 'Understand what\'s working and where to improve.'
+                  }
+                ].map((system, i) => {
+                  const statusInfo = statusColors[system.status] || statusColors.pending;
+                  return (
+                    <Card key={i} className={`bg-swave-surface border-swave-border ${system.upgrade ? 'opacity-60' : ''}`}>
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 rounded-xl bg-swave-primary/10 flex items-center justify-center">
+                              <system.icon className="w-6 h-6 text-swave-primary" />
+                            </div>
+                            <div>
+                              <CardTitle className="font-outfit">{system.title}</CardTitle>
+                              <span className={`text-xs px-2 py-0.5 rounded ${statusInfo.bg} ${statusInfo.text}`}>
+                                {statusInfo.label}
+                              </span>
+                            </div>
+                          </div>
+                          {system.upgrade && (
+                            <Button size="sm" variant="outline" className="border-swave-secondary text-swave-secondary">
+                              Upgrade
+                            </Button>
+                          )}
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-swave-text-muted mb-4">{system.description}</p>
+                        <ul className="space-y-2">
+                          {system.features.map((f, j) => (
+                            <li key={j} className="flex items-center gap-2 text-sm">
+                              <CheckCircle2 className={`w-4 h-4 ${system.included ? 'text-swave-success' : 'text-gray-500'}`} />
+                              <span className={system.included ? '' : 'text-gray-500'}>{f}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ONBOARDING TAB */}
+          {activeTab === 'onboarding' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <p className="text-swave-text-muted">Complete these steps to launch your system.</p>
+                <span className="font-semibold text-swave-primary">{profile?.onboarding?.progress || 0}% Complete</span>
+              </div>
+              
+              <Progress value={profile?.onboarding?.progress || 0} className="h-3" />
+              
+              <div className="space-y-4">
+                {(profile?.onboarding?.checklist || []).map((item, i) => {
+                  const isCompleted = item.status === 'approved';
+                  const isSubmitted = item.status === 'submitted';
+                  
+                  return (
+                    <Card key={i} className={`bg-swave-surface border-swave-border ${isCompleted ? 'border-swave-success/50' : ''}`}>
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                              isCompleted ? 'bg-swave-success/10' : isSubmitted ? 'bg-yellow-500/10' : 'bg-swave-bg'
+                            }`}>
+                              {isCompleted ? (
+                                <CheckCircle2 className="w-5 h-5 text-swave-success" />
+                              ) : isSubmitted ? (
+                                <Clock className="w-5 h-5 text-yellow-500" />
+                              ) : (
+                                <AlertCircle className="w-5 h-5 text-swave-text-muted" />
+                              )}
+                            </div>
+                            <div>
+                              <h4 className="font-semibold">{item.title}</h4>
+                              <p className="text-sm text-swave-text-muted">{item.description}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className={`text-xs px-2 py-1 rounded ${
+                              isCompleted ? 'bg-swave-success/10 text-swave-success' :
+                              isSubmitted ? 'bg-yellow-500/10 text-yellow-500' :
+                              'bg-gray-500/10 text-gray-400'
+                            }`}>
+                              {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+                            </span>
+                            {!isCompleted && (
+                              <Button 
+                                size="sm" 
+                                onClick={() => updateOnboardingItem(item.id, isSubmitted ? 'approved' : 'submitted')}
+                                className={isSubmitted ? 'bg-swave-success hover:bg-swave-success/80' : 'bg-swave-primary hover:bg-swave-primary-glow'}
+                              >
+                                {isSubmitted ? 'Approve' : 'Submit'}
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+              
+              <Card className="bg-swave-primary/5 border-swave-primary/20">
+                <CardContent className="p-4">
+                  <p className="text-sm text-swave-text-muted">
+                    <strong className="text-white">Note:</strong> Build work starts once checklist is 80% complete. 
+                    This ensures we have everything needed to deliver your system on time.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ANALYTICS TAB */}
+          {activeTab === 'analytics' && (
+            <div className="space-y-6">
+              <p className="text-swave-text-muted">Your business performance at a glance.</p>
+              
+              {/* Summary Cards */}
+              <div className="grid md:grid-cols-4 gap-4">
+                {[
+                  { label: 'Leads This Month', value: analytics?.monthly_summary?.leads || 0 },
+                  { label: 'Bookings This Month', value: analytics?.monthly_summary?.bookings || 0 },
+                  { label: 'Quiz Completions', value: analytics?.monthly_summary?.quiz_completions || 0 },
+                  { label: 'Conversion Rate', value: `${analytics?.monthly_summary?.conversion_rate || 0}%` }
+                ].map((stat, i) => (
+                  <Card key={i} className="bg-swave-surface border-swave-border">
+                    <CardContent className="p-4 text-center">
+                      <p className="text-sm text-swave-text-muted mb-1">{stat.label}</p>
+                      <p className="font-outfit text-3xl font-bold text-swave-primary">{stat.value}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              {/* Tier Distribution */}
+              <div className="grid lg:grid-cols-2 gap-6">
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit">Quiz Results by Tier</CardTitle>
+                    <CardDescription>How visitors are being scored</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {(analytics?.tier_distribution || []).map((tier, i) => {
+                        const total = (analytics?.tier_distribution || []).reduce((sum, t) => sum + t.count, 0) || 1;
+                        const percent = Math.round((tier.count / total) * 100);
+                        const colors = { starter: 'bg-blue-500', growth: 'bg-swave-primary', scale: 'bg-swave-secondary' };
+                        
+                        return (
+                          <div key={i}>
+                            <div className="flex justify-between text-sm mb-1">
+                              <span className="capitalize">{tier.tier}</span>
+                              <span className="text-swave-text-muted">{tier.count} ({percent}%)</span>
+                            </div>
+                            <div className="h-2 bg-swave-bg rounded-full overflow-hidden">
+                              <div 
+                                className={`h-full ${colors[tier.tier] || 'bg-swave-primary'} rounded-full`}
+                                style={{ width: `${percent}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit">Lead Sources</CardTitle>
+                    <CardDescription>Where your leads come from</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {(analytics?.source_distribution || []).map((source, i) => {
+                        const total = (analytics?.source_distribution || []).reduce((sum, s) => sum + s.count, 0) || 1;
+                        const percent = Math.round((source.count / total) * 100);
+                        
+                        return (
+                          <div key={i}>
+                            <div className="flex justify-between text-sm mb-1">
+                              <span className="capitalize">{source.source.replace('_', ' ')}</span>
+                              <span className="text-swave-text-muted">{source.count} ({percent}%)</span>
+                            </div>
+                            <div className="h-2 bg-swave-bg rounded-full overflow-hidden">
+                              <div 
+                                className="h-full bg-swave-secondary rounded-full"
+                                style={{ width: `${percent}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* What This Means */}
+              <Card className="bg-swave-primary/5 border-swave-primary/20">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-swave-primary">What This Means</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="h-64 flex items-end gap-4 pt-4">
-                    {[35, 55, 40, 65, 50, 75, 60].map((h, i) => (
-                      <div key={i} className="flex-1 flex flex-col items-center gap-2">
-                        <div 
-                          className="w-full bg-gradient-to-t from-swave-primary to-swave-secondary rounded-t transition-all hover:opacity-80"
-                          style={{ height: `${h}%` }}
-                        />
-                        <span className="text-xs text-swave-text-muted">
-                          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]}
-                        </span>
+                  <p className="text-swave-text-muted">
+                    Your system is capturing leads effectively. {analytics?.monthly_summary?.leads > 0 ? 
+                      `With ${analytics?.monthly_summary?.leads} leads this month and a ${analytics?.monthly_summary?.conversion_rate}% conversion rate, 
+                      your funnel is performing well.` : 
+                      'As more visitors complete the quiz, you\'ll see detailed analytics here.'}
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* PAYMENTS TAB */}
+          {activeTab === 'payments' && (
+            <div className="space-y-6">
+              <p className="text-swave-text-muted">Your payments and subscription details.</p>
+              
+              {/* Current Plan */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit">Current Plan</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-2xl font-bold capitalize">{invoices?.plan?.name || 'Growth'}</p>
+                      <p className="text-swave-text-muted">${invoices?.plan?.monthly_cost || 249}/month</p>
+                    </div>
+                    <Button variant="outline" className="border-swave-secondary text-swave-secondary">
+                      Upgrade Plan
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Upcoming */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit">Upcoming Charge</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xl font-semibold">${invoices?.upcoming?.monthly_charge || 249}</p>
+                      <p className="text-sm text-swave-text-muted">
+                        Next charge: {invoices?.upcoming?.next_charge_date ? 
+                          new Date(invoices.upcoming.next_charge_date).toLocaleDateString() : 
+                          'Not scheduled'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 text-swave-success">
+                      <CheckCircle2 className="w-5 h-5" />
+                      <span className="text-sm">Auto-pay enabled</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Payment History */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit">Payment History</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {(invoices?.payments || []).length > 0 ? (
+                    <div className="space-y-3">
+                      {(invoices?.payments || []).map((payment, i) => (
+                        <div key={i} className="flex items-center justify-between py-3 border-b border-swave-border last:border-0">
+                          <div>
+                            <p className="font-medium capitalize">{payment.type?.replace('_', ' ') || 'Payment'}</p>
+                            <p className="text-sm text-swave-text-muted">
+                              {new Date(payment.created_at).toLocaleDateString()}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold">${payment.amount}</p>
+                            <span className={`text-xs px-2 py-0.5 rounded ${
+                              payment.payment_status === 'paid' ? 'bg-swave-success/10 text-swave-success' :
+                              'bg-yellow-500/10 text-yellow-500'
+                            }`}>
+                              {payment.payment_status || 'pending'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-swave-text-muted text-center py-8">No payments yet</p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* REPORTS TAB */}
+          {activeTab === 'reports' && (
+            <div className="space-y-6">
+              <p className="text-swave-text-muted">Monthly growth reports and insights.</p>
+              
+              {report && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <CardTitle className="font-outfit">Growth Report - {report.period}</CardTitle>
+                        <CardDescription>{report.summary}</CardDescription>
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
+                      <Button variant="outline" className="border-swave-border">
+                        <ExternalLink className="w-4 h-4 mr-2" />
+                        Export
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    {/* Results */}
+                    <div>
+                      <h4 className="font-semibold mb-4">Results Snapshot</h4>
+                      <div className="grid md:grid-cols-3 gap-4">
+                        <div className="bg-swave-bg rounded-lg p-4">
+                          <p className="text-sm text-swave-text-muted">Leads</p>
+                          <p className="text-2xl font-bold">{report.results?.leads?.current || 0}</p>
+                          <p className={`text-sm ${report.results?.leads?.growth >= 0 ? 'text-swave-success' : 'text-red-500'}`}>
+                            {report.results?.leads?.growth >= 0 ? '+' : ''}{report.results?.leads?.growth || 0}% vs last month
+                          </p>
+                        </div>
+                        <div className="bg-swave-bg rounded-lg p-4">
+                          <p className="text-sm text-swave-text-muted">Bookings</p>
+                          <p className="text-2xl font-bold">{report.results?.bookings?.current || 0}</p>
+                          <p className={`text-sm ${report.results?.bookings?.growth >= 0 ? 'text-swave-success' : 'text-red-500'}`}>
+                            {report.results?.bookings?.growth >= 0 ? '+' : ''}{report.results?.bookings?.growth || 0}% vs last month
+                          </p>
+                        </div>
+                        <div className="bg-swave-bg rounded-lg p-4">
+                          <p className="text-sm text-swave-text-muted">Conversion Rate</p>
+                          <p className="text-2xl font-bold">{report.results?.conversion_rate || 0}%</p>
+                        </div>
+                      </div>
+                    </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6 }}
-            >
-              <Card className="bg-swave-surface border-swave-border h-full">
-                <CardHeader>
-                  <CardTitle className="font-outfit">Quick Actions</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Button 
-                    className="w-full justify-start bg-swave-bg hover:bg-swave-surface-highlight border border-swave-border"
-                    onClick={() => navigate('/quiz')}
-                  >
-                    <Users className="w-5 h-5 mr-3 text-swave-primary" />
-                    Send Growth Quiz Link
-                  </Button>
-                  <Button 
-                    className="w-full justify-start bg-swave-bg hover:bg-swave-surface-highlight border border-swave-border"
-                  >
-                    <Calendar className="w-5 h-5 mr-3 text-swave-secondary" />
-                    Schedule Strategy Call
-                  </Button>
-                  <Button 
-                    className="w-full justify-start bg-swave-bg hover:bg-swave-surface-highlight border border-swave-border"
-                  >
-                    <BarChart3 className="w-5 h-5 mr-3 text-swave-success" />
-                    View Full Analytics
-                  </Button>
-                </CardContent>
-              </Card>
-            </motion.div>
-          </div>
+                    {/* Insights */}
+                    <div>
+                      <h4 className="font-semibold mb-3">What's Working</h4>
+                      <ul className="space-y-2">
+                        {(report.insights || []).map((insight, i) => (
+                          <li key={i} className="flex items-start gap-2 text-swave-text-muted">
+                            <CheckCircle2 className="w-5 h-5 text-swave-success mt-0.5 flex-shrink-0" />
+                            {insight}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Next Focus */}
+                    <div>
+                      <h4 className="font-semibold mb-3">Next Month Focus</h4>
+                      <ul className="space-y-2">
+                        {(report.next_focus || []).map((focus, i) => (
+                          <li key={i} className="flex items-start gap-2 text-swave-text-muted">
+                            <ChevronRight className="w-5 h-5 text-swave-secondary mt-0.5 flex-shrink-0" />
+                            {focus}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Recommendation */}
+                    {report.recommendation?.show && (
+                      <div className="bg-swave-secondary/10 border border-swave-secondary/20 rounded-lg p-4">
+                        <h4 className="font-semibold text-swave-secondary mb-2">Growth Recommendation</h4>
+                        <p className="text-swave-text-muted">{report.recommendation.message}</p>
+                        <Button className="mt-3 bg-swave-secondary hover:bg-swave-secondary-glow">
+                          Upgrade to {report.recommendation.upgrade_tier?.charAt(0).toUpperCase() + report.recommendation.upgrade_tier?.slice(1)}
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+
+          {/* SUPPORT TAB */}
+          {activeTab === 'support' && (
+            <div className="space-y-6">
+              <p className="text-swave-text-muted">Get help or send us a message.</p>
+              
+              <div className="grid lg:grid-cols-2 gap-6">
+                {/* Send Message */}
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit">Send a Message</CardTitle>
+                    <CardDescription>We typically respond within 24 hours</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div>
+                      <Label>Subject</Label>
+                      <Input
+                        value={supportForm.subject}
+                        onChange={(e) => setSupportForm(prev => ({ ...prev, subject: e.target.value }))}
+                        className="input-swave mt-1"
+                        placeholder="What do you need help with?"
+                      />
+                    </div>
+                    <div>
+                      <Label>Message</Label>
+                      <Textarea
+                        value={supportForm.message}
+                        onChange={(e) => setSupportForm(prev => ({ ...prev, message: e.target.value }))}
+                        className="input-swave mt-1 min-h-[120px]"
+                        placeholder="Describe your question or issue..."
+                      />
+                    </div>
+                    <Button 
+                      onClick={sendSupportMessage}
+                      disabled={sendingMessage}
+                      className="w-full bg-swave-primary hover:bg-swave-primary-glow"
+                    >
+                      {sendingMessage ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4 mr-2" />
+                      )}
+                      Send Message
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {/* Message History */}
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit">Your Messages</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {messages.length > 0 ? (
+                      <div className="space-y-4 max-h-[400px] overflow-y-auto">
+                        {messages.map((msg, i) => (
+                          <div key={i} className="border-b border-swave-border pb-4 last:border-0">
+                            <div className="flex items-center justify-between mb-2">
+                              <p className="font-medium">{msg.subject}</p>
+                              <span className={`text-xs px-2 py-0.5 rounded ${
+                                msg.status === 'open' ? 'bg-yellow-500/10 text-yellow-500' : 'bg-swave-success/10 text-swave-success'
+                              }`}>
+                                {msg.status}
+                              </span>
+                            </div>
+                            <p className="text-sm text-swave-text-muted line-clamp-2">{msg.message}</p>
+                            <p className="text-xs text-swave-text-muted mt-2">
+                              {new Date(msg.created_at).toLocaleDateString()}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-swave-text-muted text-center py-8">No messages yet</p>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          )}
         </div>
       </main>
     </div>
