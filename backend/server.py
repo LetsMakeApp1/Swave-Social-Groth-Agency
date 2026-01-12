@@ -64,6 +64,7 @@ class UserCreate(BaseModel):
     password: str
     business_name: str
     phone: Optional[str] = None
+    role: str = "client"  # client or admin
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -77,6 +78,7 @@ class UserResponse(BaseModel):
     phone: Optional[str] = None
     created_at: str
     tier: Optional[str] = None
+    role: str = "client"
 
 class TokenResponse(BaseModel):
     access_token: str
