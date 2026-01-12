@@ -46,6 +46,7 @@ const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine
 const sidebarItems = [
   { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { id: 'system', icon: Layers, label: 'My System' },
+  { id: 'content', icon: FileText, label: 'Content' },
   { id: 'onboarding', icon: ClipboardCheck, label: 'Onboarding' },
   { id: 'analytics', icon: BarChart3, label: 'Analytics' },
   { id: 'payments', icon: CreditCard, label: 'Payments' },
