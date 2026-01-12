@@ -1087,6 +1087,58 @@ async def get_support_messages(current_user: dict = Depends(get_current_user)):
     
     return {"messages": messages}
 
+# ============== CLIENT CONTENT ROUTES ==============
+
+class ContentFeedback(BaseModel):
+    feedback: str
+
+@api_router.get("/client/content")
+async def get_client_content(current_user: dict = Depends(get_current_user)):
+    """Get content posts for the authenticated client"""
+    posts = await db.content_posts.find(
+        {"client_id": current_user["id"]}, {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    return {"posts": posts}
+
+@api_router.post("/client/content/{post_id}/approve")
+async def approve_content_post(post_id: str, current_user: dict = Depends(get_current_user)):
+    """Client approves a content post"""
+    # Verify post belongs to client
+    post = await db.content_posts.find_one({"id": post_id, "client_id": current_user["id"]})
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    
+    result = await db.content_posts.update_one(
+        {"id": post_id},
+        {"$set": {
+            "status": "approved",
+            "approved_by": current_user["id"],
+            "approved_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    return {"status": "approved", "message": "Post approved successfully"}
+
+@api_router.post("/client/content/{post_id}/feedback")
+async def submit_content_feedback(post_id: str, feedback: ContentFeedback, current_user: dict = Depends(get_current_user)):
+    """Client requests changes to a content post"""
+    # Verify post belongs to client
+    post = await db.content_posts.find_one({"id": post_id, "client_id": current_user["id"]})
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    
+    result = await db.content_posts.update_one(
+        {"id": post_id},
+        {"$set": {
+            "client_feedback": feedback.feedback,
+            "feedback_at": datetime.now(timezone.utc).isoformat(),
+            "status": "draft"  # Move back to draft for revision
+        }}
+    )
+    
+    return {"status": "feedback_submitted", "message": "Feedback sent to SWAVE team"}
+
 # ============== ADMIN ROUTES ==============
 
 async def require_admin(current_user: dict = Depends(get_current_user)):
