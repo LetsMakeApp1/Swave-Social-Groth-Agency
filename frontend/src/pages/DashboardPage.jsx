@@ -59,7 +59,19 @@ const statusColors = {
   building: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Building' },
   live: { bg: 'bg-swave-success/10', text: 'text-swave-success', label: 'Live & Optimizing' },
   pending: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Pending' },
-  active: { bg: 'bg-swave-success/10', text: 'text-swave-success', label: 'Active' }
+  active: { bg: 'bg-swave-success/10', text: 'text-swave-success', label: 'Active' },
+  // Content statuses
+  draft: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Draft' },
+  pending_review: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending Your Approval' },
+  approved: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Approved' },
+  scheduled: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Scheduled' },
+  published: { bg: 'bg-emerald-500/10', text: 'text-emerald-500', label: 'Published' },
+};
+
+const platformIcons = {
+  instagram: { name: 'Instagram', color: 'text-pink-500', bg: 'bg-pink-500/10' },
+  facebook: { name: 'Facebook', color: 'text-blue-500', bg: 'bg-blue-500/10' },
+  tiktok: { name: 'TikTok', color: 'text-white', bg: 'bg-black' },
 };
 
 export default function DashboardPage() {
