@@ -437,7 +437,8 @@ async def login(credentials: UserLogin):
         business_name=user["business_name"],
         phone=user.get("phone"),
         created_at=user["created_at"],
-        tier=user.get("tier")
+        tier=user.get("tier"),
+        role=user.get("role", "client")
     )
     
     return TokenResponse(access_token=token, user=user_response)
@@ -450,7 +451,8 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         business_name=current_user["business_name"],
         phone=current_user.get("phone"),
         created_at=current_user["created_at"],
-        tier=current_user.get("tier")
+        tier=current_user.get("tier"),
+        role=current_user.get("role", "client")
     )
 
 # ============== QUIZ ROUTES ==============
