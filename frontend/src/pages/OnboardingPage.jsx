@@ -79,12 +79,15 @@ export default function OnboardingPage() {
       });
 
       // Redirect to Stripe
-      if (response.data.url) {
+      if (response.data && response.data.url) {
         window.location.href = response.data.url;
+      } else {
+        throw new Error('No checkout URL received');
       }
     } catch (error) {
       console.error('Payment error:', error);
-      toast.error('Something went wrong. Please try again.');
+      const errorMessage = error.response?.data?.detail || error.message || 'Something went wrong. Please try again.';
+      toast.error(errorMessage);
       setIsProcessing(false);
     }
   };
