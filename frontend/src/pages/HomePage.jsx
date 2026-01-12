@@ -293,7 +293,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Stats Section */}
+      {/* Value Props Section */}
       <section className="py-16 border-y border-swave-border">
         <div className="max-w-7xl mx-auto px-6">
           <motion.div 
@@ -304,16 +304,16 @@ export default function HomePage() {
             className="grid md:grid-cols-3 gap-8 text-center"
           >
             <motion.div variants={fadeInUp}>
-              <p className="font-outfit text-5xl font-bold text-white">10k+</p>
-              <p className="text-swave-text-muted mt-2">Businesses Growing</p>
+              <p className="font-outfit text-4xl font-bold text-swave-primary">All-in-One</p>
+              <p className="text-swave-text-muted mt-2">Website, App, Social & Analytics</p>
             </motion.div>
             <motion.div variants={fadeInUp}>
-              <p className="font-outfit text-5xl font-bold text-white">250M+</p>
-              <p className="text-swave-text-muted mt-2">Revenue Generated</p>
+              <p className="font-outfit text-4xl font-bold text-swave-secondary">Done-For-You</p>
+              <p className="text-swave-text-muted mt-2">We Build, Manage & Optimize</p>
             </motion.div>
             <motion.div variants={fadeInUp}>
-              <p className="font-outfit text-5xl font-bold text-white">4.9/5</p>
-              <p className="text-swave-text-muted mt-2">Customer Rating</p>
+              <p className="font-outfit text-4xl font-bold text-white">Predictable</p>
+              <p className="text-swave-text-muted mt-2">Clear Pricing, No Surprises</p>
             </motion.div>
           </motion.div>
         </div>
