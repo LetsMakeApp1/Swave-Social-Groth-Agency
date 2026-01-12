@@ -436,9 +436,19 @@ async def submit_quiz(submission: QuizSubmission):
     
     result_id = str(uuid.uuid4())
     
+    # Map presence values to friendly descriptions
+    presence_map = {
+        "none": "just getting started",
+        "social_only": "active on social media (no website yet)",
+        "basic": "basic with a simple website",
+        "moderate": "moderate with website and social",
+        "strong": "well-established"
+    }
+    presence_desc = presence_map.get(submission.online_presence, submission.online_presence.replace("_", " "))
+    
     business_analysis = {
         "business_type": submission.business_type.replace("_", " ").title(),
-        "online_presence": f"Your online presence is {submission.online_presence}",
+        "online_presence": f"Your online presence is {presence_desc}",
         "booking_needs": f"You need {submission.booking_needs.replace('_', ' ')} booking capabilities",
         "growth_goals": f"Your growth goal is {submission.growth_goals.replace('_', ' ')}",
         "recommendation": f"Based on your profile, we recommend the {tier_info['name']} plan"
