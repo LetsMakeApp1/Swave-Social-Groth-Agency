@@ -728,7 +728,8 @@ async def create_checkout(request: Request, payment_data: OnboardingPaymentReque
     transaction_doc = {
         "id": str(uuid.uuid4()),
         "session_id": session.session_id,
-        "amount": onboarding_fee,
+        "amount": onboarding_fee_usd,
+        "amount_ec": onboarding_fee_ec,
         "currency": "usd",
         "tier": payment_data.tier,
         "type": "onboarding_deposit",
