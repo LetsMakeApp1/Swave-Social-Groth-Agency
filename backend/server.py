@@ -656,12 +656,281 @@ async def get_dashboard_stats(current_user: dict = Depends(get_current_user)):
     bookings_count = await db.bookings.count_documents({})
     quiz_count = await db.quiz_results.count_documents({})
     
+    # Get weekly data for charts
+    now = datetime.now(timezone.utc)
+    week_ago = now - timedelta(days=7)
+    
+    # Daily leads for the past week
+    daily_leads = []
+    daily_bookings = []
+    for i in range(7):
+        day = now - timedelta(days=6-i)
+        day_start = day.replace(hour=0, minute=0, second=0, microsecond=0)
+        day_end = day_start + timedelta(days=1)
+        
+        leads_day = await db.leads.count_documents({
+            "created_at": {"$gte": day_start.isoformat(), "$lt": day_end.isoformat()}
+        })
+        bookings_day = await db.bookings.count_documents({
+            "created_at": {"$gte": day_start.isoformat(), "$lt": day_end.isoformat()}
+        })
+        
+        daily_leads.append({"day": day.strftime("%a"), "value": leads_day})
+        daily_bookings.append({"day": day.strftime("%a"), "value": bookings_day})
+    
     return {
         "total_leads": leads_count,
         "total_bookings": bookings_count,
         "total_quiz_completions": quiz_count,
-        "conversion_rate": round((bookings_count / max(leads_count, 1)) * 100, 1)
+        "conversion_rate": round((bookings_count / max(leads_count, 1)) * 100, 1),
+        "daily_leads": daily_leads,
+        "daily_bookings": daily_bookings
     }
+
+@api_router.get("/dashboard/analytics")
+async def get_analytics(current_user: dict = Depends(get_current_user)):
+    """Comprehensive analytics for the dashboard"""
+    now = datetime.now(timezone.utc)
+    month_ago = now - timedelta(days=30)
+    
+    # Monthly totals
+    monthly_leads = await db.leads.count_documents({
+        "created_at": {"$gte": month_ago.isoformat()}
+    })
+    monthly_bookings = await db.bookings.count_documents({
+        "created_at": {"$gte": month_ago.isoformat()}
+    })
+    monthly_quiz = await db.quiz_results.count_documents({
+        "created_at": {"$gte": month_ago.isoformat()}
+    })
+    
+    # Tier distribution
+    tier_distribution = []
+    for tier in ["starter", "growth", "scale"]:
+        count = await db.quiz_results.count_documents({"tier": tier})
+        tier_distribution.append({"tier": tier, "count": count})
+    
+    # Lead sources
+    sources = ["quiz", "strategy_call", "onboarding", "direct"]
+    source_distribution = []
+    for source in sources:
+        count = await db.leads.count_documents({"source": source})
+        source_distribution.append({"source": source, "count": count})
+    
+    # Recent activity
+    recent_leads = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).limit(5).to_list(5)
+    recent_bookings = await db.bookings.find({}, {"_id": 0}).sort("created_at", -1).limit(5).to_list(5)
+    
+    return {
+        "monthly_summary": {
+            "leads": monthly_leads,
+            "bookings": monthly_bookings,
+            "quiz_completions": monthly_quiz,
+            "conversion_rate": round((monthly_bookings / max(monthly_leads, 1)) * 100, 1)
+        },
+        "tier_distribution": tier_distribution,
+        "source_distribution": source_distribution,
+        "recent_leads": recent_leads,
+        "recent_bookings": recent_bookings
+    }
+
+# ============== CLIENT/USER MANAGEMENT ==============
+
+class ClientStatus(BaseModel):
+    status: str  # onboarding, building, live
+
+class OnboardingItem(BaseModel):
+    id: str
+    title: str
+    description: str
+    status: str  # pending, submitted, approved
+    category: str
+
+@api_router.get("/client/profile")
+async def get_client_profile(current_user: dict = Depends(get_current_user)):
+    """Get client profile with status and system overview"""
+    user_id = current_user["id"]
+    
+    # Get onboarding progress
+    onboarding = await db.onboarding_progress.find_one({"user_id": user_id}, {"_id": 0})
+    if not onboarding:
+        # Create default onboarding checklist
+        onboarding = {
+            "user_id": user_id,
+            "status": "onboarding",
+            "checklist": [
+                {"id": "business_info", "title": "Business Information", "description": "Basic details about your business", "status": "pending", "category": "info"},
+                {"id": "branding", "title": "Branding Assets", "description": "Logo, colors, fonts", "status": "pending", "category": "branding"},
+                {"id": "content", "title": "Content Inputs", "description": "About text, services, photos", "status": "pending", "category": "content"},
+                {"id": "access", "title": "Access & Logins", "description": "Domain, hosting, social accounts", "status": "pending", "category": "access"},
+                {"id": "approval", "title": "Final Approval", "description": "Review and approve to start build", "status": "pending", "category": "approval"}
+            ],
+            "progress": 0,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.onboarding_progress.insert_one(onboarding)
+    
+    # Calculate progress
+    completed = sum(1 for item in onboarding.get("checklist", []) if item["status"] == "approved")
+    total = len(onboarding.get("checklist", []))
+    progress = round((completed / max(total, 1)) * 100)
+    
+    # Get payment info
+    payments = await db.payment_transactions.find(
+        {"user_id": user_id}, {"_id": 0}
+    ).to_list(100)
+    
+    return {
+        "user": {
+            "id": current_user["id"],
+            "email": current_user["email"],
+            "business_name": current_user["business_name"],
+            "tier": current_user.get("tier", "growth")
+        },
+        "status": onboarding.get("status", "onboarding"),
+        "onboarding": {
+            "progress": progress,
+            "checklist": onboarding.get("checklist", [])
+        },
+        "system": {
+            "website": {"status": "building" if progress < 100 else "live", "included": True},
+            "app": {"status": "pending", "included": current_user.get("tier") in ["growth", "scale"]},
+            "social": {"status": "pending", "included": current_user.get("tier") in ["growth", "scale"]},
+            "analytics": {"status": "active", "included": True}
+        },
+        "payments": payments
+    }
+
+@api_router.post("/client/onboarding/{item_id}")
+async def update_onboarding_item(item_id: str, status: str, current_user: dict = Depends(get_current_user)):
+    """Update onboarding checklist item status"""
+    user_id = current_user["id"]
+    
+    result = await db.onboarding_progress.update_one(
+        {"user_id": user_id, "checklist.id": item_id},
+        {"$set": {"checklist.$.status": status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    return {"status": "updated", "item_id": item_id, "new_status": status}
+
+@api_router.get("/client/invoices")
+async def get_client_invoices(current_user: dict = Depends(get_current_user)):
+    """Get client payment history and upcoming charges"""
+    user_id = current_user["id"]
+    
+    payments = await db.payment_transactions.find(
+        {}, {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    tier = current_user.get("tier", "growth")
+    tier_info = PRICING_TIERS.get(tier, PRICING_TIERS["growth"])
+    
+    return {
+        "payments": payments,
+        "upcoming": {
+            "monthly_charge": tier_info["monthly_cost"],
+            "next_charge_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+        },
+        "plan": {
+            "tier": tier,
+            "name": tier_info["name"],
+            "monthly_cost": tier_info["monthly_cost"]
+        }
+    }
+
+# ============== REPORTS ==============
+
+@api_router.get("/reports/monthly")
+async def get_monthly_report(current_user: dict = Depends(get_current_user)):
+    """Generate monthly growth report"""
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    prev_month_start = (month_start - timedelta(days=1)).replace(day=1)
+    
+    # Current month stats
+    current_leads = await db.leads.count_documents({
+        "created_at": {"$gte": month_start.isoformat()}
+    })
+    current_bookings = await db.bookings.count_documents({
+        "created_at": {"$gte": month_start.isoformat()}
+    })
+    
+    # Previous month stats
+    prev_leads = await db.leads.count_documents({
+        "created_at": {"$gte": prev_month_start.isoformat(), "$lt": month_start.isoformat()}
+    })
+    prev_bookings = await db.bookings.count_documents({
+        "created_at": {"$gte": prev_month_start.isoformat(), "$lt": month_start.isoformat()}
+    })
+    
+    # Calculate growth
+    leads_growth = round(((current_leads - prev_leads) / max(prev_leads, 1)) * 100, 1)
+    bookings_growth = round(((current_bookings - prev_bookings) / max(prev_bookings, 1)) * 100, 1)
+    
+    tier = current_user.get("tier", "growth")
+    
+    return {
+        "period": now.strftime("%B %Y"),
+        "summary": "Your SWAVE system performance this month",
+        "results": {
+            "leads": {"current": current_leads, "previous": prev_leads, "growth": leads_growth},
+            "bookings": {"current": current_bookings, "previous": prev_bookings, "growth": bookings_growth},
+            "conversion_rate": round((current_bookings / max(current_leads, 1)) * 100, 1)
+        },
+        "insights": [
+            f"You captured {current_leads} new leads this month",
+            f"Bookings {'increased' if bookings_growth >= 0 else 'decreased'} by {abs(bookings_growth)}%",
+            "Your booking flow is optimized for conversions"
+        ],
+        "next_focus": [
+            "Continue optimizing your booking page",
+            "Consider adding more social proof",
+            "Review analytics weekly for trends"
+        ],
+        "recommendation": {
+            "show": tier != "scale",
+            "message": f"To increase your results further, consider upgrading to {'Growth' if tier == 'starter' else 'Scale'}",
+            "upgrade_tier": "growth" if tier == "starter" else "scale"
+        }
+    }
+
+# ============== SUPPORT/MESSAGES ==============
+
+class SupportMessage(BaseModel):
+    subject: str
+    message: str
+    category: str = "general"
+
+@api_router.post("/support/message")
+async def send_support_message(msg: SupportMessage, current_user: dict = Depends(get_current_user)):
+    """Send a support message"""
+    message_doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "user_email": current_user["email"],
+        "business_name": current_user["business_name"],
+        "subject": msg.subject,
+        "message": msg.message,
+        "category": msg.category,
+        "status": "open",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.support_messages.insert_one(message_doc)
+    
+    return {"status": "sent", "message_id": message_doc["id"]}
+
+@api_router.get("/support/messages")
+async def get_support_messages(current_user: dict = Depends(get_current_user)):
+    """Get user's support messages"""
+    messages = await db.support_messages.find(
+        {"user_id": current_user["id"]}, {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    
+    return {"messages": messages}
 
 # ============== ROOT ROUTES ==============
 
