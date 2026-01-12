@@ -8,7 +8,8 @@ import {
   CreditCard, 
   Loader2,
   Sparkles,
-  Phone
+  Phone,
+  Plus
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
@@ -22,12 +23,6 @@ const tierColors = {
   starter: 'from-blue-500 to-cyan-500',
   growth: 'from-swave-primary to-purple-600',
   scale: 'from-swave-secondary to-orange-600'
-};
-
-const tierBadges = {
-  starter: 'Perfect for Getting Started',
-  growth: 'Most Popular Choice',
-  scale: 'For Serious Growth'
 };
 
 export default function ResultsPage() {
@@ -84,245 +79,187 @@ export default function ResultsPage() {
     return null;
   }
 
-  const recommendedTier = allTiers[result.tier];
-
   return (
     <div className="min-h-screen bg-swave-bg">
       {/* Header */}
       <header className="border-b border-swave-border">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3" data-testid="results-logo-link">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2" data-testid="results-logo-link">
             <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain" />
-            <span className="font-outfit font-bold text-xl text-white">SWAVE</span>
+            <span className="font-outfit font-bold text-lg text-white hidden sm:block">SWAVE</span>
           </Link>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-6 py-12">
+      <main className="max-w-4xl mx-auto px-4 py-8">
         {/* Results Header */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12"
+          className="text-center mb-8"
         >
-          <div className="inline-flex items-center gap-2 bg-swave-primary/10 text-swave-primary px-4 py-2 rounded-full mb-6">
+          <div className="inline-flex items-center gap-2 bg-swave-primary/10 text-swave-primary px-3 py-1 rounded-full mb-4">
             <Sparkles className="w-4 h-4" />
-            <span className="text-sm font-medium">Your Growth Plan Is Ready</span>
+            <span className="text-sm font-medium">Your Growth Plan</span>
           </div>
-          <h1 className="font-outfit text-4xl md:text-5xl font-bold mb-4" data-testid="results-title">
-            We Found Your Perfect Fit
+          <h1 className="font-outfit text-3xl md:text-4xl font-bold mb-3" data-testid="results-title">
+            {result.tier_name || 'Growth Business'}
           </h1>
-          <p className="text-xl text-swave-text-muted max-w-2xl mx-auto">
-            Based on your answers, here's what SWAVE learned about your business and our recommendation.
+          <p className="text-swave-text-muted max-w-lg mx-auto">
+            {result.outcome || 'A website designed to generate leads and bookings consistently.'}
           </p>
         </motion.div>
 
-        {/* Business Analysis */}
+        {/* What We Learned */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="mb-12"
+          className="mb-8"
         >
           <Card className="bg-swave-surface border-swave-border">
-            <CardHeader>
-              <CardTitle className="font-outfit text-2xl">Your Business Profile</CardTitle>
+            <CardHeader className="pb-3">
+              <CardTitle className="font-outfit text-lg">What We Learned</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid md:grid-cols-2 gap-6">
-                {Object.entries(result.business_analysis).map(([key, value]) => (
-                  key !== 'recommendation' && (
-                    <div key={key} className="flex items-start gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-swave-success mt-1 flex-shrink-0" />
-                      <div>
-                        <p className="text-swave-text-muted text-sm capitalize">
-                          {key.replace(/_/g, ' ')}
-                        </p>
-                        <p className="font-medium">{value}</p>
-                      </div>
-                    </div>
-                  )
+              <div className="grid gap-3">
+                {result.business_analysis && Object.entries(result.business_analysis)
+                  .filter(([key]) => key !== 'recommendation')
+                  .map(([key, value]) => (
+                  <div key={key} className="flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-swave-success mt-0.5 flex-shrink-0" />
+                    <span className="text-sm">{value}</span>
+                  </div>
                 ))}
-              </div>
-              <div className="mt-6 p-4 bg-swave-primary/10 rounded-lg border border-swave-primary/20">
-                <p className="text-swave-primary font-medium">
-                  {result.business_analysis.recommendation}
-                </p>
               </div>
             </CardContent>
           </Card>
         </motion.div>
 
-        {/* Recommended Plan */}
+        {/* Pricing Card */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="mb-12"
+          className="mb-8"
         >
-          <h2 className="font-outfit text-2xl font-bold mb-6 text-center">
-            Your Recommended System
-          </h2>
-          
           <Card className={`bg-swave-surface border-2 border-swave-primary shadow-glow-purple overflow-hidden`}>
-            <div className={`h-2 bg-gradient-to-r ${tierColors[result.tier]}`} />
-            <CardHeader>
-              <div className="flex items-center justify-between">
+            <div className={`h-1.5 bg-gradient-to-r ${tierColors[result.tier] || tierColors.growth}`} />
+            <CardContent className="p-5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                 <div>
-                  <div className="inline-flex items-center gap-2 bg-swave-secondary/10 text-swave-secondary px-3 py-1 rounded-full text-sm mb-2">
-                    {tierBadges[result.tier]}
-                  </div>
-                  <CardTitle className="font-outfit text-3xl capitalize">
-                    {result.tier} Plan
-                  </CardTitle>
+                  <p className="text-swave-text-muted text-sm mb-1">Recommended System</p>
+                  <h3 className="font-outfit text-2xl font-bold">{result.tier_name}</h3>
                 </div>
-                <div className="text-right">
-                  <p className="text-swave-text-muted text-sm">Starting from</p>
-                  <p className="font-outfit text-4xl font-bold text-swave-secondary">
-                    ${result.monthly_cost}
-                    <span className="text-lg text-swave-text-muted font-normal">/mo</span>
+                <div className="text-left sm:text-right">
+                  <p className="text-swave-text-muted text-sm">Investment</p>
+                  <p className="font-outfit text-2xl font-bold text-swave-secondary">
+                    {result.currency}{result.setup_cost_min?.toLocaleString()} – {result.currency}{result.setup_cost_max?.toLocaleString()}
+                  </p>
+                  <p className="text-sm text-swave-text-muted">
+                    + {result.currency}{result.monthly_cost}/mo care
                   </p>
                 </div>
               </div>
-            </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-2 gap-8">
-                <div>
-                  <h4 className="font-semibold mb-4">What's Included:</h4>
-                  <ul className="space-y-3">
-                    {result.features.map((feature, i) => (
-                      <li key={i} className="flex items-center gap-3">
-                        <CheckCircle2 className="w-5 h-5 text-swave-success flex-shrink-0" />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="space-y-4">
-                  <div className="bg-swave-bg rounded-xl p-6">
-                    <h4 className="font-semibold mb-4">Investment Breakdown</h4>
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-swave-text-muted">Setup Fee</span>
-                        <span className="font-semibold">${result.setup_cost.toLocaleString()}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-swave-text-muted">Monthly Care</span>
-                        <span className="font-semibold">${result.monthly_cost}/mo</span>
-                      </div>
-                      <div className="border-t border-swave-border pt-3 mt-3">
-                        <div className="flex justify-between items-center">
-                          <span className="text-swave-text-muted">Onboarding Deposit (50%)</span>
-                          <span className="font-bold text-swave-secondary">
-                            ${(result.setup_cost * 0.5).toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
+
+              <div className="bg-swave-bg rounded-lg p-4 mb-6">
+                <h4 className="font-semibold mb-3 text-sm">What's Included:</h4>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {result.features?.map((feature, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-swave-success flex-shrink-0" />
+                      <span className="text-sm">{feature}</span>
                     </div>
-                  </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-swave-primary/5 rounded-lg p-4 border border-swave-primary/20">
+                <h4 className="font-semibold mb-2 text-sm">How Payment Works</h4>
+                <div className="space-y-2 text-sm text-swave-text-muted">
+                  <p>1. <strong className="text-white">Onboarding:</strong> {result.currency}{result.onboarding_min} – {result.currency}{result.onboarding_max} (one-time)</p>
+                  <p>2. <strong className="text-white">50% Deposit</strong> due after onboarding</p>
+                  <p>3. <strong className="text-white">Remaining 50%</strong> split over 2 months</p>
+                  <p>4. <strong className="text-white">Monthly Care:</strong> {result.currency}{result.monthly_cost}/mo starts during build</p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </motion.div>
+
+        {/* Recommended Add-ons */}
+        {result.recommended_addons && result.recommended_addons.length > 0 && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="mb-8"
+          >
+            <h3 className="font-outfit text-lg font-semibold mb-4">
+              Recommended Add-ons
+            </h3>
+            <p className="text-sm text-swave-text-muted mb-4">
+              Based on your answers, these will significantly improve your results:
+            </p>
+            <div className="space-y-3">
+              {result.recommended_addons.map((addon, i) => (
+                <Card key={i} className="bg-swave-surface border-swave-border">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3">
+                        <Plus className="w-5 h-5 text-swave-secondary mt-0.5" />
+                        <div>
+                          <h4 className="font-semibold">{addon.name}</h4>
+                          <p className="text-sm text-swave-text-muted">{addon.description}</p>
+                        </div>
+                      </div>
+                      <div className="text-right text-sm flex-shrink-0">
+                        <p className="font-semibold">
+                          {addon.currency}{addon.setup_min} – {addon.currency}{addon.setup_max}
+                        </p>
+                        {addon.monthly_min && (
+                          <p className="text-swave-text-muted">
+                            + {addon.currency}{addon.monthly_min}-{addon.monthly_max}/mo
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </motion.div>
+        )}
 
         {/* Action Buttons */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto"
-        >
-          <Card className="bg-swave-surface border-swave-border p-6">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 rounded-xl bg-swave-primary/10 flex items-center justify-center">
-                <Calendar className="w-6 h-6 text-swave-primary" />
-              </div>
-              <div>
-                <h3 className="font-outfit text-xl font-semibold">Book Strategy Call</h3>
-                <p className="text-swave-text-muted text-sm">Free 30-minute consultation</p>
-              </div>
-            </div>
-            <p className="text-swave-text-muted mb-6">
-              Not ready to commit? Let's talk through your needs and answer any questions.
-            </p>
-            <Button 
-              onClick={handleBookCall}
-              variant="outline"
-              className="w-full border-swave-primary text-swave-primary hover:bg-swave-primary/10 rounded-full py-6"
-              data-testid="book-call-btn"
-            >
-              <Phone className="mr-2 h-5 w-5" />
-              Schedule a Call
-            </Button>
-          </Card>
-
-          <Card className="bg-swave-surface border-swave-secondary shadow-glow-orange p-6">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 rounded-xl bg-swave-secondary/10 flex items-center justify-center">
-                <CreditCard className="w-6 h-6 text-swave-secondary" />
-              </div>
-              <div>
-                <h3 className="font-outfit text-xl font-semibold">Start Onboarding</h3>
-                <p className="text-swave-text-muted text-sm">Begin your growth journey</p>
-              </div>
-            </div>
-            <p className="text-swave-text-muted mb-6">
-              Ready to move fast? Pay the onboarding deposit and we'll start building.
-            </p>
-            <Button 
-              onClick={handleStartOnboarding}
-              className="w-full bg-swave-secondary hover:bg-swave-secondary-glow rounded-full py-6 shadow-glow-orange"
-              data-testid="start-onboarding-btn"
-            >
-              Start Building
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-          </Card>
-        </motion.div>
-
-        {/* Other Tiers Preview */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="mt-16"
+          className="space-y-4"
         >
-          <h3 className="font-outfit text-xl font-semibold mb-6 text-center text-swave-text-muted">
-            Other Available Plans
-          </h3>
-          <div className="grid md:grid-cols-3 gap-6">
-            {Object.entries(allTiers).map(([key, tier]) => (
-              <Card 
-                key={key}
-                className={`bg-swave-surface border-swave-border ${
-                  key === result.tier ? 'opacity-50' : ''
-                }`}
-              >
-                <CardHeader className="pb-2">
-                  <CardTitle className="font-outfit text-lg capitalize">{tier.name}</CardTitle>
-                  <CardDescription>
-                    ${tier.monthly_cost}/mo
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2 text-sm">
-                    {tier.features.slice(0, 3).map((f, i) => (
-                      <li key={i} className="flex items-center gap-2 text-swave-text-muted">
-                        <CheckCircle2 className="w-4 h-4 text-swave-success" />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                  {key === result.tier && (
-                    <p className="mt-4 text-xs text-swave-primary font-medium">
-                      This is your recommended plan
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <Button 
+            onClick={handleStartOnboarding}
+            className="w-full bg-swave-secondary hover:bg-swave-secondary-glow rounded-full py-6 text-lg shadow-glow-orange"
+            data-testid="start-onboarding-btn"
+          >
+            Start Onboarding
+            <ArrowRight className="ml-2 h-5 w-5" />
+          </Button>
+          
+          <Button 
+            onClick={handleBookCall}
+            variant="outline"
+            className="w-full border-swave-primary text-swave-primary hover:bg-swave-primary/10 rounded-full py-6"
+            data-testid="book-call-btn"
+          >
+            <Phone className="mr-2 h-5 w-5" />
+            Book Strategy Call First
+          </Button>
+          
+          <p className="text-center text-sm text-swave-text-muted">
+            Not sure? Book a free call to discuss your needs.
+          </p>
         </motion.div>
       </main>
     </div>
