@@ -104,7 +104,8 @@ export default function OnboardingPage() {
   };
 
   const selectedTier = tiers[tier];
-  const depositAmount = selectedTier ? selectedTier.setup_cost * 0.5 : 0;
+  const onboardingFee = selectedTier ? (selectedTier.onboarding_min || selectedTier.setup_cost * 0.2) : 300;
+  const currency = selectedTier?.currency || 'EC$';
 
   if (loading) {
     return (
