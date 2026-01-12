@@ -616,6 +616,9 @@ async def submit_quiz(submission: QuizSubmission):
     
     await db.quiz_results.insert_one(result_doc)
     
+    # Remove _id before returning (MongoDB adds it)
+    result_doc.pop("_id", None)
+    
     return result_doc
 
 @api_router.get("/quiz/result/{result_id}")
