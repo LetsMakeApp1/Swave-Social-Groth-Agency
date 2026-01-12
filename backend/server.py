@@ -1087,6 +1087,276 @@ async def get_support_messages(current_user: dict = Depends(get_current_user)):
     
     return {"messages": messages}
 
+# ============== ADMIN ROUTES ==============
+
+async def require_admin(current_user: dict = Depends(get_current_user)):
+    """Verify user is admin"""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return current_user
+
+# Content/Post Models
+class ContentPost(BaseModel):
+    client_id: str
+    title: str
+    content: str
+    platform: str  # instagram, facebook, etc
+    scheduled_date: Optional[str] = None
+    status: str = "draft"  # draft, pending_review, approved, scheduled, published
+    media_urls: List[str] = []
+
+class ContentPostUpdate(BaseModel):
+    title: Optional[str] = None
+    content: Optional[str] = None
+    platform: Optional[str] = None
+    scheduled_date: Optional[str] = None
+    status: Optional[str] = None
+    media_urls: Optional[List[str]] = None
+    client_feedback: Optional[str] = None
+
+@api_router.get("/admin/clients")
+async def get_all_clients(admin: dict = Depends(require_admin)):
+    """Get all clients for admin"""
+    clients = await db.users.find({"role": {"$ne": "admin"}}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    
+    # Enrich with onboarding status and recent activity
+    enriched_clients = []
+    for client in clients:
+        onboarding = await db.onboarding_progress.find_one({"user_id": client["id"]}, {"_id": 0})
+        lead = await db.leads.find_one({"email": client["email"]}, {"_id": 0})
+        
+        enriched_clients.append({
+            **client,
+            "status": onboarding.get("status", "new") if onboarding else "new",
+            "onboarding_progress": onboarding.get("progress", 0) if onboarding else 0,
+            "tier": lead.get("tier") if lead else client.get("tier"),
+            "source": lead.get("source") if lead else "direct"
+        })
+    
+    return {"clients": enriched_clients}
+
+@api_router.get("/admin/clients/{client_id}")
+async def get_client_details(client_id: str, admin: dict = Depends(require_admin)):
+    """Get detailed client info"""
+    client = await db.users.find_one({"id": client_id}, {"_id": 0, "password_hash": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    onboarding = await db.onboarding_progress.find_one({"user_id": client_id}, {"_id": 0})
+    lead = await db.leads.find_one({"email": client["email"]}, {"_id": 0})
+    payments = await db.payment_transactions.find({"user_id": client_id}, {"_id": 0}).to_list(100)
+    messages = await db.support_messages.find({"user_id": client_id}, {"_id": 0}).to_list(50)
+    posts = await db.content_posts.find({"client_id": client_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    return {
+        "client": client,
+        "onboarding": onboarding,
+        "lead_info": lead,
+        "payments": payments,
+        "messages": messages,
+        "posts": posts
+    }
+
+@api_router.put("/admin/clients/{client_id}/status")
+async def update_client_status(client_id: str, status: str, admin: dict = Depends(require_admin)):
+    """Update client status (onboarding, building, live)"""
+    result = await db.onboarding_progress.update_one(
+        {"user_id": client_id},
+        {"$set": {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    return {"status": "updated", "new_status": status}
+
+@api_router.get("/admin/leads")
+async def get_all_leads(admin: dict = Depends(require_admin)):
+    """Get all leads for admin"""
+    leads = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return {"leads": leads}
+
+@api_router.get("/admin/bookings")
+async def get_all_bookings(admin: dict = Depends(require_admin)):
+    """Get all bookings for admin"""
+    bookings = await db.bookings.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return {"bookings": bookings}
+
+@api_router.get("/admin/quiz-results")
+async def get_all_quiz_results(admin: dict = Depends(require_admin)):
+    """Get all quiz results for admin"""
+    results = await db.quiz_results.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return {"results": results}
+
+@api_router.get("/admin/messages")
+async def get_all_support_messages(admin: dict = Depends(require_admin)):
+    """Get all support messages for admin"""
+    messages = await db.support_messages.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return {"messages": messages}
+
+@api_router.put("/admin/messages/{message_id}/reply")
+async def reply_to_message(message_id: str, reply: str, admin: dict = Depends(require_admin)):
+    """Reply to a support message"""
+    result = await db.support_messages.update_one(
+        {"id": message_id},
+        {"$set": {
+            "admin_reply": reply,
+            "replied_by": admin["id"],
+            "replied_at": datetime.now(timezone.utc).isoformat(),
+            "status": "replied"
+        }}
+    )
+    return {"status": "replied"}
+
+# Content Management
+@api_router.post("/admin/content")
+async def create_content_post(post: ContentPost, admin: dict = Depends(require_admin)):
+    """Create a content post for a client"""
+    post_doc = {
+        "id": str(uuid.uuid4()),
+        "client_id": post.client_id,
+        "title": post.title,
+        "content": post.content,
+        "platform": post.platform,
+        "scheduled_date": post.scheduled_date,
+        "status": post.status,
+        "media_urls": post.media_urls,
+        "created_by": admin["id"],
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.content_posts.insert_one(post_doc)
+    post_doc.pop("_id", None)
+    
+    return post_doc
+
+@api_router.get("/admin/content")
+async def get_all_content(admin: dict = Depends(require_admin)):
+    """Get all content posts"""
+    posts = await db.content_posts.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return {"posts": posts}
+
+@api_router.get("/admin/content/client/{client_id}")
+async def get_client_content(client_id: str, admin: dict = Depends(require_admin)):
+    """Get content for specific client"""
+    posts = await db.content_posts.find({"client_id": client_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"posts": posts}
+
+@api_router.put("/admin/content/{post_id}")
+async def update_content_post(post_id: str, update: ContentPostUpdate, admin: dict = Depends(require_admin)):
+    """Update a content post"""
+    update_data = {k: v for k, v in update.model_dump().items() if v is not None}
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    update_data["updated_by"] = admin["id"]
+    
+    await db.content_posts.update_one({"id": post_id}, {"$set": update_data})
+    return {"status": "updated"}
+
+@api_router.delete("/admin/content/{post_id}")
+async def delete_content_post(post_id: str, admin: dict = Depends(require_admin)):
+    """Delete a content post"""
+    await db.content_posts.delete_one({"id": post_id})
+    return {"status": "deleted"}
+
+# Client content view (for clients to see their posts)
+@api_router.get("/client/content")
+async def get_my_content(current_user: dict = Depends(get_current_user)):
+    """Get content posts for current client"""
+    posts = await db.content_posts.find(
+        {"client_id": current_user["id"]}, 
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return {"posts": posts}
+
+@api_router.post("/client/content/{post_id}/feedback")
+async def submit_content_feedback(post_id: str, feedback: str, current_user: dict = Depends(get_current_user)):
+    """Submit feedback on a content post"""
+    await db.content_posts.update_one(
+        {"id": post_id, "client_id": current_user["id"]},
+        {"$set": {
+            "client_feedback": feedback,
+            "feedback_at": datetime.now(timezone.utc).isoformat(),
+            "status": "pending_review"
+        }}
+    )
+    return {"status": "feedback_submitted"}
+
+@api_router.post("/client/content/{post_id}/approve")
+async def approve_content(post_id: str, current_user: dict = Depends(get_current_user)):
+    """Client approves content for publishing"""
+    await db.content_posts.update_one(
+        {"id": post_id, "client_id": current_user["id"]},
+        {"$set": {
+            "status": "approved",
+            "approved_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    return {"status": "approved"}
+
+# Admin Stats/Overview
+@api_router.get("/admin/stats")
+async def get_admin_stats(admin: dict = Depends(require_admin)):
+    """Get admin dashboard stats"""
+    total_clients = await db.users.count_documents({"role": {"$ne": "admin"}})
+    total_leads = await db.leads.count_documents({})
+    total_bookings = await db.bookings.count_documents({})
+    pending_messages = await db.support_messages.count_documents({"status": "open"})
+    
+    # Clients by status
+    onboarding_count = await db.onboarding_progress.count_documents({"status": "onboarding"})
+    building_count = await db.onboarding_progress.count_documents({"status": "building"})
+    live_count = await db.onboarding_progress.count_documents({"status": "live"})
+    
+    # Content stats
+    pending_posts = await db.content_posts.count_documents({"status": "pending_review"})
+    scheduled_posts = await db.content_posts.count_documents({"status": "scheduled"})
+    
+    # Recent activity
+    recent_leads = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).limit(5).to_list(5)
+    recent_messages = await db.support_messages.find({}, {"_id": 0}).sort("created_at", -1).limit(5).to_list(5)
+    
+    return {
+        "totals": {
+            "clients": total_clients,
+            "leads": total_leads,
+            "bookings": total_bookings,
+            "pending_messages": pending_messages
+        },
+        "client_status": {
+            "onboarding": onboarding_count,
+            "building": building_count,
+            "live": live_count
+        },
+        "content": {
+            "pending_review": pending_posts,
+            "scheduled": scheduled_posts
+        },
+        "recent_leads": recent_leads,
+        "recent_messages": recent_messages
+    }
+
+# Create admin user endpoint (one-time setup)
+@api_router.post("/admin/setup")
+async def setup_admin(email: str, password: str, secret: str):
+    """One-time admin setup - requires secret key"""
+    if secret != "SWAVE-ADMIN-2024":
+        raise HTTPException(status_code=403, detail="Invalid secret")
+    
+    existing = await db.users.find_one({"email": email})
+    if existing:
+        raise HTTPException(status_code=400, detail="User already exists")
+    
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        "id": user_id,
+        "email": email,
+        "password_hash": hash_password(password),
+        "business_name": "SWAVE Admin",
+        "role": "admin",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.users.insert_one(user_doc)
+    
+    return {"status": "admin_created", "email": email}
+
 # ============== ROOT ROUTES ==============
 
 @api_router.get("/")
