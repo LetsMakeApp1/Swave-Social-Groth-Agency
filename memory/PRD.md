@@ -10,7 +10,7 @@ Build SWAVE as a complete customer journey system featuring:
 - Results Page with tier recommendations
 - Strategy Call booking system
 - Onboarding with payment processing
-- SWAVE Growth App dashboard
+- SWAVE Growth App dashboard (Full MVP)
 
 ## User Personas
 1. **Small Business Owner** - Hair & Beauty, Fitness, Rentals
@@ -24,68 +24,75 @@ Build SWAVE as a complete customer journey system featuring:
 - Stripe payment processing for onboarding deposits
 - JWT-based secure authentication
 - MongoDB for data persistence
+- Resend for email notifications
 
 ## What's Been Implemented (January 2025)
 
-### Backend (FastAPI)
-- ✅ User authentication (register, login, JWT tokens)
-- ✅ Smart Estimate Quiz submission and scoring
-- ✅ Lead management (create, list)
-- ✅ Booking management (strategy calls)
-- ✅ Stripe payment checkout integration
-- ✅ Dashboard stats API
-- ✅ Pricing tiers endpoint
-
-### Frontend (React)
+### Phase 1 - Core Funnel
 - ✅ Homepage with hero, features, industries, stats sections
 - ✅ Smart Estimate Quiz (5 questions, animations)
 - ✅ Results Page with tier recommendation
 - ✅ Book Strategy Call page with calendar
 - ✅ Onboarding/Payment page with Stripe redirect
 - ✅ Login & Registration pages
-- ✅ Dashboard with stats and quick actions
+- ✅ Basic Dashboard
 
-### Design
-- ✅ SWAVE branding with logo
-- ✅ Dark theme (#0A0A0F background)
-- ✅ Purple/Orange accent colors
-- ✅ Outfit + Manrope fonts
-- ✅ Glow effects and animations
-- ✅ Responsive design
+### Phase 2 - SWAVE App MVP (Complete)
+- ✅ **Dashboard Home** - Welcome banner, system status cards, stats, weekly charts
+- ✅ **My System** - Website/App/Social/Analytics cards with status & features
+- ✅ **Onboarding Checklist** - 5-step checklist with progress bar
+- ✅ **Analytics** - Monthly summary, tier distribution, lead sources, insights
+- ✅ **Payments & Plans** - Current plan, upcoming charges, payment history
+- ✅ **Reports** - Monthly growth report with insights and recommendations
+- ✅ **Support** - Message submission and history
 
-## Prioritized Backlog
+### Backend APIs Added
+- ✅ `/api/dashboard/stats` - Basic stats
+- ✅ `/api/dashboard/analytics` - Comprehensive analytics
+- ✅ `/api/client/profile` - Client profile with onboarding status
+- ✅ `/api/client/onboarding/{item_id}` - Update checklist items
+- ✅ `/api/client/invoices` - Payment history and plan info
+- ✅ `/api/reports/monthly` - Monthly growth report
+- ✅ `/api/support/message` - Send support messages
+- ✅ `/api/support/messages` - Get message history
 
-### P0 - Critical (Next)
-- [ ] Resend email integration (user to provide API key)
-- [ ] Email notifications after quiz completion
-
-### P1 - High Priority
-- [ ] Password reset flow
-- [ ] User profile editing
-- [ ] Full booking management in dashboard
-- [ ] Lead details view
-
-### P2 - Medium Priority
-- [ ] Social media content scheduling
-- [ ] Analytics with charts (Recharts)
-- [ ] PayPal integration (as alternative payment)
-- [ ] Webhook handling for payment confirmations
-
-### P3 - Future Enhancements
-- [ ] Custom app for each client
-- [ ] Multi-user team support
-- [ ] Automated follow-up sequences
-- [ ] A/B testing dashboard
+### Email Integration
+- ✅ Resend configured with API key
+- ✅ Email notification triggers when leads proceed after quiz
+- ⚠️ Requires domain verification in Resend to send to all recipients (test mode limitation)
 
 ## Tech Stack
 - **Frontend**: React 19, Tailwind CSS, Framer Motion, Shadcn UI
 - **Backend**: FastAPI, Pydantic, Motor (async MongoDB)
 - **Database**: MongoDB
 - **Payments**: Stripe (via emergentintegrations)
+- **Email**: Resend
 - **Auth**: JWT with bcrypt password hashing
 
+## Prioritized Backlog
+
+### P0 - Critical (For Full Production)
+- [ ] Verify domain in Resend for production emails
+- [ ] Add email templates for: Call booking confirmation, Onboarding welcome
+
+### P1 - High Priority
+- [ ] Password reset flow
+- [ ] File upload in onboarding checklist
+- [ ] Admin panel for managing clients
+
+### P2 - Medium Priority
+- [ ] PayPal as payment alternative
+- [ ] Social media content calendar integration
+- [ ] Automated follow-up email sequences
+
+### P3 - Future Enhancements
+- [ ] Custom app builder for clients
+- [ ] Multi-user team support
+- [ ] A/B testing dashboard
+- [ ] Referral tracking system
+
 ## Next Tasks
-1. Configure Resend email integration when user provides API key
-2. Add email notifications for lead capture
-3. Implement dashboard analytics charts
-4. Add PayPal as payment alternative
+1. Verify domain in Resend dashboard (resend.com/domains)
+2. Add more email templates for automation flow
+3. Build admin panel for client management
+4. Implement client acquisition tracking
