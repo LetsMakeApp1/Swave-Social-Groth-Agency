@@ -33,6 +33,7 @@ export default function OnboardingPage() {
     phone: ''
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   // Check for cancelled payment
   useEffect(() => {
