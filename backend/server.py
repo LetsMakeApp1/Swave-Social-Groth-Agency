@@ -694,7 +694,10 @@ async def create_checkout(request: Request, payment_data: OnboardingPaymentReque
         raise HTTPException(status_code=400, detail="Invalid tier")
     
     tier_info = PRICING_TIERS[payment_data.tier]
-    onboarding_fee = tier_info["setup_cost"] * 0.5  # 50% deposit
+    # Use onboarding fee (EC$ converted to USD at ~2.7 rate for Stripe)
+    onboarding_fee_ec = tier_info.get("onboarding_min", 300)
+    # Convert EC$ to USD (EC$2.70 = US$1)
+    onboarding_fee_usd = round(onboarding_fee_ec / 2.7, 2)
     
     host_url = str(request.base_url).rstrip('/')
     webhook_url = f"{host_url}/api/webhook/stripe"
@@ -705,7 +708,7 @@ async def create_checkout(request: Request, payment_data: OnboardingPaymentReque
     cancel_url = f"{payment_data.origin_url}/onboarding?cancelled=true"
     
     checkout_request = CheckoutSessionRequest(
-        amount=float(onboarding_fee),
+        amount=float(onboarding_fee_usd),
         currency="usd",
         success_url=success_url,
         cancel_url=cancel_url,
