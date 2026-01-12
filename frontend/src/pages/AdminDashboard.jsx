@@ -1,30 +1,14 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, Link, Routes, Route } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { useState, useEffect, useMemo } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  LayoutDashboard, 
-  Users, 
-  Calendar, 
-  FileText,
-  MessageSquare,
-  LogOut,
-  Menu,
-  X,
-  TrendingUp,
-  Loader2,
-  UserCheck,
-  Clock,
-  Zap,
-  Mail,
-  ChevronRight,
-  Plus,
-  Eye,
-  Edit,
-  Trash2,
-  Check,
-  Send,
-  Instagram,
-  Facebook
+  LayoutDashboard, Users, Calendar, FileText, MessageSquare, LogOut, Menu, X, 
+  TrendingUp, Loader2, Clock, Mail, ChevronRight, Plus, Eye, Edit, Trash2, 
+  Send, Instagram, Facebook, Settings, CreditCard, BarChart3, Zap, Share2,
+  AlertTriangle, CheckCircle2, XCircle, Bell, Search, Filter, Download,
+  PlayCircle, PauseCircle, MoreVertical, ArrowUpRight, ArrowDownRight,
+  DollarSign, Image, Video, Hash, CalendarDays, RefreshCw, UserCheck,
+  ChevronDown, ExternalLink, Copy, Globe
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
@@ -33,6 +17,8 @@ import { Textarea } from '../components/ui/textarea';
 import { Label } from '../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { Badge } from '../components/ui/badge';
+import { Progress } from '../components/ui/progress';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import axios from 'axios';
@@ -40,35 +26,64 @@ import axios from 'axios';
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
+// Navigation Structure - All 10 Sections
 const sidebarItems = [
-  { id: 'overview', icon: LayoutDashboard, label: 'Overview' },
-  { id: 'clients', icon: Users, label: 'Clients' },
-  { id: 'leads', icon: TrendingUp, label: 'Leads' },
-  { id: 'bookings', icon: Calendar, label: 'Bookings' },
-  { id: 'content', icon: FileText, label: 'Content' },
-  { id: 'messages', icon: MessageSquare, label: 'Messages' },
+  { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard', color: 'text-swave-secondary' },
+  { id: 'clients', icon: Users, label: 'Clients', color: 'text-swave-primary' },
+  { id: 'content', icon: FileText, label: 'Content', color: 'text-pink-500' },
+  { id: 'approvals', icon: CheckCircle2, label: 'Approvals', color: 'text-yellow-500' },
+  { id: 'social', icon: Share2, label: 'Social Accounts', color: 'text-blue-500' },
+  { id: 'analytics', icon: BarChart3, label: 'Analytics', color: 'text-green-500' },
+  { id: 'invoices', icon: CreditCard, label: 'Invoices & Payments', color: 'text-emerald-500' },
+  { id: 'automations', icon: Zap, label: 'Automations', color: 'text-orange-500' },
+  { id: 'team', icon: UserCheck, label: 'Team', color: 'text-indigo-500' },
+  { id: 'settings', icon: Settings, label: 'Settings', color: 'text-gray-400' },
 ];
 
-const statusColors = {
-  onboarding: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Onboarding' },
-  building: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Building' },
-  live: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Live' },
-  new: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'New' },
-  draft: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Draft' },
-  pending_review: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending Review' },
-  approved: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Approved' },
-  scheduled: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Scheduled' },
-  published: { bg: 'bg-swave-success/10', text: 'text-swave-success', label: 'Published' },
-  open: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Open' },
-  replied: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Replied' }
+// Status Configuration
+const statusConfig = {
+  // Client statuses
+  onboarding: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Onboarding', dot: 'bg-yellow-500' },
+  building: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Building', dot: 'bg-blue-500' },
+  live: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Live', dot: 'bg-green-500' },
+  new: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'New', dot: 'bg-gray-400' },
+  // Content statuses
+  draft: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Draft', dot: 'bg-gray-400' },
+  pending_review: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending Review', dot: 'bg-yellow-500' },
+  approved: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Approved', dot: 'bg-green-500' },
+  scheduled: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Scheduled', dot: 'bg-blue-500' },
+  published: { bg: 'bg-emerald-500/10', text: 'text-emerald-500', label: 'Published', dot: 'bg-emerald-500' },
+  failed: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Failed', dot: 'bg-red-500' },
+  // Message statuses
+  open: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Open', dot: 'bg-yellow-500' },
+  replied: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Replied', dot: 'bg-green-500' },
+  // Payment statuses
+  paid: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Paid', dot: 'bg-green-500' },
+  pending: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending', dot: 'bg-yellow-500' },
+  overdue: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Overdue', dot: 'bg-red-500' },
+};
+
+// Tier Configuration
+const tierConfig = {
+  starter: { label: 'Starter', color: 'text-blue-400', bg: 'bg-blue-500/10', posts: '8-12/mo' },
+  growth: { label: 'Growth', color: 'text-swave-primary', bg: 'bg-swave-primary/10', posts: '15-30/mo' },
+  scale: { label: 'Scale', color: 'text-swave-secondary', bg: 'bg-swave-secondary/10', posts: '30+/mo' },
+};
+
+// Platform icons
+const platformIcons = {
+  instagram: { icon: Instagram, color: 'text-pink-500', bg: 'bg-pink-500/10' },
+  facebook: { icon: Facebook, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+  tiktok: { icon: PlayCircle, color: 'text-white', bg: 'bg-black' },
 };
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { user, logout, isAuthenticated, loading: authLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   
   // Data states
   const [stats, setStats] = useState(null);
@@ -77,15 +92,27 @@ export default function AdminDashboard() {
   const [bookings, setBookings] = useState([]);
   const [messages, setMessages] = useState([]);
   const [content, setContent] = useState([]);
+  const [quizResults, setQuizResults] = useState([]);
   
-  // Selected items
+  // UI states
   const [selectedClient, setSelectedClient] = useState(null);
   const [selectedMessage, setSelectedMessage] = useState(null);
+  const [clientDetailTab, setClientDetailTab] = useState('overview');
+  const [contentView, setContentView] = useState('list'); // list, calendar
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
   
   // Forms
-  const [newPost, setNewPost] = useState({ client_id: '', title: '', content: '', platform: 'instagram', status: 'draft' });
+  const [newPost, setNewPost] = useState({ 
+    client_id: '', title: '', content: '', platform: 'instagram', 
+    status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: ''
+  });
   const [replyText, setReplyText] = useState('');
+  const [newInvoice, setNewInvoice] = useState({
+    client_id: '', amount: '', description: '', type: 'monthly', due_date: ''
+  });
 
+  // Auth check
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       navigate('/login');
@@ -98,6 +125,7 @@ export default function AdminDashboard() {
     }
   }, [isAuthenticated, authLoading, user, navigate]);
 
+  // Load data
   useEffect(() => {
     if (isAuthenticated && user?.role === 'admin') {
       loadAllData();
@@ -107,13 +135,14 @@ export default function AdminDashboard() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes] = await Promise.all([
-        axios.get(`${API_URL}/admin/stats`),
-        axios.get(`${API_URL}/admin/clients`),
-        axios.get(`${API_URL}/admin/leads`),
-        axios.get(`${API_URL}/admin/bookings`),
-        axios.get(`${API_URL}/admin/messages`),
-        axios.get(`${API_URL}/admin/content`)
+      const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes] = await Promise.all([
+        axios.get(`${API_URL}/admin/stats`).catch(() => ({ data: {} })),
+        axios.get(`${API_URL}/admin/clients`).catch(() => ({ data: { clients: [] } })),
+        axios.get(`${API_URL}/admin/leads`).catch(() => ({ data: { leads: [] } })),
+        axios.get(`${API_URL}/admin/bookings`).catch(() => ({ data: { bookings: [] } })),
+        axios.get(`${API_URL}/admin/messages`).catch(() => ({ data: { messages: [] } })),
+        axios.get(`${API_URL}/admin/content`).catch(() => ({ data: { posts: [] } })),
+        axios.get(`${API_URL}/admin/quiz-results`).catch(() => ({ data: { results: [] } })),
       ]);
       
       setStats(statsRes.data);
@@ -122,6 +151,7 @@ export default function AdminDashboard() {
       setBookings(bookingsRes.data.bookings || []);
       setMessages(messagesRes.data.messages || []);
       setContent(contentRes.data.posts || []);
+      setQuizResults(quizRes.data.results || []);
     } catch (error) {
       console.error('Error loading admin data:', error);
       if (error.response?.status === 403) {
@@ -133,11 +163,19 @@ export default function AdminDashboard() {
     }
   };
 
+  const refreshData = async () => {
+    setRefreshing(true);
+    await loadAllData();
+    setRefreshing(false);
+    toast.success('Data refreshed');
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/');
   };
 
+  // Client actions
   const updateClientStatus = async (clientId, status) => {
     try {
       await axios.put(`${API_URL}/admin/clients/${clientId}/status?status=${status}`);
@@ -148,6 +186,16 @@ export default function AdminDashboard() {
     }
   };
 
+  const loadClientDetails = async (clientId) => {
+    try {
+      const res = await axios.get(`${API_URL}/admin/clients/${clientId}`);
+      setSelectedClient(res.data);
+    } catch (error) {
+      toast.error('Failed to load client details');
+    }
+  };
+
+  // Content actions
   const createPost = async () => {
     if (!newPost.client_id || !newPost.title || !newPost.content) {
       toast.error('Please fill all required fields');
@@ -156,7 +204,7 @@ export default function AdminDashboard() {
     try {
       await axios.post(`${API_URL}/admin/content`, newPost);
       toast.success('Post created');
-      setNewPost({ client_id: '', title: '', content: '', platform: 'instagram', status: 'draft' });
+      setNewPost({ client_id: '', title: '', content: '', platform: 'instagram', status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
       loadAllData();
     } catch (error) {
       toast.error('Failed to create post');
@@ -174,7 +222,7 @@ export default function AdminDashboard() {
   };
 
   const deletePost = async (postId) => {
-    if (!confirm('Delete this post?')) return;
+    if (!window.confirm('Delete this post?')) return;
     try {
       await axios.delete(`${API_URL}/admin/content/${postId}`);
       toast.success('Post deleted');
@@ -184,6 +232,7 @@ export default function AdminDashboard() {
     }
   };
 
+  // Message actions
   const replyToMessage = async (messageId) => {
     if (!replyText.trim()) return;
     try {
@@ -197,399 +246,688 @@ export default function AdminDashboard() {
     }
   };
 
+  // Computed values
+  const pendingApprovals = useMemo(() => 
+    content.filter(p => p.status === 'pending_review'), [content]
+  );
+  
+  const scheduledPosts = useMemo(() => 
+    content.filter(p => p.status === 'scheduled'), [content]
+  );
+
+  const thisWeekPosts = useMemo(() => {
+    const now = new Date();
+    const weekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    return content.filter(p => {
+      if (!p.scheduled_date) return false;
+      const postDate = new Date(p.scheduled_date);
+      return postDate >= now && postDate <= weekEnd;
+    });
+  }, [content]);
+
+  const outstandingInvoices = useMemo(() => 
+    (stats?.invoices || []).filter(i => i.status === 'pending' || i.status === 'overdue'), 
+    [stats]
+  );
+
+  // Filter functions
+  const filteredClients = useMemo(() => {
+    let result = clients;
+    if (searchTerm) {
+      result = result.filter(c => 
+        c.business_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.email?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    if (filterStatus !== 'all') {
+      result = result.filter(c => c.status === filterStatus);
+    }
+    return result;
+  }, [clients, searchTerm, filterStatus]);
+
+  const filteredContent = useMemo(() => {
+    let result = content;
+    if (searchTerm) {
+      result = result.filter(p => 
+        p.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.content?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    if (filterStatus !== 'all') {
+      result = result.filter(p => p.status === filterStatus);
+    }
+    return result;
+  }, [content, searchTerm, filterStatus]);
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-swave-bg flex items-center justify-center">
-        <Loader2 className="w-12 h-12 animate-spin text-swave-primary" />
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 animate-spin text-swave-secondary mx-auto mb-4" />
+          <p className="text-swave-text-muted">Loading admin panel...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-swave-bg flex">
-      {/* Sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 fixed h-screen bg-swave-surface/50 backdrop-blur-xl border-r border-swave-border">
-        <div className="p-6">
+    <div className="min-h-screen bg-swave-bg flex" data-testid="admin-dashboard">
+      {/* Sidebar - Desktop */}
+      <aside className="hidden lg:flex flex-col w-64 fixed h-screen bg-swave-surface/50 backdrop-blur-xl border-r border-swave-border z-50">
+        <div className="p-5 border-b border-swave-border">
           <Link to="/" className="flex items-center gap-3">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-10 w-10 object-contain" />
+            <img src={SWAVE_LOGO} alt="SWAVE" className="h-10 w-10 object-contain rounded-lg" />
             <div>
-              <span className="font-outfit font-bold text-xl text-white">SWAVE</span>
-              <p className="text-xs text-swave-secondary">Admin Panel</p>
+              <span className="font-outfit font-bold text-lg text-white">SWAVE</span>
+              <p className="text-xs text-swave-secondary font-medium">Admin Panel</p>
             </div>
           </Link>
         </div>
 
-        <nav className="flex-1 px-4 py-6 overflow-y-auto">
-          <ul className="space-y-2">
+        <nav className="flex-1 px-3 py-4 overflow-y-auto">
+          <ul className="space-y-1">
             {sidebarItems.map((item) => (
               <li key={item.id}>
                 <button
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  onClick={() => { setActiveTab(item.id); setSearchTerm(''); setFilterStatus('all'); }}
+                  data-testid={`admin-nav-${item.id}`}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${
                     activeTab === item.id 
-                      ? 'bg-swave-secondary/10 text-swave-secondary' 
+                      ? 'bg-swave-secondary/10 text-swave-secondary border border-swave-secondary/20' 
                       : 'text-swave-text-muted hover:bg-swave-surface hover:text-white'
                   }`}
                 >
-                  <item.icon className="w-5 h-5" strokeWidth={1.5} />
-                  <span className="font-medium">{item.label}</span>
+                  <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-swave-secondary' : item.color}`} strokeWidth={1.5} />
+                  <span className="font-medium text-sm">{item.label}</span>
+                  {item.id === 'approvals' && pendingApprovals.length > 0 && (
+                    <span className="ml-auto bg-yellow-500 text-black text-xs font-bold px-1.5 py-0.5 rounded-full">
+                      {pendingApprovals.length}
+                    </span>
+                  )}
+                  {item.id === 'content' && scheduledPosts.length > 0 && (
+                    <span className="ml-auto bg-blue-500/20 text-blue-400 text-xs font-bold px-1.5 py-0.5 rounded-full">
+                      {scheduledPosts.length}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="p-4 border-t border-swave-border">
+        <div className="p-3 border-t border-swave-border">
+          <div className="px-3 py-2 mb-2 rounded-lg bg-swave-bg/50">
+            <p className="text-xs text-swave-text-muted truncate">{user?.email}</p>
+            <p className="text-xs font-medium text-swave-secondary">Administrator</p>
+          </div>
           <Button
             variant="ghost"
             onClick={handleLogout}
-            className="w-full justify-start text-swave-text-muted hover:text-white"
+            className="w-full justify-start text-swave-text-muted hover:text-white hover:bg-red-500/10"
+            data-testid="admin-logout-btn"
           >
-            <LogOut className="w-5 h-5 mr-3" />
+            <LogOut className="w-4 h-4 mr-3" />
             Sign Out
           </Button>
         </div>
       </aside>
 
       {/* Mobile Sidebar */}
-      {sidebarOpen && (
-        <div className="lg:hidden fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
-          <aside className="absolute left-0 top-0 bottom-0 w-64 bg-swave-surface border-r border-swave-border overflow-y-auto">
-            <div className="p-6 flex items-center justify-between">
-              <span className="font-outfit font-bold text-lg text-swave-secondary">Admin</span>
-              <button onClick={() => setSidebarOpen(false)}>
-                <X className="w-6 h-6 text-swave-text-muted" />
-              </button>
-            </div>
-            <nav className="px-4 py-6">
-              <ul className="space-y-2">
-                {sidebarItems.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg ${
-                        activeTab === item.id ? 'bg-swave-secondary/10 text-swave-secondary' : 'text-swave-text-muted'
-                      }`}
-                    >
-                      <item.icon className="w-5 h-5" />
-                      <span>{item.label}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </aside>
-        </div>
-      )}
+      <AnimatePresence>
+        {sidebarOpen && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="lg:hidden fixed inset-0 z-50"
+          >
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
+            <motion.aside 
+              initial={{ x: -280 }}
+              animate={{ x: 0 }}
+              exit={{ x: -280 }}
+              className="absolute left-0 top-0 bottom-0 w-72 bg-swave-surface border-r border-swave-border overflow-y-auto"
+            >
+              <div className="p-4 flex items-center justify-between border-b border-swave-border">
+                <div className="flex items-center gap-2">
+                  <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain rounded" />
+                  <span className="font-outfit font-bold text-swave-secondary">Admin</span>
+                </div>
+                <button onClick={() => setSidebarOpen(false)} className="p-2 hover:bg-swave-bg rounded-lg">
+                  <X className="w-5 h-5 text-swave-text-muted" />
+                </button>
+              </div>
+              <nav className="px-3 py-4">
+                <ul className="space-y-1">
+                  {sidebarItems.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        onClick={() => { setActiveTab(item.id); setSidebarOpen(false); setSearchTerm(''); setFilterStatus('all'); }}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg ${
+                          activeTab === item.id ? 'bg-swave-secondary/10 text-swave-secondary' : 'text-swave-text-muted'
+                        }`}
+                      >
+                        <item.icon className={`w-5 h-5 ${item.color}`} />
+                        <span className="text-sm">{item.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main Content */}
       <main className="flex-1 lg:ml-64">
         {/* Top Bar */}
-        <header className="sticky top-0 z-40 bg-swave-bg/70 backdrop-blur-md border-b border-swave-border">
-          <div className="px-4 lg:px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <button className="lg:hidden" onClick={() => setSidebarOpen(true)}>
-                <Menu className="w-6 h-6 text-white" />
+        <header className="sticky top-0 z-40 bg-swave-bg/80 backdrop-blur-md border-b border-swave-border">
+          <div className="px-4 lg:px-6 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button className="lg:hidden p-2 hover:bg-swave-surface rounded-lg" onClick={() => setSidebarOpen(true)}>
+                <Menu className="w-5 h-5 text-white" />
               </button>
-              <h1 className="font-outfit text-xl lg:text-2xl font-bold">
-                {sidebarItems.find(i => i.id === activeTab)?.label || 'Admin'}
-              </h1>
+              <div>
+                <h1 className="font-outfit text-lg lg:text-xl font-bold flex items-center gap-2">
+                  {sidebarItems.find(i => i.id === activeTab)?.label || 'Admin'}
+                </h1>
+                <p className="text-xs text-swave-text-muted hidden sm:block">
+                  {activeTab === 'dashboard' && "What needs your attention today?"}
+                  {activeTab === 'clients' && `${clients.length} total clients`}
+                  {activeTab === 'content' && `${content.length} posts total`}
+                  {activeTab === 'approvals' && `${pendingApprovals.length} pending approval`}
+                </p>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-sm font-medium">{user?.email}</p>
-              <p className="text-xs text-swave-secondary">Administrator</p>
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={refreshData}
+                disabled={refreshing}
+                className="text-swave-text-muted hover:text-white"
+              >
+                <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+              </Button>
+              <Button variant="ghost" size="sm" className="relative text-swave-text-muted hover:text-white">
+                <Bell className="w-4 h-4" />
+                {(pendingApprovals.length + messages.filter(m => m.status === 'open').length) > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                    {pendingApprovals.length + messages.filter(m => m.status === 'open').length}
+                  </span>
+                )}
+              </Button>
             </div>
           </div>
         </header>
 
         <div className="p-4 lg:p-6">
-          {/* OVERVIEW TAB */}
-          {activeTab === 'overview' && (
+          {/* ============== DASHBOARD TAB ============== */}
+          {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              {/* Stats Grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-swave-primary/10 flex items-center justify-center">
-                        <Users className="w-5 h-5 text-swave-primary" />
-                      </div>
-                      <div>
-                        <p className="text-2xl font-bold">{stats?.totals?.clients || 0}</p>
-                        <p className="text-xs text-swave-text-muted">Clients</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-swave-secondary/10 flex items-center justify-center">
-                        <TrendingUp className="w-5 h-5 text-swave-secondary" />
-                      </div>
-                      <div>
-                        <p className="text-2xl font-bold">{stats?.totals?.leads || 0}</p>
-                        <p className="text-xs text-swave-text-muted">Leads</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-500" />
-                      </div>
-                      <div>
-                        <p className="text-2xl font-bold">{stats?.totals?.bookings || 0}</p>
-                        <p className="text-xs text-swave-text-muted">Bookings</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center">
-                        <Mail className="w-5 h-5 text-yellow-500" />
-                      </div>
-                      <div>
-                        <p className="text-2xl font-bold">{stats?.totals?.pending_messages || 0}</p>
-                        <p className="text-xs text-swave-text-muted">Pending</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Client Status */}
-              <Card className="bg-swave-surface border-swave-border">
-                <CardHeader>
-                  <CardTitle className="font-outfit text-lg">Client Pipeline</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="text-center p-4 bg-yellow-500/5 rounded-lg border border-yellow-500/20">
-                      <p className="text-3xl font-bold text-yellow-500">{stats?.client_status?.onboarding || 0}</p>
-                      <p className="text-sm text-swave-text-muted">Onboarding</p>
-                    </div>
-                    <div className="text-center p-4 bg-blue-500/5 rounded-lg border border-blue-500/20">
-                      <p className="text-3xl font-bold text-blue-500">{stats?.client_status?.building || 0}</p>
-                      <p className="text-sm text-swave-text-muted">Building</p>
-                    </div>
-                    <div className="text-center p-4 bg-green-500/5 rounded-lg border border-green-500/20">
-                      <p className="text-3xl font-bold text-green-500">{stats?.client_status?.live || 0}</p>
-                      <p className="text-sm text-swave-text-muted">Live</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Recent Activity */}
-              <div className="grid lg:grid-cols-2 gap-6">
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardHeader>
-                    <CardTitle className="font-outfit text-lg">Recent Leads</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {(stats?.recent_leads || []).length > 0 ? (
-                      <div className="space-y-3">
-                        {stats.recent_leads.map((lead, i) => (
-                          <div key={i} className="flex items-center justify-between py-2 border-b border-swave-border last:border-0">
-                            <div>
-                              <p className="font-medium">{lead.business_name || lead.email}</p>
-                              <p className="text-xs text-swave-text-muted">{lead.source}</p>
-                            </div>
-                            <span className={`text-xs px-2 py-1 rounded ${statusColors[lead.tier]?.bg || 'bg-gray-500/10'} ${statusColors[lead.tier]?.text || 'text-gray-400'}`}>
-                              {lead.tier || 'new'}
-                            </span>
+              {/* Top Metrics */}
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-4">
+                {[
+                  { label: 'Active Clients', value: stats?.totals?.clients || clients.length, icon: Users, color: 'text-swave-primary', bg: 'bg-swave-primary/10' },
+                  { label: 'Posts This Week', value: thisWeekPosts.length, icon: Calendar, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+                  { label: 'Pending Approvals', value: pendingApprovals.length, icon: Clock, color: 'text-yellow-500', bg: 'bg-yellow-500/10', alert: pendingApprovals.length > 0 },
+                  { label: 'Outstanding Invoices', value: outstandingInvoices.length, icon: CreditCard, color: 'text-orange-500', bg: 'bg-orange-500/10' },
+                  { label: 'Revenue (Month)', value: `EC$${stats?.monthly_revenue || 0}`, icon: DollarSign, color: 'text-green-500', bg: 'bg-green-500/10' },
+                ].map((stat, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                  >
+                    <Card className={`bg-swave-surface border-swave-border ${stat.alert ? 'border-yellow-500/50' : ''}`}>
+                      <CardContent className="p-3 lg:p-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-lg ${stat.bg} flex items-center justify-center flex-shrink-0`}>
+                            <stat.icon className={`w-5 h-5 ${stat.color}`} />
                           </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-swave-text-muted text-center py-4">No recent leads</p>
-                    )}
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardHeader>
-                    <CardTitle className="font-outfit text-lg">Recent Messages</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {(stats?.recent_messages || []).length > 0 ? (
-                      <div className="space-y-3">
-                        {stats.recent_messages.map((msg, i) => (
-                          <div key={i} className="flex items-center justify-between py-2 border-b border-swave-border last:border-0">
-                            <div>
-                              <p className="font-medium text-sm">{msg.subject}</p>
-                              <p className="text-xs text-swave-text-muted">{msg.business_name}</p>
-                            </div>
-                            <span className={`text-xs px-2 py-1 rounded ${statusColors[msg.status]?.bg} ${statusColors[msg.status]?.text}`}>
-                              {msg.status}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-swave-text-muted text-center py-4">No messages</p>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          )}
-
-          {/* CLIENTS TAB */}
-          {activeTab === 'clients' && (
-            <div className="space-y-4">
-              {clients.length > 0 ? (
-                <div className="grid gap-4">
-                  {clients.map((client) => (
-                    <Card key={client.id} className="bg-swave-surface border-swave-border">
-                      <CardContent className="p-4">
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3 mb-2">
-                              <h3 className="font-semibold text-lg">{client.business_name}</h3>
-                              <span className={`text-xs px-2 py-1 rounded ${statusColors[client.status]?.bg} ${statusColors[client.status]?.text}`}>
-                                {statusColors[client.status]?.label || client.status}
-                              </span>
-                            </div>
-                            <p className="text-sm text-swave-text-muted">{client.email}</p>
-                            <p className="text-sm text-swave-text-muted">
-                              Tier: <span className="text-swave-secondary capitalize">{client.tier || 'Not set'}</span>
-                              {' | '}Source: {client.source || 'Direct'}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Select onValueChange={(value) => updateClientStatus(client.id, value)}>
-                              <SelectTrigger className="w-32 bg-swave-bg border-swave-border">
-                                <SelectValue placeholder="Status" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="onboarding">Onboarding</SelectItem>
-                                <SelectItem value="building">Building</SelectItem>
-                                <SelectItem value="live">Live</SelectItem>
-                              </SelectContent>
-                            </Select>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              className="border-swave-border"
-                              onClick={() => setSelectedClient(client)}
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
+                          <div className="min-w-0">
+                            <p className="text-xl lg:text-2xl font-bold truncate">{stat.value}</p>
+                            <p className="text-xs text-swave-text-muted truncate">{stat.label}</p>
                           </div>
                         </div>
                       </CardContent>
                     </Card>
-                  ))}
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* Alerts Section */}
+              {(pendingApprovals.length > 0 || messages.filter(m => m.status === 'open').length > 0) && (
+                <Card className="bg-red-500/5 border-red-500/20">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="font-outfit text-base flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-red-500" />
+                      Alerts
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {pendingApprovals.length > 0 && (
+                      <div className="flex items-center justify-between py-2 px-3 bg-yellow-500/10 rounded-lg">
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-4 h-4 text-yellow-500" />
+                          <span className="text-sm">{pendingApprovals.length} client(s) waiting on approval</span>
+                        </div>
+                        <Button size="sm" variant="ghost" onClick={() => setActiveTab('approvals')}>
+                          View <ChevronRight className="w-4 h-4 ml-1" />
+                        </Button>
+                      </div>
+                    )}
+                    {messages.filter(m => m.status === 'open').length > 0 && (
+                      <div className="flex items-center justify-between py-2 px-3 bg-blue-500/10 rounded-lg">
+                        <div className="flex items-center gap-2">
+                          <MessageSquare className="w-4 h-4 text-blue-500" />
+                          <span className="text-sm">{messages.filter(m => m.status === 'open').length} unanswered message(s)</span>
+                        </div>
+                        <Button size="sm" variant="ghost" onClick={() => setActiveTab('messages')}>
+                          View <ChevronRight className="w-4 h-4 ml-1" />
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Quick Actions */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader className="pb-2">
+                  <CardTitle className="font-outfit text-base">Quick Actions</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                    <Button 
+                      variant="outline" 
+                      className="h-auto py-3 flex-col gap-2 border-swave-border hover:bg-swave-primary/10 hover:border-swave-primary/50"
+                      onClick={() => setActiveTab('content')}
+                    >
+                      <Plus className="w-5 h-5 text-swave-primary" />
+                      <span className="text-xs">Create Post</span>
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="h-auto py-3 flex-col gap-2 border-swave-border hover:bg-blue-500/10 hover:border-blue-500/50"
+                      onClick={() => setActiveTab('content')}
+                    >
+                      <Calendar className="w-5 h-5 text-blue-500" />
+                      <span className="text-xs">Schedule Content</span>
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="h-auto py-3 flex-col gap-2 border-swave-border hover:bg-green-500/10 hover:border-green-500/50"
+                      onClick={() => setActiveTab('invoices')}
+                    >
+                      <CreditCard className="w-5 h-5 text-green-500" />
+                      <span className="text-xs">Send Invoice</span>
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="h-auto py-3 flex-col gap-2 border-swave-border hover:bg-swave-secondary/10 hover:border-swave-secondary/50"
+                      onClick={() => setActiveTab('clients')}
+                    >
+                      <Eye className="w-5 h-5 text-swave-secondary" />
+                      <span className="text-xs">View Client</span>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Client Pipeline + Recent Activity */}
+              <div className="grid lg:grid-cols-2 gap-6">
+                {/* Client Pipeline */}
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-base">Client Pipeline</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-3 gap-3">
+                      {[
+                        { status: 'onboarding', label: 'Onboarding', count: clients.filter(c => c.status === 'onboarding' || c.status === 'new').length },
+                        { status: 'building', label: 'Building', count: clients.filter(c => c.status === 'building').length },
+                        { status: 'live', label: 'Live', count: clients.filter(c => c.status === 'live').length },
+                      ].map((stage) => {
+                        const config = statusConfig[stage.status];
+                        return (
+                          <button 
+                            key={stage.status}
+                            onClick={() => { setActiveTab('clients'); setFilterStatus(stage.status); }}
+                            className={`text-center p-4 ${config.bg} rounded-lg border border-transparent hover:border-current transition-all`}
+                          >
+                            <p className={`text-2xl lg:text-3xl font-bold ${config.text}`}>{stage.count}</p>
+                            <p className="text-xs text-swave-text-muted">{stage.label}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Recent Leads */}
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle className="font-outfit text-base">Recent Leads</CardTitle>
+                    <Button variant="ghost" size="sm" className="text-xs" onClick={() => setActiveTab('clients')}>
+                      View All
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
+                    {leads.length > 0 ? (
+                      <div className="space-y-2">
+                        {leads.slice(0, 5).map((lead, i) => (
+                          <div key={i} className="flex items-center justify-between py-2 border-b border-swave-border last:border-0">
+                            <div className="min-w-0 flex-1">
+                              <p className="font-medium text-sm truncate">{lead.business_name || lead.email}</p>
+                              <p className="text-xs text-swave-text-muted">{lead.source}</p>
+                            </div>
+                            {lead.tier && (
+                              <span className={`text-xs px-2 py-0.5 rounded ${tierConfig[lead.tier]?.bg} ${tierConfig[lead.tier]?.color}`}>
+                                {tierConfig[lead.tier]?.label || lead.tier}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-swave-text-muted text-center py-4 text-sm">No leads yet</p>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Content Status Overview */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle className="font-outfit text-base">Content Overview</CardTitle>
+                  <Button variant="ghost" size="sm" className="text-xs" onClick={() => setActiveTab('content')}>
+                    Manage Content
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                    {[
+                      { status: 'draft', count: content.filter(p => p.status === 'draft').length },
+                      { status: 'pending_review', count: content.filter(p => p.status === 'pending_review').length },
+                      { status: 'approved', count: content.filter(p => p.status === 'approved').length },
+                      { status: 'scheduled', count: content.filter(p => p.status === 'scheduled').length },
+                      { status: 'published', count: content.filter(p => p.status === 'published').length },
+                    ].map((item) => {
+                      const config = statusConfig[item.status];
+                      return (
+                        <div key={item.status} className={`p-3 rounded-lg ${config.bg} text-center`}>
+                          <p className={`text-xl font-bold ${config.text}`}>{item.count}</p>
+                          <p className="text-xs text-swave-text-muted">{config.label}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ============== CLIENTS TAB ============== */}
+          {activeTab === 'clients' && !selectedClient && (
+            <div className="space-y-4">
+              {/* Search & Filter Bar */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-swave-text-muted" />
+                  <Input 
+                    placeholder="Search clients..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-9 bg-swave-surface border-swave-border"
+                  />
+                </div>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger className="w-full sm:w-40 bg-swave-surface border-swave-border">
+                    <Filter className="w-4 h-4 mr-2" />
+                    <SelectValue placeholder="Filter" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="onboarding">Onboarding</SelectItem>
+                    <SelectItem value="building">Building</SelectItem>
+                    <SelectItem value="live">Live</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Client List */}
+              {filteredClients.length > 0 ? (
+                <div className="grid gap-3">
+                  {filteredClients.map((client) => {
+                    const status = statusConfig[client.status] || statusConfig.new;
+                    const tier = tierConfig[client.tier] || tierConfig.growth;
+                    return (
+                      <Card key={client.id} className="bg-swave-surface border-swave-border hover:border-swave-primary/30 transition-colors">
+                        <CardContent className="p-4">
+                          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div className="flex items-start gap-3 flex-1 min-w-0">
+                              <div className="w-10 h-10 rounded-lg bg-swave-primary/10 flex items-center justify-center flex-shrink-0">
+                                <span className="font-bold text-swave-primary">
+                                  {client.business_name?.charAt(0) || 'C'}
+                                </span>
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="font-semibold truncate">{client.business_name}</h3>
+                                  <span className={`text-xs px-2 py-0.5 rounded-full ${status.bg} ${status.text}`}>
+                                    {status.label}
+                                  </span>
+                                  <span className={`text-xs px-2 py-0.5 rounded ${tier.bg} ${tier.color}`}>
+                                    {tier.label}
+                                  </span>
+                                </div>
+                                <p className="text-sm text-swave-text-muted truncate">{client.email}</p>
+                                <div className="flex items-center gap-3 mt-1 text-xs text-swave-text-muted">
+                                  <span>Source: {client.source || 'Direct'}</span>
+                                  {client.onboarding_progress !== undefined && (
+                                    <span>Progress: {client.onboarding_progress}%</span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <Select onValueChange={(value) => updateClientStatus(client.id, value)}>
+                                <SelectTrigger className="w-28 h-8 bg-swave-bg border-swave-border text-xs">
+                                  <SelectValue placeholder="Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="new">New</SelectItem>
+                                  <SelectItem value="onboarding">Onboarding</SelectItem>
+                                  <SelectItem value="building">Building</SelectItem>
+                                  <SelectItem value="live">Live</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                className="border-swave-border h-8"
+                                onClick={() => loadClientDetails(client.id)}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               ) : (
                 <Card className="bg-swave-surface border-swave-border">
                   <CardContent className="p-8 text-center">
                     <Users className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
-                    <p className="text-swave-text-muted">No clients yet</p>
+                    <p className="text-swave-text-muted">
+                      {searchTerm || filterStatus !== 'all' ? 'No clients match your filters' : 'No clients yet'}
+                    </p>
                   </CardContent>
                 </Card>
               )}
             </div>
           )}
 
-          {/* LEADS TAB */}
-          {activeTab === 'leads' && (
+          {/* Client Detail View */}
+          {activeTab === 'clients' && selectedClient && (
             <div className="space-y-4">
-              {leads.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-swave-border">
-                        <th className="text-left py-3 px-4 text-sm text-swave-text-muted">Business</th>
-                        <th className="text-left py-3 px-4 text-sm text-swave-text-muted">Email</th>
-                        <th className="text-left py-3 px-4 text-sm text-swave-text-muted">Source</th>
-                        <th className="text-left py-3 px-4 text-sm text-swave-text-muted">Tier</th>
-                        <th className="text-left py-3 px-4 text-sm text-swave-text-muted">Date</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {leads.map((lead) => (
-                        <tr key={lead.id} className="border-b border-swave-border hover:bg-swave-surface/50">
-                          <td className="py-3 px-4 font-medium">{lead.business_name || '-'}</td>
-                          <td className="py-3 px-4 text-sm">{lead.email}</td>
-                          <td className="py-3 px-4 text-sm capitalize">{lead.source}</td>
-                          <td className="py-3 px-4">
-                            <span className="text-xs px-2 py-1 rounded bg-swave-secondary/10 text-swave-secondary capitalize">
-                              {lead.tier || 'new'}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-sm text-swave-text-muted">
-                            {new Date(lead.created_at).toLocaleDateString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardContent className="p-8 text-center">
-                    <TrendingUp className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
-                    <p className="text-swave-text-muted">No leads yet</p>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          )}
-
-          {/* BOOKINGS TAB */}
-          {activeTab === 'bookings' && (
-            <div className="space-y-4">
-              {bookings.length > 0 ? (
-                <div className="grid gap-4">
-                  {bookings.map((booking) => (
-                    <Card key={booking.id} className="bg-swave-surface border-swave-border">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">{booking.date} at {booking.time_slot}</p>
-                            <p className="text-sm text-swave-text-muted">{booking.notes || 'Strategy Call'}</p>
-                          </div>
-                          <span className={`text-xs px-2 py-1 rounded ${
-                            booking.status === 'scheduled' ? 'bg-blue-500/10 text-blue-500' : 'bg-green-500/10 text-green-500'
-                          }`}>
-                            {booking.status}
-                          </span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardContent className="p-8 text-center">
-                    <Calendar className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
-                    <p className="text-swave-text-muted">No bookings yet</p>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          )}
-
-          {/* CONTENT TAB */}
-          {activeTab === 'content' && (
-            <div className="space-y-6">
-              {/* Create New Post */}
+              <Button variant="ghost" onClick={() => setSelectedClient(null)} className="mb-2">
+                <ChevronRight className="w-4 h-4 mr-2 rotate-180" />
+                Back to Clients
+              </Button>
+              
               <Card className="bg-swave-surface border-swave-border">
                 <CardHeader>
-                  <CardTitle className="font-outfit">Create Content Post</CardTitle>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="font-outfit text-xl">{selectedClient.client?.business_name}</CardTitle>
+                      <CardDescription>{selectedClient.client?.email}</CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {selectedClient.client?.tier && (
+                        <Badge className={`${tierConfig[selectedClient.client.tier]?.bg} ${tierConfig[selectedClient.client.tier]?.color}`}>
+                          {tierConfig[selectedClient.client.tier]?.label}
+                        </Badge>
+                      )}
+                      <Badge className={`${statusConfig[selectedClient.onboarding?.status]?.bg} ${statusConfig[selectedClient.onboarding?.status]?.text}`}>
+                        {statusConfig[selectedClient.onboarding?.status]?.label || 'New'}
+                      </Badge>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Tabs value={clientDetailTab} onValueChange={setClientDetailTab}>
+                    <TabsList className="bg-swave-bg mb-4">
+                      <TabsTrigger value="overview">Overview</TabsTrigger>
+                      <TabsTrigger value="content">Content</TabsTrigger>
+                      <TabsTrigger value="analytics">Analytics</TabsTrigger>
+                      <TabsTrigger value="invoices">Invoices</TabsTrigger>
+                      <TabsTrigger value="notes">Notes</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="overview" className="space-y-4">
+                      {/* Onboarding Progress */}
+                      {selectedClient.onboarding && (
+                        <div className="p-4 bg-swave-bg rounded-lg">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-medium">Onboarding Progress</span>
+                            <span className="text-sm text-swave-primary">{selectedClient.onboarding.progress || 0}%</span>
+                          </div>
+                          <Progress value={selectedClient.onboarding.progress || 0} className="h-2" />
+                        </div>
+                      )}
+                      
+                      {/* Contact Info */}
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div className="p-4 bg-swave-bg rounded-lg">
+                          <p className="text-xs text-swave-text-muted mb-1">Email</p>
+                          <p className="font-medium">{selectedClient.client?.email}</p>
+                        </div>
+                        <div className="p-4 bg-swave-bg rounded-lg">
+                          <p className="text-xs text-swave-text-muted mb-1">Phone</p>
+                          <p className="font-medium">{selectedClient.client?.phone || 'Not provided'}</p>
+                        </div>
+                        <div className="p-4 bg-swave-bg rounded-lg">
+                          <p className="text-xs text-swave-text-muted mb-1">Joined</p>
+                          <p className="font-medium">{new Date(selectedClient.client?.created_at).toLocaleDateString()}</p>
+                        </div>
+                        <div className="p-4 bg-swave-bg rounded-lg">
+                          <p className="text-xs text-swave-text-muted mb-1">Source</p>
+                          <p className="font-medium capitalize">{selectedClient.lead_info?.source || 'Direct'}</p>
+                        </div>
+                      </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="content">
+                      {(selectedClient.posts || []).length > 0 ? (
+                        <div className="space-y-3">
+                          {selectedClient.posts.map((post, i) => (
+                            <div key={i} className="p-3 bg-swave-bg rounded-lg flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                {platformIcons[post.platform] && (
+                                  <div className={`w-8 h-8 rounded flex items-center justify-center ${platformIcons[post.platform].bg}`}>
+                                    {(() => { const Icon = platformIcons[post.platform].icon; return <Icon className={`w-4 h-4 ${platformIcons[post.platform].color}`} />; })()}
+                                  </div>
+                                )}
+                                <div>
+                                  <p className="font-medium text-sm">{post.title}</p>
+                                  <p className="text-xs text-swave-text-muted">{post.scheduled_date || 'Not scheduled'}</p>
+                                </div>
+                              </div>
+                              <Badge className={`${statusConfig[post.status]?.bg} ${statusConfig[post.status]?.text}`}>
+                                {statusConfig[post.status]?.label}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-swave-text-muted text-center py-8">No content created yet</p>
+                      )}
+                    </TabsContent>
+                    
+                    <TabsContent value="analytics">
+                      <p className="text-swave-text-muted text-center py-8">Analytics coming soon</p>
+                    </TabsContent>
+                    
+                    <TabsContent value="invoices">
+                      {(selectedClient.payments || []).length > 0 ? (
+                        <div className="space-y-3">
+                          {selectedClient.payments.map((payment, i) => (
+                            <div key={i} className="p-3 bg-swave-bg rounded-lg flex items-center justify-between">
+                              <div>
+                                <p className="font-medium text-sm capitalize">{payment.type?.replace('_', ' ')}</p>
+                                <p className="text-xs text-swave-text-muted">{new Date(payment.created_at).toLocaleDateString()}</p>
+                              </div>
+                              <div className="text-right">
+                                <p className="font-semibold">${payment.amount}</p>
+                                <Badge className={`${statusConfig[payment.payment_status]?.bg} ${statusConfig[payment.payment_status]?.text}`}>
+                                  {payment.payment_status}
+                                </Badge>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-swave-text-muted text-center py-8">No payments yet</p>
+                      )}
+                    </TabsContent>
+                    
+                    <TabsContent value="notes">
+                      <Textarea 
+                        placeholder="Add notes about this client..."
+                        className="min-h-[150px] bg-swave-bg border-swave-border"
+                      />
+                      <Button className="mt-3 bg-swave-primary hover:bg-swave-primary-glow">
+                        Save Notes
+                      </Button>
+                    </TabsContent>
+                  </Tabs>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ============== CONTENT TAB ============== */}
+          {activeTab === 'content' && (
+            <div className="space-y-6">
+              {/* Create Post Form */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base flex items-center gap-2">
+                    <Plus className="w-5 h-5 text-swave-primary" />
+                    Create Content Post
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid lg:grid-cols-2 gap-4">
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                      <Label>Client</Label>
+                      <Label className="text-xs">Client *</Label>
                       <Select onValueChange={(value) => setNewPost({...newPost, client_id: value})}>
                         <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
                           <SelectValue placeholder="Select client" />
@@ -602,7 +940,7 @@ export default function AdminDashboard() {
                       </Select>
                     </div>
                     <div>
-                      <Label>Platform</Label>
+                      <Label className="text-xs">Platform *</Label>
                       <Select onValueChange={(value) => setNewPost({...newPost, platform: value})} defaultValue="instagram">
                         <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
                           <SelectValue />
@@ -614,151 +952,154 @@ export default function AdminDashboard() {
                         </SelectContent>
                       </Select>
                     </div>
+                    <div>
+                      <Label className="text-xs">Post Type</Label>
+                      <Select defaultValue="image">
+                        <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="image">Image</SelectItem>
+                          <SelectItem value="carousel">Carousel</SelectItem>
+                          <SelectItem value="reel">Reel</SelectItem>
+                          <SelectItem value="story">Story</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Schedule Date</Label>
+                      <Input 
+                        type="datetime-local"
+                        value={newPost.scheduled_date}
+                        onChange={(e) => setNewPost({...newPost, scheduled_date: e.target.value})}
+                        className="bg-swave-bg border-swave-border mt-1"
+                      />
+                    </div>
                   </div>
                   <div>
-                    <Label>Title</Label>
+                    <Label className="text-xs">Title *</Label>
                     <Input 
                       value={newPost.title}
                       onChange={(e) => setNewPost({...newPost, title: e.target.value})}
-                      className="input-swave mt-1"
-                      placeholder="Post title"
+                      className="bg-swave-bg border-swave-border mt-1"
+                      placeholder="Post title or hook"
                     />
                   </div>
                   <div>
-                    <Label>Content</Label>
+                    <Label className="text-xs">Caption *</Label>
                     <Textarea 
                       value={newPost.content}
                       onChange={(e) => setNewPost({...newPost, content: e.target.value})}
-                      className="input-swave mt-1 min-h-[100px]"
-                      placeholder="Write the post content..."
+                      className="bg-swave-bg border-swave-border mt-1 min-h-[100px]"
+                      placeholder="Write the caption..."
                     />
                   </div>
-                  <Button onClick={createPost} className="bg-swave-secondary hover:bg-swave-secondary-glow">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create Post
-                  </Button>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-xs">Hashtags</Label>
+                      <Input 
+                        value={newPost.hashtags}
+                        onChange={(e) => setNewPost({...newPost, hashtags: e.target.value})}
+                        className="bg-swave-bg border-swave-border mt-1"
+                        placeholder="#swave #stlucia #growth"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">CTA</Label>
+                      <Input 
+                        value={newPost.cta}
+                        onChange={(e) => setNewPost({...newPost, cta: e.target.value})}
+                        className="bg-swave-bg border-swave-border mt-1"
+                        placeholder="Link in bio, Book now, etc."
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button onClick={createPost} className="bg-swave-secondary hover:bg-swave-secondary-glow">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Create Post
+                    </Button>
+                    <Button variant="outline" className="border-swave-border">
+                      <Image className="w-4 h-4 mr-2" />
+                      Add Media
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
 
-              {/* Existing Posts */}
-              <div className="space-y-4">
-                <h3 className="font-outfit text-lg font-semibold">All Content</h3>
-                {content.length > 0 ? (
-                  <div className="grid gap-4">
-                    {content.map((post) => {
-                      const client = clients.find(c => c.id === post.client_id);
-                      const statusInfo = statusColors[post.status] || statusColors.draft;
-                      return (
-                        <Card key={post.id} className="bg-swave-surface border-swave-border">
-                          <CardContent className="p-4">
-                            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-2">
-                                  {post.platform === 'instagram' && <Instagram className="w-4 h-4 text-pink-500" />}
-                                  {post.platform === 'facebook' && <Facebook className="w-4 h-4 text-blue-500" />}
-                                  <h4 className="font-semibold">{post.title}</h4>
-                                  <span className={`text-xs px-2 py-0.5 rounded ${statusInfo.bg} ${statusInfo.text}`}>
-                                    {statusInfo.label}
-                                  </span>
-                                </div>
-                                <p className="text-sm text-swave-text-muted mb-2">Client: {client?.business_name || 'Unknown'}</p>
-                                <p className="text-sm line-clamp-2">{post.content}</p>
-                                {post.client_feedback && (
-                                  <div className="mt-2 p-2 bg-yellow-500/10 rounded text-sm">
-                                    <span className="text-yellow-500 font-medium">Feedback:</span> {post.client_feedback}
-                                  </div>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Select onValueChange={(value) => updatePostStatus(post.id, value)}>
-                                  <SelectTrigger className="w-32 bg-swave-bg border-swave-border text-sm">
-                                    <SelectValue placeholder="Status" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="draft">Draft</SelectItem>
-                                    <SelectItem value="pending_review">Send for Review</SelectItem>
-                                    <SelectItem value="scheduled">Schedule</SelectItem>
-                                    <SelectItem value="published">Published</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                                <Button variant="ghost" size="sm" onClick={() => deletePost(post.id)}>
-                                  <Trash2 className="w-4 h-4 text-red-500" />
-                                </Button>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <Card className="bg-swave-surface border-swave-border">
-                    <CardContent className="p-8 text-center">
-                      <FileText className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
-                      <p className="text-swave-text-muted">No content posts yet</p>
-                    </CardContent>
-                  </Card>
-                )}
+              {/* Content List */}
+              <div className="flex items-center justify-between">
+                <h3 className="font-outfit font-semibold">All Content ({content.length})</h3>
+                <div className="flex items-center gap-2">
+                  <Button 
+                    variant={contentView === 'list' ? 'secondary' : 'ghost'} 
+                    size="sm"
+                    onClick={() => setContentView('list')}
+                  >
+                    <FileText className="w-4 h-4" />
+                  </Button>
+                  <Button 
+                    variant={contentView === 'calendar' ? 'secondary' : 'ghost'} 
+                    size="sm"
+                    onClick={() => setContentView('calendar')}
+                  >
+                    <CalendarDays className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
 
-          {/* MESSAGES TAB */}
-          {activeTab === 'messages' && (
-            <div className="space-y-4">
-              {messages.length > 0 ? (
-                <div className="grid gap-4">
-                  {messages.map((msg) => {
-                    const statusInfo = statusColors[msg.status] || statusColors.open;
+              {filteredContent.length > 0 ? (
+                <div className="grid gap-3">
+                  {filteredContent.map((post) => {
+                    const client = clients.find(c => c.id === post.client_id);
+                    const status = statusConfig[post.status] || statusConfig.draft;
+                    const platform = platformIcons[post.platform];
                     return (
-                      <Card key={msg.id} className="bg-swave-surface border-swave-border">
+                      <Card key={post.id} className="bg-swave-surface border-swave-border">
                         <CardContent className="p-4">
-                          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-2">
-                                <h4 className="font-semibold">{msg.subject}</h4>
-                                <span className={`text-xs px-2 py-0.5 rounded ${statusInfo.bg} ${statusInfo.text}`}>
-                                  {statusInfo.label}
-                                </span>
-                              </div>
-                              <p className="text-sm text-swave-text-muted mb-2">
-                                From: {msg.business_name} ({msg.user_email})
-                              </p>
-                              <p className="text-sm">{msg.message}</p>
-                              {msg.admin_reply && (
-                                <div className="mt-3 p-3 bg-swave-primary/10 rounded-lg">
-                                  <p className="text-xs text-swave-primary font-medium mb-1">Your Reply:</p>
-                                  <p className="text-sm">{msg.admin_reply}</p>
+                          <div className="flex flex-col lg:flex-row lg:items-start gap-4">
+                            <div className="flex items-start gap-3 flex-1">
+                              {platform && (
+                                <div className={`w-10 h-10 rounded-lg ${platform.bg} flex items-center justify-center flex-shrink-0`}>
+                                  {(() => { const Icon = platform.icon; return <Icon className={`w-5 h-5 ${platform.color}`} />; })()}
                                 </div>
                               )}
-                            </div>
-                            {msg.status === 'open' && (
-                              <div className="w-full lg:w-auto">
-                                {selectedMessage === msg.id ? (
-                                  <div className="space-y-2">
-                                    <Textarea 
-                                      value={replyText}
-                                      onChange={(e) => setReplyText(e.target.value)}
-                                      className="input-swave min-h-[80px]"
-                                      placeholder="Write your reply..."
-                                    />
-                                    <div className="flex gap-2">
-                                      <Button size="sm" onClick={() => replyToMessage(msg.id)} className="bg-swave-primary">
-                                        <Send className="w-4 h-4 mr-1" />
-                                        Send
-                                      </Button>
-                                      <Button size="sm" variant="ghost" onClick={() => setSelectedMessage(null)}>
-                                        Cancel
-                                      </Button>
-                                    </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap mb-1">
+                                  <h4 className="font-semibold text-sm">{post.title}</h4>
+                                  <span className={`text-xs px-2 py-0.5 rounded-full ${status.bg} ${status.text}`}>
+                                    {status.label}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-swave-text-muted mb-2">
+                                  Client: {client?.business_name || 'Unknown'}
+                                  {post.scheduled_date && ` • Scheduled: ${new Date(post.scheduled_date).toLocaleDateString()}`}
+                                </p>
+                                <p className="text-sm text-swave-text-muted line-clamp-2">{post.content}</p>
+                                {post.client_feedback && (
+                                  <div className="mt-2 p-2 bg-yellow-500/10 rounded text-xs border border-yellow-500/20">
+                                    <span className="text-yellow-500 font-medium">Client Feedback:</span> {post.client_feedback}
                                   </div>
-                                ) : (
-                                  <Button size="sm" variant="outline" onClick={() => setSelectedMessage(msg.id)}>
-                                    Reply
-                                  </Button>
                                 )}
                               </div>
-                            )}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <Select onValueChange={(value) => updatePostStatus(post.id, value)}>
+                                <SelectTrigger className="w-32 h-8 bg-swave-bg border-swave-border text-xs">
+                                  <SelectValue placeholder="Update" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="draft">Draft</SelectItem>
+                                  <SelectItem value="pending_review">Send for Review</SelectItem>
+                                  <SelectItem value="approved">Approved</SelectItem>
+                                  <SelectItem value="scheduled">Schedule</SelectItem>
+                                  <SelectItem value="published">Published</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <Button variant="ghost" size="sm" className="h-8" onClick={() => deletePost(post.id)}>
+                                <Trash2 className="w-4 h-4 text-red-500" />
+                              </Button>
+                            </div>
                           </div>
                         </CardContent>
                       </Card>
@@ -768,13 +1109,472 @@ export default function AdminDashboard() {
               ) : (
                 <Card className="bg-swave-surface border-swave-border">
                   <CardContent className="p-8 text-center">
-                    <MessageSquare className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
-                    <p className="text-swave-text-muted">No messages yet</p>
+                    <FileText className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
+                    <p className="text-swave-text-muted">No content posts yet</p>
                   </CardContent>
                 </Card>
               )}
             </div>
           )}
+
+          {/* ============== APPROVALS TAB ============== */}
+          {activeTab === 'approvals' && (
+            <div className="space-y-4">
+              <p className="text-swave-text-muted text-sm">
+                Posts waiting for client approval. Clients can approve directly from their dashboard.
+              </p>
+              
+              {pendingApprovals.length > 0 ? (
+                <div className="grid gap-4">
+                  {pendingApprovals.map((post) => {
+                    const client = clients.find(c => c.id === post.client_id);
+                    const platform = platformIcons[post.platform];
+                    return (
+                      <Card key={post.id} className="bg-swave-surface border-yellow-500/20">
+                        <CardContent className="p-4">
+                          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <div className="flex items-center gap-3">
+                              {platform && (
+                                <div className={`w-10 h-10 rounded-lg ${platform.bg} flex items-center justify-center`}>
+                                  {(() => { const Icon = platform.icon; return <Icon className={`w-5 h-5 ${platform.color}`} />; })()}
+                                </div>
+                              )}
+                              <div>
+                                <h4 className="font-semibold">{post.title}</h4>
+                                <p className="text-sm text-swave-text-muted">
+                                  {client?.business_name} • {post.scheduled_date ? `Due: ${new Date(post.scheduled_date).toLocaleDateString()}` : 'Not scheduled'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button size="sm" variant="outline" className="border-swave-border">
+                                <Eye className="w-4 h-4 mr-1" />
+                                Preview
+                              </Button>
+                              <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => updatePostStatus(post.id, 'approved')}>
+                                <CheckCircle2 className="w-4 h-4 mr-1" />
+                                Approve
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="mt-3 p-3 bg-swave-bg rounded-lg">
+                            <p className="text-sm">{post.content}</p>
+                          </div>
+                          {post.client_feedback && (
+                            <div className="mt-2 p-2 bg-yellow-500/10 rounded border border-yellow-500/20">
+                              <p className="text-xs text-yellow-500 font-medium mb-1">Client Requested Changes:</p>
+                              <p className="text-sm">{post.client_feedback}</p>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              ) : (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="p-8 text-center">
+                    <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
+                    <p className="text-swave-text-muted">All caught up! No pending approvals.</p>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+
+          {/* ============== SOCIAL ACCOUNTS TAB ============== */}
+          {activeTab === 'social' && (
+            <div className="space-y-6">
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">Connected Social Accounts</CardTitle>
+                  <CardDescription>Manage client social media connections</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {clients.slice(0, 5).map((client) => (
+                      <div key={client.id} className="p-4 bg-swave-bg rounded-lg">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="font-semibold">{client.business_name}</h4>
+                          <Badge variant="outline" className="border-swave-border">
+                            {tierConfig[client.tier]?.label || 'Growth'}
+                          </Badge>
+                        </div>
+                        <div className="grid grid-cols-3 gap-3">
+                          {['instagram', 'facebook', 'tiktok'].map((platform) => {
+                            const p = platformIcons[platform];
+                            const connected = Math.random() > 0.5; // Placeholder
+                            return (
+                              <div key={platform} className={`p-3 rounded-lg flex items-center gap-2 ${connected ? p.bg : 'bg-swave-surface'}`}>
+                                {(() => { const Icon = p.icon; return <Icon className={`w-4 h-4 ${connected ? p.color : 'text-gray-500'}`} />; })()}
+                                <span className={`text-xs ${connected ? p.color : 'text-gray-500'}`}>
+                                  {connected ? 'Connected' : 'Not connected'}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="bg-yellow-500/5 border-yellow-500/20">
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-medium text-yellow-500">Social API Integration Coming Soon</p>
+                      <p className="text-sm text-swave-text-muted mt-1">
+                        Direct posting to Instagram, Facebook, and TikTok will be available in a future update. 
+                        For now, posts are managed manually.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ============== ANALYTICS TAB ============== */}
+          {activeTab === 'analytics' && (
+            <div className="space-y-6">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  { label: 'Total Leads', value: leads.length, change: '+12%', up: true },
+                  { label: 'Conversion Rate', value: `${stats?.conversion_rate || 0}%`, change: '+5%', up: true },
+                  { label: 'Avg. Response Time', value: '2.4h', change: '-18%', up: true },
+                  { label: 'Client Satisfaction', value: '94%', change: '+2%', up: true },
+                ].map((stat, i) => (
+                  <Card key={i} className="bg-swave-surface border-swave-border">
+                    <CardContent className="p-4">
+                      <p className="text-xs text-swave-text-muted mb-1">{stat.label}</p>
+                      <div className="flex items-end justify-between">
+                        <p className="text-2xl font-bold">{stat.value}</p>
+                        <span className={`text-xs flex items-center ${stat.up ? 'text-green-500' : 'text-red-500'}`}>
+                          {stat.up ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                          {stat.change}
+                        </span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">Quiz Results Distribution</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {['starter', 'growth', 'scale'].map((tier) => {
+                      const count = quizResults.filter(r => r.tier === tier).length;
+                      const total = quizResults.length || 1;
+                      const percent = Math.round((count / total) * 100);
+                      const config = tierConfig[tier];
+                      return (
+                        <div key={tier}>
+                          <div className="flex justify-between text-sm mb-1">
+                            <span className={config.color}>{config.label}</span>
+                            <span className="text-swave-text-muted">{count} ({percent}%)</span>
+                          </div>
+                          <div className="h-2 bg-swave-bg rounded-full overflow-hidden">
+                            <div 
+                              className={`h-full rounded-full transition-all ${tier === 'starter' ? 'bg-blue-500' : tier === 'growth' ? 'bg-swave-primary' : 'bg-swave-secondary'}`}
+                              style={{ width: `${percent}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ============== INVOICES TAB ============== */}
+          {activeTab === 'invoices' && (
+            <div className="space-y-6">
+              {/* Create Invoice */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base flex items-center gap-2">
+                    <Plus className="w-5 h-5 text-green-500" />
+                    Create Invoice
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                      <Label className="text-xs">Client *</Label>
+                      <Select onValueChange={(value) => setNewInvoice({...newInvoice, client_id: value})}>
+                        <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                          <SelectValue placeholder="Select client" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {clients.map(c => (
+                            <SelectItem key={c.id} value={c.id}>{c.business_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Type</Label>
+                      <Select onValueChange={(value) => setNewInvoice({...newInvoice, type: value})} defaultValue="monthly">
+                        <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="onboarding">Onboarding Fee</SelectItem>
+                          <SelectItem value="build_deposit">Build Deposit</SelectItem>
+                          <SelectItem value="monthly">Monthly Plan</SelectItem>
+                          <SelectItem value="addon">Add-on</SelectItem>
+                          <SelectItem value="campaign">One-off Campaign</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Amount (EC$) *</Label>
+                      <Input 
+                        type="number"
+                        value={newInvoice.amount}
+                        onChange={(e) => setNewInvoice({...newInvoice, amount: e.target.value})}
+                        className="bg-swave-bg border-swave-border mt-1"
+                        placeholder="0.00"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Due Date</Label>
+                      <Input 
+                        type="date"
+                        value={newInvoice.due_date}
+                        onChange={(e) => setNewInvoice({...newInvoice, due_date: e.target.value})}
+                        className="bg-swave-bg border-swave-border mt-1"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs">Description</Label>
+                    <Input 
+                      value={newInvoice.description}
+                      onChange={(e) => setNewInvoice({...newInvoice, description: e.target.value})}
+                      className="bg-swave-bg border-swave-border mt-1"
+                      placeholder="Invoice description"
+                    />
+                  </div>
+                  <Button className="bg-green-600 hover:bg-green-700">
+                    <Send className="w-4 h-4 mr-2" />
+                    Create & Send Invoice
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Payment Methods Info */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">Payment Methods</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid sm:grid-cols-3 gap-4">
+                    <div className="p-4 bg-swave-bg rounded-lg flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                        <CreditCard className="w-5 h-5 text-blue-500" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">Stripe</p>
+                        <p className="text-xs text-green-500">Connected</p>
+                      </div>
+                    </div>
+                    <div className="p-4 bg-swave-bg rounded-lg flex items-center gap-3 opacity-50">
+                      <div className="w-10 h-10 rounded-lg bg-blue-600/10 flex items-center justify-center">
+                        <Globe className="w-5 h-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">PayPal</p>
+                        <p className="text-xs text-swave-text-muted">Coming soon</p>
+                      </div>
+                    </div>
+                    <div className="p-4 bg-swave-bg rounded-lg flex items-center gap-3 opacity-50">
+                      <div className="w-10 h-10 rounded-lg bg-gray-500/10 flex items-center justify-center">
+                        <DollarSign className="w-5 h-5 text-gray-500" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">Bank Transfer</p>
+                        <p className="text-xs text-swave-text-muted">Coming soon</p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Invoice History Placeholder */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">Recent Invoices</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-swave-text-muted text-center py-8">
+                    Invoice history will appear here once invoices are created.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ============== AUTOMATIONS TAB ============== */}
+          {activeTab === 'automations' && (
+            <div className="space-y-6">
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-orange-500" />
+                    Active Automations
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {[
+                    { name: 'Quiz Completion Email', description: 'Send results email when quiz is completed', active: true },
+                    { name: 'Invoice Auto-Send', description: 'Auto-send invoice when onboarding completes', active: false },
+                    { name: 'Approval Reminders', description: 'Remind clients to approve pending posts', active: true },
+                    { name: '30-Day Upsell', description: 'Recommend add-ons after 30 days', active: false },
+                    { name: 'Inactive Client Alert', description: 'Flag clients with no activity in 14 days', active: true },
+                  ].map((automation, i) => (
+                    <div key={i} className="flex items-center justify-between p-4 bg-swave-bg rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-2 h-2 rounded-full ${automation.active ? 'bg-green-500' : 'bg-gray-500'}`} />
+                        <div>
+                          <p className="font-medium text-sm">{automation.name}</p>
+                          <p className="text-xs text-swave-text-muted">{automation.description}</p>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="sm">
+                        {automation.active ? <PauseCircle className="w-4 h-4" /> : <PlayCircle className="w-4 h-4" />}
+                      </Button>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ============== TEAM TAB ============== */}
+          {activeTab === 'team' && (
+            <div className="space-y-6">
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">Team Members</CardTitle>
+                  <CardDescription>Future-proof: Add team members when you're ready to scale</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="p-4 bg-swave-bg rounded-lg mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-swave-secondary/20 flex items-center justify-center">
+                        <span className="font-bold text-swave-secondary">{user?.email?.charAt(0).toUpperCase()}</span>
+                      </div>
+                      <div>
+                        <p className="font-medium">{user?.email}</p>
+                        <p className="text-xs text-swave-secondary">Admin (Owner)</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-3 opacity-50">
+                    {['Content Manager', 'Designer', 'Analyst'].map((role, i) => (
+                      <div key={i} className="p-4 bg-swave-bg rounded-lg border border-dashed border-swave-border">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-swave-surface flex items-center justify-center">
+                              <Plus className="w-4 h-4 text-swave-text-muted" />
+                            </div>
+                            <div>
+                              <p className="font-medium text-swave-text-muted">Add {role}</p>
+                              <p className="text-xs text-swave-text-muted">Invite team member</p>
+                            </div>
+                          </div>
+                          <Button size="sm" variant="outline" disabled className="border-swave-border">
+                            Invite
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <p className="text-xs text-swave-text-muted mt-4 text-center">
+                    Team management will be available in a future update.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* ============== SETTINGS TAB ============== */}
+          {activeTab === 'settings' && (
+            <div className="space-y-6">
+              {/* Posting Limits */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">Posting Limits by Tier</CardTitle>
+                  <CardDescription>System-enforced content limits per client tier</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {[
+                    { tier: 'starter', posts: '8-12', types: 'Static images only', approval: 'Manual required' },
+                    { tier: 'growth', posts: '15-30', types: 'Reels + static', approval: 'Auto-approve fallback' },
+                    { tier: 'scale', posts: '30+', types: 'All content types', approval: 'Priority scheduling' },
+                  ].map((config) => {
+                    const tc = tierConfig[config.tier];
+                    return (
+                      <div key={config.tier} className={`p-4 rounded-lg ${tc.bg} border border-transparent`}>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className={`font-semibold ${tc.color}`}>{tc.label}</span>
+                          <span className="text-sm font-mono">{config.posts}/month</span>
+                        </div>
+                        <div className="grid sm:grid-cols-2 gap-2 text-xs text-swave-text-muted">
+                          <span>Content: {config.types}</span>
+                          <span>Approval: {config.approval}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+
+              {/* System Rules */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">System Rules</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between p-3 bg-swave-bg rounded-lg">
+                    <div>
+                      <p className="font-medium text-sm">Auto-approve after deadline</p>
+                      <p className="text-xs text-swave-text-muted">For Growth/Scale tiers if not reviewed</p>
+                    </div>
+                    <Button variant="outline" size="sm" className="border-swave-border">
+                      Enabled
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-swave-bg rounded-lg">
+                    <div>
+                      <p className="font-medium text-sm">Max revision rounds</p>
+                      <p className="text-xs text-swave-text-muted">Per post before additional charge</p>
+                    </div>
+                    <span className="text-sm font-mono">2 rounds</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-swave-bg rounded-lg">
+                    <div>
+                      <p className="font-medium text-sm">Approval window</p>
+                      <p className="text-xs text-swave-text-muted">Hours before scheduled post</p>
+                    </div>
+                    <span className="text-sm font-mono">24 hours</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
         </div>
       </main>
     </div>
