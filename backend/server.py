@@ -161,45 +161,107 @@ class OnboardingPaymentRequest(BaseModel):
     origin_url: str
     tier: str
 
-# ============== PRICING TIERS ==============
+# ============== PRICING TIERS (EC$ - Eastern Caribbean Dollars) ==============
 PRICING_TIERS = {
     "starter": {
-        "name": "Starter",
-        "setup_cost": 500.0,
-        "monthly_cost": 99.0,
+        "name": "Rapid Launch",
+        "description": "Best for new & small businesses",
+        "setup_cost_min": 1000,
+        "setup_cost_max": 1500,
+        "onboarding_min": 200,
+        "onboarding_max": 400,
+        "monthly_cost": 150,
+        "currency": "EC$",
         "features": [
-            "Professional Website",
-            "Basic Booking System",
-            "SWAVE Growth App Access",
-            "Email Support"
-        ]
+            "Up to 5 pages",
+            "Mobile-first design",
+            "Booking, WhatsApp or contact forms",
+            "Google Maps & location",
+            "Basic SEO setup",
+            "Analytics installed",
+            "AI-assisted copywriting"
+        ],
+        "outcome": "Professional online presence that starts generating inquiries."
     },
     "growth": {
-        "name": "Growth",
-        "setup_cost": 1500.0,
-        "monthly_cost": 249.0,
+        "name": "Growth Business",
+        "description": "Most Popular - For businesses ready to grow",
+        "setup_cost_min": 1500,
+        "setup_cost_max": 3000,
+        "onboarding_min": 300,
+        "onboarding_max": 500,
+        "monthly_cost": 250,
+        "currency": "EC$",
         "features": [
-            "Custom Website Design",
-            "Advanced Booking & CRM",
-            "Social Media Management",
-            "SWAVE Growth App Access",
-            "Priority Support",
-            "Monthly Analytics Reports"
-        ]
+            "Up to 10 pages",
+            "Gallery, testimonials & team sections",
+            "Lead capture & booking funnels",
+            "Advanced SEO",
+            "Conversion & funnel analytics",
+            "Optional light e-commerce"
+        ],
+        "outcome": "A website designed to generate leads and bookings consistently."
     },
     "scale": {
-        "name": "Scale",
-        "setup_cost": 3500.0,
-        "monthly_cost": 499.0,
+        "name": "Premium Brand",
+        "description": "For serious operators ready to scale",
+        "setup_cost_min": 3000,
+        "setup_cost_max": 5000,
+        "onboarding_min": 400,
+        "onboarding_max": 600,
+        "monthly_cost": 350,
+        "currency": "EC$",
         "features": [
-            "Premium Website & Custom App",
-            "Full CRM & Automation",
-            "Social Media + Content Creation",
-            "SWAVE Growth App Access",
-            "Dedicated Account Manager",
-            "Weekly Strategy Calls",
-            "A/B Testing & Optimization"
-        ]
+            "15+ pages or custom structure",
+            "Brand-aligned UI/UX",
+            "Multi-service or multi-location setup",
+            "Conversion optimization planning",
+            "Advanced analytics, funnels & heatmaps",
+            "CRM & automation-ready",
+            "Priority support"
+        ],
+        "outcome": "A scalable digital platform built for growth."
+    }
+}
+
+# Add-on recommendations based on quiz answers
+ADDONS = {
+    "logo_brand_kit": {
+        "name": "Logo + Brand Kit",
+        "description": "Professional logo and complete brand identity",
+        "setup_min": 600,
+        "setup_max": 1200,
+        "currency": "EC$"
+    },
+    "social_graphics": {
+        "name": "Social Media Graphics Pack",
+        "description": "10-30 branded templates for marketing",
+        "setup_min": 300,
+        "setup_max": 800,
+        "currency": "EC$"
+    },
+    "lead_automation": {
+        "name": "Smart Lead & Client Automation",
+        "description": "CRM, follow-ups, booking reminders",
+        "setup_min": 300,
+        "setup_max": 1200,
+        "monthly_min": 50,
+        "monthly_max": 150,
+        "currency": "EC$"
+    },
+    "sales_funnel": {
+        "name": "Sales & Marketing Funnel",
+        "description": "Landing pages, lead magnets, email sequences",
+        "setup_min": 600,
+        "setup_max": 2000,
+        "currency": "EC$"
+    },
+    "business_ops": {
+        "name": "Business Operations Automation",
+        "description": "Invoicing, customer records, dashboards",
+        "setup_min": 1000,
+        "setup_max": 3500,
+        "currency": "EC$"
     }
 }
 
