@@ -26,6 +26,7 @@ export default function OnboardingPage() {
   
   const [tier, setTier] = useState(initialTier || 'growth');
   const [tiers, setTiers] = useState({});
+  const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
     email: '',
     business_name: '',
@@ -51,6 +52,9 @@ export default function OnboardingPage() {
       setTiers(response.data);
     } catch (error) {
       console.error('Error fetching tiers:', error);
+      toast.error('Failed to load pricing. Please refresh.');
+    } finally {
+      setLoading(false);
     }
   };
 
