@@ -284,25 +284,24 @@ export default function OnboardingPage() {
                   <h4 className="font-semibold mb-3">Order Summary</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-swave-text-muted">{selectedTier?.name} Plan Setup</span>
-                      <span>${selectedTier?.setup_cost.toLocaleString()}</span>
+                      <span className="text-swave-text-muted">{selectedTier?.name} Plan</span>
+                      <span>{currency}{selectedTier?.setup_cost_min?.toLocaleString()} – {currency}{selectedTier?.setup_cost_max?.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between text-swave-text-muted">
-                      <span>50% Deposit (Due Today)</span>
+                      <span>Onboarding Fee (Due Today)</span>
                       <span className="text-white font-semibold">
-                        ${depositAmount.toLocaleString()}
+                        {currency}{onboardingFee.toLocaleString()}
                       </span>
                     </div>
-                    <div className="flex justify-between text-swave-text-muted">
-                      <span>Remaining (Due at Launch)</span>
-                      <span>${depositAmount.toLocaleString()}</span>
+                    <div className="text-xs text-swave-text-muted mt-2">
+                      After onboarding: 50% deposit, then 50% over 2 months
                     </div>
                   </div>
                   <div className="border-t border-swave-border mt-4 pt-4">
                     <div className="flex justify-between items-center">
                       <span className="font-semibold">Due Today</span>
                       <span className="font-bold text-2xl text-swave-secondary">
-                        ${depositAmount.toLocaleString()}
+                        {currency}{onboardingFee.toLocaleString()}
                       </span>
                     </div>
                   </div>
@@ -321,7 +320,7 @@ export default function OnboardingPage() {
                     </>
                   ) : (
                     <>
-                      Pay ${depositAmount.toLocaleString()} Now
+                      Pay {currency}{onboardingFee.toLocaleString()} Now
                       <CreditCard className="ml-2 h-5 w-5" />
                     </>
                   )}
