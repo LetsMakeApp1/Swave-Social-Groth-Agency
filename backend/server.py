@@ -1860,6 +1860,7 @@ MAX_IMAGE_SIZE = 200 * 1024 * 1024   # 200MB
 
 @api_router.post("/upload/media")
 async def upload_media(
+    request: Request,
     file: UploadFile = File(...),
     admin: dict = Depends(require_admin)
 ):
@@ -1906,9 +1907,16 @@ async def upload_media(
     }
     await db.media_files.insert_one(media_doc)
     
-    # Return the URL
-    backend_url = os.environ.get("BACKEND_URL", "")
-    media_url = f"{backend_url}/uploads/{filename}"
+    # Build the full URL using request base URL
+    # Extract base URL from request (handles both http and https)
+    base_url = str(request.base_url).rstrip('/')
+    # If behind a proxy, use the forwarded host
+    forwarded_host = request.headers.get("x-forwarded-host")
+    forwarded_proto = request.headers.get("x-forwarded-proto", "https")
+    if forwarded_host:
+        base_url = f"{forwarded_proto}://{forwarded_host}"
+    
+    media_url = f"{base_url}/uploads/{filename}"
     
     return {
         "id": media_doc["id"],
