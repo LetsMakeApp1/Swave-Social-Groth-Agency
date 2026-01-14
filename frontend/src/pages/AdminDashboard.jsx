@@ -262,6 +262,131 @@ export default function AdminDashboard() {
     }
   };
 
+  // File upload
+  const handleFileUpload = async (e) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    
+    setUploadingMedia(true);
+    const uploadedUrls = [...newPost.media_urls];
+    
+    for (const file of files) {
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const res = await axios.post(`${API_URL}/upload/media`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        
+        uploadedUrls.push(res.data.url);
+        toast.success(`Uploaded: ${file.name}`);
+      } catch (error) {
+        toast.error(`Failed to upload: ${file.name}`);
+      }
+    }
+    
+    setNewPost(prev => ({ ...prev, media_urls: uploadedUrls }));
+    setUploadingMedia(false);
+    e.target.value = ''; // Reset input
+  };
+
+  const removeMedia = (index) => {
+    setNewPost(prev => ({
+      ...prev,
+      media_urls: prev.media_urls.filter((_, i) => i !== index)
+    }));
+  };
+
+  // Notification actions
+  const dismissNotification = async (notifId) => {
+    try {
+      await axios.delete(`${API_URL}/admin/notifications/${notifId}`);
+      setNotifications(prev => prev.filter(n => n.id !== notifId));
+    } catch (error) {
+      // Ignore - some notifications are system-generated
+    }
+  };
+
+  // Team actions
+  const inviteTeamMember = async () => {
+    if (!newTeamInvite.email) {
+      toast.error('Please enter an email address');
+      return;
+    }
+    try {
+      const res = await axios.post(`${API_URL}/admin/team/invite`, newTeamInvite);
+      toast.success(`Invitation sent! Link: ${res.data.invite_link}`);
+      navigator.clipboard.writeText(res.data.invite_link);
+      toast.info('Invite link copied to clipboard');
+      setNewTeamInvite({ email: '', name: '', role: 'content_manager' });
+      loadAllData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to send invitation');
+    }
+  };
+
+  const cancelInvite = async (inviteId) => {
+    try {
+      await axios.delete(`${API_URL}/admin/team/invite/${inviteId}`);
+      toast.success('Invitation cancelled');
+      loadAllData();
+    } catch (error) {
+      toast.error('Failed to cancel invitation');
+    }
+  };
+
+  const removeTeamMember = async (userId) => {
+    if (!window.confirm('Remove this team member?')) return;
+    try {
+      await axios.delete(`${API_URL}/admin/team/${userId}`);
+      toast.success('Team member removed');
+      loadAllData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to remove team member');
+    }
+  };
+
+  // Invoice actions
+  const createInvoice = async () => {
+    if (!newInvoice.client_id || !newInvoice.amount || !newInvoice.description) {
+      toast.error('Please fill all required fields');
+      return;
+    }
+    try {
+      await axios.post(`${API_URL}/admin/invoices`, {
+        ...newInvoice,
+        amount: parseFloat(newInvoice.amount)
+      });
+      toast.success('Invoice created and sent to client');
+      setNewInvoice({ client_id: '', amount: '', description: '', type: 'monthly', due_date: '' });
+      loadAllData();
+    } catch (error) {
+      toast.error('Failed to create invoice');
+    }
+  };
+
+  const updateInvoiceStatus = async (invoiceId, status) => {
+    try {
+      await axios.put(`${API_URL}/admin/invoices/${invoiceId}/status?status=${status}`);
+      toast.success('Invoice updated');
+      loadAllData();
+    } catch (error) {
+      toast.error('Failed to update invoice');
+    }
+  };
+
+  const deleteInvoice = async (invoiceId) => {
+    if (!window.confirm('Delete this invoice?')) return;
+    try {
+      await axios.delete(`${API_URL}/admin/invoices/${invoiceId}`);
+      toast.success('Invoice deleted');
+      loadAllData();
+    } catch (error) {
+      toast.error('Failed to delete invoice');
+    }
+  };
+
   // Computed values
   const pendingApprovals = useMemo(() => 
     content.filter(p => p.status === 'pending_review'), [content]
