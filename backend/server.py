@@ -2362,6 +2362,155 @@ async def get_my_invoices(current_user: dict = Depends(get_current_user)):
     ).sort("created_at", -1).to_list(100)
     return {"invoices": invoices}
 
+# ============== ADMIN SETTINGS ==============
+
+# Default settings structure
+DEFAULT_SETTINGS = {
+    "posting_limits": {
+        "starter": {"min_posts": 8, "max_posts": 12, "content_types": ["static"], "approval_mode": "manual"},
+        "growth": {"min_posts": 15, "max_posts": 30, "content_types": ["static", "reels"], "approval_mode": "auto_fallback"},
+        "scale": {"min_posts": 30, "max_posts": 50, "content_types": ["static", "reels", "stories", "carousels"], "approval_mode": "priority"}
+    },
+    "system_rules": {
+        "auto_approve_enabled": True,
+        "auto_approve_tiers": ["growth", "scale"],
+        "max_revision_rounds": 2,
+        "approval_window_hours": 24,
+        "inactive_alert_days": 14,
+        "media_retention_days": 90
+    },
+    "business_info": {
+        "company_name": "SWAVE",
+        "tagline": "Growth Operating System",
+        "contact_email": "hello@swaveservices.com",
+        "contact_phone": "",
+        "address": "St. Lucia",
+        "timezone": "America/St_Lucia"
+    },
+    "notifications": {
+        "email_on_new_lead": True,
+        "email_on_quiz_complete": True,
+        "email_on_booking": True,
+        "email_on_payment": True,
+        "email_on_approval_request": True,
+        "slack_webhook_url": "",
+        "slack_enabled": False
+    },
+    "payment_settings": {
+        "default_currency": "EC$",
+        "display_currencies": ["EC$", "USD"],
+        "ec_to_usd_rate": 2.7,
+        "stripe_enabled": True,
+        "paypal_enabled": False,
+        "bank_transfer_enabled": False,
+        "auto_invoice_on_onboarding": True
+    },
+    "branding": {
+        "primary_color": "#00d4aa",
+        "secondary_color": "#9B59B6",
+        "accent_color": "#ff6b6b",
+        "logo_url": "",
+        "favicon_url": ""
+    }
+}
+
+class SettingsUpdate(BaseModel):
+    posting_limits: Optional[Dict[str, Any]] = None
+    system_rules: Optional[Dict[str, Any]] = None
+    business_info: Optional[Dict[str, Any]] = None
+    notifications: Optional[Dict[str, Any]] = None
+    payment_settings: Optional[Dict[str, Any]] = None
+    branding: Optional[Dict[str, Any]] = None
+
+@api_router.get("/admin/settings")
+async def get_admin_settings(admin: dict = Depends(require_admin)):
+    """Get all admin settings"""
+    settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
+    if not settings:
+        # Initialize with defaults
+        settings = {
+            "type": "global",
+            **DEFAULT_SETTINGS,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.admin_settings.insert_one(settings)
+    
+    # Merge with defaults to ensure all keys exist
+    for key in DEFAULT_SETTINGS:
+        if key not in settings:
+            settings[key] = DEFAULT_SETTINGS[key]
+        elif isinstance(DEFAULT_SETTINGS[key], dict):
+            for subkey in DEFAULT_SETTINGS[key]:
+                if subkey not in settings[key]:
+                    settings[key][subkey] = DEFAULT_SETTINGS[key][subkey]
+    
+    return settings
+
+@api_router.put("/admin/settings")
+async def update_admin_settings(updates: SettingsUpdate, admin: dict = Depends(require_admin)):
+    """Update admin settings"""
+    update_data = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    
+    if updates.posting_limits:
+        update_data["posting_limits"] = updates.posting_limits
+    if updates.system_rules:
+        update_data["system_rules"] = updates.system_rules
+    if updates.business_info:
+        update_data["business_info"] = updates.business_info
+    if updates.notifications:
+        update_data["notifications"] = updates.notifications
+    if updates.payment_settings:
+        update_data["payment_settings"] = updates.payment_settings
+    if updates.branding:
+        update_data["branding"] = updates.branding
+    
+    result = await db.admin_settings.update_one(
+        {"type": "global"},
+        {"$set": update_data},
+        upsert=True
+    )
+    
+    return {"status": "updated", "modified_count": result.modified_count}
+
+@api_router.put("/admin/settings/{section}")
+async def update_settings_section(section: str, data: Dict[str, Any], admin: dict = Depends(require_admin)):
+    """Update a specific settings section"""
+    valid_sections = ["posting_limits", "system_rules", "business_info", "notifications", "payment_settings", "branding"]
+    if section not in valid_sections:
+        raise HTTPException(status_code=400, detail=f"Invalid section. Must be one of: {valid_sections}")
+    
+    result = await db.admin_settings.update_one(
+        {"type": "global"},
+        {
+            "$set": {
+                section: data,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }
+        },
+        upsert=True
+    )
+    
+    return {"status": "updated", "section": section}
+
+@api_router.post("/admin/settings/reset")
+async def reset_admin_settings(admin: dict = Depends(require_admin)):
+    """Reset settings to defaults"""
+    settings = {
+        "type": "global",
+        **DEFAULT_SETTINGS,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.admin_settings.replace_one(
+        {"type": "global"},
+        settings,
+        upsert=True
+    )
+    
+    return {"status": "reset", "settings": settings}
+
 # ============== ROOT ROUTES ==============
 
 @api_router.get("/")
