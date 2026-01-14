@@ -2348,6 +2348,9 @@ export default function AdminDashboard() {
                                     <SelectItem value="cancelled">Cancel</SelectItem>
                                   </SelectContent>
                                 </Select>
+                                <Button variant="ghost" size="sm" onClick={() => setEditingInvoice(invoice)}>
+                                  <Edit className="w-4 h-4 text-blue-500" />
+                                </Button>
                                 <Button variant="ghost" size="sm" onClick={() => deleteInvoice(invoice.id)}>
                                   <Trash2 className="w-4 h-4 text-red-500" />
                                 </Button>
@@ -2361,6 +2364,76 @@ export default function AdminDashboard() {
                     <p className="text-swave-text-muted text-center py-8">
                       No invoices yet. Create your first invoice above!
                     </p>
+                  )}
+
+                  {/* Edit Invoice Modal */}
+                  {editingInvoice && (
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setEditingInvoice(null)}>
+                      <div className="bg-swave-surface border border-swave-border rounded-xl p-6 w-full max-w-md m-4" onClick={(e) => e.stopPropagation()}>
+                        <h3 className="font-outfit font-semibold text-lg mb-4">Edit Invoice</h3>
+                        <div className="space-y-4">
+                          <div>
+                            <Label className="text-xs">Invoice Number</Label>
+                            <Input 
+                              value={editingInvoice.invoice_number}
+                              disabled
+                              className="bg-swave-bg border-swave-border mt-1 opacity-50"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Amount (EC$)</Label>
+                            <Input 
+                              type="number"
+                              value={editingInvoice.amount}
+                              onChange={(e) => setEditingInvoice({...editingInvoice, amount: e.target.value})}
+                              className="bg-swave-bg border-swave-border mt-1"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Description</Label>
+                            <Input 
+                              value={editingInvoice.description}
+                              onChange={(e) => setEditingInvoice({...editingInvoice, description: e.target.value})}
+                              className="bg-swave-bg border-swave-border mt-1"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Type</Label>
+                            <Select 
+                              value={editingInvoice.type}
+                              onValueChange={(v) => setEditingInvoice({...editingInvoice, type: v})}
+                            >
+                              <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="setup">Setup Fee</SelectItem>
+                                <SelectItem value="monthly">Monthly Plan</SelectItem>
+                                <SelectItem value="addon">Add-on</SelectItem>
+                                <SelectItem value="custom">Custom</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <Label className="text-xs">Due Date</Label>
+                            <Input 
+                              type="date"
+                              value={editingInvoice.due_date?.split('T')[0]}
+                              onChange={(e) => setEditingInvoice({...editingInvoice, due_date: e.target.value})}
+                              className="bg-swave-bg border-swave-border mt-1"
+                            />
+                          </div>
+                          <div className="flex gap-2 pt-2">
+                            <Button onClick={updateInvoice} className="flex-1 bg-swave-primary hover:bg-swave-primary-glow">
+                              Save Changes
+                            </Button>
+                            <Button variant="outline" onClick={() => setEditingInvoice(null)} className="border-swave-border">
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   )}
                 </CardContent>
               </Card>
