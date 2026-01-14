@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronRight, 
   Scissors,
@@ -14,11 +14,16 @@ import {
   Share2,
   BarChart3,
   Menu,
-  X
+  X,
+  Star,
+  ChevronLeft,
+  Quote
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
+import axios from 'axios';
 
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 const fadeInUp = {
