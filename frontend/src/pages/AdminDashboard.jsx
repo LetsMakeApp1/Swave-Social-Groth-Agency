@@ -1490,19 +1490,44 @@ export default function AdminDashboard() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div>
-                      <Label className="text-xs">Platform *</Label>
-                      <Select onValueChange={(value) => setNewPost({...newPost, platform: value})} defaultValue="instagram">
-                        <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="instagram">Instagram</SelectItem>
-                          <SelectItem value="facebook">Facebook</SelectItem>
-                          <SelectItem value="tiktok">TikTok</SelectItem>
-                        </SelectContent>
-                      </Select>
+                    <div className="sm:col-span-2">
+                      <Label className="text-xs mb-2 block">Platforms * (select multiple)</Label>
+                      <div className="flex flex-wrap gap-2">
+                        {Object.entries(platformIcons).map(([key, platform]) => {
+                          const Icon = platform.icon;
+                          const isSelected = newPost.platforms?.includes(key);
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => {
+                                const platforms = newPost.platforms || [];
+                                if (isSelected) {
+                                  setNewPost({...newPost, platforms: platforms.filter(p => p !== key)});
+                                } else {
+                                  setNewPost({...newPost, platforms: [...platforms, key]});
+                                }
+                              }}
+                              className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all ${
+                                isSelected 
+                                  ? `${platform.bg} border-current ${platform.color}` 
+                                  : 'border-swave-border bg-swave-bg text-swave-text-muted hover:border-swave-text-muted'
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                              <span className="text-xs font-medium">{platform.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {newPost.platforms?.length > 1 && (
+                        <p className="text-xs text-swave-primary mt-2">
+                          Will create {newPost.platforms.length} posts (one for each platform)
+                        </p>
+                      )}
                     </div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-xs">Post Type</Label>
                       <Select defaultValue="image">
