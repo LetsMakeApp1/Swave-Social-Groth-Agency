@@ -2354,6 +2354,51 @@ async def update_invoice_status(invoice_id: str, status: str, admin: dict = Depe
     await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
     return {"status": "updated"}
 
+class InvoiceUpdate(BaseModel):
+    amount: Optional[float] = None
+    description: Optional[str] = None
+    type: Optional[str] = None
+    due_date: Optional[str] = None
+    status: Optional[str] = None
+    line_items: Optional[List[Dict[str, Any]]] = None
+
+@api_router.put("/admin/invoices/{invoice_id}")
+async def update_invoice(invoice_id: str, updates: InvoiceUpdate, admin: dict = Depends(require_admin)):
+    """Update an invoice (full edit)"""
+    update_data = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    
+    if updates.amount is not None:
+        update_data["amount"] = updates.amount
+    if updates.description is not None:
+        update_data["description"] = updates.description
+    if updates.type is not None:
+        update_data["type"] = updates.type
+    if updates.due_date is not None:
+        update_data["due_date"] = updates.due_date
+    if updates.status is not None:
+        valid_statuses = ["pending", "sent", "paid", "overdue", "cancelled"]
+        if updates.status not in valid_statuses:
+            raise HTTPException(status_code=400, detail=f"Invalid status")
+        update_data["status"] = updates.status
+        if updates.status == "paid":
+            update_data["paid_at"] = datetime.now(timezone.utc).isoformat()
+    if updates.line_items is not None:
+        update_data["line_items"] = updates.line_items
+    
+    result = await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    return {"status": "updated"}
+
+@api_router.get("/admin/invoices/{invoice_id}")
+async def get_invoice(invoice_id: str, admin: dict = Depends(require_admin)):
+    """Get single invoice details"""
+    invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return invoice
+
 @api_router.delete("/admin/invoices/{invoice_id}")
 async def delete_invoice(invoice_id: str, admin: dict = Depends(require_admin)):
     """Delete an invoice"""
