@@ -1468,6 +1468,120 @@ async def get_client_assets_admin(client_id: str, admin: dict = Depends(get_curr
     
     return {"assets": assets}
 
+# ============== CLIENT SETTINGS & NOTIFICATIONS ==============
+
+@api_router.get("/client/notifications")
+async def get_client_notifications(current_user: dict = Depends(get_current_user)):
+    """Get notifications for client"""
+    notifications = []
+    
+    # Check for pending content approvals
+    pending_content = await db.content_posts.count_documents({
+        "client_id": current_user["id"],
+        "status": "pending_review"
+    })
+    if pending_content > 0:
+        notifications.append({
+            "id": "pending-content",
+            "type": "approval",
+            "title": f"{pending_content} post(s) need your approval",
+            "message": "Review and approve content before it's scheduled",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    # Check for upcoming invoices
+    upcoming = await db.invoices.find_one({
+        "client_id": current_user["id"],
+        "status": "pending"
+    }, {"_id": 0})
+    if upcoming:
+        notifications.append({
+            "id": "upcoming-invoice",
+            "type": "payment",
+            "title": "Invoice pending",
+            "message": f"You have an outstanding invoice for EC${upcoming.get('amount', 0)}",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    # Check onboarding status
+    onboarding = await db.onboarding_progress.find_one({"user_id": current_user["id"]})
+    if onboarding and onboarding.get("progress", 0) < 80:
+        notifications.append({
+            "id": "complete-onboarding",
+            "type": "system",
+            "title": "Complete your onboarding",
+            "message": f"Your onboarding is {onboarding.get('progress', 0)}% complete",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    # Get stored notifications
+    stored = await db.client_notifications.find(
+        {"user_id": current_user["id"]},
+        {"_id": 0}
+    ).sort("created_at", -1).limit(10).to_list(10)
+    
+    notifications.extend(stored)
+    
+    return {"notifications": notifications}
+
+@api_router.delete("/client/notifications/{notif_id}")
+async def dismiss_client_notification(notif_id: str, current_user: dict = Depends(get_current_user)):
+    """Dismiss a client notification"""
+    await db.client_notifications.delete_one({"id": notif_id, "user_id": current_user["id"]})
+    return {"status": "dismissed"}
+
+@api_router.put("/client/settings/auto-pay")
+async def update_auto_pay(enabled: bool, current_user: dict = Depends(get_current_user)):
+    """Update auto-pay setting for client"""
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"auto_pay": enabled, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    return {"status": "updated", "auto_pay": enabled}
+
+@api_router.post("/payments/upgrade")
+async def upgrade_plan(tier: str = "scale", current_user: dict = Depends(get_current_user)):
+    """Request plan upgrade - creates a checkout session or notifies admin"""
+    valid_tiers = ["growth", "scale"]
+    if tier not in valid_tiers:
+        raise HTTPException(status_code=400, detail=f"Invalid tier. Must be one of: {valid_tiers}")
+    
+    # Create upgrade request record
+    upgrade_doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "user_email": current_user["email"],
+        "current_tier": current_user.get("tier", "starter"),
+        "requested_tier": tier,
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.upgrade_requests.insert_one(upgrade_doc)
+    
+    # Create notification for admin
+    admin_notif = {
+        "id": str(uuid.uuid4()),
+        "type": "upgrade_request",
+        "title": f"Upgrade request from {current_user.get('business_name', current_user['email'])}",
+        "message": f"Requesting upgrade to {tier.title()} plan",
+        "user_id": None,  # For all admins
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.notifications.insert_one(admin_notif)
+    
+    # Update user's requested tier
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"requested_tier": tier, "upgrade_requested_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return {
+        "status": "upgrade_requested",
+        "message": f"Your upgrade request to {tier.title()} has been submitted. Our team will contact you shortly.",
+        "request_id": upgrade_doc["id"]
+    }
+
 # ============== ADMIN ROUTES ==============
 
 async def require_admin(current_user: dict = Depends(get_current_user)):
