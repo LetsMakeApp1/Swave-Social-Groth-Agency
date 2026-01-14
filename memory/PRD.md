@@ -44,11 +44,13 @@ Build SWAVE as a complete customer journey system featuring:
 - ✅ Content Approval - Approve posts or request changes with feedback
 - ✅ Onboarding Checklist - 5-step checklist with progress bar
 - ✅ Analytics - Monthly summary, tier distribution, lead sources
-- ✅ Payments & Plans - Current plan, upcoming charges, payment history
+- ✅ Payments & Plans - Current plan, upcoming charges, payment history, **Auto-pay toggle**
 - ✅ Reports - Monthly growth report with insights
 - ✅ Support - Message submission and history
+- ✅ **Client Notifications** - Bell icon with dropdown for real-time alerts
+- ✅ **Upgrade Plan** - Request upgrade to Growth/Scale tier
 
-### Phase 3 - Admin Panel (Complete - Phase 1)
+### Phase 3 - Admin Panel (Complete)
 Built comprehensive admin panel with all 10 navigation sections:
 
 1. **Dashboard** (Complete)
@@ -65,64 +67,47 @@ Built comprehensive admin panel with all 10 navigation sections:
    - Client detail view with tabs: Overview, Content, Analytics, Invoices, Notes
 
 3. **Content** (Complete)
-   - Post creation form with all fields:
-     - Client, Platform (Instagram/Facebook/TikTok), Post Type, Schedule Date
-     - Title, Caption, Hashtags, CTA
-   - Create Post and Add Media buttons
-   - All Content list with status management
+   - Post creation form with all fields
    - List/Calendar view toggle
+   - Media upload support
 
 4. **Approvals** (Complete)
-   - Posts pending client approval
-   - Preview and Approve buttons
-   - Shows post content and scheduled date
-   - Badge counter in sidebar
+   - Posts pending client approval with badge counter
 
 5. **Social Accounts** (UI Ready)
-   - Connected accounts display per client
-   - Token status and permissions (UI placeholder)
-   - "Coming Soon" notice for API integration
+   - "Coming Soon" for API integration (Meta, TikTok)
 
 6. **Analytics** (Complete)
-   - Key metrics: Total Leads, Conversion Rate, Response Time, Satisfaction
-   - Quiz Results Distribution by Tier chart
+   - Key metrics and Quiz Results Distribution
 
 7. **Invoices & Payments** (Complete)
-   - Create Invoice form (Client, Type, Amount EC$, Due Date, Description)
-   - Payment Methods: Stripe (Connected), PayPal (Coming soon), Bank Transfer (Coming soon)
-   - Recent Invoices history
+   - Create Invoice, Payment Methods (Stripe connected)
 
 8. **Automations** (UI Ready)
-   - Active automations list with enable/disable
-   - Quiz completion email, Invoice auto-send, Approval reminders
-   - 30-day upsell, Inactive client alerts
+   - Automation toggles
 
-9. **Team** (Future-Proof UI)
-   - Current admin display
-   - Placeholder for Content Manager, Designer, Analyst roles
+9. **Team** (Complete)
+   - Invite team members via email
+   - Role-based invitations
 
-10. **Settings** (Complete)
-    - Posting Limits by Tier:
-      - Starter: 8-12/month, Static images only, Manual approval
-      - Growth: 15-30/month, Reels + static, Auto-approve fallback
-      - Scale: 30+/month, All content types, Priority scheduling
-    - System Rules: Auto-approve deadline, Max revision rounds (2), Approval window (24h)
+10. **Settings** (Complete - NEW)
+    - **6 Configurable Sections:**
+      - **Posting Limits**: Min/max posts per tier, content types, approval modes
+      - **System Rules**: Auto-approve toggle, revision rounds, approval window, inactive alerts, media retention
+      - **Business Info**: Company name, tagline, contact details, timezone
+      - **Notifications**: Email toggles for leads, quiz, bookings, payments; Slack integration
+      - **Payments**: Default currency (EC$/USD), exchange rate, payment method toggles
+      - **Branding**: Primary/Secondary/Accent colors with preview, logo/favicon URLs
+    - **Reset to Defaults**: Danger zone to restore all settings
 
-### Backend APIs Added
-- ✅ `/api/admin/stats` - Admin dashboard statistics
-- ✅ `/api/admin/clients` - Get all clients with enriched data
-- ✅ `/api/admin/clients/{id}` - Get detailed client info
-- ✅ `/api/admin/clients/{id}/status` - Update client status
-- ✅ `/api/admin/leads` - Get all leads
-- ✅ `/api/admin/bookings` - Get all bookings
-- ✅ `/api/admin/quiz-results` - Get all quiz submissions
-- ✅ `/api/admin/messages` - Get all support messages
-- ✅ `/api/admin/messages/{id}/reply` - Reply to message
-- ✅ `/api/admin/content` - CRUD for content posts
-- ✅ `/api/admin/content/{id}` - Update/delete posts
-- ✅ `/api/client/content` - Get client's content posts
-- ✅ `/api/client/content/{id}/approve` - Client approves post
-- ✅ `/api/client/content/{id}/feedback` - Client requests changes
+### Backend APIs Added (Latest)
+- ✅ `/api/admin/settings` - GET all settings, PUT update all
+- ✅ `/api/admin/settings/{section}` - PUT update specific section
+- ✅ `/api/admin/settings/reset` - POST reset to defaults
+- ✅ `/api/client/notifications` - GET client notifications
+- ✅ `/api/client/notifications/{id}` - DELETE dismiss notification
+- ✅ `/api/client/settings/auto-pay` - PUT toggle auto-pay
+- ✅ `/api/payments/upgrade` - POST request plan upgrade
 
 ### Rate Card Implementation
 All pricing in EC$ (Eastern Caribbean Dollar):
@@ -134,37 +119,35 @@ All pricing in EC$ (Eastern Caribbean Dollar):
 
 ### P0 - Critical
 - [x] Fix payment currency (Stripe uses USD, display EC$ with conversion)
-- [x] Admin Panel Phase 1 complete
+- [x] Admin Panel complete with Settings
+- [x] Client Dashboard fixes (auto-pay, upgrade, notifications)
 - [ ] Verify domain in Resend for production emails
 
-### P1 - High Priority (Admin Panel Phase 2)
-- [ ] Content Calendar view (weekly/monthly)
-- [ ] Social media API integration (Meta, TikTok)
-- [ ] Invoice creation with Stripe integration
-- [ ] PayPal payment option
+### P1 - High Priority
+- [ ] PayPal payment integration
+- [ ] Social media API integration (Meta, TikTok) - User requested as last item before deployment
 - [ ] Advanced email automation (Call Prep, Welcome emails)
 
 ### P2 - Medium Priority
-- [ ] Client-side asset upload in onboarding
-- [ ] Internal SOP checklists for SWAVE team
-- [ ] Multi-user team support with roles
-- [ ] A/B testing dashboard
+- [ ] Mobile optimization for Quiz, Results, Dashboard pages
+- [ ] Multi-user team support with role enforcement
+- [ ] Complete client dashboard screens ("My System" detail, "Reports")
 
 ### P3 - Future Enhancements
 - [ ] Custom app builder for clients
 - [ ] Referral tracking system
-- [ ] Heatmap analytics integration
 - [ ] WhatsApp Business integration
+- [ ] Deployment to swaveservices.com
 
 ## Key Files Reference
-- `/app/backend/server.py` - Main backend (1400+ lines)
-- `/app/frontend/src/pages/AdminDashboard.jsx` - Complete admin panel
-- `/app/frontend/src/pages/DashboardPage.jsx` - Client dashboard with Content tab
+- `/app/backend/server.py` - Main backend (2500+ lines)
+- `/app/frontend/src/pages/AdminDashboard.jsx` - Complete admin panel with settings
+- `/app/frontend/src/pages/DashboardPage.jsx` - Client dashboard with all features
 - `/app/frontend/src/pages/QuizPage.jsx` - 14-question quiz
 - `/app/frontend/src/pages/ResultsPage.jsx` - Results with EC$ pricing
 
 ## Database Schema
-- `users`: {id, email, business_name, password_hash, tier, role, created_at}
+- `users`: {id, email, business_name, password_hash, tier, role, auto_pay, created_at}
 - `quiz_results`: {id, tier, score, recommended_addons, submission, email, created_at}
 - `leads`: {id, email, business_name, phone, source, tier, status, created_at}
 - `bookings`: {id, lead_id, user_id, date, time_slot, status, created_at}
@@ -172,18 +155,27 @@ All pricing in EC$ (Eastern Caribbean Dollar):
 - `content_posts`: {id, client_id, title, content, platform, status, scheduled_date, media_urls, created_at}
 - `onboarding_progress`: {user_id, status, checklist, progress, created_at}
 - `support_messages`: {id, user_id, subject, message, category, status, admin_reply, created_at}
+- `admin_settings`: {type: "global", posting_limits, system_rules, business_info, notifications, payment_settings, branding}
+- `client_notifications`: {id, user_id, type, message, read, created_at}
+- `upgrade_requests`: {id, user_id, current_tier, requested_tier, status, created_at}
 
 ## Admin Credentials
 - Email: admin@swave.com
 - Password: admin123
 
 ## Last Updated
-January 14, 2026 - Full Admin Panel + Client Features Complete
+January 14, 2026 - Client Dashboard Fixes + Comprehensive Admin Settings Complete
 
-### Latest Updates (Jan 14):
-- ✅ **Media Storage**: 2GB for videos, 200MB for images (both admin and client uploads)
-- ✅ **Email Notifications**: Invoice emails, Team invite emails, Welcome emails (via Resend)
-- ✅ **Client Asset Upload**: Brand assets during onboarding (logo, photos, videos)
-- ✅ **Content Calendar**: Monthly view with scheduled posts, status colors, navigation
-- ✅ **Background Tasks**: Media cleanup (hourly), overdue invoice checker, approval reminders
-- ✅ **All Tests Passed**: 16/16 backend tests (iteration 3), 38/38 tests (iteration 2)
+### Latest Updates (Jan 14, 2026):
+- ✅ **Client Dashboard Fixes**:
+  - Auto-pay toggle in Payments tab (saves via API)
+  - Upgrade Plan button with tier selection modal
+  - Notification bell icon with dropdown in header
+- ✅ **Admin Settings Overhaul**:
+  - 6 configurable sections with full CRUD
+  - Posting limits editable per tier
+  - System rules with toggles and inputs
+  - Business info, notifications, payments, branding
+  - Color pickers with live preview
+  - Reset to defaults functionality
+- ✅ **All Tests Passed**: 19/19 backend tests (iteration 4)
