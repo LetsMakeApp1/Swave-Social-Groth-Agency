@@ -1516,22 +1516,82 @@ async def delete_media(media_id: str, admin: dict = Depends(require_admin)):
     await db.media_files.delete_one({"id": media_id})
     return {"status": "deleted"}
 
-# Background task to clean up expired media
-async def cleanup_expired_media():
-    """Delete media files older than 3 months (unless saved permanently)"""
+@api_router.get("/admin/storage")
+async def get_storage_stats(admin: dict = Depends(require_admin)):
+    """Get storage usage statistics"""
+    # Count files and total size
+    all_media = await db.media_files.find({}, {"_id": 0}).to_list(10000)
+    
+    total_files = len(all_media)
+    total_size = sum(m.get("size", 0) for m in all_media)
+    permanent_files = len([m for m in all_media if m.get("saved_permanently")])
+    expiring_files = total_files - permanent_files
+    
+    # Get files expiring soon (within 7 days)
+    soon = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+    expiring_soon = len([m for m in all_media if not m.get("saved_permanently") and m.get("expires_at", "") < soon])
+    
+    # Get recent cleanup logs
+    cleanup_logs = await db.system_logs.find(
+        {"type": "media_cleanup"}, {"_id": 0}
+    ).sort("timestamp", -1).limit(10).to_list(10)
+    
+    return {
+        "total_files": total_files,
+        "total_size_bytes": total_size,
+        "total_size_mb": round(total_size / (1024 * 1024), 2),
+        "permanent_files": permanent_files,
+        "expiring_files": expiring_files,
+        "expiring_within_7_days": expiring_soon,
+        "recent_cleanups": cleanup_logs
+    }
+
+@api_router.post("/admin/storage/cleanup")
+async def manual_cleanup(admin: dict = Depends(require_admin)):
+    """Manually trigger media cleanup"""
     now = datetime.now(timezone.utc).isoformat()
+    
     expired = await db.media_files.find({
         "saved_permanently": False,
         "expires_at": {"$lt": now}
     }).to_list(1000)
     
-    for media in expired:
-        file_path = UPLOADS_DIR / media["filename"]
-        if file_path.exists():
-            file_path.unlink()
-        await db.media_files.delete_one({"id": media["id"]})
+    deleted_count = 0
+    total_size_freed = 0
     
-    return len(expired)
+    for media in expired:
+        try:
+            file_path = UPLOADS_DIR / media["filename"]
+            if file_path.exists():
+                total_size_freed += file_path.stat().st_size
+                file_path.unlink()
+            await db.media_files.delete_one({"id": media["id"]})
+            deleted_count += 1
+        except Exception as e:
+            logger.error(f"Error deleting media {media['id']}: {e}")
+    
+    # Log cleanup
+    if deleted_count > 0:
+        await db.system_logs.insert_one({
+            "type": "media_cleanup",
+            "trigger": "manual",
+            "triggered_by": admin["id"],
+            "deleted_count": deleted_count,
+            "size_freed_bytes": total_size_freed,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+    
+    return {
+        "status": "cleanup_complete",
+        "deleted_count": deleted_count,
+        "size_freed_mb": round(total_size_freed / (1024 * 1024), 2)
+    }
+
+@api_router.get("/admin/media")
+async def get_all_media(admin: dict = Depends(require_admin)):
+    """Get all media files for management"""
+    media = await db.media_files.find({}, {"_id": 0}).sort("uploaded_at", -1).to_list(500)
+    return {"media": media}
 
 # ============== NOTIFICATIONS SYSTEM ==============
 
