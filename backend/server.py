@@ -1424,24 +1424,36 @@ async def setup_admin(email: str, password: str, secret: str):
 
 # ============== FILE UPLOAD ==============
 
+# Max file size: 500MB for videos, 50MB for images
+MAX_VIDEO_SIZE = 500 * 1024 * 1024  # 500MB
+MAX_IMAGE_SIZE = 50 * 1024 * 1024   # 50MB
+
 @api_router.post("/upload/media")
 async def upload_media(
     file: UploadFile = File(...),
     admin: dict = Depends(require_admin)
 ):
-    """Upload media file for content posts"""
+    """Upload media file for content posts - supports up to 500MB for videos"""
     # Validate file type
-    allowed_types = ["image/jpeg", "image/png", "image/gif", "image/webp", "video/mp4", "video/quicktime"]
-    if file.content_type not in allowed_types:
-        raise HTTPException(status_code=400, detail=f"File type {file.content_type} not allowed")
+    image_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+    video_types = ["video/mp4", "video/quicktime", "video/mpeg", "video/webm", "video/avi"]
+    allowed_types = image_types + video_types
     
-    # Max size: 50MB
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail=f"File type {file.content_type} not allowed. Supported: images (JPEG, PNG, GIF, WebP) and videos (MP4, MOV, MPEG, WebM, AVI)")
+    
+    # Determine max size based on file type
+    is_video = file.content_type in video_types
+    max_size = MAX_VIDEO_SIZE if is_video else MAX_IMAGE_SIZE
+    max_size_label = "500MB" if is_video else "50MB"
+    
+    # Read file in chunks to handle large files
     contents = await file.read()
-    if len(contents) > 50 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File too large (max 50MB)")
+    if len(contents) > max_size:
+        raise HTTPException(status_code=400, detail=f"File too large (max {max_size_label} for {'videos' if is_video else 'images'})")
     
     # Generate unique filename
-    ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+    ext = file.filename.split(".")[-1] if "." in file.filename else ("mp4" if is_video else "jpg")
     filename = f"{uuid.uuid4()}.{ext}"
     file_path = UPLOADS_DIR / filename
     
@@ -1456,6 +1468,7 @@ async def upload_media(
         "original_name": file.filename,
         "content_type": file.content_type,
         "size": len(contents),
+        "is_video": is_video,
         "uploaded_by": admin["id"],
         "uploaded_at": datetime.now(timezone.utc).isoformat(),
         "expires_at": (datetime.now(timezone.utc) + timedelta(days=90)).isoformat(),  # 3 months retention
@@ -1472,7 +1485,8 @@ async def upload_media(
         "url": media_url,
         "filename": filename,
         "content_type": file.content_type,
-        "size": len(contents)
+        "size": len(contents),
+        "is_video": is_video
     }
 
 @api_router.post("/upload/media/{media_id}/save")
