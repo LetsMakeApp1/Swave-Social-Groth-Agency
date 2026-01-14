@@ -285,7 +285,7 @@ export default function AdminDashboard() {
   
   // Forms
   const [newPost, setNewPost] = useState({ 
-    client_id: '', title: '', content: '', platform: 'instagram', 
+    client_id: '', title: '', content: '', platforms: ['instagram'], 
     status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: ''
   });
   const [replyText, setReplyText] = useState('');
