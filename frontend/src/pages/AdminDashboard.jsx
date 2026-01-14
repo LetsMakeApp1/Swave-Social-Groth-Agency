@@ -591,14 +591,75 @@ export default function AdminDashboard() {
               >
                 <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
               </Button>
-              <Button variant="ghost" size="sm" className="relative text-swave-text-muted hover:text-white">
-                <Bell className="w-4 h-4" />
-                {(pendingApprovals.length + messages.filter(m => m.status === 'open').length) > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {pendingApprovals.length + messages.filter(m => m.status === 'open').length}
-                  </span>
-                )}
-              </Button>
+              <div className="relative">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="relative text-swave-text-muted hover:text-white"
+                  onClick={() => setShowNotifications(!showNotifications)}
+                >
+                  <Bell className="w-4 h-4" />
+                  {notifications.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                      {notifications.length}
+                    </span>
+                  )}
+                </Button>
+                
+                {/* Notifications Dropdown */}
+                <AnimatePresence>
+                  {showNotifications && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="absolute right-0 top-full mt-2 w-80 bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
+                    >
+                      <div className="p-3 border-b border-swave-border flex items-center justify-between">
+                        <h4 className="font-semibold text-sm">Notifications</h4>
+                        <button 
+                          onClick={() => setShowNotifications(false)}
+                          className="text-swave-text-muted hover:text-white"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="max-h-80 overflow-y-auto">
+                        {notifications.length > 0 ? (
+                          notifications.map((notif) => (
+                            <div 
+                              key={notif.id}
+                              className="p-3 border-b border-swave-border/50 last:border-0 hover:bg-swave-bg/50"
+                            >
+                              <div className="flex items-start gap-2">
+                                <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
+                                  notif.type === 'error' ? 'bg-red-500' :
+                                  notif.type === 'warning' ? 'bg-yellow-500' :
+                                  notif.type === 'success' ? 'bg-green-500' : 'bg-blue-500'
+                                }`} />
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium">{notif.title}</p>
+                                  <p className="text-xs text-swave-text-muted">{notif.message}</p>
+                                </div>
+                                <button 
+                                  onClick={() => dismissNotification(notif.id)}
+                                  className="text-swave-text-muted hover:text-white"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="p-4 text-center text-swave-text-muted text-sm">
+                            No new notifications
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
           </div>
         </header>
