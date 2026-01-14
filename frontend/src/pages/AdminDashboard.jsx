@@ -830,13 +830,13 @@ export default function AdminDashboard() {
                   <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-swave-secondary' : item.color}`} strokeWidth={1.5} />
                   <span className="font-medium text-sm">{item.label}</span>
                   {item.id === 'approvals' && pendingApprovals.length > 0 && (
-                    <span className="ml-auto bg-yellow-500 text-black text-xs font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="ml-auto bg-yellow-500 text-black text-xs font-bold px-1.5 py-0.5 rounded-full" title="Pending approvals">
                       {pendingApprovals.length}
                     </span>
                   )}
                   {item.id === 'content' && scheduledPosts.length > 0 && (
-                    <span className="ml-auto bg-blue-500/20 text-blue-400 text-xs font-bold px-1.5 py-0.5 rounded-full">
-                      {scheduledPosts.length}
+                    <span className="ml-auto bg-blue-500/20 text-blue-400 text-xs font-bold px-1.5 py-0.5 rounded-full" title="Scheduled posts">
+                      {scheduledPosts.length} sched
                     </span>
                   )}
                 </button>
