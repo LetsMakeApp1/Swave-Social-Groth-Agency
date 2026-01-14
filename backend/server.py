@@ -1963,10 +1963,14 @@ async def invite_team_member(invite: TeamMemberInvite, admin: dict = Depends(req
     
     await db.team_invites.insert_one(invite_doc)
     
-    # TODO: Send invitation email via Resend
-    # For now, return the invite link
-    frontend_url = os.environ.get("FRONTEND_URL", "http://localhost:3000")
-    invite_link = f"{frontend_url}/join-team?token={invite_token}"
+    # Send invitation email
+    invite_link = f"{FRONTEND_URL}/join-team?token={invite_token}"
+    send_team_invite_email(
+        to_email=invite.email,
+        inviter_name=admin.get("business_name", admin["email"]),
+        role=invite.role,
+        invite_link=invite_link
+    )
     
     return {
         "status": "invited",
