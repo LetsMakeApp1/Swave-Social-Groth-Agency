@@ -586,6 +586,23 @@ export default function AdminDashboard() {
     }
   };
 
+  const updateInvoice = async () => {
+    if (!editingInvoice) return;
+    try {
+      await axios.put(`${API_URL}/admin/invoices/${editingInvoice.id}`, {
+        amount: parseFloat(editingInvoice.amount),
+        description: editingInvoice.description,
+        type: editingInvoice.type,
+        due_date: editingInvoice.due_date
+      });
+      toast.success('Invoice updated');
+      setEditingInvoice(null);
+      loadAllData();
+    } catch (error) {
+      toast.error('Failed to update invoice');
+    }
+  };
+
   // Settings actions
   const updateSettings = async (section, data) => {
     setSavingSettings(true);
