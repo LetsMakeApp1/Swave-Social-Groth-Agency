@@ -1386,13 +1386,13 @@ async def upload_client_asset(
     if file.content_type not in allowed_types:
         raise HTTPException(status_code=400, detail=f"File type {file.content_type} not allowed")
     
-    # Size limits: 200MB for videos, 50MB for images/documents
+    # Size limits: 2GB for videos, 200MB for images/documents
     is_video = file.content_type in video_types
-    max_size = 200 * 1024 * 1024 if is_video else 50 * 1024 * 1024
+    max_size = 2 * 1024 * 1024 * 1024 if is_video else 200 * 1024 * 1024  # 2GB for videos, 200MB for images
     
     contents = await file.read()
     if len(contents) > max_size:
-        raise HTTPException(status_code=400, detail=f"File too large (max {'200MB' if is_video else '50MB'})")
+        raise HTTPException(status_code=400, detail=f"File too large (max {'2GB' if is_video else '200MB'})")
     
     # Save to client-specific folder
     client_folder = UPLOADS_DIR / "clients" / current_user["id"]
