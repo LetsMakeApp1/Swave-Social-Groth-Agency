@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "./components/ui/sonner";
 import HomePage from "./pages/HomePage";
 import QuizPage from "./pages/QuizPage";
+import QuizEditPage from "./pages/QuizEditPage";
 import ResultsPage from "./pages/ResultsPage";
 import BookCallPage from "./pages/BookCallPage";
 import OnboardingPage from "./pages/OnboardingPage";
@@ -21,6 +22,7 @@ function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/quiz" element={<QuizPage />} />
+            <Route path="/quiz/edit" element={<QuizEditPage />} />
             <Route path="/results/:resultId" element={<ResultsPage />} />
             <Route path="/book-call" element={<BookCallPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />
