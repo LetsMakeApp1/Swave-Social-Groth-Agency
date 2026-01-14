@@ -561,6 +561,101 @@ export default function AdminDashboard() {
     }
   };
 
+  // Settings actions
+  const updateSettings = async (section, data) => {
+    setSavingSettings(true);
+    try {
+      await axios.put(`${API_URL}/admin/settings/${section}`, data);
+      toast.success('Settings saved');
+      // Update local state
+      setAdminSettings(prev => ({
+        ...prev,
+        [section]: data
+      }));
+    } catch (error) {
+      toast.error('Failed to save settings');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const resetSettings = async () => {
+    if (!window.confirm('Reset all settings to defaults? This cannot be undone.')) return;
+    setSavingSettings(true);
+    try {
+      const res = await axios.post(`${API_URL}/admin/settings/reset`);
+      setAdminSettings(res.data.settings);
+      toast.success('Settings reset to defaults');
+    } catch (error) {
+      toast.error('Failed to reset settings');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const updatePostingLimits = (tier, field, value) => {
+    setAdminSettings(prev => ({
+      ...prev,
+      posting_limits: {
+        ...prev.posting_limits,
+        [tier]: {
+          ...prev.posting_limits[tier],
+          [field]: value
+        }
+      }
+    }));
+  };
+
+  const updateSystemRule = (field, value) => {
+    setAdminSettings(prev => ({
+      ...prev,
+      system_rules: {
+        ...prev.system_rules,
+        [field]: value
+      }
+    }));
+  };
+
+  const updateBusinessInfo = (field, value) => {
+    setAdminSettings(prev => ({
+      ...prev,
+      business_info: {
+        ...prev.business_info,
+        [field]: value
+      }
+    }));
+  };
+
+  const updateNotificationSettings = (field, value) => {
+    setAdminSettings(prev => ({
+      ...prev,
+      notifications: {
+        ...prev.notifications,
+        [field]: value
+      }
+    }));
+  };
+
+  const updatePaymentSettings = (field, value) => {
+    setAdminSettings(prev => ({
+      ...prev,
+      payment_settings: {
+        ...prev.payment_settings,
+        [field]: value
+      }
+    }));
+  };
+
+  const updateBrandingSettings = (field, value) => {
+    setAdminSettings(prev => ({
+      ...prev,
+      branding: {
+        ...prev.branding,
+        [field]: value
+      }
+    }));
+  };
+
   // Computed values
   const pendingApprovals = useMemo(() => 
     content.filter(p => p.status === 'pending_review'), [content]
