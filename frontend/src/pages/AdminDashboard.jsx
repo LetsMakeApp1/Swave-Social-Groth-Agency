@@ -287,6 +287,11 @@ export default function AdminDashboard() {
   const [newTeamInvite, setNewTeamInvite] = useState({
     email: '', name: '', role: 'content_manager'
   });
+  
+  // Settings state
+  const [adminSettings, setAdminSettings] = useState(null);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState('posting');
 
   // Auth check
   useEffect(() => {
