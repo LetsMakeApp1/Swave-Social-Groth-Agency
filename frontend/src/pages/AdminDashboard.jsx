@@ -1606,7 +1606,7 @@ export default function AdminDashboard() {
                       placeholder="Invoice description"
                     />
                   </div>
-                  <Button className="bg-green-600 hover:bg-green-700">
+                  <Button onClick={createInvoice} className="bg-green-600 hover:bg-green-700">
                     <Send className="w-4 h-4 mr-2" />
                     Create & Send Invoice
                   </Button>
@@ -1651,15 +1651,59 @@ export default function AdminDashboard() {
                 </CardContent>
               </Card>
 
-              {/* Invoice History Placeholder */}
+              {/* Invoice History */}
               <Card className="bg-swave-surface border-swave-border">
                 <CardHeader>
                   <CardTitle className="font-outfit text-base">Recent Invoices</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-swave-text-muted text-center py-8">
-                    Invoice history will appear here once invoices are created.
-                  </p>
+                  {invoices.length > 0 ? (
+                    <div className="space-y-3">
+                      {invoices.map((invoice) => {
+                        const status = statusConfig[invoice.status] || statusConfig.pending;
+                        return (
+                          <div key={invoice.id} className="p-4 bg-swave-bg rounded-lg">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <p className="font-semibold">{invoice.invoice_number}</p>
+                                  <span className={`text-xs px-2 py-0.5 rounded ${status.bg} ${status.text}`}>
+                                    {status.label}
+                                  </span>
+                                </div>
+                                <p className="text-sm text-swave-text-muted">{invoice.client_name}</p>
+                                <p className="text-xs text-swave-text-muted">
+                                  {invoice.description} • Due: {new Date(invoice.due_date).toLocaleDateString()}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <p className="font-bold text-lg">EC${invoice.amount}</p>
+                                <Select onValueChange={(status) => updateInvoiceStatus(invoice.id, status)}>
+                                  <SelectTrigger className="w-28 h-8 bg-swave-surface border-swave-border text-xs">
+                                    <SelectValue placeholder="Update" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="pending">Pending</SelectItem>
+                                    <SelectItem value="sent">Sent</SelectItem>
+                                    <SelectItem value="paid">Mark Paid</SelectItem>
+                                    <SelectItem value="overdue">Overdue</SelectItem>
+                                    <SelectItem value="cancelled">Cancel</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                <Button variant="ghost" size="sm" onClick={() => deleteInvoice(invoice.id)}>
+                                  <Trash2 className="w-4 h-4 text-red-500" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-swave-text-muted text-center py-8">
+                      No invoices yet. Create your first invoice above!
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </div>
