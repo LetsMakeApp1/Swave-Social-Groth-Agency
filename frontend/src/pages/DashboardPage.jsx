@@ -185,6 +185,42 @@ export default function DashboardPage() {
     }
   };
 
+  // Asset upload functions
+  const handleAssetUpload = async (e, assetType) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploadingAsset(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('asset_type', assetType);
+      
+      const res = await axios.post(`${API_URL}/client/assets/upload`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      
+      toast.success(`${assetType} uploaded successfully!`);
+      setClientAssets(prev => [res.data, ...prev]);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to upload');
+    } finally {
+      setUploadingAsset(false);
+      e.target.value = '';
+    }
+  };
+
+  const deleteAsset = async (assetId) => {
+    if (!window.confirm('Delete this asset?')) return;
+    try {
+      await axios.delete(`${API_URL}/client/assets/${assetId}`);
+      toast.success('Asset deleted');
+      setClientAssets(prev => prev.filter(a => a.id !== assetId));
+    } catch (error) {
+      toast.error('Failed to delete');
+    }
+  };
+
   const sendSupportMessage = async () => {
     if (!supportForm.subject || !supportForm.message) {
       toast.error('Please fill in all fields');
