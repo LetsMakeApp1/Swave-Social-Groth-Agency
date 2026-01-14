@@ -1066,9 +1066,15 @@ export default function DashboardPage() {
                           <div key={asset.id} className="relative group">
                             {asset.content_type?.startsWith('image/') ? (
                               <img 
-                                src={asset.url} 
+                                src={getAssetUrl(asset)} 
                                 alt={asset.original_name}
                                 className="w-full h-20 object-cover rounded-lg border border-swave-border"
+                                onError={(e) => {
+                                  e.target.onerror = null;
+                                  e.target.src = '';
+                                  e.target.style.display = 'none';
+                                  e.target.parentElement.innerHTML = `<div class="w-full h-20 rounded-lg border border-swave-border bg-swave-bg flex items-center justify-center"><span class="text-xs text-swave-text-muted">Image</span></div>`;
+                                }}
                               />
                             ) : (
                               <div className="w-full h-20 rounded-lg border border-swave-border bg-swave-bg flex items-center justify-center">
