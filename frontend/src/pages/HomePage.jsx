@@ -356,6 +356,133 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Reviews & Testimonials Carousel */}
+      {reviews.length > 0 && (
+        <section className="py-12 md:py-20 px-4 bg-swave-surface/30" data-testid="reviews-section">
+          <div className="max-w-4xl mx-auto">
+            <motion.div 
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={fadeInUp}
+              className="text-center mb-8"
+            >
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
+                What Our Clients Say
+              </h2>
+              <p className="text-swave-text-muted text-sm md:text-base">
+                Real results from real St. Lucian businesses
+              </p>
+            </motion.div>
+
+            <div className="relative">
+              {/* Navigation Arrows */}
+              {reviews.length > 1 && (
+                <>
+                  <button 
+                    onClick={prevReview}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 md:-translate-x-4 z-10 w-10 h-10 rounded-full bg-swave-surface border border-swave-border flex items-center justify-center hover:bg-swave-primary/10 transition-colors"
+                    data-testid="prev-review-btn"
+                  >
+                    <ChevronLeft className="w-5 h-5 text-white" />
+                  </button>
+                  <button 
+                    onClick={nextReview}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-2 md:translate-x-4 z-10 w-10 h-10 rounded-full bg-swave-surface border border-swave-border flex items-center justify-center hover:bg-swave-primary/10 transition-colors"
+                    data-testid="next-review-btn"
+                  >
+                    <ChevronRight className="w-5 h-5 text-white" />
+                  </button>
+                </>
+              )}
+
+              {/* Review Card */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentReviewIndex}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.3 }}
+                  className="bg-swave-surface border border-swave-border rounded-2xl p-6 md:p-8 mx-6 md:mx-12"
+                  data-testid="review-card"
+                >
+                  <div className="flex flex-col items-center text-center">
+                    {/* Quote Icon */}
+                    <div className="w-12 h-12 rounded-full bg-swave-primary/10 flex items-center justify-center mb-4">
+                      <Quote className="w-6 h-6 text-swave-primary" />
+                    </div>
+
+                    {/* Stars */}
+                    <div className="flex items-center gap-1 mb-4">
+                      {[...Array(5)].map((_, i) => (
+                        <Star 
+                          key={i} 
+                          className={`w-5 h-5 ${i < reviews[currentReviewIndex].rating ? 'text-yellow-400 fill-yellow-400' : 'text-swave-border'}`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Review Text */}
+                    <p className="text-base md:text-lg text-white mb-6 leading-relaxed max-w-2xl">
+                      "{reviews[currentReviewIndex].review_text}"
+                    </p>
+
+                    {/* Author Info */}
+                    <div className="flex items-center gap-3">
+                      {reviews[currentReviewIndex].author_image_url ? (
+                        <img 
+                          src={reviews[currentReviewIndex].author_image_url} 
+                          alt={reviews[currentReviewIndex].author_name}
+                          className="w-12 h-12 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-full bg-swave-secondary/20 flex items-center justify-center">
+                          <span className="text-lg font-bold text-swave-secondary">
+                            {reviews[currentReviewIndex].author_name.charAt(0)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="text-left">
+                        <p className="font-semibold text-white">{reviews[currentReviewIndex].author_name}</p>
+                        {reviews[currentReviewIndex].business_name && (
+                          <p className="text-sm text-swave-text-muted">{reviews[currentReviewIndex].business_name}</p>
+                        )}
+                      </div>
+                      {reviews[currentReviewIndex].tier && (
+                        <span className={`ml-2 text-xs px-2 py-1 rounded-full ${
+                          reviews[currentReviewIndex].tier === 'scale' ? 'bg-swave-secondary/10 text-swave-secondary' :
+                          reviews[currentReviewIndex].tier === 'growth' ? 'bg-swave-primary/10 text-swave-primary' :
+                          'bg-blue-500/10 text-blue-400'
+                        }`}>
+                          {reviews[currentReviewIndex].tier.charAt(0).toUpperCase() + reviews[currentReviewIndex].tier.slice(1)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Dots Indicator */}
+              {reviews.length > 1 && (
+                <div className="flex justify-center gap-2 mt-6">
+                  {reviews.map((_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setCurrentReviewIndex(i)}
+                      className={`w-2.5 h-2.5 rounded-full transition-colors ${
+                        i === currentReviewIndex ? 'bg-swave-primary' : 'bg-swave-border hover:bg-swave-text-muted'
+                      }`}
+                      data-testid={`review-dot-${i}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* CTA Section - Mobile Optimized */}
       <section className="py-12 md:py-20 px-4 bg-gradient-to-b from-swave-surface/50 to-swave-bg">
         <div className="max-w-xl mx-auto text-center">
