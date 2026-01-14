@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   LayoutDashboard, Users, Calendar, FileText, MessageSquare, LogOut, Menu, X, 
-  TrendingUp, Loader2, Clock, Mail, ChevronRight, Plus, Eye, Edit, Trash2, 
+  TrendingUp, Loader2, Clock, Mail, ChevronRight, ChevronLeft, Plus, Eye, Edit, Trash2, 
   Send, Instagram, Facebook, Settings, CreditCard, BarChart3, Zap, Share2,
   AlertTriangle, CheckCircle2, XCircle, Bell, Search, Filter, Download,
   PlayCircle, PauseCircle, MoreVertical, ArrowUpRight, ArrowDownRight,
