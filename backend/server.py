@@ -41,8 +41,223 @@ STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
 # Resend Config
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
 SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
 if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
+
+# Email Templates
+def send_invoice_email(to_email: str, client_name: str, invoice_number: str, amount: float, currency: str, due_date: str, description: str):
+    """Send invoice notification email to client"""
+    if not RESEND_API_KEY:
+        logger.warning("Resend API key not configured, skipping email")
+        return False
+    
+    try:
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: 'Segoe UI', Arial, sans-serif; background: #0a0a0a; color: #fff; padding: 40px; }}
+                .container {{ max-width: 600px; margin: 0 auto; background: #1a1a2e; border-radius: 16px; padding: 40px; }}
+                .logo {{ text-align: center; margin-bottom: 30px; }}
+                .logo img {{ height: 50px; }}
+                h1 {{ color: #00d4aa; margin: 0 0 10px 0; font-size: 24px; }}
+                .invoice-box {{ background: #0f0f1a; border-radius: 12px; padding: 24px; margin: 20px 0; }}
+                .row {{ display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #2a2a3e; }}
+                .row:last-child {{ border-bottom: none; }}
+                .label {{ color: #888; }}
+                .value {{ font-weight: 600; }}
+                .amount {{ font-size: 32px; color: #00d4aa; text-align: center; margin: 20px 0; }}
+                .btn {{ display: inline-block; background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: #fff; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; margin-top: 20px; }}
+                .footer {{ text-align: center; margin-top: 30px; color: #666; font-size: 12px; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="logo">
+                    <h1>SWAVE</h1>
+                </div>
+                <h1>New Invoice</h1>
+                <p>Hi {client_name},</p>
+                <p>A new invoice has been created for your account.</p>
+                
+                <div class="invoice-box">
+                    <div class="row">
+                        <span class="label">Invoice Number</span>
+                        <span class="value">{invoice_number}</span>
+                    </div>
+                    <div class="row">
+                        <span class="label">Description</span>
+                        <span class="value">{description}</span>
+                    </div>
+                    <div class="row">
+                        <span class="label">Due Date</span>
+                        <span class="value">{due_date}</span>
+                    </div>
+                </div>
+                
+                <div class="amount">{currency}${amount:.2f}</div>
+                
+                <center>
+                    <a href="{FRONTEND_URL}/dashboard" class="btn">View in Dashboard</a>
+                </center>
+                
+                <div class="footer">
+                    <p>SWAVE Growth Services • St. Lucia</p>
+                    <p>Questions? Reply to this email or contact us through your dashboard.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        resend.emails.send({
+            "from": SENDER_EMAIL,
+            "to": to_email,
+            "subject": f"New Invoice {invoice_number} - {currency}${amount:.2f}",
+            "html": html_content
+        })
+        logger.info(f"Invoice email sent to {to_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send invoice email: {e}")
+        return False
+
+def send_team_invite_email(to_email: str, inviter_name: str, role: str, invite_link: str):
+    """Send team invitation email"""
+    if not RESEND_API_KEY:
+        logger.warning("Resend API key not configured, skipping email")
+        return False
+    
+    role_display = role.replace('_', ' ').title()
+    
+    try:
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: 'Segoe UI', Arial, sans-serif; background: #0a0a0a; color: #fff; padding: 40px; }}
+                .container {{ max-width: 600px; margin: 0 auto; background: #1a1a2e; border-radius: 16px; padding: 40px; }}
+                .logo {{ text-align: center; margin-bottom: 30px; }}
+                h1 {{ color: #00d4aa; margin: 0 0 10px 0; font-size: 24px; }}
+                .role-badge {{ display: inline-block; background: #6366f1; color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 14px; margin: 10px 0; }}
+                .btn {{ display: inline-block; background: linear-gradient(135deg, #00d4aa, #00b894); color: #fff; padding: 16px 40px; border-radius: 8px; text-decoration: none; font-weight: 600; margin-top: 20px; }}
+                .expire-note {{ color: #888; font-size: 12px; margin-top: 20px; }}
+                .footer {{ text-align: center; margin-top: 30px; color: #666; font-size: 12px; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="logo">
+                    <h1>SWAVE</h1>
+                </div>
+                <h1>You're Invited to Join SWAVE!</h1>
+                <p>Hi there,</p>
+                <p>You've been invited to join the SWAVE team as a:</p>
+                
+                <center>
+                    <span class="role-badge">{role_display}</span>
+                </center>
+                
+                <p>Click the button below to accept your invitation and create your account.</p>
+                
+                <center>
+                    <a href="{invite_link}" class="btn">Accept Invitation</a>
+                </center>
+                
+                <p class="expire-note">This invitation expires in 7 days.</p>
+                
+                <div class="footer">
+                    <p>SWAVE Growth Services • St. Lucia</p>
+                    <p>If you didn't expect this invitation, you can safely ignore this email.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        resend.emails.send({
+            "from": SENDER_EMAIL,
+            "to": to_email,
+            "subject": f"You're Invited to Join SWAVE as {role_display}",
+            "html": html_content
+        })
+        logger.info(f"Team invite email sent to {to_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send team invite email: {e}")
+        return False
+
+def send_welcome_email(to_email: str, client_name: str):
+    """Send welcome email when client completes onboarding"""
+    if not RESEND_API_KEY:
+        return False
+    
+    try:
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: 'Segoe UI', Arial, sans-serif; background: #0a0a0a; color: #fff; padding: 40px; }}
+                .container {{ max-width: 600px; margin: 0 auto; background: #1a1a2e; border-radius: 16px; padding: 40px; }}
+                h1 {{ color: #00d4aa; margin: 0 0 10px 0; font-size: 28px; }}
+                .highlight {{ background: linear-gradient(135deg, #ff6b6b, #ee5a24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }}
+                .steps {{ background: #0f0f1a; border-radius: 12px; padding: 24px; margin: 20px 0; }}
+                .step {{ display: flex; align-items: center; padding: 12px 0; }}
+                .step-num {{ width: 30px; height: 30px; background: #00d4aa; color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 15px; }}
+                .btn {{ display: inline-block; background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: #fff; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; }}
+                .footer {{ text-align: center; margin-top: 30px; color: #666; font-size: 12px; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <h1>Welcome to <span class="highlight">SWAVE</span>! 🚀</h1>
+                <p>Hi {client_name},</p>
+                <p>Congratulations! You're officially part of the SWAVE family. We're excited to help grow your business.</p>
+                
+                <div class="steps">
+                    <h3 style="margin-top: 0;">What's Next?</h3>
+                    <div class="step">
+                        <span class="step-num">1</span>
+                        <span>Complete your business profile in the dashboard</span>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">2</span>
+                        <span>Upload your brand assets (logo, photos)</span>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">3</span>
+                        <span>Review and approve content we create for you</span>
+                    </div>
+                </div>
+                
+                <center>
+                    <a href="{FRONTEND_URL}/dashboard" class="btn">Go to Dashboard</a>
+                </center>
+                
+                <div class="footer">
+                    <p>SWAVE Growth Services • St. Lucia</p>
+                    <p>Questions? Just reply to this email!</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        resend.emails.send({
+            "from": SENDER_EMAIL,
+            "to": to_email,
+            "subject": "Welcome to SWAVE! 🚀 Let's Grow Your Business",
+            "html": html_content
+        })
+        logger.info(f"Welcome email sent to {to_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send welcome email: {e}")
+        return False
 
 # Security
 security = HTTPBearer(auto_error=False)
