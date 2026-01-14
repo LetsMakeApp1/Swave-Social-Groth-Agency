@@ -53,6 +53,13 @@ app = FastAPI(title="SWAVE Growth API")
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Setup uploads directory
+UPLOADS_DIR = ROOT_DIR / "uploads"
+UPLOADS_DIR.mkdir(exist_ok=True)
+
+# Mount static files for serving uploads
+app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
