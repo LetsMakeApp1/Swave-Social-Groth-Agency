@@ -1879,6 +1879,132 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ============== SCHEDULED BACKGROUND TASKS ==============
+
+# Global flag to control background task
+cleanup_task_running = False
+
+async def cleanup_expired_media_task():
+    """Background task to clean up expired media files (runs every hour)"""
+    global cleanup_task_running
+    cleanup_task_running = True
+    
+    while cleanup_task_running:
+        try:
+            logger.info("Running scheduled media cleanup...")
+            now = datetime.now(timezone.utc).isoformat()
+            
+            # Find expired media files (not saved permanently, past expiration)
+            expired = await db.media_files.find({
+                "saved_permanently": False,
+                "expires_at": {"$lt": now}
+            }).to_list(1000)
+            
+            deleted_count = 0
+            total_size_freed = 0
+            
+            for media in expired:
+                try:
+                    file_path = UPLOADS_DIR / media["filename"]
+                    if file_path.exists():
+                        total_size_freed += file_path.stat().st_size
+                        file_path.unlink()
+                    await db.media_files.delete_one({"id": media["id"]})
+                    deleted_count += 1
+                except Exception as e:
+                    logger.error(f"Error deleting media {media['id']}: {e}")
+            
+            if deleted_count > 0:
+                size_mb = total_size_freed / (1024 * 1024)
+                logger.info(f"Media cleanup complete: deleted {deleted_count} files, freed {size_mb:.2f} MB")
+                
+                # Log cleanup activity
+                await db.system_logs.insert_one({
+                    "type": "media_cleanup",
+                    "deleted_count": deleted_count,
+                    "size_freed_bytes": total_size_freed,
+                    "timestamp": datetime.now(timezone.utc).isoformat()
+                })
+            
+        except Exception as e:
+            logger.error(f"Media cleanup task error: {e}")
+        
+        # Wait 1 hour before next cleanup
+        await asyncio.sleep(3600)
+
+async def check_overdue_invoices_task():
+    """Background task to mark overdue invoices (runs every hour)"""
+    global cleanup_task_running
+    
+    while cleanup_task_running:
+        try:
+            now = datetime.now(timezone.utc).isoformat()
+            
+            # Find pending invoices past due date
+            result = await db.invoices.update_many(
+                {
+                    "status": "pending",
+                    "due_date": {"$lt": now}
+                },
+                {"$set": {"status": "overdue"}}
+            )
+            
+            if result.modified_count > 0:
+                logger.info(f"Marked {result.modified_count} invoices as overdue")
+                
+        except Exception as e:
+            logger.error(f"Overdue invoice check error: {e}")
+        
+        # Wait 1 hour before next check
+        await asyncio.sleep(3600)
+
+async def send_approval_reminders_task():
+    """Background task to send reminders for pending approvals (runs every 6 hours)"""
+    global cleanup_task_running
+    
+    while cleanup_task_running:
+        try:
+            # Find posts pending review for more than 24 hours
+            cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+            
+            pending_old = await db.content_posts.find({
+                "status": "pending_review",
+                "created_at": {"$lt": cutoff},
+                "reminder_sent": {"$ne": True}
+            }).to_list(100)
+            
+            for post in pending_old:
+                # Mark as reminder sent (actual email sending would go here with Resend)
+                await db.content_posts.update_one(
+                    {"id": post["id"]},
+                    {"$set": {"reminder_sent": True, "reminder_at": datetime.now(timezone.utc).isoformat()}}
+                )
+                logger.info(f"Would send approval reminder for post {post['id']} to client {post['client_id']}")
+                
+        except Exception as e:
+            logger.error(f"Approval reminder task error: {e}")
+        
+        # Wait 6 hours before next check
+        await asyncio.sleep(21600)
+
+@app.on_event("startup")
+async def startup_tasks():
+    """Start background tasks on app startup"""
+    logger.info("Starting background cleanup and monitoring tasks...")
+    
+    # Start cleanup task
+    asyncio.create_task(cleanup_expired_media_task())
+    
+    # Start overdue invoice checker
+    asyncio.create_task(check_overdue_invoices_task())
+    
+    # Start approval reminder task
+    asyncio.create_task(send_approval_reminders_task())
+    
+    logger.info("Background tasks started successfully")
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    global cleanup_task_running
+    cleanup_task_running = False
     client.close()
