@@ -851,6 +851,117 @@ export default function DashboardPage() {
                   </p>
                 </CardContent>
               </Card>
+
+              {/* Brand Assets Upload */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base flex items-center gap-2">
+                    <Upload className="w-5 h-5 text-swave-primary" />
+                    Brand Assets
+                  </CardTitle>
+                  <CardDescription>Upload your logo, photos, and other brand materials</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid sm:grid-cols-3 gap-4">
+                    {/* Logo Upload */}
+                    <div className="p-4 border-2 border-dashed border-swave-border rounded-lg text-center hover:border-swave-primary/50 transition-colors">
+                      <input
+                        type="file"
+                        id="logo-upload"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleAssetUpload(e, 'logo')}
+                        disabled={uploadingAsset}
+                      />
+                      <label htmlFor="logo-upload" className="cursor-pointer">
+                        <div className="w-12 h-12 mx-auto mb-2 rounded-lg bg-swave-primary/10 flex items-center justify-center">
+                          <ImageIcon className="w-6 h-6 text-swave-primary" />
+                        </div>
+                        <p className="text-sm font-medium">Logo</p>
+                        <p className="text-xs text-swave-text-muted">PNG, SVG, or JPEG</p>
+                      </label>
+                    </div>
+
+                    {/* Photos Upload */}
+                    <div className="p-4 border-2 border-dashed border-swave-border rounded-lg text-center hover:border-swave-secondary/50 transition-colors">
+                      <input
+                        type="file"
+                        id="photo-upload"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleAssetUpload(e, 'photo')}
+                        disabled={uploadingAsset}
+                      />
+                      <label htmlFor="photo-upload" className="cursor-pointer">
+                        <div className="w-12 h-12 mx-auto mb-2 rounded-lg bg-swave-secondary/10 flex items-center justify-center">
+                          <Camera className="w-6 h-6 text-swave-secondary" />
+                        </div>
+                        <p className="text-sm font-medium">Photos</p>
+                        <p className="text-xs text-swave-text-muted">Product, team, location</p>
+                      </label>
+                    </div>
+
+                    {/* Video Upload */}
+                    <div className="p-4 border-2 border-dashed border-swave-border rounded-lg text-center hover:border-blue-500/50 transition-colors">
+                      <input
+                        type="file"
+                        id="video-upload"
+                        accept="video/*"
+                        className="hidden"
+                        onChange={(e) => handleAssetUpload(e, 'video')}
+                        disabled={uploadingAsset}
+                      />
+                      <label htmlFor="video-upload" className="cursor-pointer">
+                        <div className="w-12 h-12 mx-auto mb-2 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                          <Video className="w-6 h-6 text-blue-500" />
+                        </div>
+                        <p className="text-sm font-medium">Videos</p>
+                        <p className="text-xs text-swave-text-muted">Up to 200MB</p>
+                      </label>
+                    </div>
+                  </div>
+
+                  {uploadingAsset && (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="w-6 h-6 animate-spin text-swave-primary mr-2" />
+                      <span className="text-sm text-swave-text-muted">Uploading...</span>
+                    </div>
+                  )}
+
+                  {/* Uploaded Assets */}
+                  {clientAssets.length > 0 && (
+                    <div>
+                      <h4 className="text-sm font-medium mb-3">Uploaded Assets ({clientAssets.length})</h4>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {clientAssets.map((asset) => (
+                          <div key={asset.id} className="relative group">
+                            {asset.content_type?.startsWith('image/') ? (
+                              <img 
+                                src={asset.url} 
+                                alt={asset.original_name}
+                                className="w-full h-20 object-cover rounded-lg border border-swave-border"
+                              />
+                            ) : (
+                              <div className="w-full h-20 rounded-lg border border-swave-border bg-swave-bg flex items-center justify-center">
+                                <Video className="w-8 h-8 text-swave-text-muted" />
+                              </div>
+                            )}
+                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                              <button 
+                                onClick={() => deleteAsset(asset.id)}
+                                className="p-2 bg-red-500 rounded-full hover:bg-red-600"
+                              >
+                                <Trash2 className="w-4 h-4 text-white" />
+                              </button>
+                            </div>
+                            <p className="text-xs text-swave-text-muted mt-1 truncate">{asset.original_name}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
           )}
 
