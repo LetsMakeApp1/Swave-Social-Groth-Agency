@@ -158,6 +158,7 @@ All pricing in EC$ (Eastern Caribbean Dollar):
 - `admin_settings`: {type: "global", posting_limits, system_rules, business_info, notifications, payment_settings, branding}
 - `client_notifications`: {id, user_id, type, message, read, created_at}
 - `upgrade_requests`: {id, user_id, current_tier, requested_tier, status, created_at}
+- `reviews`: {id, author_name, business_name, rating, review_text, author_image_url, tier, featured, display_order, created_at}
 
 ## Admin Credentials
 - Email: admin@swave.com
