@@ -2095,7 +2095,17 @@ async def create_invoice(invoice: InvoiceCreate, admin: dict = Depends(require_a
     await db.invoices.insert_one(invoice_doc)
     invoice_doc.pop("_id", None)
     
-    # TODO: Send invoice email to client
+    # Send invoice email to client
+    due_date_formatted = datetime.fromisoformat(invoice_doc["due_date"].replace("Z", "+00:00")).strftime("%B %d, %Y")
+    send_invoice_email(
+        to_email=client["email"],
+        client_name=client.get("business_name", client["email"]),
+        invoice_number=invoice_number,
+        amount=invoice.amount,
+        currency=invoice.currency,
+        due_date=due_date_formatted,
+        description=invoice.description
+    )
     
     return invoice_doc
 
