@@ -405,10 +405,20 @@ export default function AdminDashboard() {
       toast.error('Please fill all required fields');
       return;
     }
+    if (!newPost.platforms || newPost.platforms.length === 0) {
+      toast.error('Please select at least one platform');
+      return;
+    }
     try {
-      await axios.post(`${API_URL}/admin/content`, newPost);
-      toast.success('Post created');
-      setNewPost({ client_id: '', title: '', content: '', platform: 'instagram', status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
+      // Create a post for each selected platform
+      for (const platform of newPost.platforms) {
+        await axios.post(`${API_URL}/admin/content`, {
+          ...newPost,
+          platform: platform
+        });
+      }
+      toast.success(`Post created for ${newPost.platforms.length} platform(s)`);
+      setNewPost({ client_id: '', title: '', content: '', platforms: ['instagram'], status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
       loadAllData();
     } catch (error) {
       toast.error('Failed to create post');
