@@ -178,14 +178,12 @@ All pricing in EC$ (Eastern Caribbean Dollar):
 - Password: admin123
 
 ## Last Updated
-January 14, 2026 - Admin Panel Complete with All Features
+January 14, 2026 - Full Admin Panel + Client Features Complete
 
 ### Latest Updates (Jan 14):
-- ✅ **Media Upload Expanded**: Images up to 50MB, Videos up to 500MB (MP4, MOV, MPEG, WebM, AVI)
-- ✅ **Background Cleanup Tasks**: Auto-delete expired media (3 months), check overdue invoices, send approval reminders
-- ✅ **Content Calendar**: Monthly calendar view with posts displayed on scheduled dates, navigation, status legend
-- ✅ **Team Management**: Invite team members with email/role, copy invite link, manage pending invites
-- ✅ **Invoice System**: Create, track, update status (pending/sent/paid/overdue), delete invoices
-- ✅ **Notifications Dropdown**: Real-time alerts for pending approvals, unanswered messages, failed posts, new leads
-- ✅ **Storage Management**: View storage stats, manual cleanup trigger, track permanent vs expiring files
-- ✅ **All 38 Tests Passed**: 100% backend test success rate
+- ✅ **Media Storage**: 2GB for videos, 200MB for images (both admin and client uploads)
+- ✅ **Email Notifications**: Invoice emails, Team invite emails, Welcome emails (via Resend)
+- ✅ **Client Asset Upload**: Brand assets during onboarding (logo, photos, videos)
+- ✅ **Content Calendar**: Monthly view with scheduled posts, status colors, navigation
+- ✅ **Background Tasks**: Media cleanup (hourly), overdue invoice checker, approval reminders
+- ✅ **All Tests Passed**: 16/16 backend tests (iteration 3), 38/38 tests (iteration 2)
