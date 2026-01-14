@@ -664,6 +664,62 @@ export default function AdminDashboard() {
     }));
   };
 
+  // Review management functions
+  const createReview = async () => {
+    if (!newReview.author_name || !newReview.review_text) {
+      toast.error('Author name and review text are required');
+      return;
+    }
+    try {
+      const res = await axios.post(`${API_URL}/admin/reviews`, newReview);
+      setReviews(prev => [res.data.review, ...prev]);
+      setNewReview({ author_name: '', business_name: '', rating: 5, review_text: '', author_image_url: '', tier: '' });
+      toast.success('Review created');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to create review');
+    }
+  };
+
+  const updateReview = async (reviewId, updates) => {
+    try {
+      await axios.put(`${API_URL}/admin/reviews/${reviewId}`, updates);
+      setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, ...updates } : r));
+      toast.success('Review updated');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to update review');
+    }
+  };
+
+  const toggleFeatured = async (reviewId, currentFeatured) => {
+    const featuredCount = reviews.filter(r => r.featured && r.id !== reviewId).length;
+    if (!currentFeatured && featuredCount >= 5) {
+      toast.error('Maximum 5 reviews can be featured. Unfeature another review first.');
+      return;
+    }
+    try {
+      await axios.put(`${API_URL}/admin/reviews/${reviewId}`, { featured: !currentFeatured });
+      setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, featured: !currentFeatured } : r));
+      toast.success(currentFeatured ? 'Review hidden from homepage' : 'Review now showing on homepage');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to update review');
+    }
+  };
+
+  const deleteReview = async (reviewId) => {
+    if (!window.confirm('Delete this review? This cannot be undone.')) return;
+    try {
+      await axios.delete(`${API_URL}/admin/reviews/${reviewId}`);
+      setReviews(prev => prev.filter(r => r.id !== reviewId));
+      toast.success('Review deleted');
+    } catch (error) {
+      toast.error('Failed to delete review');
+    }
+  };
+
+  const featuredReviewsCount = useMemo(() => 
+    reviews.filter(r => r.featured).length, [reviews]
+  );
+
   // Computed values
   const pendingApprovals = useMemo(() => 
     content.filter(p => p.status === 'pending_review'), [content]
