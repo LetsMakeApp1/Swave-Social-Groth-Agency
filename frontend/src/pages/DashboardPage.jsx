@@ -95,6 +95,8 @@ export default function DashboardPage() {
   const [sendingMessage, setSendingMessage] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const [selectedPost, setSelectedPost] = useState(null);
+  const [clientAssets, setClientAssets] = useState([]);
+  const [uploadingAsset, setUploadingAsset] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -111,14 +113,15 @@ export default function DashboardPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [statsRes, analyticsRes, profileRes, invoicesRes, reportRes, messagesRes, contentRes] = await Promise.all([
+      const [statsRes, analyticsRes, profileRes, invoicesRes, reportRes, messagesRes, contentRes, assetsRes] = await Promise.all([
         axios.get(`${API_URL}/dashboard/stats`),
         axios.get(`${API_URL}/dashboard/analytics`),
         axios.get(`${API_URL}/client/profile`),
         axios.get(`${API_URL}/client/invoices`),
         axios.get(`${API_URL}/reports/monthly`),
         axios.get(`${API_URL}/support/messages`),
-        axios.get(`${API_URL}/client/content`).catch(() => ({ data: { posts: [] } }))
+        axios.get(`${API_URL}/client/content`).catch(() => ({ data: { posts: [] } })),
+        axios.get(`${API_URL}/client/assets`).catch(() => ({ data: { assets: [] } }))
       ]);
       
       setStats(statsRes.data);
@@ -128,6 +131,7 @@ export default function DashboardPage() {
       setReport(reportRes.data);
       setMessages(messagesRes.data.messages || []);
       setContentPosts(contentRes.data.posts || []);
+      setClientAssets(assetsRes.data.assets || []);
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
