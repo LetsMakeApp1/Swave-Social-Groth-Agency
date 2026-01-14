@@ -26,6 +26,173 @@ import axios from 'axios';
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
+// Content Calendar Component
+const ContentCalendar = ({ content, clients }) => {
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [viewMode, setViewMode] = useState('month'); // week, month
+  
+  const platformIcons = {
+    instagram: { name: 'IG', color: 'bg-pink-500' },
+    facebook: { name: 'FB', color: 'bg-blue-500' },
+    tiktok: { name: 'TT', color: 'bg-black' },
+  };
+  
+  const statusColors = {
+    draft: 'border-gray-500',
+    pending_review: 'border-yellow-500',
+    approved: 'border-green-500',
+    scheduled: 'border-blue-500',
+    published: 'border-emerald-500',
+    failed: 'border-red-500',
+  };
+  
+  // Get days in current month
+  const getDaysInMonth = (date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const days = [];
+    
+    // Add padding days from previous month
+    const startPadding = firstDay.getDay();
+    for (let i = startPadding - 1; i >= 0; i--) {
+      const d = new Date(year, month, -i);
+      days.push({ date: d, isCurrentMonth: false });
+    }
+    
+    // Add days of current month
+    for (let i = 1; i <= lastDay.getDate(); i++) {
+      days.push({ date: new Date(year, month, i), isCurrentMonth: true });
+    }
+    
+    // Add padding days for next month
+    const endPadding = 42 - days.length; // 6 rows * 7 days
+    for (let i = 1; i <= endPadding; i++) {
+      days.push({ date: new Date(year, month + 1, i), isCurrentMonth: false });
+    }
+    
+    return days;
+  };
+  
+  // Get posts for a specific date
+  const getPostsForDate = (date) => {
+    return content.filter(post => {
+      if (!post.scheduled_date) return false;
+      const postDate = new Date(post.scheduled_date);
+      return postDate.toDateString() === date.toDateString();
+    });
+  };
+  
+  const days = getDaysInMonth(currentDate);
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                      'July', 'August', 'September', 'October', 'November', 'December'];
+  
+  const prevMonth = () => {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+  };
+  
+  const nextMonth = () => {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+  };
+  
+  const today = new Date();
+  
+  return (
+    <Card className="bg-swave-surface border-swave-border">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="font-outfit text-base flex items-center gap-2">
+            <CalendarDays className="w-5 h-5 text-blue-500" />
+            Content Calendar
+          </CardTitle>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={prevMonth}>
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <span className="font-semibold min-w-[140px] text-center">
+              {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
+            </span>
+            <Button variant="ghost" size="sm" onClick={nextMonth}>
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {/* Day headers */}
+        <div className="grid grid-cols-7 mb-2">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+            <div key={day} className="text-center text-xs font-medium text-swave-text-muted py-2">
+              {day}
+            </div>
+          ))}
+        </div>
+        
+        {/* Calendar grid */}
+        <div className="grid grid-cols-7 gap-1">
+          {days.map((day, index) => {
+            const posts = getPostsForDate(day.date);
+            const isToday = day.date.toDateString() === today.toDateString();
+            
+            return (
+              <div 
+                key={index}
+                className={`min-h-[80px] p-1 rounded-lg border transition-colors ${
+                  day.isCurrentMonth 
+                    ? 'bg-swave-bg border-swave-border' 
+                    : 'bg-swave-bg/30 border-transparent'
+                } ${isToday ? 'ring-2 ring-swave-primary' : ''}`}
+              >
+                <div className={`text-xs mb-1 ${
+                  day.isCurrentMonth ? 'text-white' : 'text-swave-text-muted/50'
+                } ${isToday ? 'font-bold text-swave-primary' : ''}`}>
+                  {day.date.getDate()}
+                </div>
+                
+                <div className="space-y-0.5">
+                  {posts.slice(0, 3).map((post, i) => {
+                    const platform = platformIcons[post.platform] || platformIcons.instagram;
+                    const client = clients.find(c => c.id === post.client_id);
+                    return (
+                      <div 
+                        key={i}
+                        className={`text-[10px] px-1 py-0.5 rounded border-l-2 ${statusColors[post.status]} bg-swave-surface truncate`}
+                        title={`${post.title} - ${client?.business_name || 'Unknown'}`}
+                      >
+                        <span className={`inline-block w-3 h-3 rounded text-[8px] text-white text-center leading-3 mr-0.5 ${platform.color}`}>
+                          {platform.name[0]}
+                        </span>
+                        {post.title?.slice(0, 12)}
+                      </div>
+                    );
+                  })}
+                  {posts.length > 3 && (
+                    <div className="text-[10px] text-swave-text-muted text-center">
+                      +{posts.length - 3} more
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        
+        {/* Legend */}
+        <div className="mt-4 pt-4 border-t border-swave-border flex flex-wrap gap-3 text-xs">
+          <span className="text-swave-text-muted">Status:</span>
+          {Object.entries(statusColors).map(([status, color]) => (
+            <div key={status} className="flex items-center gap-1">
+              <div className={`w-2 h-2 border-l-2 ${color}`} />
+              <span className="capitalize text-swave-text-muted">{status.replace('_', ' ')}</span>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 // Navigation Structure - All 10 Sections
 const sidebarItems = [
   { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard', color: 'text-swave-secondary' },
