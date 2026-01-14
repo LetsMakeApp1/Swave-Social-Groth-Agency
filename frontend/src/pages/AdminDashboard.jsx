@@ -1521,11 +1521,14 @@ export default function AdminDashboard() {
                     );
                   })}
                 </div>
-              ) : (
+              )}
+              
+              {/* Empty state for list view */}
+              {contentView === 'list' && filteredContent.length === 0 && (
                 <Card className="bg-swave-surface border-swave-border">
                   <CardContent className="p-8 text-center">
                     <FileText className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
-                    <p className="text-swave-text-muted">No content posts yet</p>
+                    <p className="text-swave-text-muted">No content posts yet. Create your first post above!</p>
                   </CardContent>
                 </Card>
               )}
