@@ -124,7 +124,7 @@ export default function DashboardPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [statsRes, analyticsRes, profileRes, invoicesRes, reportRes, messagesRes, contentRes, assetsRes] = await Promise.all([
+      const [statsRes, analyticsRes, profileRes, invoicesRes, reportRes, messagesRes, contentRes, assetsRes, notifsRes] = await Promise.all([
         axios.get(`${API_URL}/dashboard/stats`),
         axios.get(`${API_URL}/dashboard/analytics`),
         axios.get(`${API_URL}/client/profile`),
@@ -132,7 +132,8 @@ export default function DashboardPage() {
         axios.get(`${API_URL}/reports/monthly`),
         axios.get(`${API_URL}/support/messages`),
         axios.get(`${API_URL}/client/content`).catch(() => ({ data: { posts: [] } })),
-        axios.get(`${API_URL}/client/assets`).catch(() => ({ data: { assets: [] } }))
+        axios.get(`${API_URL}/client/assets`).catch(() => ({ data: { assets: [] } })),
+        axios.get(`${API_URL}/client/notifications`).catch(() => ({ data: { notifications: [] } }))
       ]);
       
       setStats(statsRes.data);
@@ -143,6 +144,8 @@ export default function DashboardPage() {
       setMessages(messagesRes.data.messages || []);
       setContentPosts(contentRes.data.posts || []);
       setClientAssets(assetsRes.data.assets || []);
+      setNotifications(notifsRes.data.notifications || []);
+      setAutoPay(profileRes.data?.auto_pay !== false); // Default to true
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
