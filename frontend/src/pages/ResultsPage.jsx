@@ -263,6 +263,38 @@ export default function ResultsPage() {
             Not sure? Book a free call to discuss your needs.
           </p>
         </motion.div>
+
+        {/* Edit / Retake Options */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6 }}
+          className="mt-8 pt-6 border-t border-swave-border"
+        >
+          <p className="text-center text-sm text-swave-text-muted mb-4">
+            Want a different recommendation?
+          </p>
+          <div className="flex flex-col sm:flex-row justify-center gap-3">
+            <Button 
+              variant="outline"
+              onClick={() => navigate('/quiz/edit', { state: { resultId, answers: result.submission } })}
+              className="border-swave-border hover:bg-swave-surface"
+              data-testid="edit-responses-btn"
+            >
+              <Edit3 className="w-4 h-4 mr-2" />
+              Edit My Responses
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={() => navigate('/quiz')}
+              className="border-swave-border hover:bg-swave-surface"
+              data-testid="retake-quiz-btn"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Retake Quiz
+            </Button>
+          </div>
+        </motion.div>
       </main>
     </div>
   );
