@@ -1424,16 +1424,16 @@ async def setup_admin(email: str, password: str, secret: str):
 
 # ============== FILE UPLOAD ==============
 
-# Max file size: 500MB for videos, 50MB for images
-MAX_VIDEO_SIZE = 500 * 1024 * 1024  # 500MB
-MAX_IMAGE_SIZE = 50 * 1024 * 1024   # 50MB
+# Max file size: 2GB for videos, 200MB for images
+MAX_VIDEO_SIZE = 2 * 1024 * 1024 * 1024  # 2GB
+MAX_IMAGE_SIZE = 200 * 1024 * 1024   # 200MB
 
 @api_router.post("/upload/media")
 async def upload_media(
     file: UploadFile = File(...),
     admin: dict = Depends(require_admin)
 ):
-    """Upload media file for content posts - supports up to 500MB for videos"""
+    """Upload media file for content posts - supports up to 2GB for videos, 200MB for images"""
     # Validate file type
     image_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
     video_types = ["video/mp4", "video/quicktime", "video/mpeg", "video/webm", "video/avi"]
@@ -1445,7 +1445,7 @@ async def upload_media(
     # Determine max size based on file type
     is_video = file.content_type in video_types
     max_size = MAX_VIDEO_SIZE if is_video else MAX_IMAGE_SIZE
-    max_size_label = "500MB" if is_video else "50MB"
+    max_size_label = "2GB" if is_video else "200MB"
     
     # Read file in chunks to handle large files
     contents = await file.read()
