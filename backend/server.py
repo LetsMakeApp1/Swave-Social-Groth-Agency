@@ -2428,13 +2428,15 @@ async def get_admin_settings(admin: dict = Depends(require_admin)):
     settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
     if not settings:
         # Initialize with defaults
-        settings = {
+        settings_to_insert = {
             "type": "global",
             **DEFAULT_SETTINGS,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "updated_at": datetime.now(timezone.utc).isoformat()
         }
-        await db.admin_settings.insert_one(settings)
+        await db.admin_settings.insert_one(settings_to_insert)
+        # Re-fetch without _id
+        settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
     
     # Merge with defaults to ensure all keys exist
     for key in DEFAULT_SETTINGS:
