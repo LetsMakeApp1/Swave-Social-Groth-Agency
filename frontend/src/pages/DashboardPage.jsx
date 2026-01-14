@@ -104,6 +104,10 @@ export default function DashboardPage() {
   const [selectedPost, setSelectedPost] = useState(null);
   const [clientAssets, setClientAssets] = useState([]);
   const [uploadingAsset, setUploadingAsset] = useState(false);
+  const [autoPay, setAutoPay] = useState(true);
+  const [notifications, setNotifications] = useState([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
