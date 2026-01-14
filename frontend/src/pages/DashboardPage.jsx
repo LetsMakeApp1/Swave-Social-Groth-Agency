@@ -1211,35 +1211,59 @@ export default function DashboardPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-2xl font-bold capitalize">{invoices?.plan?.name || 'Growth'}</p>
-                      <p className="text-swave-text-muted">${invoices?.plan?.monthly_cost || 249}/month</p>
+                      <p className="text-swave-text-muted">EC${invoices?.plan?.monthly_cost || 250}/month</p>
                     </div>
-                    <Button variant="outline" className="border-swave-secondary text-swave-secondary">
+                    <Button 
+                      variant="outline" 
+                      className="border-swave-secondary text-swave-secondary hover:bg-swave-secondary/10"
+                      onClick={() => setShowUpgradeModal(true)}
+                    >
                       Upgrade Plan
                     </Button>
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Upcoming */}
+              {/* Upcoming Charge with Auto-pay Toggle */}
               <Card className="bg-swave-surface border-swave-border">
                 <CardHeader>
                   <CardTitle className="font-outfit">Upcoming Charge</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                      <p className="text-xl font-semibold">${invoices?.upcoming?.monthly_charge || 249}</p>
+                      <p className="text-xl font-semibold">EC${invoices?.upcoming?.monthly_charge || 250}</p>
                       <p className="text-sm text-swave-text-muted">
                         Next charge: {invoices?.upcoming?.next_charge_date ? 
                           new Date(invoices.upcoming.next_charge_date).toLocaleDateString() : 
                           'Not scheduled'}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 text-swave-success">
-                      <CheckCircle2 className="w-5 h-5" />
-                      <span className="text-sm">Auto-pay enabled</span>
-                    </div>
+                    <button 
+                      onClick={toggleAutoPay}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                        autoPay 
+                          ? 'bg-swave-success/10 text-swave-success' 
+                          : 'bg-swave-surface text-swave-text-muted border border-swave-border'
+                      }`}
+                    >
+                      {autoPay ? (
+                        <ToggleRight className="w-5 h-5" />
+                      ) : (
+                        <ToggleLeft className="w-5 h-5" />
+                      )}
+                      <span className="text-sm font-medium">
+                        Auto-pay {autoPay ? 'On' : 'Off'}
+                      </span>
+                    </button>
                   </div>
+                  {!autoPay && (
+                    <div className="mt-4 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+                      <p className="text-sm text-yellow-500">
+                        Auto-pay is disabled. You'll receive invoice reminders before each payment is due.
+                      </p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -1260,7 +1284,7 @@ export default function DashboardPage() {
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="font-semibold">${payment.amount}</p>
+                            <p className="font-semibold">EC${payment.amount}</p>
                             <span className={`text-xs px-2 py-0.5 rounded ${
                               payment.payment_status === 'paid' ? 'bg-swave-success/10 text-swave-success' :
                               'bg-yellow-500/10 text-yellow-500'
@@ -1276,6 +1300,72 @@ export default function DashboardPage() {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Upgrade Modal */}
+              <AnimatePresence>
+                {showUpgradeModal && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+                    onClick={() => setShowUpgradeModal(false)}
+                  >
+                    <motion.div
+                      initial={{ scale: 0.9, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.9, opacity: 0 }}
+                      className="bg-swave-surface border border-swave-border rounded-xl p-6 max-w-lg w-full"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <h3 className="font-outfit text-xl font-bold mb-4">Upgrade Your Plan</h3>
+                      <p className="text-swave-text-muted mb-6">Choose a plan that fits your growing business needs.</p>
+                      
+                      <div className="space-y-3">
+                        {[
+                          { tier: 'growth', name: 'Growth', price: 250, features: ['15-30 posts/month', 'Reels + static', 'Priority support'] },
+                          { tier: 'scale', name: 'Scale', price: 350, features: ['30+ posts/month', 'All content types', 'Dedicated manager'] }
+                        ].map((plan) => (
+                          <div 
+                            key={plan.tier}
+                            className="p-4 border border-swave-border rounded-lg hover:border-swave-primary/50 transition-colors"
+                          >
+                            <div className="flex items-center justify-between mb-2">
+                              <div>
+                                <h4 className="font-semibold">{plan.name}</h4>
+                                <p className="text-sm text-swave-text-muted">EC${plan.price}/month</p>
+                              </div>
+                              <Button 
+                                size="sm"
+                                className="bg-swave-primary hover:bg-swave-primary-glow"
+                                onClick={() => handleUpgradePlan(plan.tier)}
+                              >
+                                Upgrade
+                              </Button>
+                            </div>
+                            <ul className="text-xs text-swave-text-muted space-y-1">
+                              {plan.features.map((f, i) => (
+                                <li key={i} className="flex items-center gap-1">
+                                  <CheckCircle2 className="w-3 h-3 text-swave-success" />
+                                  {f}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                      
+                      <Button 
+                        variant="ghost" 
+                        className="w-full mt-4"
+                        onClick={() => setShowUpgradeModal(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           )}
 
