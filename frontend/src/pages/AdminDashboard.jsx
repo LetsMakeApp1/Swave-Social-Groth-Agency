@@ -93,6 +93,10 @@ export default function AdminDashboard() {
   const [messages, setMessages] = useState([]);
   const [content, setContent] = useState([]);
   const [quizResults, setQuizResults] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [team, setTeam] = useState([]);
+  const [pendingInvites, setPendingInvites] = useState([]);
+  const [invoices, setInvoices] = useState([]);
   
   // UI states
   const [selectedClient, setSelectedClient] = useState(null);
@@ -101,6 +105,8 @@ export default function AdminDashboard() {
   const [contentView, setContentView] = useState('list'); // list, calendar
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   
   // Forms
   const [newPost, setNewPost] = useState({ 
@@ -110,6 +116,9 @@ export default function AdminDashboard() {
   const [replyText, setReplyText] = useState('');
   const [newInvoice, setNewInvoice] = useState({
     client_id: '', amount: '', description: '', type: 'monthly', due_date: ''
+  });
+  const [newTeamInvite, setNewTeamInvite] = useState({
+    email: '', name: '', role: 'content_manager'
   });
 
   // Auth check
