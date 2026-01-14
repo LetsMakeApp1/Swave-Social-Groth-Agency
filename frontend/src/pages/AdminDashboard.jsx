@@ -299,6 +299,7 @@ export default function AdminDashboard() {
     author_name: '', business_name: '', rating: 5, review_text: '', author_image_url: '', tier: ''
   });
   const [editingReview, setEditingReview] = useState(null);
+  const [editingInvoice, setEditingInvoice] = useState(null);
   
   // Settings state
   const [adminSettings, setAdminSettings] = useState(null);
