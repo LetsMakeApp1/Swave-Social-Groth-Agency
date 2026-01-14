@@ -144,7 +144,7 @@ export default function AdminDashboard() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes] = await Promise.all([
+      const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes, notifsRes, teamRes, invoicesRes] = await Promise.all([
         axios.get(`${API_URL}/admin/stats`).catch(() => ({ data: {} })),
         axios.get(`${API_URL}/admin/clients`).catch(() => ({ data: { clients: [] } })),
         axios.get(`${API_URL}/admin/leads`).catch(() => ({ data: { leads: [] } })),
@@ -152,6 +152,9 @@ export default function AdminDashboard() {
         axios.get(`${API_URL}/admin/messages`).catch(() => ({ data: { messages: [] } })),
         axios.get(`${API_URL}/admin/content`).catch(() => ({ data: { posts: [] } })),
         axios.get(`${API_URL}/admin/quiz-results`).catch(() => ({ data: { results: [] } })),
+        axios.get(`${API_URL}/admin/notifications`).catch(() => ({ data: { notifications: [] } })),
+        axios.get(`${API_URL}/admin/team`).catch(() => ({ data: { team: [], pending_invites: [] } })),
+        axios.get(`${API_URL}/admin/invoices`).catch(() => ({ data: { invoices: [] } })),
       ]);
       
       setStats(statsRes.data);
@@ -161,6 +164,10 @@ export default function AdminDashboard() {
       setMessages(messagesRes.data.messages || []);
       setContent(contentRes.data.posts || []);
       setQuizResults(quizRes.data.results || []);
+      setNotifications(notifsRes.data.notifications || []);
+      setTeam(teamRes.data.team || []);
+      setPendingInvites(teamRes.data.pending_invites || []);
+      setInvoices(invoicesRes.data.invoices || []);
     } catch (error) {
       console.error('Error loading admin data:', error);
       if (error.response?.status === 403) {
