@@ -265,6 +265,7 @@ export default function AdminDashboard() {
   const [team, setTeam] = useState([]);
   const [pendingInvites, setPendingInvites] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [reviews, setReviews] = useState([]);
   
   // UI states
   const [selectedClient, setSelectedClient] = useState(null);
@@ -288,6 +289,10 @@ export default function AdminDashboard() {
   const [newTeamInvite, setNewTeamInvite] = useState({
     email: '', name: '', role: 'content_manager'
   });
+  const [newReview, setNewReview] = useState({
+    author_name: '', business_name: '', rating: 5, review_text: '', author_image_url: '', tier: ''
+  });
+  const [editingReview, setEditingReview] = useState(null);
   
   // Settings state
   const [adminSettings, setAdminSettings] = useState(null);
