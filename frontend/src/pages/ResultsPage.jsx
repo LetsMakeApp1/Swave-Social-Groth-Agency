@@ -165,7 +165,7 @@ export default function ResultsPage() {
               </div>
 
               <div className="bg-swave-bg rounded-lg p-4 mb-6">
-                <h4 className="font-semibold mb-3 text-sm">What's Included:</h4>
+                <h4 className="font-semibold mb-3 text-sm">What&apos;s Included:</h4>
                 <div className="grid sm:grid-cols-2 gap-2">
                   {result.features?.map((feature, i) => (
                     <div key={i} className="flex items-center gap-2">
