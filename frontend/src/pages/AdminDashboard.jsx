@@ -1290,7 +1290,13 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {filteredContent.length > 0 ? (
+              {/* Calendar View */}
+              {contentView === 'calendar' && (
+                <ContentCalendar content={content} clients={clients} />
+              )}
+
+              {/* List View */}
+              {contentView === 'list' && filteredContent.length > 0 && (
                 <div className="grid gap-3">
                   {filteredContent.map((post) => {
                     const client = clients.find(c => c.id === post.client_id);
