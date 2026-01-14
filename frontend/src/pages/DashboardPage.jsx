@@ -235,6 +235,51 @@ export default function DashboardPage() {
     }
   };
 
+  // Auto-pay toggle
+  const toggleAutoPay = async () => {
+    try {
+      const newValue = !autoPay;
+      await axios.put(`${API_URL}/client/settings/auto-pay?enabled=${newValue}`);
+      setAutoPay(newValue);
+      toast.success(`Auto-pay ${newValue ? 'enabled' : 'disabled'}`);
+    } catch (error) {
+      toast.error('Failed to update auto-pay setting');
+    }
+  };
+
+  // Upgrade plan
+  const handleUpgradePlan = async (tier) => {
+    try {
+      // Create a checkout session for the upgrade
+      const res = await axios.post(`${API_URL}/payments/upgrade`, { tier });
+      if (res.data.checkout_url) {
+        window.location.href = res.data.checkout_url;
+      } else {
+        toast.success('Upgrade request submitted!');
+        setShowUpgradeModal(false);
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to process upgrade');
+    }
+  };
+
+  // Dismiss notification
+  const dismissNotification = async (notifId) => {
+    try {
+      await axios.delete(`${API_URL}/client/notifications/${notifId}`);
+      setNotifications(prev => prev.filter(n => n.id !== notifId));
+    } catch (error) {
+      // Ignore - some are system-generated
+    }
+  };
+
+  // Get asset URL with backend prefix
+  const getAssetUrl = (asset) => {
+    if (asset.url?.startsWith('http')) return asset.url;
+    const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
+    return `${backendUrl}${asset.url}`;
+  };
+
   const sendSupportMessage = async () => {
     if (!supportForm.subject || !supportForm.message) {
       toast.error('Please fill in all fields');
