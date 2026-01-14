@@ -920,7 +920,7 @@ export default function DashboardPage() {
                           <Video className="w-6 h-6 text-blue-500" />
                         </div>
                         <p className="text-sm font-medium">Videos</p>
-                        <p className="text-xs text-swave-text-muted">Up to 200MB</p>
+                        <p className="text-xs text-swave-text-muted">Up to 2GB</p>
                       </label>
                     </div>
                   </div>
