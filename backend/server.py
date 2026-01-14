@@ -321,21 +321,25 @@ class QuizSubmission(BaseModel):
     business_type: Optional[List[str]] = None
     years_operating: Optional[str] = None
     contact_channels: Optional[List[str]] = None
-    # Section 2: Online Presence
+    # Section 2: What You Need (Service Type)
+    service_interest: Optional[List[str]] = None
+    primary_goal: Optional[str] = None
+    # Section 3: Online Presence
     has_website: Optional[str] = None
     brand_quality: Optional[str] = None
     collects_info: Optional[str] = None
-    # Section 3: Sales & Growth
+    # Section 4: Sales & Growth
     biggest_challenge: Optional[str] = None
     what_helps: Optional[List[str]] = None
-    # Section 4: Bookings & Operations
+    # Section 5: Bookings & Operations
     relies_on_bookings: Optional[str] = None
     system_features: Optional[List[str]] = None
-    # Section 5: Marketing
+    # Section 6: Marketing
     runs_promotions: Optional[str] = None
     has_graphics: Optional[str] = None
-    # Section 6: Growth Intent
+    # Section 7: Growth Intent
     growth_seriousness: Optional[str] = None
+    monthly_budget: Optional[str] = None
     investment_mindset: Optional[str] = None
     # Contact
     email: Optional[EmailStr] = None
