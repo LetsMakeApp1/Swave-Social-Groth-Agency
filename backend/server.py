@@ -1367,6 +1367,107 @@ async def submit_content_feedback(post_id: str, feedback: ContentFeedback, curre
     
     return {"status": "feedback_submitted", "message": "Feedback sent to SWAVE team"}
 
+# ============== CLIENT ASSET UPLOAD ==============
+
+@api_router.post("/client/assets/upload")
+async def upload_client_asset(
+    file: UploadFile = File(...),
+    asset_type: str = Form("general"),  # logo, photo, video, document, general
+    current_user: dict = Depends(get_current_user)
+):
+    """Client uploads brand assets during onboarding"""
+    # Validate file type based on asset type
+    image_types = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"]
+    video_types = ["video/mp4", "video/quicktime", "video/mpeg", "video/webm"]
+    document_types = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
+    
+    allowed_types = image_types + video_types + document_types
+    
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail=f"File type {file.content_type} not allowed")
+    
+    # Size limits: 200MB for videos, 50MB for images/documents
+    is_video = file.content_type in video_types
+    max_size = 200 * 1024 * 1024 if is_video else 50 * 1024 * 1024
+    
+    contents = await file.read()
+    if len(contents) > max_size:
+        raise HTTPException(status_code=400, detail=f"File too large (max {'200MB' if is_video else '50MB'})")
+    
+    # Save to client-specific folder
+    client_folder = UPLOADS_DIR / "clients" / current_user["id"]
+    client_folder.mkdir(parents=True, exist_ok=True)
+    
+    ext = file.filename.split(".")[-1] if "." in file.filename else "bin"
+    filename = f"{asset_type}_{uuid.uuid4()}.{ext}"
+    file_path = client_folder / filename
+    
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    
+    # Store metadata
+    asset_doc = {
+        "id": str(uuid.uuid4()),
+        "client_id": current_user["id"],
+        "filename": filename,
+        "original_name": file.filename,
+        "asset_type": asset_type,
+        "content_type": file.content_type,
+        "size": len(contents),
+        "uploaded_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.client_assets.insert_one(asset_doc)
+    
+    backend_url = os.environ.get("BACKEND_URL", "")
+    asset_url = f"{backend_url}/uploads/clients/{current_user['id']}/{filename}"
+    
+    return {
+        "id": asset_doc["id"],
+        "url": asset_url,
+        "filename": filename,
+        "asset_type": asset_type,
+        "size": len(contents)
+    }
+
+@api_router.get("/client/assets")
+async def get_client_assets(current_user: dict = Depends(get_current_user)):
+    """Get all assets uploaded by the client"""
+    assets = await db.client_assets.find(
+        {"client_id": current_user["id"]},
+        {"_id": 0}
+    ).sort("uploaded_at", -1).to_list(100)
+    
+    return {"assets": assets}
+
+@api_router.delete("/client/assets/{asset_id}")
+async def delete_client_asset(asset_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete a client asset"""
+    asset = await db.client_assets.find_one({"id": asset_id, "client_id": current_user["id"]})
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    
+    # Delete file
+    file_path = UPLOADS_DIR / "clients" / current_user["id"] / asset["filename"]
+    if file_path.exists():
+        file_path.unlink()
+    
+    await db.client_assets.delete_one({"id": asset_id})
+    return {"status": "deleted"}
+
+@api_router.get("/admin/clients/{client_id}/assets")
+async def get_client_assets_admin(client_id: str, admin: dict = Depends(get_current_user)):
+    """Admin view of client assets"""
+    if admin.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    assets = await db.client_assets.find(
+        {"client_id": client_id},
+        {"_id": 0}
+    ).sort("uploaded_at", -1).to_list(100)
+    
+    return {"assets": assets}
+
 # ============== ADMIN ROUTES ==============
 
 async def require_admin(current_user: dict = Depends(get_current_user)):
