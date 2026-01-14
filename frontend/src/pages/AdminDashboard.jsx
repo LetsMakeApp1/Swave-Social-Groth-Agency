@@ -240,9 +240,15 @@ const tierConfig = {
 
 // Platform icons
 const platformIcons = {
-  instagram: { icon: Instagram, color: 'text-pink-500', bg: 'bg-pink-500/10' },
-  facebook: { icon: Facebook, color: 'text-blue-500', bg: 'bg-blue-500/10' },
-  tiktok: { icon: PlayCircle, color: 'text-white', bg: 'bg-black' },
+  instagram: { icon: Instagram, color: 'text-pink-500', bg: 'bg-pink-500/10', label: 'Instagram' },
+  facebook: { icon: Facebook, color: 'text-blue-500', bg: 'bg-blue-500/10', label: 'Facebook' },
+  tiktok: { icon: PlayCircle, color: 'text-white', bg: 'bg-black', label: 'TikTok' },
+  linkedin: { icon: Globe, color: 'text-blue-600', bg: 'bg-blue-600/10', label: 'LinkedIn' },
+  twitter: { icon: Hash, color: 'text-sky-500', bg: 'bg-sky-500/10', label: 'X (Twitter)' },
+  snapchat: { icon: Eye, color: 'text-yellow-400', bg: 'bg-yellow-400/10', label: 'Snapchat' },
+  pinterest: { icon: Image, color: 'text-red-500', bg: 'bg-red-500/10', label: 'Pinterest' },
+  twitch: { icon: Video, color: 'text-purple-500', bg: 'bg-purple-500/10', label: 'Twitch' },
+  threads: { icon: MessageSquare, color: 'text-white', bg: 'bg-gray-800', label: 'Threads' },
 };
 
 export default function AdminDashboard() {
