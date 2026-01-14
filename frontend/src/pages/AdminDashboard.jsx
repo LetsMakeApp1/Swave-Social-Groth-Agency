@@ -2200,63 +2200,620 @@ export default function AdminDashboard() {
           {/* ============== SETTINGS TAB ============== */}
           {activeTab === 'settings' && (
             <div className="space-y-6">
-              {/* Posting Limits */}
-              <Card className="bg-swave-surface border-swave-border">
-                <CardHeader>
-                  <CardTitle className="font-outfit text-base">Posting Limits by Tier</CardTitle>
-                  <CardDescription>System-enforced content limits per client tier</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {[
-                    { tier: 'starter', posts: '8-12', types: 'Static images only', approval: 'Manual required' },
-                    { tier: 'growth', posts: '15-30', types: 'Reels + static', approval: 'Auto-approve fallback' },
-                    { tier: 'scale', posts: '30+', types: 'All content types', approval: 'Priority scheduling' },
-                  ].map((config) => {
-                    const tc = tierConfig[config.tier];
-                    return (
-                      <div key={config.tier} className={`p-4 rounded-lg ${tc.bg} border border-transparent`}>
-                        <div className="flex items-center justify-between mb-2">
-                          <span className={`font-semibold ${tc.color}`}>{tc.label}</span>
-                          <span className="text-sm font-mono">{config.posts}/month</span>
+              {/* Settings Navigation */}
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: 'posting', label: 'Posting Limits', icon: FileText },
+                  { id: 'system', label: 'System Rules', icon: Settings },
+                  { id: 'business', label: 'Business Info', icon: Globe },
+                  { id: 'notifications', label: 'Notifications', icon: Bell },
+                  { id: 'payments', label: 'Payments', icon: CreditCard },
+                  { id: 'branding', label: 'Branding', icon: Eye },
+                ].map((tab) => (
+                  <Button
+                    key={tab.id}
+                    variant={settingsTab === tab.id ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setSettingsTab(tab.id)}
+                    className={settingsTab === tab.id ? 'bg-swave-primary hover:bg-swave-primary-glow' : 'border-swave-border'}
+                  >
+                    <tab.icon className="w-4 h-4 mr-2" />
+                    {tab.label}
+                  </Button>
+                ))}
+              </div>
+
+              {/* Posting Limits Section */}
+              {settingsTab === 'posting' && adminSettings?.posting_limits && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-base">Posting Limits by Tier</CardTitle>
+                    <CardDescription>Configure content limits and rules for each client tier</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    {['starter', 'growth', 'scale'].map((tier) => {
+                      const tc = tierConfig[tier];
+                      const limits = adminSettings.posting_limits[tier] || {};
+                      return (
+                        <div key={tier} className={`p-4 rounded-lg ${tc.bg} border border-swave-border`}>
+                          <div className="flex items-center justify-between mb-4">
+                            <span className={`font-semibold text-lg ${tc.color}`}>{tc.label}</span>
+                          </div>
+                          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div>
+                              <Label className="text-xs text-swave-text-muted">Min Posts/Month</Label>
+                              <Input
+                                type="number"
+                                value={limits.min_posts || 0}
+                                onChange={(e) => updatePostingLimits(tier, 'min_posts', parseInt(e.target.value))}
+                                className="bg-swave-bg border-swave-border mt-1"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-xs text-swave-text-muted">Max Posts/Month</Label>
+                              <Input
+                                type="number"
+                                value={limits.max_posts || 0}
+                                onChange={(e) => updatePostingLimits(tier, 'max_posts', parseInt(e.target.value))}
+                                className="bg-swave-bg border-swave-border mt-1"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-xs text-swave-text-muted">Content Types</Label>
+                              <Select 
+                                value={limits.approval_mode || 'manual'}
+                                onValueChange={(v) => updatePostingLimits(tier, 'approval_mode', v)}
+                              >
+                                <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="manual">Manual Approval</SelectItem>
+                                  <SelectItem value="auto_fallback">Auto-Approve Fallback</SelectItem>
+                                  <SelectItem value="priority">Priority Scheduling</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="text-xs text-swave-text-muted">Allowed Types</Label>
+                              <div className="flex flex-wrap gap-1 mt-2">
+                                {['static', 'reels', 'stories', 'carousels'].map((type) => (
+                                  <button
+                                    key={type}
+                                    onClick={() => {
+                                      const types = limits.content_types || [];
+                                      const newTypes = types.includes(type) 
+                                        ? types.filter(t => t !== type)
+                                        : [...types, type];
+                                      updatePostingLimits(tier, 'content_types', newTypes);
+                                    }}
+                                    className={`px-2 py-1 text-xs rounded ${
+                                      (limits.content_types || []).includes(type)
+                                        ? 'bg-swave-primary text-white'
+                                        : 'bg-swave-bg text-swave-text-muted'
+                                    }`}
+                                  >
+                                    {type}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        <div className="grid sm:grid-cols-2 gap-2 text-xs text-swave-text-muted">
-                          <span>Content: {config.types}</span>
-                          <span>Approval: {config.approval}</span>
+                      );
+                    })}
+                    <Button 
+                      onClick={() => updateSettings('posting_limits', adminSettings.posting_limits)}
+                      disabled={savingSettings}
+                      className="bg-swave-primary hover:bg-swave-primary-glow"
+                    >
+                      {savingSettings ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                      Save Posting Limits
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* System Rules Section */}
+              {settingsTab === 'system' && adminSettings?.system_rules && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-base">System Rules</CardTitle>
+                    <CardDescription>Configure automation and workflow rules</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between p-4 bg-swave-bg rounded-lg">
+                      <div>
+                        <p className="font-medium text-sm">Auto-approve after deadline</p>
+                        <p className="text-xs text-swave-text-muted">Automatically approve posts if client doesn't review</p>
+                      </div>
+                      <button
+                        onClick={() => updateSystemRule('auto_approve_enabled', !adminSettings.system_rules.auto_approve_enabled)}
+                        className={`w-12 h-6 rounded-full transition-colors ${
+                          adminSettings.system_rules.auto_approve_enabled ? 'bg-swave-primary' : 'bg-swave-border'
+                        }`}
+                      >
+                        <div className={`w-5 h-5 rounded-full bg-white transition-transform transform ${
+                          adminSettings.system_rules.auto_approve_enabled ? 'translate-x-6' : 'translate-x-0.5'
+                        }`} />
+                      </button>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div className="p-4 bg-swave-bg rounded-lg">
+                        <Label className="text-sm font-medium">Max Revision Rounds</Label>
+                        <p className="text-xs text-swave-text-muted mb-2">Per post before additional charge</p>
+                        <Input
+                          type="number"
+                          value={adminSettings.system_rules.max_revision_rounds || 2}
+                          onChange={(e) => updateSystemRule('max_revision_rounds', parseInt(e.target.value))}
+                          className="bg-swave-surface border-swave-border"
+                        />
+                      </div>
+                      <div className="p-4 bg-swave-bg rounded-lg">
+                        <Label className="text-sm font-medium">Approval Window (Hours)</Label>
+                        <p className="text-xs text-swave-text-muted mb-2">Hours before scheduled post</p>
+                        <Input
+                          type="number"
+                          value={adminSettings.system_rules.approval_window_hours || 24}
+                          onChange={(e) => updateSystemRule('approval_window_hours', parseInt(e.target.value))}
+                          className="bg-swave-surface border-swave-border"
+                        />
+                      </div>
+                      <div className="p-4 bg-swave-bg rounded-lg">
+                        <Label className="text-sm font-medium">Inactive Alert (Days)</Label>
+                        <p className="text-xs text-swave-text-muted mb-2">Days before flagging inactive clients</p>
+                        <Input
+                          type="number"
+                          value={adminSettings.system_rules.inactive_alert_days || 14}
+                          onChange={(e) => updateSystemRule('inactive_alert_days', parseInt(e.target.value))}
+                          className="bg-swave-surface border-swave-border"
+                        />
+                      </div>
+                      <div className="p-4 bg-swave-bg rounded-lg">
+                        <Label className="text-sm font-medium">Media Retention (Days)</Label>
+                        <p className="text-xs text-swave-text-muted mb-2">Days before auto-deleting old media</p>
+                        <Input
+                          type="number"
+                          value={adminSettings.system_rules.media_retention_days || 90}
+                          onChange={(e) => updateSystemRule('media_retention_days', parseInt(e.target.value))}
+                          className="bg-swave-surface border-swave-border"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-swave-bg rounded-lg">
+                      <Label className="text-sm font-medium mb-2 block">Auto-Approve Tiers</Label>
+                      <div className="flex gap-2">
+                        {['starter', 'growth', 'scale'].map((tier) => (
+                          <button
+                            key={tier}
+                            onClick={() => {
+                              const tiers = adminSettings.system_rules.auto_approve_tiers || [];
+                              const newTiers = tiers.includes(tier)
+                                ? tiers.filter(t => t !== tier)
+                                : [...tiers, tier];
+                              updateSystemRule('auto_approve_tiers', newTiers);
+                            }}
+                            className={`px-3 py-1.5 text-sm rounded ${
+                              (adminSettings.system_rules.auto_approve_tiers || []).includes(tier)
+                                ? `${tierConfig[tier].bg} ${tierConfig[tier].color} border-2 border-current`
+                                : 'bg-swave-surface text-swave-text-muted border border-swave-border'
+                            }`}
+                          >
+                            {tierConfig[tier].label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <Button 
+                      onClick={() => updateSettings('system_rules', adminSettings.system_rules)}
+                      disabled={savingSettings}
+                      className="bg-swave-primary hover:bg-swave-primary-glow"
+                    >
+                      {savingSettings ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                      Save System Rules
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Business Info Section */}
+              {settingsTab === 'business' && adminSettings?.business_info && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-base">Business Information</CardTitle>
+                    <CardDescription>Configure your company details</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <Label className="text-xs">Company Name</Label>
+                        <Input
+                          value={adminSettings.business_info.company_name || ''}
+                          onChange={(e) => updateBusinessInfo('company_name', e.target.value)}
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Tagline</Label>
+                        <Input
+                          value={adminSettings.business_info.tagline || ''}
+                          onChange={(e) => updateBusinessInfo('tagline', e.target.value)}
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Contact Email</Label>
+                        <Input
+                          type="email"
+                          value={adminSettings.business_info.contact_email || ''}
+                          onChange={(e) => updateBusinessInfo('contact_email', e.target.value)}
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Contact Phone</Label>
+                        <Input
+                          value={adminSettings.business_info.contact_phone || ''}
+                          onChange={(e) => updateBusinessInfo('contact_phone', e.target.value)}
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <Label className="text-xs">Address</Label>
+                        <Input
+                          value={adminSettings.business_info.address || ''}
+                          onChange={(e) => updateBusinessInfo('address', e.target.value)}
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Timezone</Label>
+                        <Select
+                          value={adminSettings.business_info.timezone || 'America/St_Lucia'}
+                          onValueChange={(v) => updateBusinessInfo('timezone', v)}
+                        >
+                          <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="America/St_Lucia">St. Lucia (AST)</SelectItem>
+                            <SelectItem value="America/New_York">New York (EST)</SelectItem>
+                            <SelectItem value="America/Los_Angeles">Los Angeles (PST)</SelectItem>
+                            <SelectItem value="Europe/London">London (GMT)</SelectItem>
+                            <SelectItem value="UTC">UTC</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <Button 
+                      onClick={() => updateSettings('business_info', adminSettings.business_info)}
+                      disabled={savingSettings}
+                      className="bg-swave-primary hover:bg-swave-primary-glow"
+                    >
+                      {savingSettings ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                      Save Business Info
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Notification Settings Section */}
+              {settingsTab === 'notifications' && adminSettings?.notifications && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-base">Notification Settings</CardTitle>
+                    <CardDescription>Configure email and alert preferences</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-3">
+                      {[
+                        { key: 'email_on_new_lead', label: 'New Lead Alert', desc: 'Email when a new lead is captured' },
+                        { key: 'email_on_quiz_complete', label: 'Quiz Completion', desc: 'Email when someone completes the quiz' },
+                        { key: 'email_on_booking', label: 'New Booking', desc: 'Email when a call is booked' },
+                        { key: 'email_on_payment', label: 'Payment Received', desc: 'Email when a payment is made' },
+                        { key: 'email_on_approval_request', label: 'Approval Request', desc: 'Email when client requests changes' },
+                      ].map((setting) => (
+                        <div key={setting.key} className="flex items-center justify-between p-3 bg-swave-bg rounded-lg">
+                          <div>
+                            <p className="font-medium text-sm">{setting.label}</p>
+                            <p className="text-xs text-swave-text-muted">{setting.desc}</p>
+                          </div>
+                          <button
+                            onClick={() => updateNotificationSettings(setting.key, !adminSettings.notifications[setting.key])}
+                            className={`w-12 h-6 rounded-full transition-colors ${
+                              adminSettings.notifications[setting.key] ? 'bg-swave-primary' : 'bg-swave-border'
+                            }`}
+                          >
+                            <div className={`w-5 h-5 rounded-full bg-white transition-transform transform ${
+                              adminSettings.notifications[setting.key] ? 'translate-x-6' : 'translate-x-0.5'
+                            }`} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="p-4 bg-swave-bg rounded-lg mt-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <p className="font-medium text-sm">Slack Integration</p>
+                          <p className="text-xs text-swave-text-muted">Send alerts to Slack channel</p>
+                        </div>
+                        <button
+                          onClick={() => updateNotificationSettings('slack_enabled', !adminSettings.notifications.slack_enabled)}
+                          className={`w-12 h-6 rounded-full transition-colors ${
+                            adminSettings.notifications.slack_enabled ? 'bg-swave-primary' : 'bg-swave-border'
+                          }`}
+                        >
+                          <div className={`w-5 h-5 rounded-full bg-white transition-transform transform ${
+                            adminSettings.notifications.slack_enabled ? 'translate-x-6' : 'translate-x-0.5'
+                          }`} />
+                        </button>
+                      </div>
+                      {adminSettings.notifications.slack_enabled && (
+                        <div>
+                          <Label className="text-xs">Slack Webhook URL</Label>
+                          <Input
+                            value={adminSettings.notifications.slack_webhook_url || ''}
+                            onChange={(e) => updateNotificationSettings('slack_webhook_url', e.target.value)}
+                            placeholder="https://hooks.slack.com/services/..."
+                            className="bg-swave-surface border-swave-border mt-1"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <Button 
+                      onClick={() => updateSettings('notifications', adminSettings.notifications)}
+                      disabled={savingSettings}
+                      className="bg-swave-primary hover:bg-swave-primary-glow"
+                    >
+                      {savingSettings ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                      Save Notification Settings
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Payment Settings Section */}
+              {settingsTab === 'payments' && adminSettings?.payment_settings && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-base">Payment Settings</CardTitle>
+                    <CardDescription>Configure currencies and payment methods</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <Label className="text-xs">Default Currency</Label>
+                        <Select
+                          value={adminSettings.payment_settings.default_currency || 'EC$'}
+                          onValueChange={(v) => updatePaymentSettings('default_currency', v)}
+                        >
+                          <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="EC$">EC$ (Eastern Caribbean Dollar)</SelectItem>
+                            <SelectItem value="USD">USD (US Dollar)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label className="text-xs">EC$ to USD Rate</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={adminSettings.payment_settings.ec_to_usd_rate || 2.7}
+                          onChange={(e) => updatePaymentSettings('ec_to_usd_rate', parseFloat(e.target.value))}
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 mt-4">
+                      <Label className="text-sm font-medium">Payment Methods</Label>
+                      {[
+                        { key: 'stripe_enabled', label: 'Stripe (Cards)', desc: 'Accept credit/debit cards via Stripe', status: 'Connected' },
+                        { key: 'paypal_enabled', label: 'PayPal', desc: 'Accept PayPal payments', status: 'Coming Soon' },
+                        { key: 'bank_transfer_enabled', label: 'Bank Transfer', desc: 'Accept direct bank transfers', status: 'Coming Soon' },
+                      ].map((method) => (
+                        <div key={method.key} className="flex items-center justify-between p-3 bg-swave-bg rounded-lg">
+                          <div className="flex items-center gap-3">
+                            <div>
+                              <p className="font-medium text-sm">{method.label}</p>
+                              <p className="text-xs text-swave-text-muted">{method.desc}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className={`text-xs px-2 py-0.5 rounded ${
+                              method.status === 'Connected' ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'
+                            }`}>
+                              {method.status}
+                            </span>
+                            <button
+                              onClick={() => updatePaymentSettings(method.key, !adminSettings.payment_settings[method.key])}
+                              disabled={method.status === 'Coming Soon'}
+                              className={`w-12 h-6 rounded-full transition-colors ${
+                                adminSettings.payment_settings[method.key] ? 'bg-swave-primary' : 'bg-swave-border'
+                              } ${method.status === 'Coming Soon' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            >
+                              <div className={`w-5 h-5 rounded-full bg-white transition-transform transform ${
+                                adminSettings.payment_settings[method.key] ? 'translate-x-6' : 'translate-x-0.5'
+                              }`} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between p-3 bg-swave-bg rounded-lg mt-4">
+                      <div>
+                        <p className="font-medium text-sm">Auto-Invoice on Onboarding</p>
+                        <p className="text-xs text-swave-text-muted">Automatically create invoice when client completes onboarding</p>
+                      </div>
+                      <button
+                        onClick={() => updatePaymentSettings('auto_invoice_on_onboarding', !adminSettings.payment_settings.auto_invoice_on_onboarding)}
+                        className={`w-12 h-6 rounded-full transition-colors ${
+                          adminSettings.payment_settings.auto_invoice_on_onboarding ? 'bg-swave-primary' : 'bg-swave-border'
+                        }`}
+                      >
+                        <div className={`w-5 h-5 rounded-full bg-white transition-transform transform ${
+                          adminSettings.payment_settings.auto_invoice_on_onboarding ? 'translate-x-6' : 'translate-x-0.5'
+                        }`} />
+                      </button>
+                    </div>
+
+                    <Button 
+                      onClick={() => updateSettings('payment_settings', adminSettings.payment_settings)}
+                      disabled={savingSettings}
+                      className="bg-swave-primary hover:bg-swave-primary-glow"
+                    >
+                      {savingSettings ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                      Save Payment Settings
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Branding Section */}
+              {settingsTab === 'branding' && adminSettings?.branding && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-base">Branding</CardTitle>
+                    <CardDescription>Customize colors and visual identity</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid sm:grid-cols-3 gap-4">
+                      <div>
+                        <Label className="text-xs">Primary Color</Label>
+                        <div className="flex items-center gap-2 mt-1">
+                          <input
+                            type="color"
+                            value={adminSettings.branding.primary_color || '#00d4aa'}
+                            onChange={(e) => updateBrandingSettings('primary_color', e.target.value)}
+                            className="w-10 h-10 rounded cursor-pointer"
+                          />
+                          <Input
+                            value={adminSettings.branding.primary_color || '#00d4aa'}
+                            onChange={(e) => updateBrandingSettings('primary_color', e.target.value)}
+                            className="bg-swave-bg border-swave-border flex-1"
+                          />
                         </div>
                       </div>
-                    );
-                  })}
-                </CardContent>
-              </Card>
+                      <div>
+                        <Label className="text-xs">Secondary Color</Label>
+                        <div className="flex items-center gap-2 mt-1">
+                          <input
+                            type="color"
+                            value={adminSettings.branding.secondary_color || '#9B59B6'}
+                            onChange={(e) => updateBrandingSettings('secondary_color', e.target.value)}
+                            className="w-10 h-10 rounded cursor-pointer"
+                          />
+                          <Input
+                            value={adminSettings.branding.secondary_color || '#9B59B6'}
+                            onChange={(e) => updateBrandingSettings('secondary_color', e.target.value)}
+                            className="bg-swave-bg border-swave-border flex-1"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label className="text-xs">Accent Color</Label>
+                        <div className="flex items-center gap-2 mt-1">
+                          <input
+                            type="color"
+                            value={adminSettings.branding.accent_color || '#ff6b6b'}
+                            onChange={(e) => updateBrandingSettings('accent_color', e.target.value)}
+                            className="w-10 h-10 rounded cursor-pointer"
+                          />
+                          <Input
+                            value={adminSettings.branding.accent_color || '#ff6b6b'}
+                            onChange={(e) => updateBrandingSettings('accent_color', e.target.value)}
+                            className="bg-swave-bg border-swave-border flex-1"
+                          />
+                        </div>
+                      </div>
+                    </div>
 
-              {/* System Rules */}
-              <Card className="bg-swave-surface border-swave-border">
-                <CardHeader>
-                  <CardTitle className="font-outfit text-base">System Rules</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between p-3 bg-swave-bg rounded-lg">
-                    <div>
-                      <p className="font-medium text-sm">Auto-approve after deadline</p>
-                      <p className="text-xs text-swave-text-muted">For Growth/Scale tiers if not reviewed</p>
+                    <div className="p-4 bg-swave-bg rounded-lg mt-4">
+                      <Label className="text-sm font-medium mb-2 block">Color Preview</Label>
+                      <div className="flex gap-2">
+                        <div 
+                          className="w-20 h-20 rounded-lg flex items-center justify-center text-white text-xs font-medium"
+                          style={{ backgroundColor: adminSettings.branding.primary_color }}
+                        >
+                          Primary
+                        </div>
+                        <div 
+                          className="w-20 h-20 rounded-lg flex items-center justify-center text-white text-xs font-medium"
+                          style={{ backgroundColor: adminSettings.branding.secondary_color }}
+                        >
+                          Secondary
+                        </div>
+                        <div 
+                          className="w-20 h-20 rounded-lg flex items-center justify-center text-white text-xs font-medium"
+                          style={{ backgroundColor: adminSettings.branding.accent_color }}
+                        >
+                          Accent
+                        </div>
+                      </div>
                     </div>
-                    <Button variant="outline" size="sm" className="border-swave-border">
-                      Enabled
+
+                    <div className="grid sm:grid-cols-2 gap-4 mt-4">
+                      <div>
+                        <Label className="text-xs">Logo URL</Label>
+                        <Input
+                          value={adminSettings.branding.logo_url || ''}
+                          onChange={(e) => updateBrandingSettings('logo_url', e.target.value)}
+                          placeholder="https://example.com/logo.png"
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Favicon URL</Label>
+                        <Input
+                          value={adminSettings.branding.favicon_url || ''}
+                          onChange={(e) => updateBrandingSettings('favicon_url', e.target.value)}
+                          placeholder="https://example.com/favicon.ico"
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                    </div>
+
+                    <Button 
+                      onClick={() => updateSettings('branding', adminSettings.branding)}
+                      disabled={savingSettings}
+                      className="bg-swave-primary hover:bg-swave-primary-glow"
+                    >
+                      {savingSettings ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                      Save Branding
                     </Button>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-swave-bg rounded-lg">
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Danger Zone */}
+              <Card className="bg-red-500/5 border-red-500/20">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base text-red-500">Danger Zone</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
                     <div>
-                      <p className="font-medium text-sm">Max revision rounds</p>
-                      <p className="text-xs text-swave-text-muted">Per post before additional charge</p>
+                      <p className="font-medium text-sm">Reset All Settings</p>
+                      <p className="text-xs text-swave-text-muted">Reset all settings to their default values. This cannot be undone.</p>
                     </div>
-                    <span className="text-sm font-mono">2 rounds</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-swave-bg rounded-lg">
-                    <div>
-                      <p className="font-medium text-sm">Approval window</p>
-                      <p className="text-xs text-swave-text-muted">Hours before scheduled post</p>
-                    </div>
-                    <span className="text-sm font-mono">24 hours</span>
+                    <Button 
+                      variant="outline" 
+                      onClick={resetSettings}
+                      disabled={savingSettings}
+                      className="border-red-500/50 text-red-500 hover:bg-red-500/10"
+                    >
+                      {savingSettings ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <AlertTriangle className="w-4 h-4 mr-2" />}
+                      Reset to Defaults
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
