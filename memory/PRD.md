@@ -164,18 +164,25 @@ All pricing in EC$ (Eastern Caribbean Dollar):
 - Password: admin123
 
 ## Last Updated
-January 14, 2026 - Client Dashboard Fixes + Comprehensive Admin Settings Complete
+January 14, 2026 - Reviews & Testimonials System Complete
 
 ### Latest Updates (Jan 14, 2026):
-- ✅ **Client Dashboard Fixes**:
-  - Auto-pay toggle in Payments tab (saves via API)
-  - Upgrade Plan button with tier selection modal
-  - Notification bell icon with dropdown in header
-- ✅ **Admin Settings Overhaul**:
-  - 6 configurable sections with full CRUD
-  - Posting limits editable per tier
-  - System rules with toggles and inputs
-  - Business info, notifications, payments, branding
-  - Color pickers with live preview
-  - Reset to defaults functionality
-- ✅ **All Tests Passed**: 19/19 backend tests (iteration 4)
+- ✅ **Homepage Reviews Carousel**:
+  - Beautiful carousel displaying up to 5 featured client testimonials
+  - Quote icon, star ratings, review text, author info with tier badges
+  - Navigation arrows and dot indicators
+  - Auto-rotation every 6 seconds
+- ✅ **Admin Reviews Management**:
+  - New "Reviews" tab in admin sidebar
+  - Stats cards: Total Reviews, Featured (max 5), Avg Rating, Slots Available
+  - Add Review form with all fields (author, business, rating, tier, image URL, text)
+  - Review list with "Showing on Homepage" and "Hidden" sections
+  - Toggle visibility with eye icon, delete with trash icon
+  - Featured limit enforced (max 5)
+- ✅ **Backend APIs**:
+  - `GET /api/reviews` - Public endpoint for homepage (max 5 featured)
+  - `GET /api/admin/reviews` - Admin list all reviews
+  - `POST /api/admin/reviews` - Create review
+  - `PUT /api/admin/reviews/{id}` - Update/toggle featured
+  - `DELETE /api/admin/reviews/{id}` - Delete review
+- ✅ **All Tests Passed**: 19/19 backend tests (iteration 5)
