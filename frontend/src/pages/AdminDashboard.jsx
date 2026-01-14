@@ -1847,14 +1847,14 @@ export default function AdminDashboard() {
                     <div>
                       <Label className="text-xs">Client Tier</Label>
                       <Select 
-                        value={newReview.tier}
-                        onValueChange={(v) => setNewReview(prev => ({ ...prev, tier: v }))}
+                        value={newReview.tier || 'none'}
+                        onValueChange={(v) => setNewReview(prev => ({ ...prev, tier: v === 'none' ? '' : v }))}
                       >
                         <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
                           <SelectValue placeholder="Select tier" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">None</SelectItem>
+                          <SelectItem value="none">None</SelectItem>
                           <SelectItem value="starter">Starter</SelectItem>
                           <SelectItem value="growth">Growth</SelectItem>
                           <SelectItem value="scale">Scale</SelectItem>
