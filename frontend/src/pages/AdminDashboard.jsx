@@ -1216,14 +1216,54 @@ export default function AdminDashboard() {
                       />
                     </div>
                   </div>
+                  
+                  {/* Media Upload Section */}
+                  <div>
+                    <Label className="text-xs mb-2 block">Media</Label>
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {newPost.media_urls.map((url, index) => (
+                        <div key={index} className="relative group">
+                          <img 
+                            src={url} 
+                            alt={`Media ${index + 1}`} 
+                            className="w-16 h-16 object-cover rounded-lg border border-swave-border"
+                          />
+                          <button
+                            onClick={() => removeMedia(index)}
+                            className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <X className="w-3 h-3 text-white" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <input
+                      type="file"
+                      id="media-upload"
+                      accept="image/*,video/*"
+                      multiple
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </div>
+                  
                   <div className="flex gap-2">
                     <Button onClick={createPost} className="bg-swave-secondary hover:bg-swave-secondary-glow">
                       <Plus className="w-4 h-4 mr-2" />
                       Create Post
                     </Button>
-                    <Button variant="outline" className="border-swave-border">
-                      <Image className="w-4 h-4 mr-2" />
-                      Add Media
+                    <Button 
+                      variant="outline" 
+                      className="border-swave-border"
+                      onClick={() => document.getElementById('media-upload').click()}
+                      disabled={uploadingMedia}
+                    >
+                      {uploadingMedia ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <Image className="w-4 h-4 mr-2" />
+                      )}
+                      {uploadingMedia ? 'Uploading...' : 'Add Media'}
                     </Button>
                   </div>
                 </CardContent>
