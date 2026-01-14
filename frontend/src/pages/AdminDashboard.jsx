@@ -1704,50 +1704,174 @@ export default function AdminDashboard() {
           {/* ============== TEAM TAB ============== */}
           {activeTab === 'team' && (
             <div className="space-y-6">
+              {/* Invite Team Member */}
               <Card className="bg-swave-surface border-swave-border">
                 <CardHeader>
-                  <CardTitle className="font-outfit text-base">Team Members</CardTitle>
-                  <CardDescription>Future-proof: Add team members when you're ready to scale</CardDescription>
+                  <CardTitle className="font-outfit text-base flex items-center gap-2">
+                    <Plus className="w-5 h-5 text-indigo-500" />
+                    Invite Team Member
+                  </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <div className="p-4 bg-swave-bg rounded-lg mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-swave-secondary/20 flex items-center justify-center">
-                        <span className="font-bold text-swave-secondary">{user?.email?.charAt(0).toUpperCase()}</span>
+                <CardContent className="space-y-4">
+                  <div className="grid sm:grid-cols-3 gap-4">
+                    <div>
+                      <Label className="text-xs">Email *</Label>
+                      <Input 
+                        type="email"
+                        value={newTeamInvite.email}
+                        onChange={(e) => setNewTeamInvite({...newTeamInvite, email: e.target.value})}
+                        className="bg-swave-bg border-swave-border mt-1"
+                        placeholder="teammate@example.com"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Name</Label>
+                      <Input 
+                        value={newTeamInvite.name}
+                        onChange={(e) => setNewTeamInvite({...newTeamInvite, name: e.target.value})}
+                        className="bg-swave-bg border-swave-border mt-1"
+                        placeholder="John Doe"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Role</Label>
+                      <Select onValueChange={(value) => setNewTeamInvite({...newTeamInvite, role: value})} defaultValue="content_manager">
+                        <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="content_manager">Content Manager</SelectItem>
+                          <SelectItem value="designer">Designer</SelectItem>
+                          <SelectItem value="analyst">Analyst</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <Button onClick={inviteTeamMember} className="bg-indigo-600 hover:bg-indigo-700">
+                    <Send className="w-4 h-4 mr-2" />
+                    Send Invitation
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Current Team */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">Current Team</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {/* Current admin (you) */}
+                  <div className="p-4 bg-swave-bg rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-swave-secondary/20 flex items-center justify-center">
+                          <span className="font-bold text-swave-secondary">{user?.email?.charAt(0).toUpperCase()}</span>
+                        </div>
+                        <div>
+                          <p className="font-medium">{user?.email}</p>
+                          <p className="text-xs text-swave-secondary">Admin (Owner)</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-medium">{user?.email}</p>
-                        <p className="text-xs text-swave-secondary">Admin (Owner)</p>
-                      </div>
+                      <Badge className="bg-swave-secondary/10 text-swave-secondary">You</Badge>
                     </div>
                   </div>
                   
-                  <div className="space-y-3 opacity-50">
-                    {['Content Manager', 'Designer', 'Analyst'].map((role, i) => (
-                      <div key={i} className="p-4 bg-swave-bg rounded-lg border border-dashed border-swave-border">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-swave-surface flex items-center justify-center">
-                              <Plus className="w-4 h-4 text-swave-text-muted" />
-                            </div>
-                            <div>
-                              <p className="font-medium text-swave-text-muted">Add {role}</p>
-                              <p className="text-xs text-swave-text-muted">Invite team member</p>
-                            </div>
+                  {/* Other team members */}
+                  {team.filter(m => m.id !== user?.id).map((member) => (
+                    <div key={member.id} className="p-4 bg-swave-bg rounded-lg">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center">
+                            <span className="font-bold text-indigo-500">{member.email?.charAt(0).toUpperCase()}</span>
                           </div>
-                          <Button size="sm" variant="outline" disabled className="border-swave-border">
-                            Invite
+                          <div>
+                            <p className="font-medium">{member.business_name || member.email}</p>
+                            <p className="text-xs text-swave-text-muted capitalize">{member.role?.replace('_', ' ')}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Select onValueChange={(role) => axios.put(`${API_URL}/admin/team/${member.id}/role?role=${role}`).then(() => { toast.success('Role updated'); loadAllData(); })}>
+                            <SelectTrigger className="w-32 h-8 bg-swave-surface border-swave-border text-xs">
+                              <SelectValue placeholder="Change role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="content_manager">Content Manager</SelectItem>
+                              <SelectItem value="designer">Designer</SelectItem>
+                              <SelectItem value="analyst">Analyst</SelectItem>
+                              <SelectItem value="admin">Admin</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            className="text-red-500 hover:bg-red-500/10"
+                            onClick={() => removeTeamMember(member.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                   
-                  <p className="text-xs text-swave-text-muted mt-4 text-center">
-                    Team management will be available in a future update.
-                  </p>
+                  {team.filter(m => m.id !== user?.id).length === 0 && (
+                    <p className="text-swave-text-muted text-center py-4 text-sm">
+                      No other team members yet. Invite your first team member above!
+                    </p>
+                  )}
                 </CardContent>
               </Card>
+
+              {/* Pending Invitations */}
+              {pendingInvites.length > 0 && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-base">Pending Invitations</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {pendingInvites.map((invite) => (
+                      <div key={invite.id} className="p-4 bg-yellow-500/5 border border-yellow-500/20 rounded-lg">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center">
+                              <Mail className="w-4 h-4 text-yellow-500" />
+                            </div>
+                            <div>
+                              <p className="font-medium">{invite.email}</p>
+                              <p className="text-xs text-swave-text-muted">
+                                {invite.role?.replace('_', ' ')} • Expires: {new Date(invite.expires_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              className="border-swave-border"
+                              onClick={() => {
+                                navigator.clipboard.writeText(`${window.location.origin}/join-team?token=${invite.token}`);
+                                toast.success('Invite link copied!');
+                              }}
+                            >
+                              <Copy className="w-3 h-3 mr-1" />
+                              Copy Link
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="text-red-500 hover:bg-red-500/10"
+                              onClick={() => cancelInvite(invite.id)}
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
             </div>
           )}
 
