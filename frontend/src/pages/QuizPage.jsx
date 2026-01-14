@@ -13,11 +13,12 @@ const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine
 
 const sections = [
   { id: 'business', title: 'Business Profile', questions: [0, 1, 2] },
-  { id: 'presence', title: 'Online Presence', questions: [3, 4, 5] },
-  { id: 'growth', title: 'Sales & Growth', questions: [6, 7] },
-  { id: 'operations', title: 'Bookings & Operations', questions: [8, 9] },
-  { id: 'marketing', title: 'Marketing', questions: [10, 11] },
-  { id: 'intent', title: 'Growth Intent', questions: [12, 13] }
+  { id: 'services', title: 'What You Need', questions: [3, 4] },
+  { id: 'presence', title: 'Online Presence', questions: [5, 6, 7] },
+  { id: 'growth', title: 'Sales & Growth', questions: [8, 9] },
+  { id: 'operations', title: 'Bookings & Operations', questions: [10, 11] },
+  { id: 'marketing', title: 'Marketing', questions: [12, 13] },
+  { id: 'intent', title: 'Growth Intent', questions: [14, 15, 16] }
 ];
 
 const questions = [
@@ -61,7 +62,34 @@ const questions = [
       { value: 'other', label: 'Other' }
     ]
   },
-  // Section 2: Online Presence
+  // Section 2: What You Need (NEW - Service Type)
+  {
+    id: 'service_interest',
+    title: 'What services are you most interested in?',
+    subtitle: 'Select all that apply',
+    type: 'multi',
+    options: [
+      { value: 'graphic_design', label: 'Graphic Design / Images' },
+      { value: 'video_content', label: 'Video Production / Editing' },
+      { value: 'social_media', label: 'Social Media Marketing' },
+      { value: 'website', label: 'Website Design & Development' },
+      { value: 'app', label: 'Mobile App Development' },
+      { value: 'all_in_one', label: 'All-in-One Growth System' }
+    ]
+  },
+  {
+    id: 'primary_goal',
+    title: 'What\'s your primary goal right now?',
+    type: 'single',
+    options: [
+      { value: 'brand_visuals', label: 'I need professional brand visuals (logos, graphics)' },
+      { value: 'content_creation', label: 'I need help creating content (photos, videos)' },
+      { value: 'social_presence', label: 'I want to grow my social media presence' },
+      { value: 'online_presence', label: 'I need a website or app for my business' },
+      { value: 'full_system', label: 'I want a complete system to grow my business' }
+    ]
+  },
+  // Section 3: Online Presence
   {
     id: 'has_website',
     title: 'Do you currently have a website?',
@@ -95,7 +123,7 @@ const questions = [
       { value: 'organized', label: 'Yes, it\'s organized' }
     ]
   },
-  // Section 3: Sales & Growth
+  // Section 4: Sales & Growth
   {
     id: 'biggest_challenge',
     title: 'What\'s your biggest challenge right now?',
@@ -121,7 +149,7 @@ const questions = [
       { value: 'automation', label: 'Automation' }
     ]
   },
-  // Section 4: Bookings & Operations
+  // Section 5: Bookings & Operations
   {
     id: 'relies_on_bookings',
     title: 'Does your business rely on appointments, rentals, or scheduling?',
@@ -145,7 +173,7 @@ const questions = [
       { value: 'run_promotions', label: 'Run promotions' }
     ]
   },
-  // Section 5: Marketing
+  // Section 6: Marketing
   {
     id: 'runs_promotions',
     title: 'Do you run promotions, launches, or ads?',
@@ -168,7 +196,7 @@ const questions = [
       { value: 'professional', label: 'Yes, professionally designed' }
     ]
   },
-  // Section 6: Growth Intent
+  // Section 7: Growth Intent
   {
     id: 'growth_seriousness',
     title: 'How serious are you about growing this business?',
@@ -177,6 +205,17 @@ const questions = [
       { value: 'simple', label: 'I just want something simple' },
       { value: 'steady', label: 'I want steady growth' },
       { value: 'real_brand', label: 'I want to build a real brand' }
+    ]
+  },
+  {
+    id: 'monthly_budget',
+    title: 'What\'s your monthly budget for growth services?',
+    type: 'single',
+    options: [
+      { value: 'budget_100_500', label: 'EC$100–500/month' },
+      { value: 'budget_550_1500', label: 'EC$550–1,500/month' },
+      { value: 'budget_1500_3000', label: 'EC$1,500–3,000/month' },
+      { value: 'budget_3000_plus', label: 'EC$3,000+/month' }
     ]
   },
   {
