@@ -3070,7 +3070,7 @@ export default function AdminDashboard() {
                       <Label className="text-sm font-medium">Payment Methods</Label>
                       {[
                         { key: 'stripe_enabled', label: 'Stripe (Cards)', desc: 'Accept credit/debit cards via Stripe', status: 'Connected' },
-                        { key: 'paypal_enabled', label: 'PayPal', desc: 'Accept PayPal payments', status: 'Coming Soon' },
+                        { key: 'paypal_enabled', label: 'PayPal', desc: 'Accept PayPal payments', status: 'Connected' },
                         { key: 'bank_transfer_enabled', label: 'Bank Transfer', desc: 'Accept direct bank transfers', status: 'Coming Soon' },
                       ].map((method) => (
                         <div key={method.key} className="flex items-center justify-between p-3 bg-swave-bg rounded-lg">
