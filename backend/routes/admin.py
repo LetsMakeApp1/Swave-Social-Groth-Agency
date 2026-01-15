@@ -609,12 +609,14 @@ async def check_user_permissions(current_user: dict = Depends(require_team_membe
 # ============== INVOICING ==============
 
 @router.get("/admin/invoices")
-async def get_all_invoices(admin: dict = Depends(require_admin)):
+async def get_all_invoices(user: dict = Depends(require_permission("invoices.read"))):
+    """Get all invoices - requires invoices.read permission"""
     invoices = await db.invoices.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
     return {"invoices": invoices}
 
 @router.post("/admin/invoices")
-async def create_invoice(invoice: InvoiceCreate, admin: dict = Depends(require_admin)):
+async def create_invoice(invoice: InvoiceCreate, user: dict = Depends(require_permission("invoices.write"))):
+    """Create invoice - requires invoices.write permission"""
     client = await db.users.find_one({"id": invoice.client_id}, {"_id": 0, "password_hash": 0})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
@@ -634,7 +636,7 @@ async def create_invoice(invoice: InvoiceCreate, admin: dict = Depends(require_a
         "due_date": invoice.due_date or (datetime.now(timezone.utc) + timedelta(days=14)).isoformat(),
         "line_items": invoice.line_items or [{"description": invoice.description, "amount": invoice.amount}],
         "status": "pending",
-        "created_by": admin["id"],
+        "created_by": user["id"],
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.invoices.insert_one(invoice_doc)
