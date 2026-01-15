@@ -476,7 +476,8 @@ class TestRegressionExistingEndpoints:
         
         assert response.status_code == 200
         data = response.json()
-        assert "total_clients" in data or "clients" in data
+        # Admin stats returns client_status, recent_leads, etc.
+        assert "client_status" in data or "recent_leads" in data
         print("✓ Admin stats regression passed")
     
     def test_create_lead(self):
