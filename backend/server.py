@@ -23,6 +23,10 @@ from emergentintegrations.payments.stripe.checkout import (
     StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 )
 
+# Import modular routers
+from routes.quiz import router as quiz_router
+from routes.reviews import router as reviews_router
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
