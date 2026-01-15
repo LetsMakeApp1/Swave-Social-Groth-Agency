@@ -240,6 +240,58 @@ export default function DashboardPage() {
     }
   };
 
+  // Historical reports and PDF export
+  const loadHistoricalReports = async (startDate, endDate) => {
+    try {
+      let url = `${API_URL}/reports/historical`;
+      const params = new URLSearchParams();
+      if (startDate) params.append('start_date', startDate);
+      if (endDate) params.append('end_date', endDate);
+      if (params.toString()) url += `?${params.toString()}`;
+      
+      const res = await axios.get(url);
+      setHistoricalData(res.data);
+    } catch (error) {
+      console.error('Failed to load historical data:', error);
+    }
+  };
+
+  const exportPdfReport = async () => {
+    setExportingPdf(true);
+    try {
+      let url = `${API_URL}/reports/export?format=pdf`;
+      if (reportDateRange.start) url += `&start_date=${reportDateRange.start}`;
+      if (reportDateRange.end) url += `&end_date=${reportDateRange.end}`;
+      
+      const response = await axios.get(url, { responseType: 'blob' });
+      
+      // Create download link
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `swave_report_${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
+      
+      toast.success('PDF report downloaded!');
+    } catch (error) {
+      toast.error('Failed to export PDF');
+      console.error('PDF export error:', error);
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  // Load historical data when Reports tab is active
+  useEffect(() => {
+    if (activeTab === 'reports' && !historicalData) {
+      loadHistoricalReports();
+    }
+  }, [activeTab]);
+
   // Auto-pay toggle
   const toggleAutoPay = async () => {
     try {
