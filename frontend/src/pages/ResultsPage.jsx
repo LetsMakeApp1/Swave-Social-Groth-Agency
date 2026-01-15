@@ -11,7 +11,23 @@ import {
   Phone,
   Plus,
   RefreshCw,
-  Edit3
+  Edit3,
+  Target,
+  Layers,
+  Globe,
+  Image,
+  DollarSign,
+  AlertCircle,
+  TrendingDown,
+  Palette,
+  Users,
+  TrendingUp,
+  PhoneMissed,
+  Zap,
+  Star,
+  BarChart3,
+  Rocket,
+  Lightbulb
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
@@ -25,6 +41,28 @@ const tierColors = {
   starter: 'from-blue-500 to-cyan-500',
   growth: 'from-swave-primary to-purple-600',
   scale: 'from-swave-secondary to-orange-600'
+};
+
+// Map insight icons to Lucide components
+const insightIcons = {
+  'target': Target,
+  'layers': Layers,
+  'globe': Globe,
+  'image': Image,
+  'dollar': DollarSign,
+  'alert': AlertCircle,
+  'trending-down': TrendingDown,
+  'palette': Palette,
+  'users': Users,
+  'trending-up': TrendingUp,
+  'phone-missed': PhoneMissed,
+  'calendar': Calendar,
+  'zap': Zap,
+  'star': Star,
+  'bar-chart': BarChart3,
+  'rocket': Rocket,
+  'check-circle': CheckCircle2,
+  'lightbulb': Lightbulb
 };
 
 export default function ResultsPage() {
