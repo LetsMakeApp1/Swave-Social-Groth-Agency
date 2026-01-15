@@ -71,6 +71,49 @@ def has_permission(user_role: str, required_permission: str) -> bool:
     permission_category = required_permission.split(".")[0]
     return required_permission in permissions or f"{permission_category}.all" in permissions
 
+def require_permission(permission: str):
+    """Factory function that creates a dependency to check for a specific permission.
+    
+    Usage in routes:
+        @router.get("/admin/content")
+        async def get_content(user = Depends(require_permission("content.read"))):
+    """
+    from fastapi import HTTPException, Depends
+    from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+    import jwt
+    
+    security = HTTPBearer()
+    
+    async def permission_checker(credentials: HTTPAuthorizationCredentials = Depends(security)):
+        try:
+            token = credentials.credentials
+            payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+            user = await db.users.find_one({"id": payload["user_id"]}, {"_id": 0, "password_hash": 0})
+            
+            if not user:
+                raise HTTPException(status_code=401, detail="User not found")
+            
+            user_role = user.get("role", "client")
+            
+            # Admins always have permission
+            if user.get("is_admin") or user_role == "admin":
+                return user
+            
+            # Check specific permission
+            if not has_permission(user_role, permission):
+                raise HTTPException(
+                    status_code=403, 
+                    detail=f"Permission denied: {permission} required"
+                )
+            
+            return user
+        except jwt.ExpiredSignatureError:
+            raise HTTPException(status_code=401, detail="Token expired")
+        except jwt.InvalidTokenError:
+            raise HTTPException(status_code=401, detail="Invalid token")
+    
+    return permission_checker
+
 # Pricing Tiers (EC$ - Eastern Caribbean Dollars)
 PRICING_TIERS = {
     "starter": {
