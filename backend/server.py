@@ -1957,9 +1957,28 @@ async def upgrade_plan(tier: str = "scale", current_user: dict = Depends(get_cur
 
 async def require_admin(current_user: dict = Depends(get_current_user)):
     """Verify user is admin"""
-    if current_user.get("role") != "admin":
+    if current_user.get("role") != "admin" and not current_user.get("is_admin"):
         raise HTTPException(status_code=403, detail="Admin access required")
     return current_user
+
+async def require_team_member(current_user: dict = Depends(get_current_user)):
+    """Require user to be an admin or team member"""
+    valid_roles = ["admin", "content_manager", "account_manager", "viewer"]
+    if not current_user.get("is_admin") and current_user.get("role") not in valid_roles:
+        raise HTTPException(status_code=403, detail="Team access required")
+    return current_user
+
+def require_permission(permission: str):
+    """Dependency factory to require specific permission"""
+    async def permission_checker(current_user: dict = Depends(require_team_member)):
+        user_role = current_user.get("role", "user")
+        if not has_permission(user_role, permission):
+            raise HTTPException(
+                status_code=403, 
+                detail=f"Permission '{permission}' required. Your role: {user_role}"
+            )
+        return current_user
+    return permission_checker
 
 # Content/Post Models
 class ContentPost(BaseModel):
