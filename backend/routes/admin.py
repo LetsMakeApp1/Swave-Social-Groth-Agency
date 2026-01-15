@@ -239,7 +239,8 @@ async def reply_to_message(message_id: str, reply: str, admin: dict = Depends(re
 # ============== CONTENT MANAGEMENT ==============
 
 @router.post("/admin/content")
-async def create_content_post(post: ContentPost, admin: dict = Depends(require_admin)):
+async def create_content_post(post: ContentPost, user: dict = Depends(require_permission("content.write"))):
+    """Create content post - requires content.write permission"""
     post_doc = {
         "id": str(uuid.uuid4()),
         "client_id": post.client_id,
@@ -249,7 +250,7 @@ async def create_content_post(post: ContentPost, admin: dict = Depends(require_a
         "scheduled_date": post.scheduled_date,
         "status": post.status,
         "media_urls": post.media_urls,
-        "created_by": admin["id"],
+        "created_by": user["id"],
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.content_posts.insert_one(post_doc)
@@ -257,25 +258,29 @@ async def create_content_post(post: ContentPost, admin: dict = Depends(require_a
     return post_doc
 
 @router.get("/admin/content")
-async def get_all_content(admin: dict = Depends(require_admin)):
+async def get_all_content(user: dict = Depends(require_permission("content.read"))):
+    """Get all content - requires content.read permission"""
     posts = await db.content_posts.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
     return {"posts": posts}
 
 @router.get("/admin/content/client/{client_id}")
-async def get_client_content_admin(client_id: str, admin: dict = Depends(require_admin)):
+async def get_client_content_admin(client_id: str, user: dict = Depends(require_permission("content.read"))):
+    """Get client content - requires content.read permission"""
     posts = await db.content_posts.find({"client_id": client_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
     return {"posts": posts}
 
 @router.put("/admin/content/{post_id}")
-async def update_content_post(post_id: str, update: ContentPostUpdate, admin: dict = Depends(require_admin)):
+async def update_content_post(post_id: str, update: ContentPostUpdate, user: dict = Depends(require_permission("content.write"))):
+    """Update content - requires content.write permission"""
     update_data = {k: v for k, v in update.model_dump().items() if v is not None}
     update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
-    update_data["updated_by"] = admin["id"]
+    update_data["updated_by"] = user["id"]
     await db.content_posts.update_one({"id": post_id}, {"$set": update_data})
     return {"status": "updated"}
 
 @router.delete("/admin/content/{post_id}")
-async def delete_content_post(post_id: str, admin: dict = Depends(require_admin)):
+async def delete_content_post(post_id: str, user: dict = Depends(require_permission("content.delete"))):
+    """Delete content - requires content.delete permission"""
     await db.content_posts.delete_one({"id": post_id})
     return {"status": "deleted"}
 
