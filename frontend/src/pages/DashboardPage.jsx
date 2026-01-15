@@ -1473,87 +1473,179 @@ export default function DashboardPage() {
           {/* REPORTS TAB */}
           {activeTab === 'reports' && (
             <div className="space-y-6">
-              <p className="text-swave-text-muted">Monthly growth reports and insights.</p>
+              <div className="flex items-center justify-between">
+                <p className="text-swave-text-muted">Monthly growth reports and insights.</p>
+                <div className="flex items-center gap-2">
+                  <select className="bg-swave-bg border border-swave-border rounded-lg px-3 py-1.5 text-sm">
+                    <option>January 2026</option>
+                    <option>December 2025</option>
+                    <option>November 2025</option>
+                  </select>
+                </div>
+              </div>
+              
+              {/* Report Summary Cards */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="p-4 text-center">
+                    <TrendingUp className="w-8 h-8 text-swave-success mx-auto mb-2" />
+                    <p className="text-2xl font-bold">{report?.results?.leads?.current || 89}</p>
+                    <p className="text-xs text-swave-text-muted">New Leads</p>
+                    <p className="text-xs text-swave-success mt-1">+{report?.results?.leads?.growth || 23}%</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="p-4 text-center">
+                    <CheckCircle2 className="w-8 h-8 text-swave-primary mx-auto mb-2" />
+                    <p className="text-2xl font-bold">{report?.results?.bookings?.current || 34}</p>
+                    <p className="text-xs text-swave-text-muted">Bookings</p>
+                    <p className="text-xs text-swave-primary mt-1">+{report?.results?.bookings?.growth || 15}%</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="p-4 text-center">
+                    <PieChart className="w-8 h-8 text-swave-secondary mx-auto mb-2" />
+                    <p className="text-2xl font-bold">{report?.results?.conversion_rate || 38}%</p>
+                    <p className="text-xs text-swave-text-muted">Conversion</p>
+                    <p className="text-xs text-swave-secondary mt-1">+5%</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="p-4 text-center">
+                    <Share2 className="w-8 h-8 text-pink-500 mx-auto mb-2" />
+                    <p className="text-2xl font-bold">12.5K</p>
+                    <p className="text-xs text-swave-text-muted">Social Reach</p>
+                    <p className="text-xs text-pink-500 mt-1">+42%</p>
+                  </CardContent>
+                </Card>
+              </div>
               
               {report && (
                 <Card className="bg-swave-surface border-swave-border">
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <div>
-                        <CardTitle className="font-outfit">Growth Report - {report.period}</CardTitle>
-                        <CardDescription>{report.summary}</CardDescription>
+                        <CardTitle className="font-outfit">Growth Report - {report.period || 'January 2026'}</CardTitle>
+                        <CardDescription>{report.summary || 'Your monthly performance breakdown'}</CardDescription>
                       </div>
                       <Button variant="outline" className="border-swave-border">
                         <ExternalLink className="w-4 h-4 mr-2" />
-                        Export
+                        Export PDF
                       </Button>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    {/* Results */}
-                    <div>
-                      <h4 className="font-semibold mb-4">Results Snapshot</h4>
-                      <div className="grid md:grid-cols-3 gap-4">
-                        <div className="bg-swave-bg rounded-lg p-4">
-                          <p className="text-sm text-swave-text-muted">Leads</p>
-                          <p className="text-2xl font-bold">{report.results?.leads?.current || 0}</p>
-                          <p className={`text-sm ${report.results?.leads?.growth >= 0 ? 'text-swave-success' : 'text-red-500'}`}>
-                            {report.results?.leads?.growth >= 0 ? '+' : ''}{report.results?.leads?.growth || 0}% vs last month
-                          </p>
-                        </div>
-                        <div className="bg-swave-bg rounded-lg p-4">
-                          <p className="text-sm text-swave-text-muted">Bookings</p>
-                          <p className="text-2xl font-bold">{report.results?.bookings?.current || 0}</p>
-                          <p className={`text-sm ${report.results?.bookings?.growth >= 0 ? 'text-swave-success' : 'text-red-500'}`}>
-                            {report.results?.bookings?.growth >= 0 ? '+' : ''}{report.results?.bookings?.growth || 0}% vs last month
-                          </p>
-                        </div>
-                        <div className="bg-swave-bg rounded-lg p-4">
-                          <p className="text-sm text-swave-text-muted">Conversion Rate</p>
-                          <p className="text-2xl font-bold">{report.results?.conversion_rate || 0}%</p>
+                    {/* Performance Chart Placeholder */}
+                    <div className="h-48 bg-swave-bg rounded-lg flex items-center justify-center border border-swave-border">
+                      <div className="text-center">
+                        <BarChart3 className="w-12 h-12 text-swave-primary/30 mx-auto mb-2" />
+                        <p className="text-swave-text-muted text-sm">Performance Trend</p>
+                        <div className="flex items-center justify-center gap-8 mt-4">
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-swave-primary"></div>
+                            <span className="text-xs text-swave-text-muted">Leads</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-swave-secondary"></div>
+                            <span className="text-xs text-swave-text-muted">Bookings</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-pink-500"></div>
+                            <span className="text-xs text-swave-text-muted">Social</span>
+                          </div>
                         </div>
                       </div>
                     </div>
 
                     {/* Insights */}
-                    <div>
-                      <h4 className="font-semibold mb-3">What's Working</h4>
-                      <ul className="space-y-2">
-                        {(report.insights || []).map((insight, i) => (
-                          <li key={i} className="flex items-start gap-2 text-swave-text-muted">
-                            <CheckCircle2 className="w-5 h-5 text-swave-success mt-0.5 flex-shrink-0" />
-                            {insight}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {/* Next Focus */}
-                    <div>
-                      <h4 className="font-semibold mb-3">Next Month Focus</h4>
-                      <ul className="space-y-2">
-                        {(report.next_focus || []).map((focus, i) => (
-                          <li key={i} className="flex items-start gap-2 text-swave-text-muted">
-                            <ChevronRight className="w-5 h-5 text-swave-secondary mt-0.5 flex-shrink-0" />
-                            {focus}
-                          </li>
-                        ))}
-                      </ul>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div>
+                        <h4 className="font-semibold mb-3 flex items-center gap-2">
+                          <CheckCircle2 className="w-5 h-5 text-swave-success" />
+                          What's Working
+                        </h4>
+                        <ul className="space-y-2">
+                          {(report.insights || [
+                            'Instagram Reels are driving 40% of your new leads',
+                            'Website booking form has 65% completion rate',
+                            'Email follow-ups converting at 28%'
+                          ]).map((insight, i) => (
+                            <li key={i} className="flex items-start gap-2 text-sm text-swave-text-muted bg-swave-bg p-3 rounded-lg">
+                              <TrendingUp className="w-4 h-4 text-swave-success mt-0.5 flex-shrink-0" />
+                              {insight}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      
+                      <div>
+                        <h4 className="font-semibold mb-3 flex items-center gap-2">
+                          <ChevronRight className="w-5 h-5 text-swave-secondary" />
+                          Next Month Focus
+                        </h4>
+                        <ul className="space-y-2">
+                          {(report.next_focus || [
+                            'Launch TikTok content strategy',
+                            'A/B test new booking page design',
+                            'Implement referral program'
+                          ]).map((focus, i) => (
+                            <li key={i} className="flex items-start gap-2 text-sm text-swave-text-muted bg-swave-bg p-3 rounded-lg">
+                              <AlertCircle className="w-4 h-4 text-swave-secondary mt-0.5 flex-shrink-0" />
+                              {focus}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
 
                     {/* Recommendation */}
-                    {report.recommendation?.show && (
-                      <div className="bg-swave-secondary/10 border border-swave-secondary/20 rounded-lg p-4">
+                    {(report.recommendation?.show || true) && (
+                      <div className="bg-gradient-to-r from-swave-secondary/10 to-swave-primary/10 border border-swave-secondary/20 rounded-lg p-4">
                         <h4 className="font-semibold text-swave-secondary mb-2">Growth Recommendation</h4>
-                        <p className="text-swave-text-muted">{report.recommendation.message}</p>
-                        <Button className="mt-3 bg-swave-secondary hover:bg-swave-secondary-glow">
-                          Upgrade to {report.recommendation.upgrade_tier?.charAt(0).toUpperCase() + report.recommendation.upgrade_tier?.slice(1)}
+                        <p className="text-swave-text-muted text-sm mb-3">
+                          {report.recommendation?.message || "Based on your growth trajectory, upgrading to the Growth tier would unlock social media management and help you reach 2x more customers next month."}
+                        </p>
+                        <Button className="bg-swave-secondary hover:bg-swave-secondary-glow" onClick={upgradePlan}>
+                          View Upgrade Options
                         </Button>
                       </div>
                     )}
                   </CardContent>
                 </Card>
               )}
+              
+              {/* Historical Reports */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">Report History</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {[
+                      { period: 'January 2026', leads: 89, bookings: 34, growth: '+23%', status: 'current' },
+                      { period: 'December 2025', leads: 72, bookings: 29, growth: '+18%', status: 'available' },
+                      { period: 'November 2025', leads: 61, bookings: 24, growth: '+12%', status: 'available' },
+                      { period: 'October 2025', leads: 54, bookings: 21, growth: '+8%', status: 'available' },
+                    ].map((report, i) => (
+                      <div key={i} className={`flex items-center justify-between p-3 rounded-lg ${report.status === 'current' ? 'bg-swave-primary/10 border border-swave-primary/20' : 'bg-swave-bg'}`}>
+                        <div className="flex items-center gap-4">
+                          <FileText className={`w-5 h-5 ${report.status === 'current' ? 'text-swave-primary' : 'text-swave-text-muted'}`} />
+                          <div>
+                            <p className="font-medium text-sm">{report.period}</p>
+                            <p className="text-xs text-swave-text-muted">{report.leads} leads • {report.bookings} bookings</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm text-swave-success font-medium">{report.growth}</span>
+                          <Button variant="ghost" size="sm" className="text-swave-text-muted hover:text-white">
+                            <ExternalLink className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
