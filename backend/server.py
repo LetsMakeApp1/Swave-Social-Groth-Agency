@@ -18,6 +18,7 @@ import jwt
 import bcrypt
 import resend
 import base64
+import paypalrestsdk
 from emergentintegrations.payments.stripe.checkout import (
     StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 )
@@ -33,6 +34,13 @@ db = client[os.environ['DB_NAME']]
 # JWT Config
 JWT_SECRET = os.environ.get('JWT_SECRET', 'fallback-secret')
 JWT_ALGORITHM = os.environ.get('JWT_ALGORITHM', 'HS256')
+
+# PayPal Config
+paypalrestsdk.configure({
+    "mode": os.environ.get("PAYPAL_MODE", "sandbox"),
+    "client_id": os.environ.get("PAYPAL_CLIENT_ID", ""),
+    "client_secret": os.environ.get("PAYPAL_SECRET", "")
+})
 JWT_EXPIRATION = int(os.environ.get('JWT_EXPIRATION_HOURS', '24'))
 
 # Stripe Config
