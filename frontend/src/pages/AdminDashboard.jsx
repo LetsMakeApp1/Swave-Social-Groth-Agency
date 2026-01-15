@@ -2084,6 +2084,11 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {/* ============== WHATSAPP TAB ============== */}
+          {activeTab === 'whatsapp' && (
+            <WhatsAppPanel />
+          )}
+
           {/* ============== SOCIAL ACCOUNTS TAB ============== */}
           {activeTab === 'social' && (
             <div className="space-y-6">
