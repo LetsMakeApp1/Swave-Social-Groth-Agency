@@ -176,6 +176,58 @@ export default function ResultsPage() {
           </Card>
         </motion.div>
 
+        {/* Why This Recommendation - Insights Section */}
+        {result.insights && result.insights.length > 0 && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+            className="mb-8"
+          >
+            <Card className="bg-swave-surface border-swave-border">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <Lightbulb className="w-5 h-5 text-yellow-500" />
+                  <CardTitle className="font-outfit text-lg">Why This Recommendation</CardTitle>
+                </div>
+                <CardDescription>Based on your quiz responses, here&apos;s why we suggest {result.tier_name}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {result.insights.map((insight, idx) => {
+                    const IconComponent = insightIcons[insight.icon] || CheckCircle2;
+                    const impactColors = {
+                      'high': 'border-l-swave-primary bg-swave-primary/5',
+                      'medium': 'border-l-swave-secondary bg-swave-secondary/5',
+                      'low': 'border-l-blue-500 bg-blue-500/5',
+                      'summary': 'border-l-green-500 bg-green-500/5'
+                    };
+                    const iconColors = {
+                      'high': 'text-swave-primary',
+                      'medium': 'text-swave-secondary',
+                      'low': 'text-blue-500',
+                      'summary': 'text-green-500'
+                    };
+                    
+                    return (
+                      <div 
+                        key={idx} 
+                        className={`flex items-start gap-3 p-3 rounded-lg border-l-4 ${impactColors[insight.impact] || impactColors.medium}`}
+                      >
+                        <IconComponent className={`w-5 h-5 mt-0.5 flex-shrink-0 ${iconColors[insight.impact] || iconColors.medium}`} />
+                        <div className="flex-1">
+                          <p className="text-xs font-medium text-swave-text-muted mb-0.5">{insight.category}</p>
+                          <p className="text-sm">{insight.text}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
         {/* Pricing Card */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
