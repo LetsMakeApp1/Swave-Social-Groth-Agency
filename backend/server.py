@@ -1012,6 +1012,8 @@ async def submit_quiz(submission: QuizSubmission):
         "outcome": tier_info["outcome"],
         "business_analysis": business_analysis,
         "recommended_addons": recommended_addons,
+        "insights": insights,  # NEW: Detailed insights explaining recommendation
+        "score_breakdown": score_breakdown,  # NEW: Scoring breakdown by category
         "submission": submission.model_dump(),
         "email": submission.email,
         "business_name": submission.business_name,
