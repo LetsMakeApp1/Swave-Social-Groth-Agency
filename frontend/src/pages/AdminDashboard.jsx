@@ -8,7 +8,8 @@ import {
   AlertTriangle, CheckCircle2, XCircle, Bell, Search, Filter, Download,
   PlayCircle, PauseCircle, MoreVertical, ArrowUpRight, ArrowDownRight,
   DollarSign, Image, Video, Hash, CalendarDays, RefreshCw, UserCheck,
-  ChevronDown, ExternalLink, Copy, Globe, Star, Quote, GripVertical
+  ChevronDown, ExternalLink, Copy, Globe, Star, Quote, GripVertical, MessageCircle,
+  Phone, Smartphone
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
