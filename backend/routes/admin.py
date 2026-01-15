@@ -353,7 +353,7 @@ async def upload_media(request: Request, file: UploadFile = File(...), admin: di
     
     contents = await file.read()
     if len(contents) > max_size:
-        raise HTTPException(status_code=400, detail=f"File too large")
+        raise HTTPException(status_code=400, detail="File too large")
     
     ext = file.filename.split(".")[-1] if "." in file.filename else ("mp4" if is_video else "jpg")
     filename = f"{uuid.uuid4()}.{ext}"
@@ -559,7 +559,7 @@ async def cancel_team_invite(invite_id: str, admin: dict = Depends(require_admin
 async def update_team_member_role(user_id: str, role: str, admin: dict = Depends(require_admin)):
     valid_roles = ["admin", "content_manager", "account_manager", "viewer"]
     if role not in valid_roles:
-        raise HTTPException(status_code=400, detail=f"Invalid role")
+        raise HTTPException(status_code=400, detail="Invalid role")
     await db.users.update_one({"id": user_id}, {"$set": {"role": role, "updated_at": datetime.now(timezone.utc).isoformat()}})
     return {"status": "updated"}
 
@@ -647,7 +647,7 @@ async def create_invoice(invoice: InvoiceCreate, user: dict = Depends(require_pe
 async def update_invoice_status(invoice_id: str, status: str, admin: dict = Depends(require_admin)):
     valid_statuses = ["pending", "sent", "paid", "overdue", "cancelled"]
     if status not in valid_statuses:
-        raise HTTPException(status_code=400, detail=f"Invalid status")
+        raise HTTPException(status_code=400, detail="Invalid status")
     
     update_data = {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()}
     if status == "paid":
@@ -736,7 +736,7 @@ async def update_admin_settings(updates: SettingsUpdate, admin: dict = Depends(r
 async def update_settings_section(section: str, data: Dict[str, Any], admin: dict = Depends(require_admin)):
     valid_sections = ["posting_limits", "system_rules", "business_info", "notifications", "payment_settings", "branding"]
     if section not in valid_sections:
-        raise HTTPException(status_code=400, detail=f"Invalid section")
+        raise HTTPException(status_code=400, detail="Invalid section")
     
     await db.admin_settings.update_one({"type": "global"}, {"$set": {section: data, "updated_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
     return {"status": "updated", "section": section}
