@@ -1,3 +1,312 @@
-# Stub router - routes not yet migrated
-from fastapi import APIRouter
-router = APIRouter()
+# Payments Routes - Stripe, PayPal, Pricing
+from fastapi import APIRouter, HTTPException, Depends, Request
+from pydantic import BaseModel
+from typing import Optional
+import uuid
+import os
+from datetime import datetime, timezone
+
+import paypalrestsdk
+from emergentintegrations.payments.stripe.checkout import (
+    StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
+)
+
+# Shared imports
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.database import db, STRIPE_API_KEY, PAYPAL_MODE, PAYPAL_CLIENT_ID, PAYPAL_SECRET, PRICING_TIERS
+
+# Configure PayPal
+paypalrestsdk.configure({
+    "mode": PAYPAL_MODE,
+    "client_id": PAYPAL_CLIENT_ID,
+    "client_secret": PAYPAL_SECRET
+})
+
+# Auth dependency
+from routes.auth import get_current_user
+
+router = APIRouter(tags=["Payments"])
+
+# ============== MODELS ==============
+
+class OnboardingPaymentRequest(BaseModel):
+    origin_url: str
+    tier: str
+
+class PayPalOrderCreate(BaseModel):
+    invoice_id: str
+    amount: float
+    currency: str = "USD"
+    description: str = ""
+    return_url: str
+    cancel_url: str
+
+# ============== STRIPE ROUTES ==============
+
+@router.post("/payments/checkout")
+async def create_checkout(request: Request, payment_data: OnboardingPaymentRequest):
+    if payment_data.tier not in PRICING_TIERS:
+        raise HTTPException(status_code=400, detail="Invalid tier")
+    
+    tier_info = PRICING_TIERS[payment_data.tier]
+    onboarding_fee_ec = tier_info.get("onboarding_min", 300)
+    onboarding_fee_usd = round(onboarding_fee_ec / 2.7, 2)
+    
+    host_url = str(request.base_url).rstrip('/')
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+    
+    success_url = f"{payment_data.origin_url}/onboarding/success?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{payment_data.origin_url}/onboarding?cancelled=true"
+    
+    checkout_request = CheckoutSessionRequest(
+        amount=float(onboarding_fee_usd),
+        currency="usd",
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={"tier": payment_data.tier, "type": "onboarding_deposit"},
+        payment_methods=["card"]
+    )
+    
+    session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_request)
+    
+    transaction_doc = {
+        "id": str(uuid.uuid4()),
+        "session_id": session.session_id,
+        "amount": onboarding_fee_usd,
+        "amount_ec": onboarding_fee_ec,
+        "currency": "usd",
+        "tier": payment_data.tier,
+        "type": "onboarding_deposit",
+        "status": "initiated",
+        "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.payment_transactions.insert_one(transaction_doc)
+    
+    return {"url": session.url, "session_id": session.session_id}
+
+@router.get("/payments/status/{session_id}")
+async def get_payment_status(request: Request, session_id: str):
+    host_url = str(request.base_url).rstrip('/')
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+    status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
+    
+    await db.payment_transactions.update_one(
+        {"session_id": session_id},
+        {"$set": {
+            "status": status.status,
+            "payment_status": status.payment_status,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    return {
+        "status": status.status,
+        "payment_status": status.payment_status,
+        "amount_total": status.amount_total,
+        "currency": status.currency
+    }
+
+@router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    body = await request.body()
+    signature = request.headers.get("Stripe-Signature", "")
+    
+    host_url = str(request.base_url).rstrip('/')
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+    
+    try:
+        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        
+        await db.payment_transactions.update_one(
+            {"session_id": webhook_response.session_id},
+            {"$set": {
+                "status": "completed" if webhook_response.payment_status == "paid" else webhook_response.payment_status,
+                "payment_status": webhook_response.payment_status,
+                "event_id": webhook_response.event_id,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        
+        return {"status": "success"}
+    except Exception as e:
+        logger.error(f"Webhook error: {e}")
+        return {"status": "error", "message": str(e)}
+
+# ============== PRICING ROUTES ==============
+
+@router.get("/pricing/tiers")
+async def get_pricing_tiers():
+    return PRICING_TIERS
+
+# ============== PAYPAL ROUTES ==============
+
+@router.post("/payments/paypal/create")
+async def create_paypal_order(order_data: PayPalOrderCreate, current_user: dict = Depends(get_current_user)):
+    """Create a PayPal payment order for an invoice"""
+    try:
+        amount = order_data.amount
+        if order_data.currency == "EC$":
+            amount = round(amount / 2.70, 2)
+        
+        payment = paypalrestsdk.Payment({
+            "intent": "sale",
+            "payer": {"payment_method": "paypal"},
+            "redirect_urls": {
+                "return_url": order_data.return_url,
+                "cancel_url": order_data.cancel_url
+            },
+            "transactions": [{
+                "item_list": {
+                    "items": [{
+                        "name": order_data.description or "SWAVE Invoice Payment",
+                        "sku": order_data.invoice_id,
+                        "price": str(amount),
+                        "currency": "USD",
+                        "quantity": 1
+                    }]
+                },
+                "amount": {"total": str(amount), "currency": "USD"},
+                "description": f"SWAVE Invoice Payment - {order_data.invoice_id}"
+            }]
+        })
+        
+        if payment.create():
+            payment_doc = {
+                "id": str(uuid.uuid4()),
+                "paypal_payment_id": payment.id,
+                "invoice_id": order_data.invoice_id,
+                "user_id": current_user["id"],
+                "amount": order_data.amount,
+                "amount_usd": amount,
+                "currency": order_data.currency,
+                "status": "created",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.paypal_payments.insert_one(payment_doc)
+            
+            approval_url = None
+            for link in payment.links:
+                if link.rel == "approval_url":
+                    approval_url = link.href
+                    break
+            
+            return {"payment_id": payment.id, "approval_url": approval_url, "status": "created"}
+        else:
+            raise HTTPException(status_code=400, detail=f"PayPal error: {payment.error}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"PayPal payment creation failed: {str(e)}")
+
+@router.post("/payments/paypal/execute")
+async def execute_paypal_payment(payment_id: str, payer_id: str):
+    """Execute/capture a PayPal payment after user approval"""
+    try:
+        payment = paypalrestsdk.Payment.find(payment_id)
+        
+        if payment.execute({"payer_id": payer_id}):
+            await db.paypal_payments.update_one(
+                {"paypal_payment_id": payment_id},
+                {"$set": {
+                    "status": "completed",
+                    "payer_id": payer_id,
+                    "executed_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            payment_record = await db.paypal_payments.find_one({"paypal_payment_id": payment_id})
+            if payment_record:
+                await db.invoices.update_one(
+                    {"id": payment_record["invoice_id"]},
+                    {"$set": {
+                        "status": "paid",
+                        "paid_at": datetime.now(timezone.utc).isoformat(),
+                        "payment_method": "paypal",
+                        "paypal_payment_id": payment_id
+                    }}
+                )
+            
+            return {"status": "completed", "payment_id": payment_id, "message": "Payment successful"}
+        else:
+            await db.paypal_payments.update_one(
+                {"paypal_payment_id": payment_id},
+                {"$set": {"status": "failed", "error": payment.error}}
+            )
+            raise HTTPException(status_code=400, detail=f"PayPal execution failed: {payment.error}")
+    except paypalrestsdk.ResourceNotFound:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"PayPal execution failed: {str(e)}")
+
+@router.get("/payments/paypal/status/{payment_id}")
+async def get_paypal_payment_status(payment_id: str):
+    """Get PayPal payment status"""
+    try:
+        payment = paypalrestsdk.Payment.find(payment_id)
+        return {
+            "payment_id": payment.id,
+            "state": payment.state,
+            "created_at": payment.create_time,
+            "amount": payment.transactions[0].amount.total if payment.transactions else None,
+            "currency": payment.transactions[0].amount.currency if payment.transactions else None
+        }
+    except paypalrestsdk.ResourceNotFound:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/payments/config")
+async def get_payment_config():
+    """Get payment config for frontend"""
+    return {
+        "paypal_client_id": PAYPAL_CLIENT_ID,
+        "stripe_enabled": True,
+        "paypal_enabled": bool(PAYPAL_CLIENT_ID)
+    }
+
+@router.post("/payments/upgrade")
+async def upgrade_plan(tier: str = "scale", current_user: dict = Depends(get_current_user)):
+    """Request plan upgrade"""
+    valid_tiers = ["growth", "scale"]
+    if tier not in valid_tiers:
+        raise HTTPException(status_code=400, detail="Invalid tier")
+    
+    current_tier = current_user.get("tier", "starter")
+    if tier == current_tier:
+        raise HTTPException(status_code=400, detail="Already on this tier")
+    
+    upgrade_doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "email": current_user["email"],
+        "business_name": current_user.get("business_name", ""),
+        "current_tier": current_tier,
+        "requested_tier": tier,
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.upgrade_requests.insert_one(upgrade_doc)
+    
+    await db.client_notifications.insert_one({
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "type": "upgrade",
+        "message": f"Your upgrade request to {PRICING_TIERS[tier]['name']} has been submitted. We'll be in touch soon!",
+        "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {
+        "status": "pending",
+        "message": f"Upgrade request to {PRICING_TIERS[tier]['name']} submitted. Our team will contact you shortly.",
+        "upgrade_id": upgrade_doc["id"]
+    }

@@ -1,3 +1,432 @@
-# Stub router - routes not yet migrated
-from fastapi import APIRouter
-router = APIRouter()
+# Client Routes - Profile, Dashboard, Notifications, Assets, Support
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form
+from pydantic import BaseModel
+from typing import Optional
+import uuid
+import os
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+# Shared imports
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.database import db, PRICING_TIERS, UPLOADS_DIR
+
+# Auth dependency
+from routes.auth import get_current_user
+
+router = APIRouter(tags=["Client"])
+
+# ============== MODELS ==============
+
+class SupportMessage(BaseModel):
+    subject: str
+    message: str
+    category: str = "general"
+
+class ContentFeedback(BaseModel):
+    feedback: str
+
+# ============== DASHBOARD ROUTES ==============
+
+@router.get("/dashboard/stats")
+async def get_dashboard_stats(current_user: dict = Depends(get_current_user)):
+    """Get dashboard statistics for client"""
+    user_id = current_user["id"]
+    
+    # Get content stats
+    total_posts = await db.content_posts.count_documents({"client_id": user_id})
+    pending_approval = await db.content_posts.count_documents({"client_id": user_id, "status": "pending_review"})
+    published = await db.content_posts.count_documents({"client_id": user_id, "status": "published"})
+    
+    # Get engagement stats (mock data for now)
+    return {
+        "content": {
+            "total": total_posts,
+            "pending_approval": pending_approval,
+            "published": published
+        },
+        "engagement": {
+            "website_visitors": 1250,
+            "leads_this_month": 45,
+            "bookings_this_month": 12
+        },
+        "system_status": {
+            "website": "live",
+            "analytics": "active"
+        }
+    }
+
+@router.get("/dashboard/analytics")
+async def get_analytics(current_user: dict = Depends(get_current_user)):
+    """Get analytics overview"""
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    leads = await db.leads.count_documents({"created_at": {"$gte": month_start.isoformat()}})
+    bookings = await db.bookings.count_documents({"created_at": {"$gte": month_start.isoformat()}})
+    
+    return {
+        "period": now.strftime("%B %Y"),
+        "metrics": {
+            "leads": leads,
+            "bookings": bookings,
+            "conversion_rate": round((bookings / max(leads, 1)) * 100, 1)
+        },
+        "chart_data": [
+            {"week": "Week 1", "leads": 12, "bookings": 3},
+            {"week": "Week 2", "leads": 15, "bookings": 4},
+            {"week": "Week 3", "leads": 10, "bookings": 3},
+            {"week": "Week 4", "leads": 8, "bookings": 2}
+        ]
+    }
+
+# ============== PROFILE ROUTES ==============
+
+@router.get("/client/profile")
+async def get_client_profile(current_user: dict = Depends(get_current_user)):
+    """Get client profile with status and system overview"""
+    user_id = current_user["id"]
+    
+    onboarding = await db.onboarding_progress.find_one({"user_id": user_id}, {"_id": 0})
+    if not onboarding:
+        onboarding = {
+            "user_id": user_id,
+            "status": "onboarding",
+            "checklist": [
+                {"id": "business_info", "title": "Business Information", "description": "Basic details about your business", "status": "pending", "category": "info"},
+                {"id": "branding", "title": "Branding Assets", "description": "Logo, colors, fonts", "status": "pending", "category": "branding"},
+                {"id": "content", "title": "Content Inputs", "description": "About text, services, photos", "status": "pending", "category": "content"},
+                {"id": "access", "title": "Access & Logins", "description": "Domain, hosting, social accounts", "status": "pending", "category": "access"},
+                {"id": "approval", "title": "Final Approval", "description": "Review and approve to start build", "status": "pending", "category": "approval"}
+            ],
+            "progress": 0,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.onboarding_progress.insert_one(onboarding)
+    
+    completed = sum(1 for item in onboarding.get("checklist", []) if item["status"] == "approved")
+    total = len(onboarding.get("checklist", []))
+    progress = round((completed / max(total, 1)) * 100)
+    
+    payments = await db.payment_transactions.find({"user_id": user_id}, {"_id": 0}).to_list(100)
+    
+    tier = current_user.get("tier", "growth")
+    return {
+        "user": {
+            "id": current_user["id"],
+            "email": current_user["email"],
+            "business_name": current_user.get("business_name", ""),
+            "tier": tier
+        },
+        "status": onboarding.get("status", "onboarding"),
+        "onboarding": {"progress": progress, "checklist": onboarding.get("checklist", [])},
+        "system": {
+            "website": {"status": "building" if progress < 100 else "live", "included": True},
+            "app": {"status": "pending", "included": tier in ["growth", "scale"]},
+            "social": {"status": "pending", "included": tier in ["growth", "scale"]},
+            "analytics": {"status": "active", "included": True}
+        },
+        "payments": payments
+    }
+
+@router.post("/client/onboarding/{item_id}")
+async def update_onboarding_item(item_id: str, status: str, current_user: dict = Depends(get_current_user)):
+    """Update onboarding checklist item status"""
+    result = await db.onboarding_progress.update_one(
+        {"user_id": current_user["id"], "checklist.id": item_id},
+        {"$set": {"checklist.$.status": status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    
+    return {"status": "updated", "item_id": item_id, "new_status": status}
+
+# ============== INVOICES ROUTES ==============
+
+@router.get("/client/invoices")
+async def get_client_invoices(current_user: dict = Depends(get_current_user)):
+    """Get client payment history and upcoming charges"""
+    payments = await db.payment_transactions.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    tier = current_user.get("tier", "growth")
+    tier_info = PRICING_TIERS.get(tier, PRICING_TIERS["growth"])
+    
+    return {
+        "payments": payments,
+        "upcoming": {
+            "monthly_charge": tier_info["monthly_cost"],
+            "next_charge_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+        },
+        "plan": {
+            "tier": tier,
+            "name": tier_info["name"],
+            "monthly_cost": tier_info["monthly_cost"]
+        }
+    }
+
+# ============== REPORTS ==============
+
+@router.get("/reports/monthly")
+async def get_monthly_report(current_user: dict = Depends(get_current_user)):
+    """Generate monthly growth report"""
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    prev_month_start = (month_start - timedelta(days=1)).replace(day=1)
+    
+    current_leads = await db.leads.count_documents({"created_at": {"$gte": month_start.isoformat()}})
+    current_bookings = await db.bookings.count_documents({"created_at": {"$gte": month_start.isoformat()}})
+    
+    prev_leads = await db.leads.count_documents({
+        "created_at": {"$gte": prev_month_start.isoformat(), "$lt": month_start.isoformat()}
+    })
+    prev_bookings = await db.bookings.count_documents({
+        "created_at": {"$gte": prev_month_start.isoformat(), "$lt": month_start.isoformat()}
+    })
+    
+    leads_growth = round(((current_leads - prev_leads) / max(prev_leads, 1)) * 100, 1)
+    bookings_growth = round(((current_bookings - prev_bookings) / max(prev_bookings, 1)) * 100, 1)
+    
+    tier = current_user.get("tier", "growth")
+    
+    return {
+        "period": now.strftime("%B %Y"),
+        "summary": "Your SWAVE system performance this month",
+        "results": {
+            "leads": {"current": current_leads, "previous": prev_leads, "growth": leads_growth},
+            "bookings": {"current": current_bookings, "previous": prev_bookings, "growth": bookings_growth},
+            "conversion_rate": round((current_bookings / max(current_leads, 1)) * 100, 1)
+        },
+        "insights": [
+            f"You captured {current_leads} new leads this month",
+            f"Bookings {'increased' if bookings_growth >= 0 else 'decreased'} by {abs(bookings_growth)}%",
+            "Your booking flow is optimized for conversions"
+        ],
+        "next_focus": [
+            "Continue optimizing your booking page",
+            "Consider adding more social proof",
+            "Review analytics weekly for trends"
+        ],
+        "recommendation": {
+            "show": tier != "scale",
+            "message": f"To increase your results further, consider upgrading to {'Growth' if tier == 'starter' else 'Scale'}",
+            "upgrade_tier": "growth" if tier == "starter" else "scale"
+        }
+    }
+
+# ============== SUPPORT ==============
+
+@router.post("/support/message")
+async def send_support_message(msg: SupportMessage, current_user: dict = Depends(get_current_user)):
+    """Send a support message"""
+    message_doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "user_email": current_user["email"],
+        "business_name": current_user.get("business_name", ""),
+        "subject": msg.subject,
+        "message": msg.message,
+        "category": msg.category,
+        "status": "open",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.support_messages.insert_one(message_doc)
+    return {"status": "sent", "message_id": message_doc["id"]}
+
+@router.get("/support/messages")
+async def get_support_messages(current_user: dict = Depends(get_current_user)):
+    """Get user's support messages"""
+    messages = await db.support_messages.find(
+        {"user_id": current_user["id"]}, {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    return {"messages": messages}
+
+# ============== CLIENT CONTENT ==============
+
+@router.get("/client/content")
+async def get_client_content(current_user: dict = Depends(get_current_user)):
+    """Get content posts for the authenticated client"""
+    posts = await db.content_posts.find(
+        {"client_id": current_user["id"]}, {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return {"posts": posts}
+
+@router.post("/client/content/{post_id}/approve")
+async def approve_content_post(post_id: str, current_user: dict = Depends(get_current_user)):
+    """Client approves a content post"""
+    post = await db.content_posts.find_one({"id": post_id, "client_id": current_user["id"]})
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    
+    await db.content_posts.update_one(
+        {"id": post_id},
+        {"$set": {
+            "status": "approved",
+            "approved_by": current_user["id"],
+            "approved_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    return {"status": "approved", "message": "Post approved successfully"}
+
+@router.post("/client/content/{post_id}/feedback")
+async def submit_content_feedback(post_id: str, feedback: ContentFeedback, current_user: dict = Depends(get_current_user)):
+    """Client requests changes to a content post"""
+    post = await db.content_posts.find_one({"id": post_id, "client_id": current_user["id"]})
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    
+    await db.content_posts.update_one(
+        {"id": post_id},
+        {"$set": {
+            "client_feedback": feedback.feedback,
+            "feedback_at": datetime.now(timezone.utc).isoformat(),
+            "status": "draft"
+        }}
+    )
+    return {"status": "feedback_submitted", "message": "Feedback sent to SWAVE team"}
+
+# ============== CLIENT ASSETS ==============
+
+@router.post("/client/assets/upload")
+async def upload_client_asset(
+    file: UploadFile = File(...),
+    asset_type: str = Form("general"),
+    current_user: dict = Depends(get_current_user)
+):
+    """Client uploads brand assets during onboarding"""
+    image_types = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"]
+    video_types = ["video/mp4", "video/quicktime", "video/mpeg", "video/webm"]
+    document_types = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
+    
+    allowed_types = image_types + video_types + document_types
+    
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail=f"File type {file.content_type} not allowed")
+    
+    is_video = file.content_type in video_types
+    max_size = 2 * 1024 * 1024 * 1024 if is_video else 200 * 1024 * 1024
+    
+    contents = await file.read()
+    if len(contents) > max_size:
+        raise HTTPException(status_code=400, detail=f"File too large (max {'2GB' if is_video else '200MB'})")
+    
+    client_folder = UPLOADS_DIR / "clients" / current_user["id"]
+    client_folder.mkdir(parents=True, exist_ok=True)
+    
+    ext = file.filename.split(".")[-1] if "." in file.filename else "bin"
+    filename = f"{asset_type}_{uuid.uuid4()}.{ext}"
+    file_path = client_folder / filename
+    
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    
+    asset_doc = {
+        "id": str(uuid.uuid4()),
+        "client_id": current_user["id"],
+        "filename": filename,
+        "original_name": file.filename,
+        "asset_type": asset_type,
+        "content_type": file.content_type,
+        "size": len(contents),
+        "uploaded_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.client_assets.insert_one(asset_doc)
+    
+    backend_url = os.environ.get("BACKEND_URL", "")
+    asset_url = f"{backend_url}/uploads/clients/{current_user['id']}/{filename}"
+    
+    return {
+        "id": asset_doc["id"],
+        "url": asset_url,
+        "filename": filename,
+        "asset_type": asset_type,
+        "size": len(contents)
+    }
+
+@router.get("/client/assets")
+async def get_client_assets(current_user: dict = Depends(get_current_user)):
+    """Get all assets uploaded by the client"""
+    assets = await db.client_assets.find(
+        {"client_id": current_user["id"]}, {"_id": 0}
+    ).sort("uploaded_at", -1).to_list(100)
+    return {"assets": assets}
+
+@router.delete("/client/assets/{asset_id}")
+async def delete_client_asset(asset_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete a client asset"""
+    asset = await db.client_assets.find_one({"id": asset_id, "client_id": current_user["id"]})
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    
+    file_path = UPLOADS_DIR / "clients" / current_user["id"] / asset["filename"]
+    if file_path.exists():
+        file_path.unlink()
+    
+    await db.client_assets.delete_one({"id": asset_id})
+    return {"status": "deleted"}
+
+# ============== NOTIFICATIONS ==============
+
+@router.get("/client/notifications")
+async def get_client_notifications(current_user: dict = Depends(get_current_user)):
+    """Get notifications for client"""
+    notifications = []
+    
+    pending_content = await db.content_posts.count_documents({
+        "client_id": current_user["id"],
+        "status": "pending_review"
+    })
+    if pending_content > 0:
+        notifications.append({
+            "id": "pending-content",
+            "type": "approval",
+            "title": f"{pending_content} post(s) need your approval",
+            "message": "Review and approve content before it's scheduled",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    upcoming = await db.invoices.find_one({
+        "client_id": current_user["id"],
+        "status": "pending"
+    }, {"_id": 0})
+    if upcoming:
+        notifications.append({
+            "id": "upcoming-invoice",
+            "type": "payment",
+            "title": "Invoice pending",
+            "message": f"You have an outstanding invoice for EC${upcoming.get('amount', 0)}",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    onboarding = await db.onboarding_progress.find_one({"user_id": current_user["id"]})
+    if onboarding and onboarding.get("progress", 0) < 80:
+        notifications.append({
+            "id": "complete-onboarding",
+            "type": "system",
+            "title": "Complete your onboarding",
+            "message": f"Your onboarding is {onboarding.get('progress', 0)}% complete",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    stored = await db.client_notifications.find(
+        {"user_id": current_user["id"]}, {"_id": 0}
+    ).sort("created_at", -1).limit(10).to_list(10)
+    
+    notifications.extend(stored)
+    return {"notifications": notifications}
+
+@router.delete("/client/notifications/{notif_id}")
+async def dismiss_client_notification(notif_id: str, current_user: dict = Depends(get_current_user)):
+    """Dismiss a client notification"""
+    await db.client_notifications.delete_one({"id": notif_id, "user_id": current_user["id"]})
+    return {"status": "dismissed"}
+
+@router.put("/client/settings/auto-pay")
+async def update_auto_pay(enabled: bool, current_user: dict = Depends(get_current_user)):
+    """Update auto-pay setting for client"""
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"auto_pay": enabled, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    return {"status": "updated", "auto_pay": enabled}
