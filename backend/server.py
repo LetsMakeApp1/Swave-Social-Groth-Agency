@@ -315,6 +315,10 @@ app = FastAPI(title="SWAVE Growth API")
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Include modular routers under /api prefix
+api_router.include_router(quiz_router)
+api_router.include_router(reviews_router)
+
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
