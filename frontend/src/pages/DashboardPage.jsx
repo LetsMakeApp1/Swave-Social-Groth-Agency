@@ -1540,179 +1540,237 @@ export default function DashboardPage() {
           {/* REPORTS TAB */}
           {activeTab === 'reports' && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <p className="text-swave-text-muted">Monthly growth reports and insights.</p>
-                <div className="flex items-center gap-2">
-                  <select className="bg-swave-bg border border-swave-border rounded-lg px-3 py-1.5 text-sm">
-                    <option>January 2026</option>
-                    <option>December 2025</option>
-                    <option>November 2025</option>
-                  </select>
+              {/* Header with Date Range and Export */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <p className="text-swave-text-muted">Growth reports with historical data and trends.</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="date"
+                      value={reportDateRange.start}
+                      onChange={(e) => setReportDateRange(prev => ({ ...prev, start: e.target.value }))}
+                      className="input-swave w-36 text-sm"
+                    />
+                    <span className="text-swave-text-muted">to</span>
+                    <Input
+                      type="date"
+                      value={reportDateRange.end}
+                      onChange={(e) => setReportDateRange(prev => ({ ...prev, end: e.target.value }))}
+                      className="input-swave w-36 text-sm"
+                    />
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => loadHistoricalReports(reportDateRange.start, reportDateRange.end)}
+                      className="border-swave-border"
+                    >
+                      Apply
+                    </Button>
+                  </div>
+                  <Button 
+                    onClick={exportPdfReport}
+                    disabled={exportingPdf}
+                    className="bg-swave-primary hover:bg-swave-primary/90"
+                  >
+                    {exportingPdf ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <FileText className="w-4 h-4 mr-2" />
+                    )}
+                    Export PDF
+                  </Button>
                 </div>
               </div>
               
-              {/* Report Summary Cards */}
+              {/* Current Month Summary Cards */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <Card className="bg-swave-surface border-swave-border">
                   <CardContent className="p-4 text-center">
                     <TrendingUp className="w-8 h-8 text-swave-success mx-auto mb-2" />
-                    <p className="text-2xl font-bold">{report?.results?.leads?.current || 89}</p>
+                    <p className="text-2xl font-bold">{report?.results?.leads?.current || 0}</p>
                     <p className="text-xs text-swave-text-muted">New Leads</p>
-                    <p className="text-xs text-swave-success mt-1">+{report?.results?.leads?.growth || 23}%</p>
+                    <p className={`text-xs mt-1 ${(report?.results?.leads?.growth || 0) >= 0 ? 'text-swave-success' : 'text-red-500'}`}>
+                      {(report?.results?.leads?.growth || 0) >= 0 ? '+' : ''}{report?.results?.leads?.growth || 0}%
+                    </p>
                   </CardContent>
                 </Card>
                 <Card className="bg-swave-surface border-swave-border">
                   <CardContent className="p-4 text-center">
                     <CheckCircle2 className="w-8 h-8 text-swave-primary mx-auto mb-2" />
-                    <p className="text-2xl font-bold">{report?.results?.bookings?.current || 34}</p>
+                    <p className="text-2xl font-bold">{report?.results?.bookings?.current || 0}</p>
                     <p className="text-xs text-swave-text-muted">Bookings</p>
-                    <p className="text-xs text-swave-primary mt-1">+{report?.results?.bookings?.growth || 15}%</p>
+                    <p className={`text-xs mt-1 ${(report?.results?.bookings?.growth || 0) >= 0 ? 'text-swave-primary' : 'text-red-500'}`}>
+                      {(report?.results?.bookings?.growth || 0) >= 0 ? '+' : ''}{report?.results?.bookings?.growth || 0}%
+                    </p>
                   </CardContent>
                 </Card>
                 <Card className="bg-swave-surface border-swave-border">
                   <CardContent className="p-4 text-center">
                     <PieChart className="w-8 h-8 text-swave-secondary mx-auto mb-2" />
-                    <p className="text-2xl font-bold">{report?.results?.conversion_rate || 38}%</p>
+                    <p className="text-2xl font-bold">{report?.results?.conversion_rate || 0}%</p>
                     <p className="text-xs text-swave-text-muted">Conversion</p>
-                    <p className="text-xs text-swave-secondary mt-1">+5%</p>
+                    <p className="text-xs text-swave-secondary mt-1">This month</p>
                   </CardContent>
                 </Card>
                 <Card className="bg-swave-surface border-swave-border">
                   <CardContent className="p-4 text-center">
-                    <Share2 className="w-8 h-8 text-pink-500 mx-auto mb-2" />
-                    <p className="text-2xl font-bold">12.5K</p>
-                    <p className="text-xs text-swave-text-muted">Social Reach</p>
-                    <p className="text-xs text-pink-500 mt-1">+42%</p>
+                    <FileText className="w-8 h-8 text-amber-500 mx-auto mb-2" />
+                    <p className="text-2xl font-bold">{historicalData?.totals?.content_posts || 0}</p>
+                    <p className="text-xs text-swave-text-muted">Content Posts</p>
+                    <p className="text-xs text-amber-500 mt-1">Total</p>
                   </CardContent>
                 </Card>
               </div>
-              
-              {report && (
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle className="font-outfit">Growth Report - {report.period || 'January 2026'}</CardTitle>
-                        <CardDescription>{report.summary || 'Your monthly performance breakdown'}</CardDescription>
+
+              {/* Historical Chart */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit flex items-center gap-2">
+                    <BarChart3 className="w-5 h-5 text-swave-primary" />
+                    Historical Performance
+                  </CardTitle>
+                  <CardDescription>
+                    {historicalData?.period?.months || 3} month overview
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {historicalData?.chart_data ? (
+                    <div className="space-y-4">
+                      {/* Legend */}
+                      <div className="flex items-center gap-6 text-sm">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full bg-swave-primary"></div>
+                          <span className="text-swave-text-muted">Leads</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full bg-swave-secondary"></div>
+                          <span className="text-swave-text-muted">Bookings</span>
+                        </div>
                       </div>
-                      <Button variant="outline" className="border-swave-border">
-                        <ExternalLink className="w-4 h-4 mr-2" />
-                        Export PDF
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    {/* Performance Chart Placeholder */}
-                    <div className="h-48 bg-swave-bg rounded-lg flex items-center justify-center border border-swave-border">
-                      <div className="text-center">
-                        <BarChart3 className="w-12 h-12 text-swave-primary/30 mx-auto mb-2" />
-                        <p className="text-swave-text-muted text-sm">Performance Trend</p>
-                        <div className="flex items-center justify-center gap-8 mt-4">
-                          <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 rounded-full bg-swave-primary"></div>
-                            <span className="text-xs text-swave-text-muted">Leads</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 rounded-full bg-swave-secondary"></div>
-                            <span className="text-xs text-swave-text-muted">Bookings</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 rounded-full bg-pink-500"></div>
-                            <span className="text-xs text-swave-text-muted">Social</span>
-                          </div>
+                      
+                      {/* Bar Chart */}
+                      <div className="flex items-end justify-between gap-2 h-48 pt-4">
+                        {historicalData.chart_data.labels.map((label, idx) => {
+                          const leads = historicalData.chart_data.leads[idx] || 0;
+                          const bookings = historicalData.chart_data.bookings[idx] || 0;
+                          const maxVal = Math.max(...historicalData.chart_data.leads, ...historicalData.chart_data.bookings, 1);
+                          const leadsHeight = (leads / maxVal) * 100;
+                          const bookingsHeight = (bookings / maxVal) * 100;
+                          
+                          return (
+                            <div key={label} className="flex-1 flex flex-col items-center gap-1">
+                              <div className="w-full flex items-end justify-center gap-1 h-40">
+                                <div 
+                                  className="w-5 bg-swave-primary rounded-t transition-all duration-500"
+                                  style={{ height: `${Math.max(leadsHeight, 5)}%` }}
+                                  title={`${leads} leads`}
+                                />
+                                <div 
+                                  className="w-5 bg-swave-secondary rounded-t transition-all duration-500"
+                                  style={{ height: `${Math.max(bookingsHeight, 5)}%` }}
+                                  title={`${bookings} bookings`}
+                                />
+                              </div>
+                              <span className="text-xs text-swave-text-muted">{label}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Totals Row */}
+                      <div className="grid grid-cols-3 gap-4 pt-4 border-t border-swave-border">
+                        <div className="text-center">
+                          <p className="text-lg font-bold text-swave-primary">{historicalData.totals?.leads || 0}</p>
+                          <p className="text-xs text-swave-text-muted">Total Leads</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-lg font-bold text-swave-secondary">{historicalData.totals?.bookings || 0}</p>
+                          <p className="text-xs text-swave-text-muted">Total Bookings</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-lg font-bold text-swave-success">{historicalData.totals?.average_conversion || 0}%</p>
+                          <p className="text-xs text-swave-text-muted">Avg Conversion</p>
                         </div>
                       </div>
                     </div>
+                  ) : (
+                    <div className="flex items-center justify-center h-48 text-swave-text-muted">
+                      <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                      Loading historical data...
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
-                    {/* Insights */}
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div>
-                        <h4 className="font-semibold mb-3 flex items-center gap-2">
-                          <CheckCircle2 className="w-5 h-5 text-swave-success" />
-                          What's Working
-                        </h4>
-                        <ul className="space-y-2">
-                          {(report.insights || [
-                            'Instagram Reels are driving 40% of your new leads',
-                            'Website booking form has 65% completion rate',
-                            'Email follow-ups converting at 28%'
-                          ]).map((insight, i) => (
-                            <li key={i} className="flex items-start gap-2 text-sm text-swave-text-muted bg-swave-bg p-3 rounded-lg">
-                              <TrendingUp className="w-4 h-4 text-swave-success mt-0.5 flex-shrink-0" />
-                              {insight}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      
-                      <div>
-                        <h4 className="font-semibold mb-3 flex items-center gap-2">
-                          <ChevronRight className="w-5 h-5 text-swave-secondary" />
-                          Next Month Focus
-                        </h4>
-                        <ul className="space-y-2">
-                          {(report.next_focus || [
-                            'Launch TikTok content strategy',
-                            'A/B test new booking page design',
-                            'Implement referral program'
-                          ]).map((focus, i) => (
-                            <li key={i} className="flex items-start gap-2 text-sm text-swave-text-muted bg-swave-bg p-3 rounded-lg">
-                              <AlertCircle className="w-4 h-4 text-swave-secondary mt-0.5 flex-shrink-0" />
+              {/* Monthly Breakdown Table */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit">Monthly Breakdown</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {historicalData?.monthly_data?.length > 0 ? (
+                    <div className="space-y-2">
+                      {historicalData.monthly_data.map((month, idx) => (
+                        <div 
+                          key={idx}
+                          className="flex items-center justify-between p-3 rounded-lg bg-swave-bg border border-swave-border"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-lg bg-swave-primary/10 flex items-center justify-center">
+                              <BarChart3 className="w-5 h-5 text-swave-primary" />
+                            </div>
+                            <div>
+                              <p className="font-medium text-sm">{month.month}</p>
+                              <p className="text-xs text-swave-text-muted">
+                                {month.leads} leads • {month.bookings} bookings • {month.content_posts} posts
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <span className={`text-sm font-medium ${month.conversion_rate > 0 ? 'text-swave-success' : 'text-swave-text-muted'}`}>
+                              {month.conversion_rate}% conversion
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-swave-text-muted py-8">No historical data available</p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Insights */}
+              {report?.insights && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit">Insights & Recommendations</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-2">
+                      {report.insights.map((insight, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-sm text-swave-text-muted">
+                          <CheckCircle2 className="w-4 h-4 text-swave-primary mt-0.5 flex-shrink-0" />
+                          {insight}
+                        </li>
+                      ))}
+                    </ul>
+                    {report?.next_focus && (
+                      <div className="mt-4 pt-4 border-t border-swave-border">
+                        <p className="text-sm font-medium mb-2">Focus Areas:</p>
+                        <ul className="space-y-1">
+                          {report.next_focus.map((focus, idx) => (
+                            <li key={idx} className="flex items-start gap-2 text-sm text-swave-text-muted">
+                              <ArrowUpRight className="w-4 h-4 text-swave-secondary mt-0.5 flex-shrink-0" />
                               {focus}
                             </li>
                           ))}
                         </ul>
                       </div>
-                    </div>
-
-                    {/* Recommendation */}
-                    {(report.recommendation?.show || true) && (
-                      <div className="bg-gradient-to-r from-swave-secondary/10 to-swave-primary/10 border border-swave-secondary/20 rounded-lg p-4">
-                        <h4 className="font-semibold text-swave-secondary mb-2">Growth Recommendation</h4>
-                        <p className="text-swave-text-muted text-sm mb-3">
-                          {report.recommendation?.message || "Based on your growth trajectory, upgrading to the Growth tier would unlock social media management and help you reach 2x more customers next month."}
-                        </p>
-                        <Button className="bg-swave-secondary hover:bg-swave-secondary-glow" onClick={upgradePlan}>
-                          View Upgrade Options
-                        </Button>
-                      </div>
                     )}
                   </CardContent>
                 </Card>
               )}
-              
-              {/* Historical Reports */}
-              <Card className="bg-swave-surface border-swave-border">
-                <CardHeader>
-                  <CardTitle className="font-outfit text-base">Report History</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {[
-                      { period: 'January 2026', leads: 89, bookings: 34, growth: '+23%', status: 'current' },
-                      { period: 'December 2025', leads: 72, bookings: 29, growth: '+18%', status: 'available' },
-                      { period: 'November 2025', leads: 61, bookings: 24, growth: '+12%', status: 'available' },
-                      { period: 'October 2025', leads: 54, bookings: 21, growth: '+8%', status: 'available' },
-                    ].map((report, i) => (
-                      <div key={i} className={`flex items-center justify-between p-3 rounded-lg ${report.status === 'current' ? 'bg-swave-primary/10 border border-swave-primary/20' : 'bg-swave-bg'}`}>
-                        <div className="flex items-center gap-4">
-                          <FileText className={`w-5 h-5 ${report.status === 'current' ? 'text-swave-primary' : 'text-swave-text-muted'}`} />
-                          <div>
-                            <p className="font-medium text-sm">{report.period}</p>
-                            <p className="text-xs text-swave-text-muted">{report.leads} leads • {report.bookings} bookings</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="text-sm text-swave-success font-medium">{report.growth}</span>
-                          <Button variant="ghost" size="sm" className="text-swave-text-muted hover:text-white">
-                            <ExternalLink className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
             </div>
           )}
 
