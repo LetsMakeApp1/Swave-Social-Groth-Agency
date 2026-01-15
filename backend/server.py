@@ -630,10 +630,12 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode(), hashed.encode())
 
-def create_token(user_id: str, email: str) -> str:
+def create_token(user_id: str, email: str, is_admin: bool = False, role: str = "user") -> str:
     payload = {
         "user_id": user_id,
         "email": email,
+        "is_admin": is_admin,
+        "role": role,
         "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION)
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
