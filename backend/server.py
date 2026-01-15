@@ -677,73 +677,7 @@ async def get_optional_user(credentials: HTTPAuthorizationCredentials = Depends(
     except:
         return None
 
-# ============== AUTH ROUTES ==============
-
-@api_router.post("/auth/register", response_model=TokenResponse)
-async def register(user_data: UserCreate):
-    existing = await db.users.find_one({"email": user_data.email})
-    if existing:
-        raise HTTPException(status_code=400, detail="Email already registered")
-    
-    user_id = str(uuid.uuid4())
-    user_doc = {
-        "id": user_id,
-        "email": user_data.email,
-        "password_hash": hash_password(user_data.password),
-        "business_name": user_data.business_name,
-        "phone": user_data.phone,
-        "tier": None,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.users.insert_one(user_doc)
-    
-    token = create_token(user_id, user_data.email)
-    user_response = UserResponse(
-        id=user_id,
-        email=user_data.email,
-        business_name=user_data.business_name,
-        phone=user_data.phone,
-        created_at=user_doc["created_at"]
-    )
-    
-    return TokenResponse(access_token=token, user=user_response)
-
-@api_router.post("/auth/login", response_model=TokenResponse)
-async def login(credentials: UserLogin):
-    user = await db.users.find_one({"email": credentials.email}, {"_id": 0})
-    if not user or not verify_password(credentials.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    
-    token = create_token(
-        user["id"], 
-        user["email"],
-        is_admin=user.get("is_admin", False),
-        role=user.get("role", "client")
-    )
-    user_response = UserResponse(
-        id=user["id"],
-        email=user["email"],
-        business_name=user["business_name"],
-        phone=user.get("phone"),
-        created_at=user["created_at"],
-        tier=user.get("tier"),
-        role=user.get("role", "client")
-    )
-    
-    return TokenResponse(access_token=token, user=user_response)
-
-@api_router.get("/auth/me", response_model=UserResponse)
-async def get_me(current_user: dict = Depends(get_current_user)):
-    return UserResponse(
-        id=current_user["id"],
-        email=current_user["email"],
-        business_name=current_user["business_name"],
-        phone=current_user.get("phone"),
-        created_at=current_user["created_at"],
-        tier=current_user.get("tier"),
-        role=current_user.get("role", "client")
-    )
+# ============== AUTH ROUTES (MOVED TO routes/auth.py) ==============
 
 # ============== QUIZ ROUTES (MOVED TO routes/quiz.py) ==============
 
