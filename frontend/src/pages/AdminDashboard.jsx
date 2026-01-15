@@ -2287,13 +2287,13 @@ export default function AdminDashboard() {
                         <p className="text-xs text-green-500">Connected</p>
                       </div>
                     </div>
-                    <div className="p-4 bg-swave-bg rounded-lg flex items-center gap-3 opacity-50">
+                    <div className="p-4 bg-swave-bg rounded-lg flex items-center gap-3">
                       <div className="w-10 h-10 rounded-lg bg-blue-600/10 flex items-center justify-center">
                         <Globe className="w-5 h-5 text-blue-600" />
                       </div>
                       <div>
                         <p className="font-medium text-sm">PayPal</p>
-                        <p className="text-xs text-swave-text-muted">Coming soon</p>
+                        <p className="text-xs text-green-500">Connected</p>
                       </div>
                     </div>
                     <div className="p-4 bg-swave-bg rounded-lg flex items-center gap-3 opacity-50">
