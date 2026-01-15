@@ -705,7 +705,12 @@ async def login(credentials: UserLogin):
     if not user or not verify_password(credentials.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    token = create_token(user["id"], user["email"])
+    token = create_token(
+        user["id"], 
+        user["email"],
+        is_admin=user.get("is_admin", False),
+        role=user.get("role", "client")
+    )
     user_response = UserResponse(
         id=user["id"],
         email=user["email"],
