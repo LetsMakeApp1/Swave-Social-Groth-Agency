@@ -263,6 +263,11 @@ export default function DashboardPage() {
     }
   };
 
+  // Open upgrade modal
+  const upgradePlan = () => {
+    setShowUpgradeModal(true);
+  };
+
   // Dismiss notification
   const dismissNotification = async (notifId) => {
     try {
