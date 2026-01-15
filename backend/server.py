@@ -960,7 +960,7 @@ def calculate_tier_score(submission: QuizSubmission) -> tuple:
 
 @api_router.post("/quiz/submit")
 async def submit_quiz(submission: QuizSubmission):
-    score, tier, addon_keys = calculate_tier_score(submission)
+    score, tier, addon_keys, insights, score_breakdown = calculate_tier_score(submission)
     tier_info = PRICING_TIERS[tier]
     
     result_id = str(uuid.uuid4())
