@@ -300,9 +300,8 @@ async def export_report(
     end_date: Optional[str] = None,
     current_user: dict = Depends(get_current_user)
 ):
-    """Export report data in JSON format (PDF generation would require reportlab)"""
-    # Get historical data
-    from fastapi.responses import JSONResponse
+    """Export report data in JSON or PDF format"""
+    from fastapi.responses import JSONResponse, Response
     
     now = datetime.now(timezone.utc)
     
@@ -330,6 +329,7 @@ async def export_report(
         "created_at": {"$gte": start.isoformat(), "$lt": end.isoformat()}
     }, {"_id": 0}).to_list(500)
     
+    # Build report data
     report = {
         "report_type": "SWAVE Growth Report",
         "generated_at": now.isoformat(),
@@ -344,14 +344,25 @@ async def export_report(
             "total_bookings": len(bookings),
             "total_content_posts": len(content),
             "conversion_rate": round((len(bookings) / max(len(leads), 1)) * 100, 1)
-        },
-        "leads": leads if format == "detailed" else None,
-        "bookings": bookings if format == "detailed" else None,
-        "content": content if format == "detailed" else None
+        }
     }
     
-    # Remove None values for cleaner export
-    report = {k: v for k, v in report.items() if v is not None}
+    if format == "pdf":
+        # Generate PDF report
+        pdf_bytes = generate_pdf_report(report, current_user, start, end, leads, bookings, content)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f"attachment; filename=swave_report_{start.strftime('%Y%m%d')}_{end.strftime('%Y%m%d')}.pdf"
+            }
+        )
+    
+    # JSON export
+    if format == "detailed":
+        report["leads"] = leads
+        report["bookings"] = bookings
+        report["content"] = content
     
     return JSONResponse(
         content=report,
@@ -359,6 +370,166 @@ async def export_report(
             "Content-Disposition": f"attachment; filename=swave_report_{start.strftime('%Y%m%d')}_{end.strftime('%Y%m%d')}.json"
         }
     )
+
+
+def generate_pdf_report(report: dict, user: dict, start, end, leads: list, bookings: list, content: list) -> bytes:
+    """Generate a PDF report using ReportLab"""
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib import colors
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import inch
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT
+    from io import BytesIO
+    
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=0.5*inch, bottomMargin=0.5*inch)
+    
+    styles = getSampleStyleSheet()
+    
+    # Custom styles
+    title_style = ParagraphStyle(
+        'CustomTitle',
+        parent=styles['Heading1'],
+        fontSize=24,
+        textColor=colors.HexColor('#00d4aa'),
+        spaceAfter=20,
+        alignment=TA_CENTER
+    )
+    
+    subtitle_style = ParagraphStyle(
+        'CustomSubtitle',
+        parent=styles['Normal'],
+        fontSize=12,
+        textColor=colors.gray,
+        spaceAfter=30,
+        alignment=TA_CENTER
+    )
+    
+    section_style = ParagraphStyle(
+        'SectionHeader',
+        parent=styles['Heading2'],
+        fontSize=16,
+        textColor=colors.HexColor('#333333'),
+        spaceBefore=20,
+        spaceAfter=10
+    )
+    
+    body_style = ParagraphStyle(
+        'CustomBody',
+        parent=styles['Normal'],
+        fontSize=11,
+        textColor=colors.HexColor('#444444'),
+        spaceAfter=8
+    )
+    
+    elements = []
+    
+    # Header
+    elements.append(Paragraph("SWAVE Growth Report", title_style))
+    elements.append(Paragraph(
+        f"{user.get('business_name', 'Business')} | {start.strftime('%B %d, %Y')} - {end.strftime('%B %d, %Y')}",
+        subtitle_style
+    ))
+    
+    # Executive Summary
+    elements.append(Paragraph("Executive Summary", section_style))
+    
+    summary_data = [
+        ["Metric", "Value"],
+        ["Total Leads", str(report["summary"]["total_leads"])],
+        ["Total Bookings", str(report["summary"]["total_bookings"])],
+        ["Content Posts", str(report["summary"]["total_content_posts"])],
+        ["Conversion Rate", f"{report['summary']['conversion_rate']}%"],
+    ]
+    
+    summary_table = Table(summary_data, colWidths=[3*inch, 2*inch])
+    summary_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#00d4aa')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 12),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#f8f9fa')),
+        ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
+        ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+        ('FONTSIZE', (0, 1), (-1, -1), 11),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#dee2e6')),
+        ('PADDING', (0, 0), (-1, -1), 10),
+    ]))
+    elements.append(summary_table)
+    elements.append(Spacer(1, 20))
+    
+    # Business Info
+    elements.append(Paragraph("Account Details", section_style))
+    elements.append(Paragraph(f"<b>Business:</b> {user.get('business_name', 'N/A')}", body_style))
+    elements.append(Paragraph(f"<b>Email:</b> {user.get('email', 'N/A')}", body_style))
+    elements.append(Paragraph(f"<b>Plan:</b> {user.get('tier', 'starter').title()}", body_style))
+    elements.append(Spacer(1, 15))
+    
+    # Leads Summary
+    if leads:
+        elements.append(Paragraph("Lead Sources", section_style))
+        
+        # Count leads by source
+        sources = {}
+        for lead in leads:
+            source = lead.get("source", "unknown")
+            sources[source] = sources.get(source, 0) + 1
+        
+        source_data = [["Source", "Count"]]
+        for source, count in sorted(sources.items(), key=lambda x: -x[1])[:5]:
+            source_data.append([source.replace("_", " ").title(), str(count)])
+        
+        if len(source_data) > 1:
+            source_table = Table(source_data, colWidths=[3*inch, 2*inch])
+            source_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#6c757d')),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('BACKGROUND', (0, 1), (-1, -1), colors.white),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#dee2e6')),
+                ('PADDING', (0, 0), (-1, -1), 8),
+            ]))
+            elements.append(source_table)
+            elements.append(Spacer(1, 15))
+    
+    # Recent Activity
+    elements.append(Paragraph("Recent Activity", section_style))
+    
+    activity_count = min(len(leads), 5)
+    if activity_count > 0:
+        elements.append(Paragraph(f"Last {activity_count} leads captured:", body_style))
+        for lead in leads[:5]:
+            lead_text = f"• {lead.get('email', 'N/A')} - {lead.get('business_name', 'N/A')} ({lead.get('tier', 'N/A')})"
+            elements.append(Paragraph(lead_text, body_style))
+    else:
+        elements.append(Paragraph("No leads captured in this period.", body_style))
+    
+    elements.append(Spacer(1, 20))
+    
+    # Footer
+    footer_style = ParagraphStyle(
+        'Footer',
+        parent=styles['Normal'],
+        fontSize=9,
+        textColor=colors.gray,
+        alignment=TA_CENTER
+    )
+    elements.append(Spacer(1, 30))
+    elements.append(Paragraph(
+        f"Generated by SWAVE Growth OS | {report['generated_at'][:10]}",
+        footer_style
+    ))
+    
+    # Build PDF
+    doc.build(elements)
+    pdf_bytes = buffer.getvalue()
+    buffer.close()
+    
+    return pdf_bytes
 
 # ============== SUPPORT ==============
 
