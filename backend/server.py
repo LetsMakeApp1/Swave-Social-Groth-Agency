@@ -1216,6 +1216,157 @@ async def stripe_webhook(request: Request):
 async def get_pricing_tiers():
     return PRICING_TIERS
 
+# ============== PAYPAL PAYMENT ROUTES ==============
+
+class PayPalOrderCreate(BaseModel):
+    invoice_id: str
+    amount: float
+    currency: str = "USD"
+    description: str = ""
+    return_url: str
+    cancel_url: str
+
+@api_router.post("/payments/paypal/create")
+async def create_paypal_order(order_data: PayPalOrderCreate, current_user: dict = Depends(get_current_user)):
+    """Create a PayPal payment order for an invoice"""
+    try:
+        # Convert EC$ to USD if needed (EC$ is pegged at 2.70 to 1 USD)
+        amount = order_data.amount
+        if order_data.currency == "EC$":
+            amount = round(amount / 2.70, 2)
+        
+        payment = paypalrestsdk.Payment({
+            "intent": "sale",
+            "payer": {
+                "payment_method": "paypal"
+            },
+            "redirect_urls": {
+                "return_url": order_data.return_url,
+                "cancel_url": order_data.cancel_url
+            },
+            "transactions": [{
+                "item_list": {
+                    "items": [{
+                        "name": order_data.description or "SWAVE Invoice Payment",
+                        "sku": order_data.invoice_id,
+                        "price": str(amount),
+                        "currency": "USD",
+                        "quantity": 1
+                    }]
+                },
+                "amount": {
+                    "total": str(amount),
+                    "currency": "USD"
+                },
+                "description": f"SWAVE Invoice Payment - {order_data.invoice_id}"
+            }]
+        })
+        
+        if payment.create():
+            # Store payment record
+            payment_doc = {
+                "id": str(uuid.uuid4()),
+                "paypal_payment_id": payment.id,
+                "invoice_id": order_data.invoice_id,
+                "user_id": current_user["id"],
+                "amount": order_data.amount,
+                "amount_usd": amount,
+                "currency": order_data.currency,
+                "status": "created",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.paypal_payments.insert_one(payment_doc)
+            
+            # Get approval URL
+            approval_url = None
+            for link in payment.links:
+                if link.rel == "approval_url":
+                    approval_url = link.href
+                    break
+            
+            return {
+                "payment_id": payment.id,
+                "approval_url": approval_url,
+                "status": "created"
+            }
+        else:
+            raise HTTPException(status_code=400, detail=f"PayPal error: {payment.error}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"PayPal payment creation failed: {str(e)}")
+
+@api_router.post("/payments/paypal/execute")
+async def execute_paypal_payment(payment_id: str, payer_id: str):
+    """Execute/capture a PayPal payment after user approval"""
+    try:
+        payment = paypalrestsdk.Payment.find(payment_id)
+        
+        if payment.execute({"payer_id": payer_id}):
+            # Update payment record
+            await db.paypal_payments.update_one(
+                {"paypal_payment_id": payment_id},
+                {"$set": {
+                    "status": "completed",
+                    "payer_id": payer_id,
+                    "executed_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            # Get invoice_id from our records and mark invoice as paid
+            payment_record = await db.paypal_payments.find_one({"paypal_payment_id": payment_id})
+            if payment_record:
+                await db.invoices.update_one(
+                    {"id": payment_record["invoice_id"]},
+                    {"$set": {
+                        "status": "paid",
+                        "paid_at": datetime.now(timezone.utc).isoformat(),
+                        "payment_method": "paypal",
+                        "paypal_payment_id": payment_id
+                    }}
+                )
+            
+            return {
+                "status": "completed",
+                "payment_id": payment_id,
+                "message": "Payment successful"
+            }
+        else:
+            await db.paypal_payments.update_one(
+                {"paypal_payment_id": payment_id},
+                {"$set": {"status": "failed", "error": payment.error}}
+            )
+            raise HTTPException(status_code=400, detail=f"PayPal execution failed: {payment.error}")
+    except paypalrestsdk.ResourceNotFound:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"PayPal execution failed: {str(e)}")
+
+@api_router.get("/payments/paypal/status/{payment_id}")
+async def get_paypal_payment_status(payment_id: str):
+    """Get PayPal payment status"""
+    try:
+        payment = paypalrestsdk.Payment.find(payment_id)
+        
+        return {
+            "payment_id": payment.id,
+            "state": payment.state,
+            "created_at": payment.create_time,
+            "amount": payment.transactions[0].amount.total if payment.transactions else None,
+            "currency": payment.transactions[0].amount.currency if payment.transactions else None
+        }
+    except paypalrestsdk.ResourceNotFound:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/payments/config")
+async def get_payment_config():
+    """Get PayPal client ID for frontend"""
+    return {
+        "paypal_client_id": os.environ.get("PAYPAL_CLIENT_ID", ""),
+        "stripe_enabled": True,
+        "paypal_enabled": bool(os.environ.get("PAYPAL_CLIENT_ID"))
+    }
+
 # ============== DASHBOARD ROUTES ==============
 
 @api_router.get("/dashboard/stats")
