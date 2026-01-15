@@ -25,6 +25,7 @@ from routes.auth import router as auth_router
 from routes.payments import router as payments_router
 from routes.client import router as client_router
 from routes.admin import router as admin_router
+from routes.whatsapp import router as whatsapp_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -162,6 +163,7 @@ api_router.include_router(auth_router)
 api_router.include_router(payments_router)
 api_router.include_router(client_router)
 api_router.include_router(admin_router)
+api_router.include_router(whatsapp_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
