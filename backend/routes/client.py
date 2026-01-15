@@ -215,6 +215,151 @@ async def get_monthly_report(current_user: dict = Depends(get_current_user)):
         }
     }
 
+@router.get("/reports/historical")
+async def get_historical_report(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """Get historical analytics data with date range filtering"""
+    now = datetime.now(timezone.utc)
+    
+    # Default to last 3 months if no dates provided
+    if not end_date:
+        end = now
+    else:
+        end = datetime.fromisoformat(end_date.replace("Z", "+00:00"))
+    
+    if not start_date:
+        start = end - timedelta(days=90)
+    else:
+        start = datetime.fromisoformat(start_date.replace("Z", "+00:00"))
+    
+    # Get data for each month in range
+    monthly_data = []
+    current = start.replace(day=1)
+    
+    while current < end:
+        month_end = (current + timedelta(days=32)).replace(day=1)
+        if month_end > end:
+            month_end = end
+        
+        leads = await db.leads.count_documents({
+            "created_at": {"$gte": current.isoformat(), "$lt": month_end.isoformat()}
+        })
+        bookings = await db.bookings.count_documents({
+            "created_at": {"$gte": current.isoformat(), "$lt": month_end.isoformat()}
+        })
+        content_posts = await db.content_posts.count_documents({
+            "client_id": current_user["id"],
+            "created_at": {"$gte": current.isoformat(), "$lt": month_end.isoformat()}
+        })
+        
+        monthly_data.append({
+            "month": current.strftime("%B %Y"),
+            "month_short": current.strftime("%b"),
+            "year": current.year,
+            "leads": leads,
+            "bookings": bookings,
+            "content_posts": content_posts,
+            "conversion_rate": round((bookings / max(leads, 1)) * 100, 1)
+        })
+        
+        current = month_end
+    
+    # Calculate totals
+    total_leads = sum(m["leads"] for m in monthly_data)
+    total_bookings = sum(m["bookings"] for m in monthly_data)
+    total_posts = sum(m["content_posts"] for m in monthly_data)
+    
+    return {
+        "period": {
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "months": len(monthly_data)
+        },
+        "monthly_data": monthly_data,
+        "totals": {
+            "leads": total_leads,
+            "bookings": total_bookings,
+            "content_posts": total_posts,
+            "average_conversion": round((total_bookings / max(total_leads, 1)) * 100, 1)
+        },
+        "chart_data": {
+            "labels": [m["month_short"] for m in monthly_data],
+            "leads": [m["leads"] for m in monthly_data],
+            "bookings": [m["bookings"] for m in monthly_data],
+            "conversion_rates": [m["conversion_rate"] for m in monthly_data]
+        }
+    }
+
+@router.get("/reports/export")
+async def export_report(
+    format: str = "json",
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """Export report data in JSON format (PDF generation would require reportlab)"""
+    # Get historical data
+    from fastapi.responses import JSONResponse
+    
+    now = datetime.now(timezone.utc)
+    
+    if not end_date:
+        end = now
+    else:
+        end = datetime.fromisoformat(end_date.replace("Z", "+00:00"))
+    
+    if not start_date:
+        start = end - timedelta(days=90)
+    else:
+        start = datetime.fromisoformat(start_date.replace("Z", "+00:00"))
+    
+    # Gather all data
+    leads = await db.leads.find({
+        "created_at": {"$gte": start.isoformat(), "$lt": end.isoformat()}
+    }, {"_id": 0}).to_list(1000)
+    
+    bookings = await db.bookings.find({
+        "created_at": {"$gte": start.isoformat(), "$lt": end.isoformat()}
+    }, {"_id": 0}).to_list(1000)
+    
+    content = await db.content_posts.find({
+        "client_id": current_user["id"],
+        "created_at": {"$gte": start.isoformat(), "$lt": end.isoformat()}
+    }, {"_id": 0}).to_list(500)
+    
+    report = {
+        "report_type": "SWAVE Growth Report",
+        "generated_at": now.isoformat(),
+        "period": {"start": start.isoformat(), "end": end.isoformat()},
+        "business": {
+            "name": current_user.get("business_name", ""),
+            "email": current_user["email"],
+            "tier": current_user.get("tier", "starter")
+        },
+        "summary": {
+            "total_leads": len(leads),
+            "total_bookings": len(bookings),
+            "total_content_posts": len(content),
+            "conversion_rate": round((len(bookings) / max(len(leads), 1)) * 100, 1)
+        },
+        "leads": leads if format == "detailed" else None,
+        "bookings": bookings if format == "detailed" else None,
+        "content": content if format == "detailed" else None
+    }
+    
+    # Remove None values for cleaner export
+    report = {k: v for k, v in report.items() if v is not None}
+    
+    return JSONResponse(
+        content=report,
+        headers={
+            "Content-Disposition": f"attachment; filename=swave_report_{start.strftime('%Y%m%d')}_{end.strftime('%Y%m%d')}.json"
+        }
+    )
+
 # ============== SUPPORT ==============
 
 @router.post("/support/message")
