@@ -273,7 +273,7 @@ async def send_message(
     current_user: dict = Depends(get_current_user)
 ):
     """Send a WhatsApp message to a phone number (admin only)"""
-    if not current_user.get("is_admin"):
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
     
     # If template specified, render it
@@ -296,7 +296,7 @@ async def send_bulk_messages(
     current_user: dict = Depends(get_current_user)
 ):
     """Send WhatsApp message to multiple recipients (admin only)"""
-    if not current_user.get("is_admin"):
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
     
     results = []
@@ -324,7 +324,7 @@ async def send_notification(
     current_user: dict = Depends(get_current_user)
 ):
     """Send a templated notification to a client (admin only)"""
-    if not current_user.get("is_admin"):
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
     
     # Get client info
@@ -467,7 +467,7 @@ async def get_message_logs(
     current_user: dict = Depends(get_current_user)
 ):
     """Get WhatsApp message logs (admin only)"""
-    if not current_user.get("is_admin"):
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
     
     logs = await db.whatsapp_logs.find({}, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
@@ -476,7 +476,7 @@ async def get_message_logs(
 @router.get("/templates")
 async def get_message_templates(current_user: dict = Depends(get_current_user)):
     """Get available message templates"""
-    if not current_user.get("is_admin"):
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
     
     return {
