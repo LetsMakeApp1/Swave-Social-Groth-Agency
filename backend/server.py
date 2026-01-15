@@ -53,6 +53,41 @@ FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
 if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
 
+# Team Roles and Permissions
+TEAM_ROLES = {
+    "admin": {
+        "label": "Administrator",
+        "permissions": ["all"]
+    },
+    "content_manager": {
+        "label": "Content Manager",
+        "permissions": ["content.read", "content.write", "content.delete", "clients.read", "approvals.read", "approvals.write"]
+    },
+    "account_manager": {
+        "label": "Account Manager",
+        "permissions": ["clients.read", "clients.write", "invoices.read", "invoices.write", "support.read", "support.write"]
+    },
+    "viewer": {
+        "label": "Viewer",
+        "permissions": ["dashboard.read", "clients.read", "content.read", "analytics.read"]
+    }
+}
+
+def has_permission(user_role: str, required_permission: str) -> bool:
+    """Check if a user role has a specific permission"""
+    if user_role == "admin":
+        return True
+    
+    role_config = TEAM_ROLES.get(user_role, {})
+    permissions = role_config.get("permissions", [])
+    
+    if "all" in permissions:
+        return True
+    
+    # Check exact permission or category permission
+    permission_category = required_permission.split(".")[0]
+    return required_permission in permissions or f"{permission_category}.all" in permissions
+
 # Email Templates
 def send_invoice_email(to_email: str, client_name: str, invoice_number: str, amount: float, currency: str, due_date: str, description: str):
     """Send invoice notification email to client"""
