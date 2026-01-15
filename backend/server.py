@@ -2641,6 +2641,7 @@ async def accept_team_invite(token: str, password: str, name: Optional[str] = No
         "password_hash": hash_password(password),
         "business_name": name or invite.get("name") or "Team Member",
         "role": invite["role"],
+        "is_admin": invite["role"] == "admin",
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
@@ -2653,7 +2654,7 @@ async def accept_team_invite(token: str, password: str, name: Optional[str] = No
     )
     
     # Generate token
-    access_token = create_token(user_id, invite["email"])
+    access_token = create_token(user_id, invite["email"], is_admin=invite["role"] == "admin", role=invite["role"])
     
     return {
         "status": "joined",
@@ -2663,6 +2664,34 @@ async def accept_team_invite(token: str, password: str, name: Optional[str] = No
             "email": invite["email"],
             "role": invite["role"]
         }
+    }
+
+@api_router.get("/admin/roles")
+async def get_team_roles(admin: dict = Depends(require_team_member)):
+    """Get available team roles and their permissions"""
+    return {
+        "roles": [
+            {
+                "id": role_id,
+                "label": role_config["label"],
+                "permissions": role_config["permissions"]
+            }
+            for role_id, role_config in TEAM_ROLES.items()
+        ]
+    }
+
+@api_router.get("/admin/permissions")
+async def check_user_permissions(current_user: dict = Depends(require_team_member)):
+    """Get current user's permissions"""
+    user_role = current_user.get("role", "user")
+    role_config = TEAM_ROLES.get(user_role, {"label": "User", "permissions": []})
+    
+    return {
+        "user_id": current_user["id"],
+        "role": user_role,
+        "role_label": role_config.get("label", user_role.title()),
+        "permissions": role_config.get("permissions", []),
+        "is_admin": current_user.get("is_admin", False)
     }
 
 # ============== INVOICING ==============
