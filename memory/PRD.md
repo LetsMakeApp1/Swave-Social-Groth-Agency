@@ -22,7 +22,7 @@ Build SWAVE as a complete customer journey system featuring:
 - **Frontend**: React 19, Tailwind CSS, Framer Motion, Shadcn UI
 - **Backend**: FastAPI, Pydantic, Motor (async MongoDB)
 - **Database**: MongoDB
-- **Payments**: Stripe (via emergentintegrations) - EC$ converted to USD
+- **Payments**: Stripe + PayPal (via emergentintegrations) - EC$ converted to USD
 - **Email**: Resend
 - **Auth**: JWT with bcrypt password hashing
 
@@ -44,94 +44,64 @@ Build SWAVE as a complete customer journey system featuring:
 - ✅ Content Approval - Approve posts or request changes with feedback
 - ✅ Onboarding Checklist - 5-step checklist with progress bar
 - ✅ Analytics - Monthly summary, tier distribution, lead sources
-- ✅ Payments & Plans - Current plan, upcoming charges, payment history, **Auto-pay toggle**
+- ✅ Payments & Plans - Current plan, upcoming charges, payment history, Auto-pay toggle
 - ✅ Reports - Monthly growth report with insights
 - ✅ Support - Message submission and history
-- ✅ **Client Notifications** - Bell icon with dropdown for real-time alerts
-- ✅ **Upgrade Plan** - Request upgrade to Growth/Scale tier
+- ✅ Client Notifications - Bell icon with dropdown for real-time alerts
+- ✅ Upgrade Plan - Request upgrade to Growth/Scale tier
 
 ### Phase 3 - Admin Panel (Complete)
-Built comprehensive admin panel with all 10 navigation sections:
+1. **Dashboard** - Top metrics, alerts, quick actions, client pipeline
+2. **Clients** - Client list with search, status filter, detail view
+3. **Content** - Post creation, list/calendar view, media upload
+4. **Approvals** - Posts pending client approval
+5. **Social Accounts** - Coming Soon placeholder
+6. **Analytics** - Key metrics and Quiz Results Distribution
+7. **Invoices & Payments** - Stripe + PayPal integration
+8. **Automations** - UI Ready
+9. **Team** - Invite team members with roles
+10. **Settings** - 6 configurable sections (Posting Limits, System Rules, Business Info, Notifications, Payments, Branding)
 
-1. **Dashboard** (Complete)
-   - Top metrics: Active Clients, Posts This Week, Pending Approvals, Outstanding Invoices, Revenue
-   - Alerts section for urgent items
-   - Quick Actions: Create Post, Schedule Content, Send Invoice, View Client
-   - Client Pipeline (Onboarding/Building/Live counts)
-   - Recent Leads and Content Overview
+### Phase 4 - Backend Refactoring (In Progress - Jan 2026)
+**Goal**: Break down monolithic server.py (3268 lines) into modular architecture
 
-2. **Clients** (Complete)
-   - Client list with search and status filter
-   - Each client shows: Business name, Status, Tier, Email, Source, Progress
-   - Status update dropdown (New → Onboarding → Building → Live)
-   - Client detail view with tabs: Overview, Content, Analytics, Invoices, Notes
+**Completed Batches:**
+- ✅ **Batch 1**: Quiz & Reviews routes moved to `/backend/routes/quiz.py` and `/backend/routes/reviews.py`
+- ✅ **Batch 2**: Auth routes moved to `/backend/routes/auth.py`
 
-3. **Content** (Complete)
-   - Post creation form with all fields
-   - List/Calendar view toggle
-   - Media upload support
+**Current State:**
+- `server.py`: 2745 lines (down from 3268)
+- Routes migrated: 3 (auth, quiz, reviews)
+- Remaining endpoints: ~80
+- All tests passing (19/19 - see `/app/test_reports/iteration_8.json`)
 
-4. **Approvals** (Complete)
-   - Posts pending client approval with badge counter
+**Pending Batches:**
+- Batch 3: Payments routes (Stripe, PayPal)
+- Batch 4: Client routes
+- Batch 5: Admin routes
+- Batch 6: Content routes & cleanup
 
-5. **Social Accounts** (UI Ready)
-   - "Coming Soon" for API integration (Meta, TikTok)
-
-6. **Analytics** (Complete)
-   - Key metrics and Quiz Results Distribution
-
-7. **Invoices & Payments** (Complete)
-   - Create Invoice, Payment Methods (Stripe connected)
-
-8. **Automations** (UI Ready)
-   - Automation toggles
-
-9. **Team** (Complete)
-   - Invite team members via email
-   - Role-based invitations
-
-10. **Settings** (Complete - NEW)
-    - **6 Configurable Sections:**
-      - **Posting Limits**: Min/max posts per tier, content types, approval modes
-      - **System Rules**: Auto-approve toggle, revision rounds, approval window, inactive alerts, media retention
-      - **Business Info**: Company name, tagline, contact details, timezone
-      - **Notifications**: Email toggles for leads, quiz, bookings, payments; Slack integration
-      - **Payments**: Default currency (EC$/USD), exchange rate, payment method toggles
-      - **Branding**: Primary/Secondary/Accent colors with preview, logo/favicon URLs
-    - **Reset to Defaults**: Danger zone to restore all settings
-
-### Backend APIs Added (Latest)
-- ✅ `/api/admin/settings` - GET all settings, PUT update all
-- ✅ `/api/admin/settings/{section}` - PUT update specific section
-- ✅ `/api/admin/settings/reset` - POST reset to defaults
-- ✅ `/api/client/notifications` - GET client notifications
-- ✅ `/api/client/notifications/{id}` - DELETE dismiss notification
-- ✅ `/api/client/settings/auto-pay` - PUT toggle auto-pay
-- ✅ `/api/payments/upgrade` - POST request plan upgrade
-
-### Rate Card Implementation
-All pricing in EC$ (Eastern Caribbean Dollar):
-- **Starter (Rapid Launch)**: EC$1,000-1,500 setup, EC$150/month
-- **Growth (Most Popular)**: EC$1,500-3,000 setup, EC$250/month  
-- **Scale (Premium Brand)**: EC$3,000-5,000 setup, EC$350/month
+### Additional Features Implemented
+- ✅ Quiz Insights System with score breakdown
+- ✅ PayPal Integration
+- ✅ Invoice editing capability
+- ✅ Multi-platform social media selection (9 platforms)
+- ✅ Mobile-responsive UI
+- ✅ Review management system with homepage carousel
 
 ## Prioritized Backlog
 
-### P0 - Critical
-- [x] Fix payment currency (Stripe uses USD, display EC$ with conversion)
-- [x] Admin Panel complete with Settings
-- [x] Client Dashboard fixes (auto-pay, upgrade, notifications)
-- [ ] Verify domain in Resend for production emails
+### P0 - Critical (In Progress)
+- [ ] Complete backend refactoring (server.py → modular routes)
+- [ ] Enforce RBAC team permissions across all admin endpoints
 
 ### P1 - High Priority
-- [ ] PayPal payment integration
-- [ ] Social media API integration (Meta, TikTok) - User requested as last item before deployment
-- [ ] Advanced email automation (Call Prep, Welcome emails)
+- [ ] Complete "Reports" tab backend functionality (date filtering, PDF export)
+- [ ] Verify dynamic currency (USD/XCD) in payment endpoints
 
 ### P2 - Medium Priority
-- [ ] Mobile optimization for Quiz, Results, Dashboard pages
-- [ ] Multi-user team support with role enforcement
-- [ ] Complete client dashboard screens ("My System" detail, "Reports")
+- [ ] Social media API integration (Meta, TikTok) - User deferred to final task
+- [ ] Domain verification in Resend for production emails
 
 ### P3 - Future Enhancements
 - [ ] Custom app builder for clients
@@ -139,46 +109,51 @@ All pricing in EC$ (Eastern Caribbean Dollar):
 - [ ] WhatsApp Business integration
 - [ ] Deployment to swaveservices.com
 
-## Key Files Reference
-- `/app/backend/server.py` - Main backend (2500+ lines)
-- `/app/frontend/src/pages/AdminDashboard.jsx` - Complete admin panel with settings
-- `/app/frontend/src/pages/DashboardPage.jsx` - Client dashboard with all features
-- `/app/frontend/src/pages/QuizPage.jsx` - 14-question quiz
-- `/app/frontend/src/pages/ResultsPage.jsx` - Results with EC$ pricing
+## Code Architecture
+
+```
+/app
+├── backend/
+│   ├── server.py          # Main FastAPI app (2745 lines, being refactored)
+│   ├── routes/            # Modular API routers
+│   │   ├── auth.py        # ✅ Authentication endpoints (187 lines)
+│   │   ├── quiz.py        # ✅ Quiz endpoints (484 lines)
+│   │   ├── reviews.py     # ✅ Reviews endpoints (172 lines)
+│   │   ├── payments.py    # Stub - pending migration
+│   │   ├── client.py      # Stub - pending migration
+│   │   ├── admin.py       # Stub - pending migration
+│   │   └── content.py     # Stub - pending migration
+│   ├── utils/             # Shared utilities
+│   │   ├── config.py      # Configuration and constants
+│   │   └── auth.py        # Auth helpers (unused - each route has own)
+│   └── tests/
+│       └── test_refactored_routes.py  # 19 tests for refactored routes
+├── frontend/
+│   └── src/
+│       ├── pages/
+│       │   ├── AdminDashboard.jsx
+│       │   ├── DashboardPage.jsx
+│       │   ├── HomePage.jsx
+│       │   └── ...
+│       └── components/ui/  # Shadcn UI components
+└── memory/
+    └── PRD.md
+```
 
 ## Database Schema
-- `users`: {id, email, business_name, password_hash, tier, role, auto_pay, created_at}
-- `quiz_results`: {id, tier, score, recommended_addons, submission, email, created_at}
+- `users`: {id, email, business_name, password_hash, tier, role, auto_pay, is_admin, created_at}
+- `quiz_results`: {id, tier, score, insights, score_breakdown, submission, email, created_at}
 - `leads`: {id, email, business_name, phone, source, tier, status, created_at}
 - `bookings`: {id, lead_id, user_id, date, time_slot, status, created_at}
 - `payment_transactions`: {id, session_id, amount, currency, tier, type, status, created_at}
 - `content_posts`: {id, client_id, title, content, platform, status, scheduled_date, media_urls, created_at}
-- `onboarding_progress`: {user_id, status, checklist, progress, created_at}
-- `support_messages`: {id, user_id, subject, message, category, status, admin_reply, created_at}
+- `reviews`: {id, author_name, business_name, rating, review_text, featured, display_order, created_at}
+- `invoices`: {id, client_id, amount, currency, status, due_date, items, created_at}
 - `admin_settings`: {type: "global", posting_limits, system_rules, business_info, notifications, payment_settings, branding}
-- `client_notifications`: {id, user_id, type, message, read, created_at}
-- `upgrade_requests`: {id, user_id, current_tier, requested_tier, status, created_at}
-- `reviews`: {id, author_name, business_name, rating, review_text, author_image_url, tier, featured, display_order, created_at}
 
-## Admin Credentials
-- Email: admin@swave.com
-- Password: admin123
+## Test Credentials
+- Admin: admin@swave.com / admin123
+- Test Card: 4242 4242 4242 4242
 
 ## Last Updated
-January 15, 2026 - Quiz Insights, PayPal Integration & Mobile Optimization Complete
-
-### Latest Updates (Jan 15, 2026):
-- ✅ **Quiz Insights System**:
-  - "Why This Recommendation" section on Results page with 9 insight categories
-  - Categories: Recommendation, Service Needs, Budget Alignment, Online Presence, Branding, Growth Challenge, Operations, Ambition, Investment Mindset
-  - Color-coded borders (green/purple/orange/blue) based on impact level
-  - Score breakdown showing points per category
-- ✅ **PayPal Integration**:
-  - `POST /api/payments/paypal/create` - Create PayPal payment orders
-  - `POST /api/payments/paypal/execute` - Execute/capture payments
-  - `GET /api/payments/paypal/status/{id}` - Check payment status
-  - `GET /api/payments/config` - Returns PayPal/Stripe config
-  - EC$ to USD conversion (2.70:1 rate)
-  - Admin Settings shows PayPal as "Connected"
-- ✅ **Mobile Optimization**: Quiz, Results, Dashboard pages verified responsive on mobile (390x844)
-- ✅ **All Tests Passed**: 12/12 backend tests (iteration 7)
+January 15, 2026 - Backend Refactoring Batch 1 & 2 Complete
