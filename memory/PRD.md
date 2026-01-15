@@ -165,25 +165,15 @@ All pricing in EC$ (Eastern Caribbean Dollar):
 - Password: admin123
 
 ## Last Updated
-January 14, 2026 - Reviews & Testimonials System Complete
+January 14, 2026 - Major Feature Update Complete
 
 ### Latest Updates (Jan 14, 2026):
-- ✅ **Homepage Reviews Carousel**:
-  - Beautiful carousel displaying up to 5 featured client testimonials
-  - Quote icon, star ratings, review text, author info with tier badges
-  - Navigation arrows and dot indicators
-  - Auto-rotation every 6 seconds
-- ✅ **Admin Reviews Management**:
-  - New "Reviews" tab in admin sidebar
-  - Stats cards: Total Reviews, Featured (max 5), Avg Rating, Slots Available
-  - Add Review form with all fields (author, business, rating, tier, image URL, text)
-  - Review list with "Showing on Homepage" and "Hidden" sections
-  - Toggle visibility with eye icon, delete with trash icon
-  - Featured limit enforced (max 5)
-- ✅ **Backend APIs**:
-  - `GET /api/reviews` - Public endpoint for homepage (max 5 featured)
-  - `GET /api/admin/reviews` - Admin list all reviews
-  - `POST /api/admin/reviews` - Create review
-  - `PUT /api/admin/reviews/{id}` - Update/toggle featured
-  - `DELETE /api/admin/reviews/{id}` - Delete review
-- ✅ **All Tests Passed**: 19/19 backend tests (iteration 5)
+- ✅ **Media Upload Fix**: Images now return full URLs using request.base_url
+- ✅ **Multi-Platform Posting**: 9 platforms (Instagram, Facebook, TikTok, LinkedIn, X, Snapchat, Pinterest, Twitch, Threads) with multi-select UI
+- ✅ **Invoice Editing**: Edit modal for amount, description, type, due date
+- ✅ **Sidebar Content Badge**: Now shows "X sched" format for clarity
+- ✅ **Quiz Service Differentiation**: New question with 6 service types (Graphic Design, Video, Social Media, Website, App, All-in-One)
+- ✅ **Quiz Budget Ranges**: EC$100-500, EC$550-1,500, EC$1,500-3,000, EC$3,000+
+- ✅ **Quiz Response Editing**: Results page has "Edit My Responses" and "Retake Quiz" buttons
+- ✅ **QuizEditPage**: New page at /quiz/edit for editing specific quiz answers
+- ✅ **All Tests Passed**: 13/13 backend tests (iteration 6)
