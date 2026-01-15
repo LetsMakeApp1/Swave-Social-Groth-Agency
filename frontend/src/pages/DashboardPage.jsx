@@ -108,6 +108,11 @@ export default function DashboardPage() {
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  
+  // Reports state
+  const [historicalData, setHistoricalData] = useState(null);
+  const [reportDateRange, setReportDateRange] = useState({ start: '', end: '' });
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
