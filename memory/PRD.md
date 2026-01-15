@@ -165,15 +165,20 @@ All pricing in EC$ (Eastern Caribbean Dollar):
 - Password: admin123
 
 ## Last Updated
-January 14, 2026 - Major Feature Update Complete
+January 15, 2026 - Quiz Insights, PayPal Integration & Mobile Optimization Complete
 
-### Latest Updates (Jan 14, 2026):
-- ✅ **Media Upload Fix**: Images now return full URLs using request.base_url
-- ✅ **Multi-Platform Posting**: 9 platforms (Instagram, Facebook, TikTok, LinkedIn, X, Snapchat, Pinterest, Twitch, Threads) with multi-select UI
-- ✅ **Invoice Editing**: Edit modal for amount, description, type, due date
-- ✅ **Sidebar Content Badge**: Now shows "X sched" format for clarity
-- ✅ **Quiz Service Differentiation**: New question with 6 service types (Graphic Design, Video, Social Media, Website, App, All-in-One)
-- ✅ **Quiz Budget Ranges**: EC$100-500, EC$550-1,500, EC$1,500-3,000, EC$3,000+
-- ✅ **Quiz Response Editing**: Results page has "Edit My Responses" and "Retake Quiz" buttons
-- ✅ **QuizEditPage**: New page at /quiz/edit for editing specific quiz answers
-- ✅ **All Tests Passed**: 13/13 backend tests (iteration 6)
+### Latest Updates (Jan 15, 2026):
+- ✅ **Quiz Insights System**:
+  - "Why This Recommendation" section on Results page with 9 insight categories
+  - Categories: Recommendation, Service Needs, Budget Alignment, Online Presence, Branding, Growth Challenge, Operations, Ambition, Investment Mindset
+  - Color-coded borders (green/purple/orange/blue) based on impact level
+  - Score breakdown showing points per category
+- ✅ **PayPal Integration**:
+  - `POST /api/payments/paypal/create` - Create PayPal payment orders
+  - `POST /api/payments/paypal/execute` - Execute/capture payments
+  - `GET /api/payments/paypal/status/{id}` - Check payment status
+  - `GET /api/payments/config` - Returns PayPal/Stripe config
+  - EC$ to USD conversion (2.70:1 rate)
+  - Admin Settings shows PayPal as "Connected"
+- ✅ **Mobile Optimization**: Quiz, Results, Dashboard pages verified responsive on mobile (390x844)
+- ✅ **All Tests Passed**: 12/12 backend tests (iteration 7)
