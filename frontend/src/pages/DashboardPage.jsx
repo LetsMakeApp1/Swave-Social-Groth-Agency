@@ -1171,9 +1171,14 @@ export default function DashboardPage() {
                                 className="w-full h-20 object-cover rounded-lg border border-swave-border"
                                 onError={(e) => {
                                   e.target.onerror = null;
-                                  e.target.src = '';
                                   e.target.style.display = 'none';
-                                  e.target.parentElement.innerHTML = `<div class="w-full h-20 rounded-lg border border-swave-border bg-swave-bg flex items-center justify-center"><span class="text-xs text-swave-text-muted">Image</span></div>`;
+                                  // Create fallback element safely
+                                  const fallback = document.createElement('div');
+                                  fallback.className = 'w-full h-20 rounded-lg border border-swave-border bg-swave-bg flex items-center justify-center';
+                                  fallback.innerHTML = '<span class="text-xs text-swave-text-muted">Image</span>';
+                                  if (e.target.parentElement) {
+                                    e.target.parentElement.insertBefore(fallback, e.target);
+                                  }
                                 }}
                               />
                             ) : (
