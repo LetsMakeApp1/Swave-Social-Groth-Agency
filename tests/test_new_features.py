@@ -9,7 +9,7 @@ import uuid
 import io
 from datetime import datetime, timedelta
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-growth-1.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://business-hub-122.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_EMAIL = "admin@swave.com"

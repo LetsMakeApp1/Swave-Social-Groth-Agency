@@ -1,0 +1,211 @@
+<analysis>**original_problem_statement:** The user wants to build SWAVE, a comprehensive growth operating system for service-based businesses in St. Lucia. The primary goal is to create a single, connected platform for client acquisition, onboarding, and management, replacing the need for multiple disparate tools.
+
+The user has requested the creation of a full-featured Admin Panel, bug fixes and functional improvements for the client-facing dashboard, and the implementation of several new features like a ratings/reviews system, multi-platform social media posting, and invoice editing.
+
+**PRODUCT REQUIREMENTS:**
+1.  **Admin Panel:** Build a comprehensive backend system with modules for a Dashboard, Client Management, Content Creation (Post Builder & Calendar), Client Approvals, Invoicing (Stripe, PayPal, Card), Team Management, and editable System Settings.
+2.  **Client Dashboard:**
+    *   Complete the My System and Reports screens with detailed views and functionality.
+    *   Fix bugs related to plan upgrades, broken images, and add an auto-pay toggle and notification system.
+3.  **Content Management:**
+    *   Support posting to Instagram, Facebook, TikTok, LinkedIn, X, Snapchat, Pinterest, Twitch, and Threads.
+    *   Allow posting the same content to multiple platforms at once.
+    *   Fix image upload issues where media appears broken after being added to a post.
+4.  **Quiz & Onboarding:**
+    *   Differentiate the quiz for clients interested in different services (e.g., design vs. marketing vs. web dev).
+    *   Change the budget question to use predefined ranges.
+    *   Allow users to edit their quiz responses or retake the quiz from the results page.
+    *   Add Quiz Insights to the results page to explain why a specific tier was recommended.
+5.  **Invoicing & Payments:**
+    *   Integrate Stripe and PayPal.
+    *   Support both USD and XCD currencies.
+    *   Allow admins to edit and view past invoices.
+6.  **Ratings & Reviews:** Create a system for clients to leave reviews, for admins to manage them, and to display selected reviews on the homepage in a carousel.
+7.  **Team & Permissions:** Implement a role-based permission system for admin users.
+8.  **Backend Architecture:** Refactor the monolithic backend into a modular, maintainable structure.
+
+**User's preferred language**: English
+
+**what currently exists?**
+A full-stack application (FastAPI + React + MongoDB) with a client-facing funnel (quiz, results, auth, onboarding) and a client dashboard.
+
+A comprehensive Admin Panel has been built with modules for dashboard stats, client management, content creation (including a visual calendar and multi-platform selection), team invites, invoicing, and a complete reviews management system. A highly detailed and editable 6-tab Settings page has also been implemented.
+
+The application is integrated with Stripe, Resend (for emails), and PayPal.
+
+The backend refactoring has begun, with a new  and  directory structure created. The framework for role-based access control (RBAC) has been added, but is not yet fully enforced across all endpoints. The client dashboard's My System and Reports tabs have been enhanced with a new UI, but the Reports tab backend is not yet fully functional.
+
+**Last working item**:
+- **Last item agent was working:** The agent was executing a multi-part user request which involved:
+    1.  Enhancing the client dashboard's My System and Reports tabs.
+    2.  Beginning a major refactor of the monolithic  into a modular structure.
+    3.  Implementing a role-based access control (RBAC) system for team permissions.
+    The agent successfully enhanced the UI for the My System and Reports tabs, created the new backend directory structure, and added the core logic for RBAC. It fixed a JavaScript error () on the client dashboard and verified the My System tab's new UI.
+- **Status:** IN PROGRESS
+- **Agent Testing Done:** N
+- **Which testing method agent to use?** both. The backend refactoring is a critical, high-risk change that requires a full regression test suite from the backend testing agent. The new client dashboard features should be verified by the frontend testing agent.
+- **User Testing Done:** N
+
+**All Pending/In progress Issue list**:
+*   Issue 1: Complete Backend Refactoring (P0 - HIGHEST)
+*   Issue 2: Enforce Team Permissions (P1)
+*   Issue 3: Complete Reports Tab Functionality (P2)
+
+**Issues Detail:**
+*   **Issue 1: Complete Backend Refactoring**
+    *   **Attempted fixes:** The agent created a new directory structure (, ) and created placeholder files for different domains (auth, client, admin, etc.). The initial  router was created as a proof-of-concept.
+    *   **Next debug checklist:**
+        1.  Systematically move endpoint logic from  into the corresponding files within .
+        2.  Update the main  to import and include these new  instances.
+        3.  Delete the old monolithic  and the moved endpoint code from .
+        4.  Run the backend testing agent to perform a full regression test and ensure no functionality was broken during the refactor.
+    *   **Why fix this issue and what will be achieved with the fix?** The  file is over 3000 lines, making it unmaintainable and prone to errors. Refactoring is critical for long-term stability and scalability.
+    *   **Status:** IN PROGRESS
+    *   **Is recurring issue?** N
+    *   **Should Test frontend/backend/both after fix?** backend
+    *   **Blocked on other issue:** None
+
+*   **Issue 2: Enforce Team Permissions**
+    *   **Attempted fixes:** The agent defined  with specific permissions and created a  dependency function in . The user's role is now included in the JWT token upon login.
+    *   **Next debug checklist:**
+        1.  Identify all admin-only API endpoints in the codebase (currently in , eventually in the new route files).
+        2.  Apply the  decorator to each endpoint, replacing the generic .
+        3.  Test this by creating users with different roles (e.g., Content Manager) and verifying they can only access the endpoints permitted by their role.
+    *   **Why fix this issue and what will be achieved with the fix?** This will implement a secure, role-based access system, preventing unauthorized users from accessing sensitive data or functionality (e.g., a content creator viewing invoices).
+    *   **Status:** IN PROGRESS
+    *   **Is recurring issue?** N
+    *   **Should Test frontend/backend/both after fix?** backend
+    *   **Blocked on other issue:** None
+
+*   **Issue 3: Complete Reports Tab Functionality**
+    *   **Attempted fixes:** The agent added a sophisticated UI to the Reports tab in , including chart placeholders, stat cards, and date range pickers.
+    *   **Next debug checklist:**
+        1.  Create backend endpoints to fetch historical analytics data, supporting filtering by date range.
+        2.  Implement a PDF export function on the backend (e.g., using ).
+        3.  Connect the frontend date pickers and export button to these new backend endpoints.
+    *   **Why fix this issue and what will be achieved with the fix?** This will complete a core feature of the client dashboard, providing clients with valuable historical data and reporting capabilities.
+    *   **Status:** IN PROGRESS
+    *   **Is recurring issue?** N
+    *   **Should Test frontend/backend/both after fix?** both
+    *   **Blocked on other issue:** None
+
+**In progress Task List**:
+The pending issues cover all in-progress work.
+
+**Upcoming and Future Tasks**
+*   **Upcoming Tasks:**
+    *   **P2: Complete Client Dashboard Screens:** After the current tasks, ensure any remaining client-facing screens outlined in the original PRD are built.
+*   **Future Tasks:**
+    *   **Social Media API Integration (Deferred):** Integrate with Meta, TikTok, and other platform APIs for direct content posting. The user has explicitly requested this be the final task before deployment.
+
+**Completed work in this session**
+- **Client Dashboard Fixes:** Verified and confirmed fixes for the auto-pay toggle, upgrade button, broken asset images, and the client notification system.
+- **Admin Settings Overhaul:** Created a comprehensive, fully editable 6-tab Admin Settings module (Posting Limits, System Rules, Business Info, Notifications, Payments, Branding).
+- **Ratings & Reviews System:** Implemented a full-featured review system, including a homepage carousel and an admin management panel.
+- **Content Creation Upgrades:**
+    - Fixed the broken image URL issue for uploaded media in posts.
+    - Added support for 9 social media platforms and multi-platform selection.
+    - Clarified the sidebar content badge to show sched for scheduled posts.
+- **Invoice Management:** Added the ability for admins to edit existing invoices via a modal.
+- **Quiz Enhancements:**
+    - Added service type and budget range questions to the quiz.
+    - Implemented Quiz Insights on the results page to explain tier recommendations.
+    - Added the ability for users to edit or retake the quiz from the results page.
+- **PayPal Integration:** Successfully integrated PayPal as a payment option.
+- **Mobile Optimization:** Performed a visual check and confirmed key pages (Quiz, Results, Dashboard, Homepage) are mobile-responsive.
+- **Client Dashboard UI Enhancement:** Built out the UI for the My System and Reports tabs.
+
+**Earlier issues found/mentioned but not fixed**
+*   **Issue 1: Dynamic Payment Currency (USD vs EC$)**
+    *   **Debug checklist:** The agent added a Default Currency setting in the admin panel. However, it's not confirmed if the Stripe and PayPal integration points dynamically use this setting. The payment creation endpoints in the backend need to be checked to see if they pull the currency from the admin settings or if it's still hardcoded.
+    *   **Why to solve this issue and what will be achieved with this?** To allow the business to correctly charge clients in either USD or the local XCD currency, as requested.
+    *   **Should Test frontend/backend/both after fix:** backend
+    *   **Is recurring issue?** N
+
+**Known issue recurrence from previous fork**
+- None
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+*   **Backend:** FastAPI, Pydantic, MongoDB (motor), JWT, Resend, Stripe, **PayPal**, , , ** for modularization**, **Role-Based Access Control (RBAC)**.
+*   **Frontend:** React, React Router, Axios, TailwindCSS, Shadcn UI, , .
+*   **Architecture:** Full-stack application. The backend is in the process of being migrated from a monolith to a modular service-oriented architecture.
+
+**key DB schema**
+*   :  (role added)
+*   :  (insights added)
+*   :  (new collection)
+
+**changes in tech stack**
+-  was added to .
+
+**All files of reference**
+*   : Still the largest file, but currently being broken down. Contains new RBAC logic.
+*   : New directory containing modular route files.
+*   : Heavily modified to add the new settings, reviews management, multi-platform posting, and invoice editing features.
+*   : Modified to enhance the My System and Reports tabs.
+*   : Modified to add the client reviews carousel.
+*   : Modified to display quiz insights and add Edit/Retake Quiz buttons.
+*   : Modified with new questions.
+*   : New file created to allow users to edit quiz responses.
+*   : Modified to add the route for the new .
+
+**Areas that need refactoring**:
+*   : This is the highest priority. The refactoring task is in progress but must be completed to ensure the project's health.
+
+**key api endpoints**
+*   **Reviews:** , , , , 
+*   **PayPal:** , 
+*   **Team:** 
+*   **Invoices:**  (for editing)
+*   **Uploads:**  (logic fixed to return full URL)
+
+**Critical Info for New Agent**
+*   **Prioritize Backend Refactoring:** The most critical task is to complete the refactoring of  into the  directory. The codebase is becoming unstable without this change. The user's requested features depend on a stable backend.
+*   **Complete In-Progress Features:** After stabilizing the backend, focus on completing the Reports tab functionality and applying the new team permission decorators to all admin endpoints.
+*   **Verify Currency Dynamically:** Check that the payment endpoints for Stripe and PayPal correctly use the Default Currency from the admin settings rather than a hardcoded value.
+
+**documents and test reports created in this job**
+*    (Updated)
+*   
+*   
+*   
+*   
+
+**Last 10 User Messages and any pending HUMAN messages**
+1.  **User (Msg 183 & 186):** Provided a large list of new features and bug fixes: fix broken post images, add more social media platforms for posting, allow multi-platform posts, add invoice editing, fix sidebar content count, and significantly enhance the quiz with new questions and the ability to edit/retake. (All implemented).
+2.  **Agent (Msg 184):** Asked for clarification on priorities.
+3.  **User (Msg 186):** Provided budget ranges for the quiz and confirmed priorities.
+4.  **Agent (Msg 187-287):** Implemented all requested features and fixes, running tests and updating the PRD.
+5.  **User (Msg 288):** Requested the addition of Quiz Insights and then to proceed with the next action items, explicitly deferring social media API integration. (Implemented).
+6.  **Agent (Msg 289-368):** Implemented Quiz Insights, integrated PayPal, and performed mobile optimization checks.
+7.  **User (Msg 369):** Instructed the agent to work on completing the client dashboard screens (My System, Reports), enforcing team permissions, and refactoring the backend. (Currently in progress).
+8.  **Agent (Msg 370-446):** Started work on all three items, creating the backend structure, adding RBAC logic, and enhancing the client dashboard UI before fixing a JS error.
+
+**Project Health Check:**
+*   **Broken:** The backend architecture is fragile due to the monolithic ; the refactoring is incomplete. The Reports tab on the client dashboard is a UI shell without full backend functionality. The team permissions system is defined but not yet enforced across all endpoints.
+*   **Mocked:** Direct posting to social media platforms is mocked; the UI allows selection, but no API calls are made.
+
+**3rd Party Integrations**
+*   **Stripe (Payments):** Active.
+*   **Resend (Email):** Active.
+*   **PayPal (Payments):** Active, uses .
+
+**Testing status**
+- **Testing agent used after significant changes:** YES. The agent ran the testing agent after each major feature batch, with the last report being .
+- **Troubleshoot agent used after agent stuck in loop:** NO
+- **Test files created:** None permanent. All tests were run by the testing agent.
+- **Known regressions:** None.
+
+**Credentials to test flow:**
+*   **Admin User:**  (password was set during creation; if unknown, create a new admin).
+*   **Client User:** Register a new user through the UI.
+*   **Stripe:** Use standard test card numbers (e.g., ).
+*   **PayPal:** Sandbox credentials are in .
+
+**What agent forgot to execute**
+- The agent has not yet applied the newly created permission decorators () to all the admin API endpoints, so the RBAC system is not yet active.
+- The agent started the backend refactoring but has only moved a small fraction of the code out of . This task is far from complete.
+- The agent has not fully implemented the backend logic for the enhanced Reports tab (filtering, PDF export).</analysis>
