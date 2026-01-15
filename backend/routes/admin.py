@@ -1,3 +1,741 @@
-# Stub router - routes not yet migrated
-from fastapi import APIRouter
-router = APIRouter()
+# Admin Routes - Clients, Leads, Bookings, Team, Invoices, Settings, Storage, Notifications
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Request
+from pydantic import BaseModel, EmailStr
+from typing import Optional, List, Dict, Any
+import uuid
+import os
+import logging
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+# Shared imports
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shared.database import db, TEAM_ROLES, UPLOADS_DIR, FRONTEND_URL, PRICING_TIERS
+
+# Auth dependencies
+from routes.auth import get_current_user, hash_password, create_token
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(tags=["Admin"])
+
+# ============== AUTH HELPERS ==============
+
+async def require_admin(current_user: dict = Depends(get_current_user)):
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return current_user
+
+async def require_team_member(current_user: dict = Depends(get_current_user)):
+    if not current_user.get("is_admin") and current_user.get("role") not in ["admin", "content_manager", "account_manager", "viewer"]:
+        raise HTTPException(status_code=403, detail="Team access required")
+    return current_user
+
+# ============== MODELS ==============
+
+class ContentPost(BaseModel):
+    client_id: str
+    title: str
+    content: str
+    platform: str
+    scheduled_date: Optional[str] = None
+    status: str = "draft"
+    media_urls: Optional[List[str]] = None
+
+class ContentPostUpdate(BaseModel):
+    title: Optional[str] = None
+    content: Optional[str] = None
+    platform: Optional[str] = None
+    scheduled_date: Optional[str] = None
+    status: Optional[str] = None
+    media_urls: Optional[List[str]] = None
+
+class NotificationCreate(BaseModel):
+    title: str
+    message: str
+    type: str = "info"
+    link: Optional[str] = None
+    user_id: Optional[str] = None
+
+class TeamMemberInvite(BaseModel):
+    email: EmailStr
+    role: str = "content_manager"
+    name: Optional[str] = None
+
+class InvoiceCreate(BaseModel):
+    client_id: str
+    amount: float
+    currency: str = "XCD"
+    description: str
+    type: str = "monthly"
+    due_date: Optional[str] = None
+    line_items: Optional[List[Dict[str, Any]]] = None
+
+class InvoiceUpdate(BaseModel):
+    amount: Optional[float] = None
+    description: Optional[str] = None
+    type: Optional[str] = None
+    due_date: Optional[str] = None
+    status: Optional[str] = None
+    line_items: Optional[List[Dict[str, Any]]] = None
+
+class SettingsUpdate(BaseModel):
+    posting_limits: Optional[Dict[str, Any]] = None
+    system_rules: Optional[Dict[str, Any]] = None
+    business_info: Optional[Dict[str, Any]] = None
+    notifications: Optional[Dict[str, Any]] = None
+    payment_settings: Optional[Dict[str, Any]] = None
+    branding: Optional[Dict[str, Any]] = None
+
+# Default settings
+DEFAULT_SETTINGS = {
+    "posting_limits": {
+        "starter": {"min_posts": 8, "max_posts": 12, "content_types": ["static"], "approval_mode": "manual"},
+        "growth": {"min_posts": 15, "max_posts": 30, "content_types": ["static", "reels"], "approval_mode": "auto_fallback"},
+        "scale": {"min_posts": 30, "max_posts": 50, "content_types": ["static", "reels", "stories", "carousels"], "approval_mode": "priority"}
+    },
+    "system_rules": {
+        "auto_approve_enabled": True,
+        "auto_approve_tiers": ["growth", "scale"],
+        "max_revision_rounds": 2,
+        "approval_window_hours": 24,
+        "inactive_alert_days": 14,
+        "media_retention_days": 90
+    },
+    "business_info": {
+        "company_name": "SWAVE",
+        "tagline": "Growth Operating System",
+        "contact_email": "hello@swaveservices.com",
+        "contact_phone": "",
+        "address": "St. Lucia",
+        "timezone": "America/St_Lucia"
+    },
+    "notifications": {
+        "email_on_new_lead": True,
+        "email_on_quiz_complete": True,
+        "email_on_booking": True,
+        "email_on_payment": True,
+        "email_on_approval_request": True,
+        "slack_webhook_url": "",
+        "slack_enabled": False
+    },
+    "payment_settings": {
+        "default_currency": "EC$",
+        "display_currencies": ["EC$", "USD"],
+        "ec_to_usd_rate": 2.7,
+        "stripe_enabled": True,
+        "paypal_enabled": False,
+        "bank_transfer_enabled": False,
+        "auto_invoice_on_onboarding": True
+    },
+    "branding": {
+        "primary_color": "#00d4aa",
+        "secondary_color": "#9B59B6",
+        "accent_color": "#ff6b6b",
+        "logo_url": "",
+        "favicon_url": ""
+    }
+}
+
+# ============== CLIENT MANAGEMENT ==============
+
+@router.get("/admin/clients")
+async def get_all_clients(admin: dict = Depends(require_admin)):
+    """Get all clients for admin"""
+    clients = await db.users.find({"role": {"$ne": "admin"}}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    
+    enriched_clients = []
+    for client in clients:
+        onboarding = await db.onboarding_progress.find_one({"user_id": client["id"]}, {"_id": 0})
+        lead = await db.leads.find_one({"email": client["email"]}, {"_id": 0})
+        
+        enriched_clients.append({
+            **client,
+            "status": onboarding.get("status", "new") if onboarding else "new",
+            "onboarding_progress": onboarding.get("progress", 0) if onboarding else 0,
+            "tier": lead.get("tier") if lead else client.get("tier"),
+            "source": lead.get("source") if lead else "direct"
+        })
+    
+    return {"clients": enriched_clients}
+
+@router.get("/admin/clients/{client_id}")
+async def get_client_details(client_id: str, admin: dict = Depends(require_admin)):
+    """Get detailed client info"""
+    client = await db.users.find_one({"id": client_id}, {"_id": 0, "password_hash": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    onboarding = await db.onboarding_progress.find_one({"user_id": client_id}, {"_id": 0})
+    lead = await db.leads.find_one({"email": client["email"]}, {"_id": 0})
+    payments = await db.payment_transactions.find({"user_id": client_id}, {"_id": 0}).to_list(100)
+    messages = await db.support_messages.find({"user_id": client_id}, {"_id": 0}).to_list(50)
+    posts = await db.content_posts.find({"client_id": client_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    return {
+        "client": client,
+        "onboarding": onboarding,
+        "lead_info": lead,
+        "payments": payments,
+        "messages": messages,
+        "posts": posts
+    }
+
+@router.put("/admin/clients/{client_id}/status")
+async def update_client_status(client_id: str, status: str, admin: dict = Depends(require_admin)):
+    """Update client status"""
+    await db.onboarding_progress.update_one(
+        {"user_id": client_id},
+        {"$set": {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    return {"status": "updated", "new_status": status}
+
+@router.get("/admin/clients/{client_id}/assets")
+async def get_client_assets_admin(client_id: str, admin: dict = Depends(require_admin)):
+    """Admin view of client assets"""
+    assets = await db.client_assets.find({"client_id": client_id}, {"_id": 0}).sort("uploaded_at", -1).to_list(100)
+    return {"assets": assets}
+
+# ============== LEADS & BOOKINGS ==============
+
+@router.get("/admin/leads")
+async def get_all_leads(admin: dict = Depends(require_admin)):
+    leads = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return {"leads": leads}
+
+@router.get("/admin/bookings")
+async def get_all_bookings(admin: dict = Depends(require_admin)):
+    bookings = await db.bookings.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return {"bookings": bookings}
+
+@router.get("/admin/quiz-results")
+async def get_all_quiz_results(admin: dict = Depends(require_admin)):
+    results = await db.quiz_results.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return {"results": results}
+
+# ============== SUPPORT MESSAGES ==============
+
+@router.get("/admin/messages")
+async def get_all_support_messages(admin: dict = Depends(require_admin)):
+    messages = await db.support_messages.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return {"messages": messages}
+
+@router.put("/admin/messages/{message_id}/reply")
+async def reply_to_message(message_id: str, reply: str, admin: dict = Depends(require_admin)):
+    await db.support_messages.update_one(
+        {"id": message_id},
+        {"$set": {
+            "admin_reply": reply,
+            "replied_by": admin["id"],
+            "replied_at": datetime.now(timezone.utc).isoformat(),
+            "status": "replied"
+        }}
+    )
+    return {"status": "replied"}
+
+# ============== CONTENT MANAGEMENT ==============
+
+@router.post("/admin/content")
+async def create_content_post(post: ContentPost, admin: dict = Depends(require_admin)):
+    post_doc = {
+        "id": str(uuid.uuid4()),
+        "client_id": post.client_id,
+        "title": post.title,
+        "content": post.content,
+        "platform": post.platform,
+        "scheduled_date": post.scheduled_date,
+        "status": post.status,
+        "media_urls": post.media_urls,
+        "created_by": admin["id"],
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.content_posts.insert_one(post_doc)
+    post_doc.pop("_id", None)
+    return post_doc
+
+@router.get("/admin/content")
+async def get_all_content(admin: dict = Depends(require_admin)):
+    posts = await db.content_posts.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return {"posts": posts}
+
+@router.get("/admin/content/client/{client_id}")
+async def get_client_content_admin(client_id: str, admin: dict = Depends(require_admin)):
+    posts = await db.content_posts.find({"client_id": client_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"posts": posts}
+
+@router.put("/admin/content/{post_id}")
+async def update_content_post(post_id: str, update: ContentPostUpdate, admin: dict = Depends(require_admin)):
+    update_data = {k: v for k, v in update.model_dump().items() if v is not None}
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    update_data["updated_by"] = admin["id"]
+    await db.content_posts.update_one({"id": post_id}, {"$set": update_data})
+    return {"status": "updated"}
+
+@router.delete("/admin/content/{post_id}")
+async def delete_content_post(post_id: str, admin: dict = Depends(require_admin)):
+    await db.content_posts.delete_one({"id": post_id})
+    return {"status": "deleted"}
+
+# ============== ADMIN STATS ==============
+
+@router.get("/admin/stats")
+async def get_admin_stats(admin: dict = Depends(require_admin)):
+    total_clients = await db.users.count_documents({"role": {"$ne": "admin"}})
+    total_leads = await db.leads.count_documents({})
+    total_bookings = await db.bookings.count_documents({})
+    pending_messages = await db.support_messages.count_documents({"status": "open"})
+    
+    onboarding_count = await db.onboarding_progress.count_documents({"status": "onboarding"})
+    building_count = await db.onboarding_progress.count_documents({"status": "building"})
+    live_count = await db.onboarding_progress.count_documents({"status": "live"})
+    
+    pending_posts = await db.content_posts.count_documents({"status": "pending_review"})
+    scheduled_posts = await db.content_posts.count_documents({"status": "scheduled"})
+    
+    recent_leads = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).limit(5).to_list(5)
+    recent_messages = await db.support_messages.find({}, {"_id": 0}).sort("created_at", -1).limit(5).to_list(5)
+    
+    return {
+        "totals": {"clients": total_clients, "leads": total_leads, "bookings": total_bookings, "pending_messages": pending_messages},
+        "client_status": {"onboarding": onboarding_count, "building": building_count, "live": live_count},
+        "content": {"pending_review": pending_posts, "scheduled": scheduled_posts},
+        "recent_leads": recent_leads,
+        "recent_messages": recent_messages
+    }
+
+@router.post("/admin/setup")
+async def setup_admin(email: str, password: str, secret: str):
+    """One-time admin setup"""
+    if secret != "SWAVE-ADMIN-2024":
+        raise HTTPException(status_code=403, detail="Invalid secret")
+    
+    existing = await db.users.find_one({"email": email})
+    if existing:
+        raise HTTPException(status_code=400, detail="User already exists")
+    
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        "id": user_id,
+        "email": email,
+        "password_hash": hash_password(password),
+        "business_name": "SWAVE Admin",
+        "role": "admin",
+        "is_admin": True,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.users.insert_one(user_doc)
+    return {"status": "admin_created", "email": email}
+
+# ============== MEDIA UPLOAD ==============
+
+MAX_VIDEO_SIZE = 2 * 1024 * 1024 * 1024
+MAX_IMAGE_SIZE = 200 * 1024 * 1024
+
+@router.post("/upload/media")
+async def upload_media(request: Request, file: UploadFile = File(...), admin: dict = Depends(require_admin)):
+    image_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+    video_types = ["video/mp4", "video/quicktime", "video/mpeg", "video/webm", "video/avi"]
+    allowed_types = image_types + video_types
+    
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail=f"File type {file.content_type} not allowed")
+    
+    is_video = file.content_type in video_types
+    max_size = MAX_VIDEO_SIZE if is_video else MAX_IMAGE_SIZE
+    
+    contents = await file.read()
+    if len(contents) > max_size:
+        raise HTTPException(status_code=400, detail=f"File too large")
+    
+    ext = file.filename.split(".")[-1] if "." in file.filename else ("mp4" if is_video else "jpg")
+    filename = f"{uuid.uuid4()}.{ext}"
+    file_path = UPLOADS_DIR / filename
+    
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    
+    media_doc = {
+        "id": str(uuid.uuid4()),
+        "filename": filename,
+        "original_name": file.filename,
+        "content_type": file.content_type,
+        "size": len(contents),
+        "is_video": is_video,
+        "uploaded_by": admin["id"],
+        "uploaded_at": datetime.now(timezone.utc).isoformat(),
+        "expires_at": (datetime.now(timezone.utc) + timedelta(days=90)).isoformat(),
+        "saved_permanently": False
+    }
+    await db.media_files.insert_one(media_doc)
+    
+    base_url = str(request.base_url).rstrip('/')
+    forwarded_host = request.headers.get("x-forwarded-host")
+    forwarded_proto = request.headers.get("x-forwarded-proto", "https")
+    if forwarded_host:
+        base_url = f"{forwarded_proto}://{forwarded_host}"
+    
+    return {
+        "id": media_doc["id"],
+        "url": f"{base_url}/uploads/{filename}",
+        "filename": filename,
+        "content_type": file.content_type,
+        "size": len(contents),
+        "is_video": is_video
+    }
+
+@router.post("/upload/media/{media_id}/save")
+async def save_media_permanently(media_id: str, admin: dict = Depends(require_admin)):
+    result = await db.media_files.update_one({"id": media_id}, {"$set": {"saved_permanently": True, "expires_at": None}})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Media not found")
+    return {"status": "saved_permanently"}
+
+@router.delete("/upload/media/{media_id}")
+async def delete_media(media_id: str, admin: dict = Depends(require_admin)):
+    media = await db.media_files.find_one({"id": media_id})
+    if not media:
+        raise HTTPException(status_code=404, detail="Media not found")
+    
+    file_path = UPLOADS_DIR / media["filename"]
+    if file_path.exists():
+        file_path.unlink()
+    
+    await db.media_files.delete_one({"id": media_id})
+    return {"status": "deleted"}
+
+@router.get("/admin/storage")
+async def get_storage_stats(admin: dict = Depends(require_admin)):
+    all_media = await db.media_files.find({}, {"_id": 0}).to_list(10000)
+    
+    total_files = len(all_media)
+    total_size = sum(m.get("size", 0) for m in all_media)
+    permanent_files = len([m for m in all_media if m.get("saved_permanently")])
+    expiring_files = total_files - permanent_files
+    
+    soon = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+    expiring_soon = len([m for m in all_media if not m.get("saved_permanently") and m.get("expires_at", "") < soon])
+    
+    cleanup_logs = await db.system_logs.find({"type": "media_cleanup"}, {"_id": 0}).sort("timestamp", -1).limit(10).to_list(10)
+    
+    return {
+        "total_files": total_files,
+        "total_size_bytes": total_size,
+        "total_size_mb": round(total_size / (1024 * 1024), 2),
+        "permanent_files": permanent_files,
+        "expiring_files": expiring_files,
+        "expiring_within_7_days": expiring_soon,
+        "recent_cleanups": cleanup_logs
+    }
+
+@router.post("/admin/storage/cleanup")
+async def manual_cleanup(admin: dict = Depends(require_admin)):
+    now = datetime.now(timezone.utc).isoformat()
+    expired = await db.media_files.find({"saved_permanently": False, "expires_at": {"$lt": now}}).to_list(1000)
+    
+    deleted_count = 0
+    total_size_freed = 0
+    
+    for media in expired:
+        try:
+            file_path = UPLOADS_DIR / media["filename"]
+            if file_path.exists():
+                total_size_freed += file_path.stat().st_size
+                file_path.unlink()
+            await db.media_files.delete_one({"id": media["id"]})
+            deleted_count += 1
+        except Exception as e:
+            logger.error(f"Error deleting media {media['id']}: {e}")
+    
+    if deleted_count > 0:
+        await db.system_logs.insert_one({
+            "type": "media_cleanup",
+            "trigger": "manual",
+            "triggered_by": admin["id"],
+            "deleted_count": deleted_count,
+            "size_freed_bytes": total_size_freed,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+    
+    return {"status": "cleanup_complete", "deleted_count": deleted_count, "size_freed_mb": round(total_size_freed / (1024 * 1024), 2)}
+
+@router.get("/admin/media")
+async def get_all_media(admin: dict = Depends(require_admin)):
+    media = await db.media_files.find({}, {"_id": 0}).sort("uploaded_at", -1).to_list(500)
+    return {"media": media}
+
+# ============== NOTIFICATIONS ==============
+
+@router.get("/admin/notifications")
+async def get_notifications(admin: dict = Depends(require_admin)):
+    notifications = []
+    
+    pending_count = await db.content_posts.count_documents({"status": "pending_review"})
+    if pending_count > 0:
+        notifications.append({"id": "pending-approvals", "type": "warning", "title": f"{pending_count} post(s) pending approval", "message": "Clients are waiting for content to be approved", "link": "/admin?tab=approvals", "created_at": datetime.now(timezone.utc).isoformat()})
+    
+    unanswered = await db.support_messages.count_documents({"status": "open"})
+    if unanswered > 0:
+        notifications.append({"id": "unanswered-messages", "type": "info", "title": f"{unanswered} unanswered message(s)", "message": "Clients are waiting for support responses", "link": "/admin?tab=messages", "created_at": datetime.now(timezone.utc).isoformat()})
+    
+    failed = await db.content_posts.count_documents({"status": "failed"})
+    if failed > 0:
+        notifications.append({"id": "failed-posts", "type": "error", "title": f"{failed} failed post(s)", "message": "Some posts failed to publish", "link": "/admin?tab=content", "created_at": datetime.now(timezone.utc).isoformat()})
+    
+    yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    new_leads = await db.leads.count_documents({"created_at": {"$gt": yesterday}})
+    if new_leads > 0:
+        notifications.append({"id": "new-leads", "type": "success", "title": f"{new_leads} new lead(s) in 24h", "message": "Check your leads dashboard", "link": "/admin?tab=clients", "created_at": datetime.now(timezone.utc).isoformat()})
+    
+    stored = await db.notifications.find({"$or": [{"user_id": admin["id"]}, {"user_id": None}]}, {"_id": 0}).sort("created_at", -1).limit(20).to_list(20)
+    notifications.extend(stored)
+    
+    return {"notifications": notifications}
+
+@router.post("/admin/notifications")
+async def create_notification(notification: NotificationCreate, admin: dict = Depends(require_admin)):
+    notif_doc = {"id": str(uuid.uuid4()), **notification.model_dump(), "created_by": admin["id"], "created_at": datetime.now(timezone.utc).isoformat(), "read": False}
+    await db.notifications.insert_one(notif_doc)
+    return {"status": "created", "id": notif_doc["id"]}
+
+@router.put("/admin/notifications/{notif_id}/read")
+async def mark_notification_read(notif_id: str, admin: dict = Depends(require_admin)):
+    await db.notifications.update_one({"id": notif_id}, {"$set": {"read": True, "read_at": datetime.now(timezone.utc).isoformat()}})
+    return {"status": "marked_read"}
+
+@router.delete("/admin/notifications/{notif_id}")
+async def dismiss_notification(notif_id: str, admin: dict = Depends(require_admin)):
+    await db.notifications.delete_one({"id": notif_id})
+    return {"status": "dismissed"}
+
+# ============== TEAM MANAGEMENT ==============
+
+@router.get("/admin/team")
+async def get_team_members(admin: dict = Depends(require_admin)):
+    team = await db.users.find({"role": {"$in": ["admin", "content_manager", "designer", "analyst", "account_manager", "viewer"]}}, {"_id": 0, "password_hash": 0}).to_list(100)
+    invites = await db.team_invites.find({"status": "pending"}, {"_id": 0}).to_list(100)
+    return {"team": team, "pending_invites": invites}
+
+@router.post("/admin/team/invite")
+async def invite_team_member(invite: TeamMemberInvite, admin: dict = Depends(require_admin)):
+    existing_user = await db.users.find_one({"email": invite.email})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="User already exists")
+    
+    existing_invite = await db.team_invites.find_one({"email": invite.email, "status": "pending"})
+    if existing_invite:
+        raise HTTPException(status_code=400, detail="Invitation already sent")
+    
+    invite_token = str(uuid.uuid4())
+    invite_doc = {
+        "id": str(uuid.uuid4()),
+        "email": invite.email,
+        "name": invite.name,
+        "role": invite.role,
+        "token": invite_token,
+        "invited_by": admin["id"],
+        "invited_at": datetime.now(timezone.utc).isoformat(),
+        "expires_at": (datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
+        "status": "pending"
+    }
+    await db.team_invites.insert_one(invite_doc)
+    
+    invite_link = f"{FRONTEND_URL}/join-team?token={invite_token}"
+    return {"status": "invited", "invite_id": invite_doc["id"], "invite_link": invite_link, "expires_at": invite_doc["expires_at"]}
+
+@router.delete("/admin/team/invite/{invite_id}")
+async def cancel_team_invite(invite_id: str, admin: dict = Depends(require_admin)):
+    await db.team_invites.delete_one({"id": invite_id})
+    return {"status": "cancelled"}
+
+@router.put("/admin/team/{user_id}/role")
+async def update_team_member_role(user_id: str, role: str, admin: dict = Depends(require_admin)):
+    valid_roles = ["admin", "content_manager", "account_manager", "viewer"]
+    if role not in valid_roles:
+        raise HTTPException(status_code=400, detail=f"Invalid role")
+    await db.users.update_one({"id": user_id}, {"$set": {"role": role, "updated_at": datetime.now(timezone.utc).isoformat()}})
+    return {"status": "updated"}
+
+@router.delete("/admin/team/{user_id}")
+async def remove_team_member(user_id: str, admin: dict = Depends(require_admin)):
+    if user_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="Cannot remove yourself")
+    await db.users.delete_one({"id": user_id, "role": {"$ne": "client"}})
+    return {"status": "removed"}
+
+@router.post("/team/join")
+async def accept_team_invite(token: str, password: str, name: Optional[str] = None):
+    invite = await db.team_invites.find_one({"token": token, "status": "pending"})
+    if not invite:
+        raise HTTPException(status_code=404, detail="Invalid or expired invitation")
+    
+    if datetime.fromisoformat(invite["expires_at"].replace("Z", "+00:00")) < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Invitation has expired")
+    
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        "id": user_id,
+        "email": invite["email"],
+        "password_hash": hash_password(password),
+        "business_name": name or invite.get("name") or "Team Member",
+        "role": invite["role"],
+        "is_admin": invite["role"] == "admin",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.users.insert_one(user_doc)
+    
+    await db.team_invites.update_one({"id": invite["id"]}, {"$set": {"status": "accepted", "accepted_at": datetime.now(timezone.utc).isoformat()}})
+    
+    access_token = create_token(user_id, invite["email"], is_admin=invite["role"] == "admin", role=invite["role"])
+    return {"status": "joined", "access_token": access_token, "user": {"id": user_id, "email": invite["email"], "role": invite["role"]}}
+
+@router.get("/admin/roles")
+async def get_team_roles(admin: dict = Depends(require_team_member)):
+    return {"roles": [{"id": role_id, "label": role_config["label"], "permissions": role_config["permissions"]} for role_id, role_config in TEAM_ROLES.items()]}
+
+@router.get("/admin/permissions")
+async def check_user_permissions(current_user: dict = Depends(require_team_member)):
+    user_role = current_user.get("role", "user")
+    role_config = TEAM_ROLES.get(user_role, {"label": "User", "permissions": []})
+    return {"user_id": current_user["id"], "role": user_role, "role_label": role_config.get("label", user_role.title()), "permissions": role_config.get("permissions", []), "is_admin": current_user.get("is_admin", False)}
+
+# ============== INVOICING ==============
+
+@router.get("/admin/invoices")
+async def get_all_invoices(admin: dict = Depends(require_admin)):
+    invoices = await db.invoices.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return {"invoices": invoices}
+
+@router.post("/admin/invoices")
+async def create_invoice(invoice: InvoiceCreate, admin: dict = Depends(require_admin)):
+    client = await db.users.find_one({"id": invoice.client_id}, {"_id": 0, "password_hash": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    invoice_number = f"SWAVE-{datetime.now().strftime('%Y%m%d')}-{str(uuid.uuid4())[:4].upper()}"
+    
+    invoice_doc = {
+        "id": str(uuid.uuid4()),
+        "invoice_number": invoice_number,
+        "client_id": invoice.client_id,
+        "client_email": client["email"],
+        "client_name": client.get("business_name", client["email"]),
+        "amount": invoice.amount,
+        "currency": invoice.currency,
+        "description": invoice.description,
+        "type": invoice.type,
+        "due_date": invoice.due_date or (datetime.now(timezone.utc) + timedelta(days=14)).isoformat(),
+        "line_items": invoice.line_items or [{"description": invoice.description, "amount": invoice.amount}],
+        "status": "pending",
+        "created_by": admin["id"],
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.invoices.insert_one(invoice_doc)
+    invoice_doc.pop("_id", None)
+    return invoice_doc
+
+@router.put("/admin/invoices/{invoice_id}/status")
+async def update_invoice_status(invoice_id: str, status: str, admin: dict = Depends(require_admin)):
+    valid_statuses = ["pending", "sent", "paid", "overdue", "cancelled"]
+    if status not in valid_statuses:
+        raise HTTPException(status_code=400, detail=f"Invalid status")
+    
+    update_data = {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()}
+    if status == "paid":
+        update_data["paid_at"] = datetime.now(timezone.utc).isoformat()
+    
+    await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
+    return {"status": "updated"}
+
+@router.put("/admin/invoices/{invoice_id}")
+async def update_invoice(invoice_id: str, updates: InvoiceUpdate, admin: dict = Depends(require_admin)):
+    update_data = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    
+    if updates.amount is not None:
+        update_data["amount"] = updates.amount
+    if updates.description is not None:
+        update_data["description"] = updates.description
+    if updates.type is not None:
+        update_data["type"] = updates.type
+    if updates.due_date is not None:
+        update_data["due_date"] = updates.due_date
+    if updates.status is not None:
+        update_data["status"] = updates.status
+        if updates.status == "paid":
+            update_data["paid_at"] = datetime.now(timezone.utc).isoformat()
+    if updates.line_items is not None:
+        update_data["line_items"] = updates.line_items
+    
+    result = await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return {"status": "updated"}
+
+@router.get("/admin/invoices/{invoice_id}")
+async def get_invoice(invoice_id: str, admin: dict = Depends(require_admin)):
+    invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return invoice
+
+@router.delete("/admin/invoices/{invoice_id}")
+async def delete_invoice(invoice_id: str, admin: dict = Depends(require_admin)):
+    await db.invoices.delete_one({"id": invoice_id})
+    return {"status": "deleted"}
+
+# ============== SETTINGS ==============
+
+@router.get("/admin/settings")
+async def get_admin_settings(admin: dict = Depends(require_admin)):
+    settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
+    if not settings:
+        settings_to_insert = {"type": "global", **DEFAULT_SETTINGS, "created_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat()}
+        await db.admin_settings.insert_one(settings_to_insert)
+        settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
+    
+    for key in DEFAULT_SETTINGS:
+        if key not in settings:
+            settings[key] = DEFAULT_SETTINGS[key]
+        elif isinstance(DEFAULT_SETTINGS[key], dict):
+            for subkey in DEFAULT_SETTINGS[key]:
+                if subkey not in settings[key]:
+                    settings[key][subkey] = DEFAULT_SETTINGS[key][subkey]
+    
+    return settings
+
+@router.put("/admin/settings")
+async def update_admin_settings(updates: SettingsUpdate, admin: dict = Depends(require_admin)):
+    update_data = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    
+    if updates.posting_limits:
+        update_data["posting_limits"] = updates.posting_limits
+    if updates.system_rules:
+        update_data["system_rules"] = updates.system_rules
+    if updates.business_info:
+        update_data["business_info"] = updates.business_info
+    if updates.notifications:
+        update_data["notifications"] = updates.notifications
+    if updates.payment_settings:
+        update_data["payment_settings"] = updates.payment_settings
+    if updates.branding:
+        update_data["branding"] = updates.branding
+    
+    result = await db.admin_settings.update_one({"type": "global"}, {"$set": update_data}, upsert=True)
+    return {"status": "updated", "modified_count": result.modified_count}
+
+@router.put("/admin/settings/{section}")
+async def update_settings_section(section: str, data: Dict[str, Any], admin: dict = Depends(require_admin)):
+    valid_sections = ["posting_limits", "system_rules", "business_info", "notifications", "payment_settings", "branding"]
+    if section not in valid_sections:
+        raise HTTPException(status_code=400, detail=f"Invalid section")
+    
+    await db.admin_settings.update_one({"type": "global"}, {"$set": {section: data, "updated_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    return {"status": "updated", "section": section}
+
+@router.post("/admin/settings/reset")
+async def reset_admin_settings(admin: dict = Depends(require_admin)):
+    settings_to_save = {"type": "global", **DEFAULT_SETTINGS, "created_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat()}
+    await db.admin_settings.replace_one({"type": "global"}, settings_to_save, upsert=True)
+    settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
+    return {"status": "reset", "settings": settings}
