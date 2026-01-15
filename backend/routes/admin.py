@@ -11,7 +11,7 @@ from pathlib import Path
 # Shared imports
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from shared.database import db, TEAM_ROLES, UPLOADS_DIR, FRONTEND_URL, PRICING_TIERS
+from shared.database import db, TEAM_ROLES, UPLOADS_DIR, FRONTEND_URL, PRICING_TIERS, require_permission
 
 # Auth dependencies
 from routes.auth import get_current_user, hash_password, create_token
@@ -30,6 +30,7 @@ async def require_admin(current_user: dict = Depends(get_current_user)):
 async def require_team_member(current_user: dict = Depends(get_current_user)):
     if not current_user.get("is_admin") and current_user.get("role") not in ["admin", "content_manager", "account_manager", "viewer"]:
         raise HTTPException(status_code=403, detail="Team access required")
+    return current_user
     return current_user
 
 # ============== MODELS ==============
