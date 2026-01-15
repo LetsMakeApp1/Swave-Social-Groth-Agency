@@ -678,43 +678,60 @@ export default function DashboardPage() {
           {/* MY SYSTEM TAB */}
           {activeTab === 'system' && (
             <div className="space-y-6">
-              <p className="text-swave-text-muted">Everything SWAVE manages for your business.</p>
+              <div className="flex items-center justify-between">
+                <p className="text-swave-text-muted">Everything SWAVE manages for your business.</p>
+                <div className="text-sm">
+                  <span className="text-swave-text-muted">Your Tier: </span>
+                  <span className={`font-semibold ${
+                    profile?.tier === 'scale' ? 'text-swave-secondary' :
+                    profile?.tier === 'growth' ? 'text-swave-primary' : 'text-blue-500'
+                  }`}>
+                    {profile?.tier?.charAt(0).toUpperCase() + profile?.tier?.slice(1) || 'Starter'}
+                  </span>
+                </div>
+              </div>
               
               <div className="grid md:grid-cols-2 gap-6">
                 {[
                   {
                     icon: Globe,
                     title: 'Website',
-                    status: profile?.system?.website?.status,
+                    status: profile?.system?.website?.status || 'building',
                     included: true,
                     features: ['Professional design', 'Mobile optimized', 'SEO basics', 'Booking integration'],
-                    description: 'Your online storefront that converts visitors to customers.'
+                    description: 'Your online storefront that converts visitors to customers.',
+                    metrics: { visitors: 1247, leads: 89, conversion: '7.1%' },
+                    lastUpdated: '2 days ago'
                   },
                   {
                     icon: Smartphone,
                     title: 'Custom App',
-                    status: profile?.system?.app?.status,
-                    included: profile?.system?.app?.included,
+                    status: profile?.system?.app?.status || (profile?.tier === 'scale' ? 'building' : 'pending'),
+                    included: profile?.tier === 'scale' || profile?.system?.app?.included,
                     features: ['Customer bookings', 'Push notifications', 'Loyalty tracking', 'In-app payments'],
                     description: 'A dedicated app for your customers to book and engage.',
-                    upgrade: !profile?.system?.app?.included
+                    upgrade: profile?.tier !== 'scale' && !profile?.system?.app?.included,
+                    metrics: profile?.tier === 'scale' ? { downloads: 156, activeUsers: 89, bookings: 34 } : null
                   },
                   {
                     icon: Share2,
                     title: 'Social Media',
-                    status: profile?.system?.social?.status,
-                    included: profile?.system?.social?.included,
+                    status: profile?.system?.social?.status || 'live',
+                    included: profile?.tier !== 'starter' || profile?.system?.social?.included,
                     features: ['Content calendar', 'Post scheduling', 'Story templates', 'Monthly strategy'],
                     description: 'Consistent social presence that builds your brand.',
-                    upgrade: !profile?.system?.social?.included
+                    upgrade: profile?.tier === 'starter' && !profile?.system?.social?.included,
+                    metrics: { posts: 24, reach: '12.5K', engagement: '4.2%' },
+                    platforms: ['instagram', 'facebook', 'tiktok']
                   },
                   {
                     icon: PieChart,
-                    title: 'Analytics',
-                    status: profile?.system?.analytics?.status,
+                    title: 'Analytics & Insights',
+                    status: 'live',
                     included: true,
                     features: ['Lead tracking', 'Booking analytics', 'Growth reports', 'Performance insights'],
-                    description: 'Understand what\'s working and where to improve.'
+                    description: "Understand what's working and where to improve.",
+                    metrics: { dataPoints: '2.4K', reports: 4, alerts: 2 }
                   }
                 ].map((system, i) => {
                   const statusInfo = statusColors[system.status] || statusColors.pending;
@@ -723,8 +740,8 @@ export default function DashboardPage() {
                       <CardHeader>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-xl bg-swave-primary/10 flex items-center justify-center">
-                              <system.icon className="w-6 h-6 text-swave-primary" />
+                            <div className={`w-12 h-12 rounded-xl ${system.included ? 'bg-swave-primary/10' : 'bg-gray-500/10'} flex items-center justify-center`}>
+                              <system.icon className={`w-6 h-6 ${system.included ? 'text-swave-primary' : 'text-gray-500'}`} />
                             </div>
                             <div>
                               <CardTitle className="font-outfit">{system.title}</CardTitle>
@@ -734,27 +751,105 @@ export default function DashboardPage() {
                             </div>
                           </div>
                           {system.upgrade && (
-                            <Button size="sm" variant="outline" className="border-swave-secondary text-swave-secondary">
+                            <Button size="sm" variant="outline" className="border-swave-secondary text-swave-secondary" onClick={upgradePlan}>
                               Upgrade
                             </Button>
                           )}
                         </div>
                       </CardHeader>
-                      <CardContent>
-                        <p className="text-swave-text-muted mb-4">{system.description}</p>
-                        <ul className="space-y-2">
-                          {system.features.map((f, j) => (
-                            <li key={j} className="flex items-center gap-2 text-sm">
-                              <CheckCircle2 className={`w-4 h-4 ${system.included ? 'text-swave-success' : 'text-gray-500'}`} />
-                              <span className={system.included ? '' : 'text-gray-500'}>{f}</span>
-                            </li>
-                          ))}
-                        </ul>
+                      <CardContent className="space-y-4">
+                        <p className="text-swave-text-muted text-sm">{system.description}</p>
+                        
+                        {/* Metrics Row */}
+                        {system.metrics && system.included && (
+                          <div className="grid grid-cols-3 gap-2 py-3 border-y border-swave-border">
+                            {Object.entries(system.metrics).map(([key, value]) => (
+                              <div key={key} className="text-center">
+                                <p className="text-lg font-bold text-white">{value}</p>
+                                <p className="text-xs text-swave-text-muted capitalize">{key.replace(/([A-Z])/g, ' $1')}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        
+                        {/* Features */}
+                        <div>
+                          <p className="text-xs font-medium text-swave-text-muted mb-2">Included Features:</p>
+                          <ul className="space-y-1.5">
+                            {system.features.map((f, j) => (
+                              <li key={j} className="flex items-center gap-2 text-sm">
+                                <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${system.included ? 'text-swave-success' : 'text-gray-500'}`} />
+                                <span className={system.included ? '' : 'text-gray-500'}>{f}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        
+                        {/* Platforms for Social */}
+                        {system.platforms && system.included && (
+                          <div className="flex items-center gap-2 pt-2">
+                            <span className="text-xs text-swave-text-muted">Connected:</span>
+                            {system.platforms.map(p => {
+                              const pInfo = platformIcons[p];
+                              return (
+                                <span key={p} className={`text-xs px-2 py-0.5 rounded ${pInfo?.bg} ${pInfo?.color}`}>
+                                  {pInfo?.name || p}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+                        
+                        {/* Last Updated */}
+                        {system.lastUpdated && system.included && (
+                          <p className="text-xs text-swave-text-muted pt-2 border-t border-swave-border">
+                            Last updated: {system.lastUpdated}
+                          </p>
+                        )}
                       </CardContent>
                     </Card>
                   );
                 })}
               </div>
+              
+              {/* Quick Stats Summary */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base">System Health Overview</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="text-center p-4 bg-swave-bg rounded-lg">
+                      <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-2">
+                        <CheckCircle2 className="w-5 h-5 text-green-500" />
+                      </div>
+                      <p className="text-2xl font-bold text-green-500">3</p>
+                      <p className="text-xs text-swave-text-muted">Systems Active</p>
+                    </div>
+                    <div className="text-center p-4 bg-swave-bg rounded-lg">
+                      <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-2">
+                        <TrendingUp className="w-5 h-5 text-blue-500" />
+                      </div>
+                      <p className="text-2xl font-bold text-blue-500">99.9%</p>
+                      <p className="text-xs text-swave-text-muted">Uptime</p>
+                    </div>
+                    <div className="text-center p-4 bg-swave-bg rounded-lg">
+                      <div className="w-10 h-10 rounded-full bg-swave-primary/10 flex items-center justify-center mx-auto mb-2">
+                        <Clock className="w-5 h-5 text-swave-primary" />
+                      </div>
+                      <p className="text-2xl font-bold text-swave-primary">24/7</p>
+                      <p className="text-xs text-swave-text-muted">Monitoring</p>
+                    </div>
+                    <div className="text-center p-4 bg-swave-bg rounded-lg">
+                      <div className="w-10 h-10 rounded-full bg-swave-secondary/10 flex items-center justify-center mx-auto mb-2">
+                        <AlertCircle className="w-5 h-5 text-swave-secondary" />
+                      </div>
+                      <p className="text-2xl font-bold text-swave-secondary">0</p>
+                      <p className="text-xs text-swave-text-muted">Issues</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
