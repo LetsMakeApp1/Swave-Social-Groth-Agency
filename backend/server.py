@@ -27,6 +27,9 @@ from emergentintegrations.payments.stripe.checkout import (
 from routes.quiz import router as quiz_router
 from routes.reviews import router as reviews_router
 from routes.auth import router as auth_router
+from routes.payments import router as payments_router
+from routes.client import router as client_router
+from routes.admin import router as admin_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -320,6 +323,9 @@ api_router = APIRouter(prefix="/api")
 api_router.include_router(quiz_router)
 api_router.include_router(reviews_router)
 api_router.include_router(auth_router)
+api_router.include_router(payments_router)
+api_router.include_router(client_router)
+api_router.include_router(admin_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
