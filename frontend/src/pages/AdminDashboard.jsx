@@ -798,7 +798,6 @@ export default function AdminDashboard() {
       setMessages(messagesRes.data.messages || []);
       setContent(contentRes.data.posts || []);
       setQuizResults(quizRes.data.results || []);
-      setNotifications(notifsRes.data.notifications || []);
       setTeam(teamRes.data.team || []);
       setPendingInvites(teamRes.data.pending_invites || []);
       setInvoices(invoicesRes.data.invoices || []);
@@ -812,6 +811,17 @@ export default function AdminDashboard() {
       } catch (e) {
         console.log('Templates not loaded:', e);
       }
+      
+      // Generate actionable notifications from loaded data
+      const actionableNotifs = generateNotifications({
+        content: contentRes.data.posts || [],
+        messages: messagesRes.data.messages || [],
+        invoices: invoicesRes.data.invoices || [],
+        leads: leadsRes.data.leads || [],
+        reviews: reviewsRes.data.reviews || []
+      });
+      setNotifications(actionableNotifs);
+      
     } catch (error) {
       console.error('Error loading admin data:', error);
       if (error.response?.status === 403) {
