@@ -2281,7 +2281,32 @@ export default function AdminDashboard() {
 
               {/* Calendar View */}
               {contentView === 'calendar' && (
-                <ContentCalendar content={content} clients={clients} />
+                <ContentCalendar 
+                  content={content} 
+                  clients={clients}
+                  onDateClick={(date) => {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    if (date >= today) {
+                      setCalendarSelectedDate(date);
+                      const formattedDate = date.toISOString().split('T')[0];
+                      setNewPost(prev => ({ ...prev, scheduled_date: formattedDate }));
+                      setShowQuickScheduleModal(true);
+                    }
+                  }}
+                  onPostClick={(post) => {
+                    // Find and scroll to post in list view, or open edit modal
+                    setContentView('list');
+                    setTimeout(() => {
+                      const element = document.getElementById(`post-${post.id}`);
+                      if (element) {
+                        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        element.classList.add('ring-2', 'ring-swave-secondary');
+                        setTimeout(() => element.classList.remove('ring-2', 'ring-swave-secondary'), 2000);
+                      }
+                    }, 100);
+                  }}
+                />
               )}
 
               {/* List View */}
