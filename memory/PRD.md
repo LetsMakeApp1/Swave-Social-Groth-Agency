@@ -31,9 +31,19 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 - Images display correctly in content creator
 
 ### Automations Moved to Settings (COMPLETED ✅)
-- Removed standalone "Automations" sidebar entry
-- Added "Automations" as a sub-tab within the Settings section
-- Maintains same functionality: Quiz Completion Email, Invoice Auto-Send, Approval Reminders, 30-Day Upsell, Inactive Client Alert
+- Removed standalone "Automations" from sidebar
+- Added as sub-tab within Settings section (alongside Posting Limits, System Rules, etc.)
+- Same functionality preserved: Quiz Email, Invoice Auto-Send, Approval Reminders, etc.
+
+### Social Accounts Moved to Client Detail (COMPLETED ✅)
+- Removed standalone "Social Accounts" tab from sidebar (per user feedback)
+- Social accounts now displayed within each client's detail view as a "Social" tab
+- Cleaner information architecture - client data stays with client
+
+### Admin Profile Avatar Added (COMPLETED ✅)
+- Added admin avatar/profile section to top right header
+- Shows username and "Administrator" role
+- Provides visual identity for logged-in admin user
 
 ---
 
