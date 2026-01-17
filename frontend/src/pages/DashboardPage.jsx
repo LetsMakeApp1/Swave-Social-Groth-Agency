@@ -35,7 +35,14 @@ import {
   Bell,
   ToggleLeft,
   ToggleRight,
-  Zap
+  Zap,
+  Instagram,
+  Facebook,
+  Twitter,
+  Linkedin,
+  Music,
+  Plus,
+  Link as LinkIcon
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
