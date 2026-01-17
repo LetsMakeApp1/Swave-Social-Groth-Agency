@@ -165,6 +165,7 @@ api_router.include_router(payments_router)
 api_router.include_router(client_router)
 api_router.include_router(admin_router)
 api_router.include_router(whatsapp_router)
+api_router.include_router(websocket_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
