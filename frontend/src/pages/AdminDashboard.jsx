@@ -2002,6 +2002,7 @@ export default function AdminDashboard() {
                   <Tabs value={clientDetailTab} onValueChange={setClientDetailTab}>
                     <TabsList className="bg-swave-bg mb-4">
                       <TabsTrigger value="overview">Overview</TabsTrigger>
+                      <TabsTrigger value="social">Social</TabsTrigger>
                       <TabsTrigger value="content">Content</TabsTrigger>
                       <TabsTrigger value="analytics">Analytics</TabsTrigger>
                       <TabsTrigger value="invoices">Invoices</TabsTrigger>
