@@ -243,7 +243,6 @@ const sidebarItems = [
   { id: 'social', icon: Share2, label: 'Social Accounts', color: 'text-blue-500' },
   { id: 'analytics', icon: BarChart3, label: 'Analytics', color: 'text-green-500' },
   { id: 'invoices', icon: CreditCard, label: 'Invoices & Payments', color: 'text-emerald-500' },
-  { id: 'automations', icon: Zap, label: 'Automations', color: 'text-orange-500' },
   { id: 'team', icon: UserCheck, label: 'Team', color: 'text-indigo-500' },
   { id: 'settings', icon: Settings, label: 'Settings', color: 'text-gray-400' },
 ];
