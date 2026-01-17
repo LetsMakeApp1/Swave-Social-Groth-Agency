@@ -2330,7 +2330,7 @@ export default function AdminDashboard() {
                             <div 
                               className="w-16 h-16 rounded-lg border border-swave-border bg-swave-bg items-center justify-center hidden"
                             >
-                              <ImageIcon className="w-6 h-6 text-swave-text-muted" />
+                              <Image className="w-6 h-6 text-swave-text-muted" />
                             </div>
                             <button
                               onClick={() => removeMedia(index)}
