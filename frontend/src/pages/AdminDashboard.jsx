@@ -840,56 +840,83 @@ export default function AdminDashboard() {
         break;
         
       case 'new_message':
-        // Add to messages and show notification
-        setNotifications(prev => [...prev, {
+        // Add actionable notification for new message
+        setNotifications(prev => [{
           id: Date.now(),
           type: 'info',
+          icon: MessageSquare,
           title: 'New Message',
           message: wsMessage.data?.preview || 'You have a new message',
-          timestamp: wsMessage.timestamp
-        }]);
+          time: 'Just now',
+          action: {
+            tab: 'communications',
+            label: 'View message'
+          }
+        }, ...prev]);
         toast.info('New message received');
-        // Refresh messages
         loadAllData();
         break;
         
       case 'approval_request':
-        setNotifications(prev => [...prev, {
+        setNotifications(prev => [{
           id: Date.now(),
           type: 'warning',
+          icon: CheckCircle2,
           title: 'Approval Needed',
           message: wsMessage.data?.title || 'New content needs approval',
-          timestamp: wsMessage.timestamp
-        }]);
+          time: 'Just now',
+          action: {
+            tab: 'approvals',
+            label: 'Review content'
+          }
+        }, ...prev]);
         toast.info('New content awaiting approval');
         loadAllData();
         break;
         
       case 'payment_received':
-        setNotifications(prev => [...prev, {
+        setNotifications(prev => [{
           id: Date.now(),
           type: 'success',
+          icon: DollarSign,
           title: 'Payment Received',
-          message: `$${wsMessage.data?.amount || '0'} payment received`,
-          timestamp: wsMessage.timestamp
-        }]);
+          message: `$${wsMessage.data?.amount || '0'} from ${wsMessage.data?.client || 'client'}`,
+          time: 'Just now',
+          action: {
+            tab: 'invoices',
+            label: 'View payment'
+          }
+        }, ...prev]);
         toast.success('New payment received!');
         loadAllData();
         break;
         
       case 'client_activity':
-        // Just refresh data for client activity
+        setNotifications(prev => [{
+          id: Date.now(),
+          type: 'info',
+          icon: Users,
+          title: 'Client Activity',
+          message: wsMessage.data?.message || 'A client performed an action',
+          time: 'Just now',
+          action: wsMessage.data?.client_id ? {
+            tab: 'clients',
+            clientId: wsMessage.data.client_id,
+            label: 'View client'
+          } : { tab: 'clients', label: 'View clients' }
+        }, ...prev]);
         loadAllData();
         break;
         
       case 'notification':
-        setNotifications(prev => [...prev, {
+        setNotifications(prev => [{
           id: Date.now(),
           type: wsMessage.data?.type || 'info',
           title: wsMessage.data?.title || 'Notification',
           message: wsMessage.data?.message || '',
-          timestamp: wsMessage.timestamp
-        }]);
+          time: 'Just now',
+          action: wsMessage.data?.action || null
+        }, ...prev]);
         break;
         
       default:
