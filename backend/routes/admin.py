@@ -385,10 +385,10 @@ async def upload_media(request: Request, file: UploadFile = File(...), admin: di
         forwarded_proto = request.headers.get("x-forwarded-proto", "https")
         if forwarded_host:
             base_url = f"{forwarded_proto}://{forwarded_host}"
-        media_url = f"{base_url}/uploads/{filename}"
+        media_url = f"{base_url}/api/uploads/{filename}"
     else:
-        # Use configured backend URL - note: /uploads is served directly, not under /api
-        media_url = f"{backend_url}/uploads/{filename}"
+        # Use configured backend URL with /api/uploads path
+        media_url = f"{backend_url}/api/uploads/{filename}"
     
     return {
         "id": media_doc["id"],
