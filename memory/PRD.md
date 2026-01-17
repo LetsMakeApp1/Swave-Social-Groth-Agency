@@ -119,11 +119,8 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 
 ## Remaining Work
 
-### P2 - Medium Priority
-- [ ] Implement Real-time Updates (Websockets)
-- [ ] Dynamic Payment Currency (USD vs EC$)
-
 ### P3 - Future
+- [ ] Implement Real-time Updates (Websockets)
 - [ ] Social media API integration (Meta, TikTok)
 - [ ] Domain verification for production emails
 - [ ] Production deployment to swaveservices.com
