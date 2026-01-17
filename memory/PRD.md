@@ -15,7 +15,19 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 
 ---
 
-## ✅ Latest Fixes (January 17, 2026)
+## ✅ Latest Fixes (December 2025)
+
+### Admin/Client Routing Fix (VERIFIED ✅)
+- Fixed critical bug where admin users were being shown client dashboard
+- Admin login now correctly redirects to `/admin`
+- Admin manually navigating to `/dashboard` gets redirected back to `/admin`
+- Client login correctly redirects to `/dashboard`
+- Client attempting to access `/admin` gets blocked with toast notification
+- Test report: `/app/test_reports/iteration_13.json`
+
+---
+
+## ✅ Previous Fixes (January 17, 2026)
 
 ### Communications Hub Consolidation
 - Merged Messages, WhatsApp, and Templates into single "Communications" tab
