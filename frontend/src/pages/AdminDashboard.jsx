@@ -703,6 +703,8 @@ export default function AdminDashboard() {
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
+  const [calendarSelectedDate, setCalendarSelectedDate] = useState(null);
+  const [showQuickScheduleModal, setShowQuickScheduleModal] = useState(false);
   
   // Forms
   const [newPost, setNewPost] = useState({ 
