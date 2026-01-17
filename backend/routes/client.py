@@ -939,3 +939,124 @@ async def get_my_review(current_user: dict = Depends(get_current_user)):
         return {"has_review": False, "review": None}
     
     return {"has_review": True, "review": review}
+
+# ============== USER PROFILE ==============
+
+class ProfileUpdate(BaseModel):
+    business_name: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    avatar_url: Optional[str] = None
+    website: Optional[str] = None
+    address: Optional[str] = None
+    bio: Optional[str] = None
+    social_links: Optional[dict] = None
+
+@router.get("/profile")
+async def get_user_profile(current_user: dict = Depends(get_current_user)):
+    """Get full user profile"""
+    user = await db.users.find_one(
+        {"id": current_user["id"]},
+        {"_id": 0, "password_hash": 0}
+    )
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Get onboarding progress
+    onboarding = await db.onboarding_progress.find_one(
+        {"user_id": current_user["id"]},
+        {"_id": 0}
+    )
+    
+    return {
+        "id": user["id"],
+        "email": user["email"],
+        "business_name": user.get("business_name", ""),
+        "phone": user.get("phone", ""),
+        "tier": user.get("tier", "starter"),
+        "role": user.get("role", "client"),
+        "avatar_url": user.get("avatar_url", ""),
+        "website": user.get("website", ""),
+        "address": user.get("address", ""),
+        "bio": user.get("bio", ""),
+        "social_links": user.get("social_links", {}),
+        "created_at": user.get("created_at", ""),
+        "onboarding_status": onboarding.get("status", "new") if onboarding else "new",
+        "onboarding_progress": onboarding.get("progress", 0) if onboarding else 0
+    }
+
+@router.put("/profile")
+async def update_user_profile(updates: ProfileUpdate, current_user: dict = Depends(get_current_user)):
+    """Update user profile"""
+    update_data = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    
+    if updates.business_name is not None:
+        update_data["business_name"] = updates.business_name
+    if updates.phone is not None:
+        update_data["phone"] = updates.phone
+    if updates.avatar_url is not None:
+        update_data["avatar_url"] = updates.avatar_url
+    if updates.website is not None:
+        update_data["website"] = updates.website
+    if updates.address is not None:
+        update_data["address"] = updates.address
+    if updates.bio is not None:
+        update_data["bio"] = updates.bio
+    if updates.social_links is not None:
+        update_data["social_links"] = updates.social_links
+    
+    # Email change requires verification (for now, just update it)
+    if updates.email is not None and updates.email != current_user["email"]:
+        # Check if email is already in use
+        existing = await db.users.find_one({"email": updates.email, "id": {"$ne": current_user["id"]}})
+        if existing:
+            raise HTTPException(status_code=400, detail="Email already in use")
+        update_data["email"] = updates.email
+    
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": update_data}
+    )
+    
+    return {"status": "updated", "message": "Profile updated successfully"}
+
+@router.post("/profile/avatar")
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user)
+):
+    """Upload profile avatar"""
+    allowed_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+    
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Only images allowed (JPEG, PNG, GIF, WebP)")
+    
+    contents = await file.read()
+    max_size = 5 * 1024 * 1024  # 5MB
+    
+    if len(contents) > max_size:
+        raise HTTPException(status_code=400, detail="Image too large (max 5MB)")
+    
+    # Save avatar
+    avatars_folder = UPLOADS_DIR / "avatars"
+    avatars_folder.mkdir(parents=True, exist_ok=True)
+    
+    ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+    filename = f"{current_user['id']}_avatar.{ext}"
+    file_path = avatars_folder / filename
+    
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    
+    # Generate URL
+    backend_url = os.environ.get("REACT_APP_BACKEND_URL", "")
+    avatar_url = f"{backend_url}/uploads/avatars/{filename}"
+    
+    # Update user record
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"avatar_url": avatar_url, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return {"status": "uploaded", "avatar_url": avatar_url}
