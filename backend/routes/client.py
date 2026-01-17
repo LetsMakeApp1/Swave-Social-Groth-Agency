@@ -771,3 +771,171 @@ async def update_auto_pay(enabled: bool, current_user: dict = Depends(get_curren
         {"$set": {"auto_pay": enabled, "updated_at": datetime.now(timezone.utc).isoformat()}}
     )
     return {"status": "updated", "auto_pay": enabled}
+
+# ============== SCHEDULE CALL (PUBLIC) ==============
+
+@router.post("/schedule-call")
+async def schedule_consultation_call(request: ScheduleCallRequest, background_tasks: BackgroundTasks):
+    """Schedule a consultation call - sends emails to both client and admin"""
+    
+    booking_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Create booking record
+    booking_doc = {
+        "id": booking_id,
+        "date": request.date,
+        "time_slot": request.time_slot,
+        "notes": request.notes,
+        "name": request.name,
+        "email": request.email,
+        "phone": request.phone,
+        "quiz_result_id": request.quiz_result_id,
+        "status": "scheduled",
+        "source": "quiz_result",
+        "created_at": now
+    }
+    
+    # If we have quiz result, get additional info
+    tier_name = "Consultation"
+    if request.quiz_result_id:
+        quiz_result = await db.quiz_results.find_one({"id": request.quiz_result_id}, {"_id": 0})
+        if quiz_result:
+            booking_doc["tier"] = quiz_result.get("tier")
+            tier_name = quiz_result.get("tier_name", tier_name)
+    
+    await db.bookings.insert_one(booking_doc)
+    
+    # Send emails
+    if RESEND_API_KEY:
+        # Email to potential client
+        if request.email:
+            try:
+                resend.emails.send({
+                    "from": SENDER_EMAIL,
+                    "to": request.email,
+                    "subject": "Your SWAVE Consultation is Scheduled! 🎉",
+                    "html": f"""
+                    <html><body style="font-family: sans-serif; padding: 20px; background: #1a1a2e; color: #fff;">
+                    <div style="max-width: 500px; margin: 0 auto; padding: 30px; background: #252540; border-radius: 12px;">
+                        <h1 style="color: #00d4aa; margin-bottom: 20px;">Your Call is Booked! 📅</h1>
+                        <p style="color: #a0a0b0; margin-bottom: 20px;">Hi {request.name or 'there'},</p>
+                        <p style="color: #a0a0b0; margin-bottom: 20px;">We're excited to speak with you about your {tier_name} system!</p>
+                        
+                        <div style="background: #1a1a2e; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                            <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">📅 Date:</strong> <span style="color: #fff;">{request.date}</span></p>
+                            <p style="margin: 0;"><strong style="color: #00d4aa;">⏰ Time:</strong> <span style="color: #fff;">{request.time_slot}</span></p>
+                        </div>
+                        
+                        <p style="color: #a0a0b0; margin-bottom: 20px;">During our call, we'll discuss your business goals and how SWAVE can help you grow.</p>
+                        
+                        <p style="color: #666; font-size: 14px; margin-top: 30px;">If you need to reschedule, just reply to this email.</p>
+                        <p style="color: #a0a0b0; margin-top: 30px;">Looking forward to speaking with you!</p>
+                        <p style="color: #00d4aa;">- The SWAVE Team</p>
+                    </div>
+                    </body></html>
+                    """
+                })
+                logger.info(f"Booking confirmation sent to {request.email}")
+            except Exception as e:
+                logger.error(f"Failed to send client booking email: {e}")
+        
+        # Email to admin
+        try:
+            resend.emails.send({
+                "from": SENDER_EMAIL,
+                "to": ADMIN_EMAIL,
+                "subject": f"🔔 New Consultation Booked: {request.name or request.email or 'Unknown'}",
+                "html": f"""
+                <html><body style="font-family: sans-serif; padding: 20px; background: #1a1a2e; color: #fff;">
+                <div style="max-width: 500px; margin: 0 auto; padding: 30px; background: #252540; border-radius: 12px;">
+                    <h1 style="color: #ff6b6b; margin-bottom: 20px;">New Consultation Request! 🎯</h1>
+                    
+                    <div style="background: #1a1a2e; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">👤 Name:</strong> <span style="color: #fff;">{request.name or 'Not provided'}</span></p>
+                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">📧 Email:</strong> <span style="color: #fff;">{request.email or 'Not provided'}</span></p>
+                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">📱 Phone:</strong> <span style="color: #fff;">{request.phone or 'Not provided'}</span></p>
+                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">🎯 Tier Interest:</strong> <span style="color: #fff;">{tier_name}</span></p>
+                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">📅 Requested Date:</strong> <span style="color: #fff;">{request.date}</span></p>
+                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">⏰ Requested Time:</strong> <span style="color: #fff;">{request.time_slot}</span></p>
+                        {f'<p style="margin: 0;"><strong style="color: #00d4aa;">📝 Notes:</strong> <span style="color: #fff;">{request.notes}</span></p>' if request.notes else ''}
+                    </div>
+                    
+                    <p style="color: #a0a0b0;">Booking ID: {booking_id}</p>
+                    
+                    <a href="{FRONTEND_URL}/admin" style="display: inline-block; background: linear-gradient(135deg, #00d4aa, #00b896); color: white; padding: 14px 28px; border-radius: 25px; text-decoration: none; font-weight: bold; margin: 20px 0;">View in Admin Panel</a>
+                </div>
+                </body></html>
+                """
+            })
+            logger.info(f"Admin notification sent for booking {booking_id}")
+        except Exception as e:
+            logger.error(f"Failed to send admin booking notification: {e}")
+    
+    return {
+        "status": "scheduled",
+        "booking_id": booking_id,
+        "message": "Your consultation has been scheduled! Check your email for confirmation."
+    }
+
+# ============== CLIENT REVIEWS ==============
+
+@router.post("/reviews/submit")
+async def submit_client_review(review: ClientReviewCreate, current_user: dict = Depends(get_current_user)):
+    """Submit a review (authenticated clients only)"""
+    
+    # Check if client has already submitted a review
+    existing = await db.reviews.find_one({"submitted_by": current_user["id"]})
+    if existing:
+        raise HTTPException(status_code=400, detail="You have already submitted a review. Contact support to update it.")
+    
+    review_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    review_doc = {
+        "id": review_id,
+        "author_name": current_user.get("business_name", current_user["email"].split("@")[0]),
+        "business_name": current_user.get("business_name"),
+        "author_email": current_user["email"],
+        "rating": review.rating,
+        "review_text": review.review_text,
+        "tier": current_user.get("tier"),
+        "submitted_by": current_user["id"],
+        "featured": False,  # Admin must manually feature
+        "display_order": 999,  # Default to end
+        "status": "pending",  # Pending admin approval
+        "created_at": now
+    }
+    
+    await db.reviews.insert_one(review_doc)
+    
+    # Notify admin of new review
+    await db.notifications.insert_one({
+        "id": str(uuid.uuid4()),
+        "type": "review",
+        "title": "New Client Review Submitted",
+        "message": f"{current_user.get('business_name', 'A client')} submitted a {review.rating}-star review",
+        "link": "/admin?tab=reviews",
+        "user_id": None,  # For all admins
+        "created_at": now,
+        "read": False
+    })
+    
+    return {
+        "status": "submitted",
+        "review_id": review_id,
+        "message": "Thank you for your review! It will be visible after admin approval."
+    }
+
+@router.get("/reviews/my-review")
+async def get_my_review(current_user: dict = Depends(get_current_user)):
+    """Get the authenticated client's submitted review"""
+    review = await db.reviews.find_one(
+        {"submitted_by": current_user["id"]},
+        {"_id": 0}
+    )
+    
+    if not review:
+        return {"has_review": False, "review": None}
+    
+    return {"has_review": True, "review": review}
