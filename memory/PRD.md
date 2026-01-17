@@ -111,7 +111,6 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 
 ### P2 - Medium Priority
 - [ ] Implement Real-time Updates (Websockets)
-- [ ] Move "Automations" to Settings
 - [ ] Dynamic Payment Currency (USD vs EC$)
 
 ### P3 - Future
