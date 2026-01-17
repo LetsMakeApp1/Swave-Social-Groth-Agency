@@ -165,6 +165,14 @@ export default function DashboardPage() {
       setClientAssets(assetsRes.data.assets || []);
       setNotifications(notifsRes.data.notifications || []);
       setAutoPay(profileRes.data?.auto_pay !== false); // Default to true
+      
+      // Load social accounts
+      try {
+        const socialRes = await axios.get(`${API_URL}/social-accounts`);
+        setSocialAccounts(socialRes.data.accounts || []);
+      } catch (e) {
+        console.log('Social accounts not loaded');
+      }
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
