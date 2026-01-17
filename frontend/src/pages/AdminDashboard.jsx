@@ -2305,21 +2305,42 @@ export default function AdminDashboard() {
                   <div>
                     <Label className="text-xs mb-2 block">Media</Label>
                     <div className="flex flex-wrap gap-2 mb-2">
-                      {newPost.media_urls.map((url, index) => (
-                        <div key={index} className="relative group">
-                          <img 
-                            src={url} 
-                            alt={`Media ${index + 1}`} 
-                            className="w-16 h-16 object-cover rounded-lg border border-swave-border"
-                          />
-                          <button
-                            onClick={() => removeMedia(index)}
-                            className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                          >
-                            <X className="w-3 h-3 text-white" />
-                          </button>
-                        </div>
-                      ))}
+                      {newPost.media_urls.map((media, index) => {
+                        // Handle both old format (string) and new format (object)
+                        const url = typeof media === 'string' ? media : media.url;
+                        const isVideo = typeof media === 'object' ? media.is_video : url?.match(/\.(mp4|mov|webm|avi)$/i);
+                        
+                        return (
+                          <div key={index} className="relative group">
+                            {isVideo ? (
+                              <div className="w-16 h-16 rounded-lg border border-swave-border bg-swave-bg flex items-center justify-center">
+                                <Video className="w-6 h-6 text-swave-primary" />
+                              </div>
+                            ) : (
+                              <img 
+                                src={url} 
+                                alt={`Media ${index + 1}`} 
+                                className="w-16 h-16 object-cover rounded-lg border border-swave-border"
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                  e.target.nextSibling.style.display = 'flex';
+                                }}
+                              />
+                            )}
+                            <div 
+                              className="w-16 h-16 rounded-lg border border-swave-border bg-swave-bg items-center justify-center hidden"
+                            >
+                              <ImageIcon className="w-6 h-6 text-swave-text-muted" />
+                            </div>
+                            <button
+                              onClick={() => removeMedia(index)}
+                              className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <X className="w-3 h-3 text-white" />
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                     <input
                       type="file"
