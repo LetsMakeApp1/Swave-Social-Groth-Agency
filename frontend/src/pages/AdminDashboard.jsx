@@ -668,11 +668,14 @@ const WhatsAppPanel = () => {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const { user, logout, isAuthenticated, loading: authLoading } = useAuth();
+  const { user, token, logout, isAuthenticated, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  
+  // WebSocket for real-time updates
+  const { isConnected: wsConnected, lastMessage: wsMessage, connectionStatus } = useWebSocket(token);
   
   // Data states
   const [stats, setStats] = useState(null);
