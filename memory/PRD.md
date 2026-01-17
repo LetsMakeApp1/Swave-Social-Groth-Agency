@@ -45,6 +45,19 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 - Shows username and "Administrator" role
 - Provides visual identity for logged-in admin user
 
+### Media Upload Display Fixed (COMPLETED ✅)
+- Fixed broken media preview in content creator
+- Now properly handles both images and videos
+- Videos show video icon, images show thumbnails
+
+### Dynamic Payment Currency (COMPLETED ✅)
+- Backend now uses admin-configured currency settings
+- Payment Settings UI in Settings > Payments:
+  - Default Currency selector (EC$ or USD)
+  - Configurable EC$ to USD exchange rate
+  - Payment method toggles (Stripe, PayPal, Bank Transfer)
+- New `/api/payments/settings` endpoint for frontend access
+
 ---
 
 ## ✅ Previous Fixes (January 17, 2026)
