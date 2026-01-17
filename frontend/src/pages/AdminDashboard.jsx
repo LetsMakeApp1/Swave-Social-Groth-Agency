@@ -830,6 +830,73 @@ export default function AdminDashboard() {
     toast.success('Data refreshed');
   };
 
+  // Handle WebSocket messages for real-time updates
+  useEffect(() => {
+    if (!wsMessage) return;
+    
+    switch (wsMessage.type) {
+      case 'connected':
+        console.log('WebSocket connected:', wsMessage.message);
+        break;
+        
+      case 'new_message':
+        // Add to messages and show notification
+        setNotifications(prev => [...prev, {
+          id: Date.now(),
+          type: 'info',
+          title: 'New Message',
+          message: wsMessage.data?.preview || 'You have a new message',
+          timestamp: wsMessage.timestamp
+        }]);
+        toast.info('New message received');
+        // Refresh messages
+        loadAllData();
+        break;
+        
+      case 'approval_request':
+        setNotifications(prev => [...prev, {
+          id: Date.now(),
+          type: 'warning',
+          title: 'Approval Needed',
+          message: wsMessage.data?.title || 'New content needs approval',
+          timestamp: wsMessage.timestamp
+        }]);
+        toast.info('New content awaiting approval');
+        loadAllData();
+        break;
+        
+      case 'payment_received':
+        setNotifications(prev => [...prev, {
+          id: Date.now(),
+          type: 'success',
+          title: 'Payment Received',
+          message: `$${wsMessage.data?.amount || '0'} payment received`,
+          timestamp: wsMessage.timestamp
+        }]);
+        toast.success('New payment received!');
+        loadAllData();
+        break;
+        
+      case 'client_activity':
+        // Just refresh data for client activity
+        loadAllData();
+        break;
+        
+      case 'notification':
+        setNotifications(prev => [...prev, {
+          id: Date.now(),
+          type: wsMessage.data?.type || 'info',
+          title: wsMessage.data?.title || 'Notification',
+          message: wsMessage.data?.message || '',
+          timestamp: wsMessage.timestamp
+        }]);
+        break;
+        
+      default:
+        console.log('Unknown WebSocket message type:', wsMessage.type);
+    }
+  }, [wsMessage]);
+
   const handleLogout = () => {
     logout();
     navigate('/');
