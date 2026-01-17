@@ -1,9 +1,11 @@
 # Client Routes - Profile, Dashboard, Notifications, Assets, Support
-from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form, BackgroundTasks
+from pydantic import BaseModel, Field
 from typing import Optional
 import uuid
 import os
+import resend
+import logging
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -14,6 +16,16 @@ from shared.database import db, PRICING_TIERS, UPLOADS_DIR
 
 # Auth dependency
 from routes.auth import get_current_user
+
+logger = logging.getLogger(__name__)
+
+# Email Config
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
+ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@swave.com')
+if RESEND_API_KEY:
+    resend.api_key = RESEND_API_KEY
 
 router = APIRouter(tags=["Client"])
 
@@ -26,6 +38,19 @@ class SupportMessage(BaseModel):
 
 class ContentFeedback(BaseModel):
     feedback: str
+
+class ScheduleCallRequest(BaseModel):
+    date: str
+    time_slot: str
+    notes: Optional[str] = None
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    quiz_result_id: Optional[str] = None
+
+class ClientReviewCreate(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    review_text: str
 
 # ============== DASHBOARD ROUTES ==============
 
