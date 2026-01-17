@@ -1417,12 +1417,13 @@ export default function AdminDashboard() {
               >
                 <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
               </Button>
-              <div className="relative">
+              <div className="relative" ref={notificationsRef}>
                 <Button 
                   variant="ghost" 
                   size="sm" 
                   className="relative text-swave-text-muted hover:text-white"
                   onClick={() => setShowNotifications(!showNotifications)}
+                  data-testid="notifications-btn"
                 >
                   <Bell className="w-4 h-4" />
                   {notifications.length > 0 && (
@@ -1440,6 +1441,7 @@ export default function AdminDashboard() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
                       className="absolute right-0 top-full mt-2 w-80 bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
+                      data-testid="notifications-dropdown"
                     >
                       <div className="p-3 border-b border-swave-border flex items-center justify-between">
                         <h4 className="font-semibold text-sm">Notifications</h4>
