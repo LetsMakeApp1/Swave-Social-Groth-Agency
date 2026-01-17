@@ -15,6 +15,24 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 
 ---
 
+## ✅ Latest Fixes (January 17, 2026)
+
+### Communications Hub Consolidation
+- Merged Messages, WhatsApp, and Templates into single "Communications" tab
+- Sub-tabs: Support Inbox (incoming client messages), WhatsApp (outbound), Templates (reusable)
+- Badge shows unread message count on sidebar
+
+### Media Upload Fix
+- Changed uploads path from `/uploads` to `/api/uploads` to route through backend
+- Kubernetes ingress now properly routes media requests to backend
+- Images and videos now display correctly in both admin and client dashboards
+
+### Social Accounts Error Fix
+- Added missing `Music` and `Inbox` icons to imports
+- Social Accounts tab now displays without errors
+
+---
+
 ## ✅ Completed Work (January 17, 2026)
 
 ### P0 Fixes Implemented
