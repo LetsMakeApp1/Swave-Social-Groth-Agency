@@ -91,6 +91,7 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 ---
 
 ## Test Reports
+- `iteration_13.json` - Admin/Client Routing Fix (100% frontend pass)
 - `iteration_12.json` - P0 Fixes (86% backend, 100% frontend)
 - `iteration_11.json` - Previous: Reports + WhatsApp UI
 
