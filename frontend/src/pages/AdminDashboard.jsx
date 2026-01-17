@@ -1484,6 +1484,19 @@ export default function AdminDashboard() {
                   )}
                 </AnimatePresence>
               </div>
+              
+              {/* Admin Profile Avatar */}
+              <div className="flex items-center gap-2 ml-2 pl-2 border-l border-swave-border">
+                <div className="w-8 h-8 rounded-full bg-swave-primary/20 flex items-center justify-center">
+                  <span className="text-sm font-semibold text-swave-primary">
+                    {user?.email?.charAt(0).toUpperCase() || 'A'}
+                  </span>
+                </div>
+                <div className="hidden sm:block">
+                  <p className="text-sm font-medium leading-none">{user?.email?.split('@')[0] || 'Admin'}</p>
+                  <p className="text-xs text-swave-text-muted">Administrator</p>
+                </div>
+              </div>
             </div>
           </div>
         </header>
