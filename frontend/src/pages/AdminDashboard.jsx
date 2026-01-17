@@ -701,6 +701,7 @@ export default function AdminDashboard() {
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [calendarSelectedDate, setCalendarSelectedDate] = useState(null);
   const [showQuickScheduleModal, setShowQuickScheduleModal] = useState(false);
+  const [mediaPreview, setMediaPreview] = useState(null); // For media preview modal
   
   // Refs for click-outside handling
   const notificationsRef = useRef(null);
