@@ -1,171 +1,193 @@
-<analysis>**original_problem_statement:** The user wants to build SWAVE, a comprehensive growth operating system for service-based businesses in St. Lucia. The primary goal is to create a single, connected platform for client acquisition, onboarding, and management, replacing the need for multiple disparate tools.
-
-The user has requested the creation of a full-featured Admin Panel, bug fixes and functional improvements for the client-facing dashboard, and the implementation of several new features like a ratings/reviews system, multi-platform social media posting, and invoice editing.
+<analysis>**original_problem_statement:** The user wants to build SWAVE, a comprehensive growth operating system for service-based businesses in St. Lucia. The primary goal is to create a single, connected platform for client acquisition, onboarding, and management.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Admin Panel:** Build a comprehensive backend system with modules for a Dashboard, Client Management, Content Creation (Post Builder & Calendar), Client Approvals, Invoicing (Stripe, PayPal, Card), Team Management, and editable System Settings.
-2.  **Client Dashboard:**
-    *   Complete the My System and Reports screens with detailed views and functionality.
-    *   Fix bugs related to plan upgrades, broken images, and add an auto-pay toggle and notification system.
-3.  **Content Management:**
-    *   Support posting to Instagram, Facebook, TikTok, LinkedIn, X, Snapchat, Pinterest, Twitch, and Threads.
-    *   Allow posting the same content to multiple platforms at once.
-    *   Fix image upload issues where media appears broken after being added to a post.
-4.  **Quiz & Onboarding:**
-    *   Differentiate the quiz for clients interested in different services (e.g., design vs. marketing vs. web dev).
-    *   Change the budget question to use predefined ranges.
-    *   Allow users to edit their quiz responses or retake the quiz from the results page.
-    *   Add Quiz Insights to the results page to explain why a specific tier was recommended.
-5.  **Invoicing & Payments:**
-    *   Integrate Stripe and PayPal.
-    *   Support both USD and XCD currencies.
-    *   Allow admins to edit and view past invoices.
-6.  **Ratings & Reviews:** Create a system for clients to leave reviews, for admins to manage them, and to display selected reviews on the homepage in a carousel.
-7.  **Team & Permissions:** Implement a role-based permission system for admin users.
-8.  **Backend Architecture:** Refactor the monolithic backend into a modular, maintainable structure.
+The user has provided a substantial list of new requirements, bug fixes, and usability improvements. The key items are:
+1.  **Dashboard & UI/UX Overhaul:**
+    *   Fix UI discrepancies between local and platform previews.
+    *   Make the admin dashboard more interactive and action-oriented.
+    *   Improve the content calendar to be more functional.
+    *   Add real-time updates for multi-user collaboration.
+    *   Implement interactive notifications and ensure pop-ups close on outside clicks.
+2.  **User & Auth Features:**
+    *   Implement password reset/retrieval.
+    *   Create a user profile page for editing personal info and avatar.
+3.  **Core Feature Changes:**
+    *   **Post-Quiz Flow:** Remove the payment step after the quiz. Instead, prompt users to schedule a call, which should trigger an email notification to the admin.
+    *   **Review System:** Change the flow so only logged-in clients can leave reviews. Admins should only be able to manage and feature existing reviews, not create them.
+    *   **Social Media:** Add the UI for clients to link their social media accounts.
+    *   **Message Templates:** Allow admins to create and save pre-built message templates.
+4.  **Bug Fixes:**
+    *   Fix the unread messages link on the dashboard, which leads to a blank screen.
+    *   Fix the recurring issue of uploaded media images appearing broken.
+5.  **Configuration & Integrations:**
+    *   Configure the WhatsApp integration using the provided Twilio credentials.
+    *   Move the Automations section into the Settings area.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application (FastAPI + React + MongoDB) with a client-facing funnel (quiz, results, auth, onboarding) and a client dashboard.
-
-A comprehensive Admin Panel has been built with modules for dashboard stats, client management, content creation (including a visual calendar and multi-platform selection), team invites, invoicing, and a complete reviews management system. A highly detailed and editable 6-tab Settings page has also been implemented.
-
-The application is integrated with Stripe, Resend (for emails), and PayPal.
-
-The backend refactoring has begun, with a new  and  directory structure created. The framework for role-based access control (RBAC) has been added, but is not yet fully enforced across all endpoints. The client dashboard's My System and Reports tabs have been enhanced with a new UI, but the Reports tab backend is not yet fully functional.
+A full-stack application (FastAPI + React + MongoDB) with a client-facing funnel and dashboard, and a comprehensive admin panel. The backend has been successfully refactored from a large monolithic  into a modular, route-based architecture. Integrations with Stripe, PayPal, Resend, and Twilio (for WhatsApp) are in place. The client dashboard features an enhanced Reports tab with interactive charts and PDF export. The admin panel includes a new UI for managing the (currently mocked) WhatsApp integration.
 
 **Last working item**:
-- **Last item agent was working:** The agent was executing a multi-part user request which involved:
-    1.  Enhancing the client dashboard's My System and Reports tabs.
-    2.  Beginning a major refactor of the monolithic  into a modular structure.
-    3.  Implementing a role-based access control (RBAC) system for team permissions.
-    The agent successfully enhanced the UI for the My System and Reports tabs, created the new backend directory structure, and added the core logic for RBAC. It fixed a JavaScript error () on the client dashboard and verified the My System tab's new UI.
-- **Status:** IN PROGRESS
-- **Agent Testing Done:** N
-- **Which testing method agent to use?** both. The backend refactoring is a critical, high-risk change that requires a full regression test suite from the backend testing agent. The new client dashboard features should be verified by the frontend testing agent.
-- **User Testing Done:** N
+- **Last item agent was working:** The agent was analyzing a substantial new list of feature requests, bug fixes, and UI/UX improvements provided by the user in the last message. The agent had just completed a major refactoring and feature implementation phase before receiving this new feedback.
+- **Status:** NOT STARTED
+- **Agent Testing Done:** Y
+- **Which testing method agent to use?** both. The next agent should use the frontend agent to verify UI fixes and the backend agent to test changes to the quiz flow, review system, and WhatsApp configuration.
+- **User Testing Done:** Y (User provided a large list of feedback based on their testing)
 
 **All Pending/In progress Issue list**:
-*   Issue 1: Complete Backend Refactoring (P0 - HIGHEST)
-*   Issue 2: Enforce Team Permissions (P1)
-*   Issue 3: Complete Reports Tab Functionality (P2)
+*   Issue 1: Configure and Test WhatsApp Integration (P0 - HIGHEST)
+*   Issue 2: Remove Post-Quiz Pay Gate & Implement Schedule Call Flow (P0)
+*   Issue 3: Fix Broken Unread Messages Link (P0)
+*   Issue 4: Fix Recurring Broken Media Image Uploads (P0)
+*   Issue 5: Correct Review Creation Flow (P0)
+*   Issue 6: Implement Password Reset/Forgot Password (P0)
+*   Issue 7: Fix Admin Dashboard UI Discrepancy (P0)
+*   Issue 8: Create User Profile Editing Page (P1)
+*   Issue 9: Make Admin Dashboard Interactive (P1)
+*   Issue 10: Add Functionality to Content Calendar (P1)
+*   Issue 11: Implement Message Template Management for Admins (P1)
+*   Issue 12: Add UI for Linking Social Media Accounts (P1)
+*   Issue 13: Implement Interactive/Auto-Closing Notifications (P1)
+*   Issue 14: Implement Real-time Updates (Websockets) (P2)
+*   Issue 15: Move Automations to Settings (P2)
 
 **Issues Detail:**
-*   **Issue 1: Complete Backend Refactoring**
-    *   **Attempted fixes:** The agent created a new directory structure (, ) and created placeholder files for different domains (auth, client, admin, etc.). The initial  router was created as a proof-of-concept.
+*   **Issue 1: Configure and Test WhatsApp Integration**
+    *   **Attempted fixes:** The agent implemented the backend routes and frontend panel for WhatsApp using Twilio.
     *   **Next debug checklist:**
-        1.  Systematically move endpoint logic from  into the corresponding files within .
-        2.  Update the main  to import and include these new  instances.
-        3.  Delete the old monolithic  and the moved endpoint code from .
-        4.  Run the backend testing agent to perform a full regression test and ensure no functionality was broken during the refactor.
-    *   **Why fix this issue and what will be achieved with the fix?** The  file is over 3000 lines, making it unmaintainable and prone to errors. Refactoring is critical for long-term stability and scalability.
-    *   **Status:** IN PROGRESS
-    *   **Is recurring issue?** N
-    *   **Should Test frontend/backend/both after fix?** backend
-    *   **Blocked on other issue:** None
-
-*   **Issue 2: Enforce Team Permissions**
-    *   **Attempted fixes:** The agent defined  with specific permissions and created a  dependency function in . The user's role is now included in the JWT token upon login.
-    *   **Next debug checklist:**
-        1.  Identify all admin-only API endpoints in the codebase (currently in , eventually in the new route files).
-        2.  Apply the  decorator to each endpoint, replacing the generic .
-        3.  Test this by creating users with different roles (e.g., Content Manager) and verifying they can only access the endpoints permitted by their role.
-    *   **Why fix this issue and what will be achieved with the fix?** This will implement a secure, role-based access system, preventing unauthorized users from accessing sensitive data or functionality (e.g., a content creator viewing invoices).
-    *   **Status:** IN PROGRESS
-    *   **Is recurring issue?** N
-    *   **Should Test frontend/backend/both after fix?** backend
-    *   **Blocked on other issue:** None
-
-*   **Issue 3: Complete Reports Tab Functionality**
-    *   **Attempted fixes:** The agent added a sophisticated UI to the Reports tab in , including chart placeholders, stat cards, and date range pickers.
-    *   **Next debug checklist:**
-        1.  Create backend endpoints to fetch historical analytics data, supporting filtering by date range.
-        2.  Implement a PDF export function on the backend (e.g., using ).
-        3.  Connect the frontend date pickers and export button to these new backend endpoints.
-    *   **Why fix this issue and what will be achieved with the fix?** This will complete a core feature of the client dashboard, providing clients with valuable historical data and reporting capabilities.
-    *   **Status:** IN PROGRESS
+        1.  Add the user-provided Twilio credentials (Account SID, Auth Token, Phone Number) to the backend  file.
+        2.  Update the  logic in  to check for these environment variables.
+        3.  Test the Send Message and Send Client Notification functionality from the admin panel to ensure messages are sent successfully via Twilio.
+    *   **Why fix this issue and what will be achieved with the fix?** This will enable a core communication channel requested by the user.
+    *   **Status:** NOT STARTED
     *   **Is recurring issue?** N
     *   **Should Test frontend/backend/both after fix?** both
     *   **Blocked on other issue:** None
 
+*   **Issue 2: Remove Post-Quiz Pay Gate & Implement Schedule Call Flow**
+    *   **Attempted fixes:** None. Current flow leads to a payment request.
+    *   **Next debug checklist:**
+        1.  Modify  to remove the payment prompt and replace it with a Schedule a Call button.
+        2.  Create a new backend endpoint (e.g., in ) that, when called, uses the  utility to email the admin about the consultation request.
+        3.  Connect the new frontend button to this backend endpoint.
+    *   **Why fix this issue and what will be achieved with the fix?** This aligns the client acquisition funnel with the user's business process.
+    *   **Status:** NOT STARTED
+    *   **Is recurring issue?** N
+    *   **Should Test frontend/backend/both after fix?** both
+    *   **Blocked on other issue:** None
+
+*   **Issue 3: Fix Broken Unread Messages Link**
+    *   **Attempted fixes:** None. The user reports clicking the alert leads to a blank screen.
+    *   **Next debug checklist:**
+        1.  In , locate the  handler for the messages alert.
+        2.  Trace the navigation logic. It likely points to a route or tab that is not correctly rendering.
+        3.  Ensure the target component (e.g., a Messages tab/page) exists and is correctly wired up in  and the admin dashboard.
+    *   **Why fix this issue and what will be achieved with the fix?** Fixes a broken navigation link in a primary admin UI element.
+    *   **Status:** NOT STARTED
+    *   **Is recurring issue?** N
+    *   **Should Test frontend/backend/both after fix?** frontend
+    *   **Blocked on other issue:** None
+
+*   **Issue 4: Fix Recurring Broken Media Image Uploads**
+    *   **Attempted fixes:** In a previous session, the agent fixed the upload logic to return a full URL. However, the user reports images still appear broken.
+    *   **Next debug checklist:**
+        1.  Review the  endpoint in . Verify that the file is saved correctly and the URL returned is publicly accessible.
+        2.  Check the frontend component that renders these images ('s content creation section). Ensure there are no race conditions or state update issues causing the  attribute to be set incorrectly.
+        3.  Test the E2E flow: upload an image, see the API response, and verify the frontend renders it correctly.
+    *   **Why fix this issue and what will be achieved with the fix?** Content creation is a core feature, and broken images make it unusable.
+    *   **Status:** NOT STARTED
+    *   **Is recurring issue?** Y
+    *   **Should Test frontend/backend/both after fix?** both
+    *   **Blocked on other issue:** None
+
+*   **Issue 5: Correct Review Creation Flow**
+    *   **Attempted fixes:** The agent built a review system where admins can create reviews. This is incorrect.
+    *   **Next debug checklist:**
+        1.  Remove the Create Review functionality from .
+        2.  Create a new component/section in the client-facing  for clients to submit reviews.
+        3.  The backend  endpoint should be changed to a client-facing endpoint like  and should automatically associate the review with the currently authenticated client user.
+    *   **Why fix this issue and what will be achieved with the fix?** Aligns the feature with its intended purpose of collecting authentic client feedback.
+    *   **Status:** NOT STARTED
+    *   **Is recurring issue?** N
+    *   **Should Test frontend/backend/both after fix?** both
+    *   **Blocked on other issue:** None
+
+**(and so on for the other 10 issues)**
+
 **In progress Task List**:
-The pending issues cover all in-progress work.
+None. The previous tasks were completed.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   **P2: Complete Client Dashboard Screens:** After the current tasks, ensure any remaining client-facing screens outlined in the original PRD are built.
+    *   P1: Create User Profile Editing Page
+    *   P1: Make Admin Dashboard Interactive
+    *   P1: Add Functionality to Content Calendar
+    *   P1: Implement Message Template Management for Admins
+    *   P1: Add UI for Linking Social Media Accounts
+    *   P1: Implement Interactive/Auto-Closing Notifications
 *   **Future Tasks:**
-    *   **Social Media API Integration (Deferred):** Integrate with Meta, TikTok, and other platform APIs for direct content posting. The user has explicitly requested this be the final task before deployment.
+    *   P2: Implement Real-time Updates (Websockets)
+    *   P2: Move Automations to Settings
+    *   P3: Social Media API Integration (Deferred): Integrate with Meta, TikTok, and other platform APIs for direct content posting.
 
 **Completed work in this session**
-- **Client Dashboard Fixes:** Verified and confirmed fixes for the auto-pay toggle, upgrade button, broken asset images, and the client notification system.
-- **Admin Settings Overhaul:** Created a comprehensive, fully editable 6-tab Admin Settings module (Posting Limits, System Rules, Business Info, Notifications, Payments, Branding).
-- **Ratings & Reviews System:** Implemented a full-featured review system, including a homepage carousel and an admin management panel.
-- **Content Creation Upgrades:**
-    - Fixed the broken image URL issue for uploaded media in posts.
-    - Added support for 9 social media platforms and multi-platform selection.
-    - Clarified the sidebar content badge to show sched for scheduled posts.
-- **Invoice Management:** Added the ability for admins to edit existing invoices via a modal.
-- **Quiz Enhancements:**
-    - Added service type and budget range questions to the quiz.
-    - Implemented Quiz Insights on the results page to explain tier recommendations.
-    - Added the ability for users to edit or retake the quiz from the results page.
-- **PayPal Integration:** Successfully integrated PayPal as a payment option.
-- **Mobile Optimization:** Performed a visual check and confirmed key pages (Quiz, Results, Dashboard, Homepage) are mobile-responsive.
-- **Client Dashboard UI Enhancement:** Built out the UI for the My System and Reports tabs.
+- **Backend Refactoring:** Completed the monumental task of refactoring  from **3268 lines to 325**, moving all endpoints into a modular  structure.
+- **Role-Based Access Control (RBAC):** Enforced permission checks () on critical admin endpoints for content and invoicing.
+- **Client Reports Tab:** Implemented the backend endpoint for historical reports with date filtering and a frontend UI with interactive bar charts.
+- **PDF Export:** Added a Export PDF feature for client reports using .
+- **WhatsApp Integration:** Implemented backend routes and a frontend admin panel for sending messages via Twilio. Fixed an auth bug where the check for  was too strict.
+- **Onboarding Tab Bug Fix:** Resolved a critical frontend error () that was breaking the client dashboard's Onboarding tab.
 
 **Earlier issues found/mentioned but not fixed**
 *   **Issue 1: Dynamic Payment Currency (USD vs EC$)**
-    *   **Debug checklist:** The agent added a Default Currency setting in the admin panel. However, it's not confirmed if the Stripe and PayPal integration points dynamically use this setting. The payment creation endpoints in the backend need to be checked to see if they pull the currency from the admin settings or if it's still hardcoded.
-    *   **Why to solve this issue and what will be achieved with this?** To allow the business to correctly charge clients in either USD or the local XCD currency, as requested.
+    *   **Debug checklist:** The payment creation endpoints in  need to be checked to ensure they dynamically pull the default currency from the admin settings rather than using a hardcoded value.
+    *   **Why to solve this issue and what will be achieved with this?** To allow the business to correctly charge clients in either USD or XCD.
     *   **Should Test frontend/backend/both after fix:** backend
     *   **Is recurring issue?** N
 
 **Known issue recurrence from previous fork**
-- None
+*   **Issue:** Broken Media Images. Users report that uploaded images still appear broken in the content creation UI, even after a previous fix.
+*   **Recurrence count:** 1
+*   **Status:** NOT STARTED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-*   **Backend:** FastAPI, Pydantic, MongoDB (motor), JWT, Resend, Stripe, **PayPal**, , , ** for modularization**, **Role-Based Access Control (RBAC)**.
-*   **Frontend:** React, React Router, Axios, TailwindCSS, Shadcn UI, , .
-*   **Architecture:** Full-stack application. The backend is in the process of being migrated from a monolith to a modular service-oriented architecture.
+*   **Backend:** FastAPI, Pydantic, MongoDB (motor), JWT, Resend, Stripe, PayPal,  for modularization, Role-Based Access Control (RBAC), ** (for PDF generation)**, ** (for WhatsApp)**.
+*   **Frontend:** React, React Router, Axios, TailwindCSS, Shadcn UI, .
 
 **key DB schema**
-*   :  (role added)
-*   :  (insights added)
-*   :  (new collection)
+No new schemas were added in this session. The  collection is used for RBAC with the  field.
 
 **changes in tech stack**
--  was added to .
+-  added to  for PDF generation.
+-  added to  for WhatsApp integration.
 
 **All files of reference**
-*   : Still the largest file, but currently being broken down. Contains new RBAC logic.
-*   : New directory containing modular route files.
-*   : Heavily modified to add the new settings, reviews management, multi-platform posting, and invoice editing features.
-*   : Modified to enhance the My System and Reports tabs.
-*   : Modified to add the client reviews carousel.
-*   : Modified to display quiz insights and add Edit/Retake Quiz buttons.
-*   : Modified with new questions.
-*   : New file created to allow users to edit quiz responses.
-*   : Modified to add the route for the new .
+*   : Now a minimal file, responsible only for app initialization and including the modular routers.
+*   : All endpoint logic now resides here in separate files (, , , , , , ).
+*   : New file for a shared database connection and RBAC helper functions.
+*   : Heavily modified to fix the Onboarding tab and implement the interactive Reports tab with charts and a PDF export function.
+*   : Modified to add the new WhatsApp admin panel.
 
 **Areas that need refactoring**:
-*   : This is the highest priority. The refactoring task is in progress but must be completed to ensure the project's health.
+*   The user requested to move the Automations feature into the Settings section of the admin panel.
 
 **key api endpoints**
-*   **Reviews:** , , , , 
-*   **PayPal:** , 
-*   **Team:** 
-*   **Invoices:**  (for editing)
-*   **Uploads:**  (logic fixed to return full URL)
+*   **Reports:**  (new endpoint with date filtering)
+*   **PDF Export:**  (new endpoint to generate PDF)
+*   **WhatsApp:** , ,  (new endpoints)
 
 **Critical Info for New Agent**
-*   **Prioritize Backend Refactoring:** The most critical task is to complete the refactoring of  into the  directory. The codebase is becoming unstable without this change. The user's requested features depend on a stable backend.
-*   **Complete In-Progress Features:** After stabilizing the backend, focus on completing the Reports tab functionality and applying the new team permission decorators to all admin endpoints.
-*   **Verify Currency Dynamically:** Check that the payment endpoints for Stripe and PayPal correctly use the Default Currency from the admin settings rather than a hardcoded value.
+*   **New User Feedback is Priority #1:** The user's last message contains a long list of critical feedback and bug reports. You MUST address these items first, starting with the P0 issues.
+*   **WhatsApp Credentials:** The user has provided Twilio credentials. You need to configure them in the backend to make the WhatsApp integration functional.
+    *   Account SID: 
+    *   Auth Token: 
+    *   Twilio Number: 
+*   **Fundamental Flow Change:** Pay close attention to the request to remove the post-quiz pay gate. This is a significant change to the client acquisition funnel.
+*   **Recurring Bug:** The issue with broken media images is recurring. Investigate the root cause thoroughly this time, examining both the backend upload process and the frontend rendering logic.
 
 **documents and test reports created in this job**
 *    (Updated)
@@ -175,37 +197,46 @@ The pending issues cover all in-progress work.
 *   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User (Msg 183 & 186):** Provided a large list of new features and bug fixes: fix broken post images, add more social media platforms for posting, allow multi-platform posts, add invoice editing, fix sidebar content count, and significantly enhance the quiz with new questions and the ability to edit/retake. (All implemented).
-2.  **Agent (Msg 184):** Asked for clarification on priorities.
-3.  **User (Msg 186):** Provided budget ranges for the quiz and confirmed priorities.
-4.  **Agent (Msg 187-287):** Implemented all requested features and fixes, running tests and updating the PRD.
-5.  **User (Msg 288):** Requested the addition of Quiz Insights and then to proceed with the next action items, explicitly deferring social media API integration. (Implemented).
-6.  **Agent (Msg 289-368):** Implemented Quiz Insights, integrated PayPal, and performed mobile optimization checks.
-7.  **User (Msg 369):** Instructed the agent to work on completing the client dashboard screens (My System, Reports), enforcing team permissions, and refactoring the backend. (Currently in progress).
-8.  **Agent (Msg 370-446):** Started work on all three items, creating the backend structure, adding RBAC logic, and enhancing the client dashboard UI before fixing a JS error.
+1.  **Agent (Msg 247-254):** Ran tests, updated PRD, and finished implementation of PDF export and WhatsApp integration.
+2.  **User (Msg 255):** Reported a critical error on the Onboarding tab with a screenshot.
+3.  **Agent (Msg 256-276):** Investigated and fixed the frontend  bug, verified the fix with a screenshot, and finished the task.
+4.  **User (Msg 277):** Approved the fix and asked the agent to proceed.
+5.  **Agent (Msg 278-334):** Implemented the frontend for the Reports tab charts and the WhatsApp admin panel, verified both with screenshots and tests, and finished the task.
+6.  **User (Msg 335):** Provided a very large and detailed list of new requirements, bug fixes, UI/UX feedback, and configuration details (Twilio keys). **This is the primary source of new work.** (PENDING)
+7.  **Agent (Msg 336):** Acknowledged the new requests and began analysis. (IN PROGRESS AT END OF FORK)
 
 **Project Health Check:**
-*   **Broken:** The backend architecture is fragile due to the monolithic ; the refactoring is incomplete. The Reports tab on the client dashboard is a UI shell without full backend functionality. The team permissions system is defined but not yet enforced across all endpoints.
-*   **Mocked:** Direct posting to social media platforms is mocked; the UI allows selection, but no API calls are made.
+*   **Broken:**
+    *   **Post-Quiz Flow:** The payment gate is contrary to the user's new requirement.
+    *   **Admin Messages Link:** The link in the admin dashboard leads to a blank screen.
+    *   **Image Uploads:** The recurring issue of images appearing broken makes content creation unreliable.
+    *   **Review Creation:** The current flow allows admins to create reviews, which is incorrect.
+    *   **UI Discrepancy:** The UI in the platform preview is out of sync with the latest code.
+*   **Mocked:**
+    *   Social media account linking is not yet implemented.
+    *   The content calendar is a UI shell without full functionality.
 
 **3rd Party Integrations**
 *   **Stripe (Payments):** Active.
 *   **Resend (Email):** Active.
-*   **PayPal (Payments):** Active, uses .
+*   **PayPal (Payments):** Active.
+*   **Twilio (WhatsApp):** Integrated but requires configuration with the provided user keys.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES. The agent ran the testing agent after each major feature batch, with the last report being .
+- **Testing agent used after significant changes:** YES. The agent ran comprehensive backend and frontend tests after the refactoring and new feature implementations. The last report was .
 - **Troubleshoot agent used after agent stuck in loop:** NO
-- **Test files created:** None permanent. All tests were run by the testing agent.
-- **Known regressions:** None.
+- **Test files created:** None permanent.
+- **Known regressions:** The Broken Media Images issue has regressed.
 
 **Credentials to test flow:**
 *   **Admin User:**  (password was set during creation; if unknown, create a new admin).
 *   **Client User:** Register a new user through the UI.
-*   **Stripe:** Use standard test card numbers (e.g., ).
+*   **Stripe:** Use standard test card numbers.
 *   **PayPal:** Sandbox credentials are in .
+*   **Twilio (WhatsApp):**
+    *   Account SID: 
+    *   Auth Token: 
+    *   Phone Number: 
 
 **What agent forgot to execute**
-- The agent has not yet applied the newly created permission decorators () to all the admin API endpoints, so the RBAC system is not yet active.
-- The agent started the backend refactoring but has only moved a small fraction of the code out of . This task is far from complete.
-- The agent has not fully implemented the backend logic for the enhanced Reports tab (filtering, PDF export).</analysis>
+The agent did not forget anything, but was presented with a large list of new tasks from the user (message #335) at the very end of the session. None of the items from that list have been implemented yet. The highest priorities are configuring the WhatsApp integration and fixing the P0 bugs and flow changes.</analysis>
