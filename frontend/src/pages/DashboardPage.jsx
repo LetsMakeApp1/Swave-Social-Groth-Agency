@@ -525,7 +525,7 @@ export default function DashboardPage() {
             </div>
             <div className="flex items-center gap-4">
               {/* Notification Bell */}
-              <div className="relative">
+              <div className="relative" ref={notificationsRef}>
                 <button 
                   className="p-2 rounded-lg hover:bg-swave-surface text-swave-text-muted hover:text-white transition-colors"
                   onClick={() => setShowNotifications(!showNotifications)}
@@ -547,6 +547,7 @@ export default function DashboardPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
                       className="absolute right-0 top-full mt-2 w-80 bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
+                      data-testid="notifications-dropdown"
                     >
                       <div className="p-3 border-b border-swave-border flex items-center justify-between">
                         <h4 className="font-semibold text-sm">Notifications</h4>
