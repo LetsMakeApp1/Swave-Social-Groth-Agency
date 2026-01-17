@@ -3033,6 +3033,133 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {/* Quick Schedule Modal (from Calendar) */}
+          {showQuickScheduleModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center">
+              <div className="absolute inset-0 bg-black/50" onClick={() => setShowQuickScheduleModal(false)} />
+              <Card className="relative w-full max-w-lg mx-4 bg-swave-surface border-swave-border max-h-[90vh] overflow-y-auto">
+                <CardHeader>
+                  <CardTitle className="font-outfit flex items-center gap-2">
+                    <CalendarDays className="w-5 h-5 text-blue-500" />
+                    Schedule Content for {calendarSelectedDate?.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label>Client</Label>
+                    <Select
+                      value={newPost.client_id}
+                      onValueChange={(value) => setNewPost(prev => ({ ...prev, client_id: value }))}
+                    >
+                      <SelectTrigger className="input-swave mt-1">
+                        <SelectValue placeholder="Select client" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {clients.map((client) => (
+                          <SelectItem key={client.id} value={client.id}>
+                            {client.business_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <Label>Post Title</Label>
+                    <Input
+                      value={newPost.title}
+                      onChange={(e) => setNewPost(prev => ({ ...prev, title: e.target.value }))}
+                      className="input-swave mt-1"
+                      placeholder="e.g., Weekly Tips Post"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label>Platform</Label>
+                    <Select
+                      value={newPost.platforms?.[0] || 'instagram'}
+                      onValueChange={(value) => setNewPost(prev => ({ ...prev, platforms: [value] }))}
+                    >
+                      <SelectTrigger className="input-swave mt-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="instagram">Instagram</SelectItem>
+                        <SelectItem value="facebook">Facebook</SelectItem>
+                        <SelectItem value="tiktok">TikTok</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <Label>Content</Label>
+                    <Textarea
+                      value={newPost.content}
+                      onChange={(e) => setNewPost(prev => ({ ...prev, content: e.target.value }))}
+                      className="input-swave mt-1 min-h-[100px]"
+                      placeholder="Write your post content..."
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label>Status</Label>
+                    <Select
+                      value={newPost.status}
+                      onValueChange={(value) => setNewPost(prev => ({ ...prev, status: value }))}
+                    >
+                      <SelectTrigger className="input-swave mt-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft">Draft</SelectItem>
+                        <SelectItem value="pending_review">Send for Review</SelectItem>
+                        <SelectItem value="scheduled">Scheduled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex gap-3 justify-end pt-4">
+                    <Button variant="outline" onClick={() => {
+                      setShowQuickScheduleModal(false);
+                      setNewPost({ client_id: '', title: '', content: '', platforms: ['instagram'], status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
+                    }}>
+                      Cancel
+                    </Button>
+                    <Button
+                      className="bg-swave-primary hover:bg-swave-primary-glow"
+                      onClick={async () => {
+                        if (!newPost.client_id || !newPost.title || !newPost.content) {
+                          toast.error('Please fill in all required fields');
+                          return;
+                        }
+                        try {
+                          const res = await axios.post(`${API_URL}/admin/content`, {
+                            client_id: newPost.client_id,
+                            title: newPost.title,
+                            content: newPost.content,
+                            platform: newPost.platforms?.[0] || 'instagram',
+                            scheduled_date: newPost.scheduled_date,
+                            status: newPost.status,
+                            media_urls: newPost.media_urls
+                          });
+                          setContent(prev => [res.data.post, ...prev]);
+                          toast.success('Content scheduled successfully!');
+                          setShowQuickScheduleModal(false);
+                          setNewPost({ client_id: '', title: '', content: '', platforms: ['instagram'], status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
+                        } catch (e) {
+                          toast.error('Failed to create content');
+                        }
+                      }}
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Schedule Post
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
           {/* ============== WHATSAPP TAB ============== */}
           {activeTab === 'whatsapp' && (
             <WhatsAppPanel />
