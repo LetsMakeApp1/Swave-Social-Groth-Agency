@@ -9,7 +9,7 @@ import {
   PlayCircle, PauseCircle, MoreVertical, ArrowUpRight, ArrowDownRight,
   DollarSign, Image, Video, Hash, CalendarDays, RefreshCw, UserCheck,
   ChevronDown, ExternalLink, Copy, Globe, Star, Quote, GripVertical, MessageCircle,
-  Phone, Smartphone
+  Phone, Smartphone, Twitter, Linkedin, Music, Inbox
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
