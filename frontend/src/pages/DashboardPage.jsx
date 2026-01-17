@@ -555,11 +555,24 @@ export default function DashboardPage() {
               <div className={`px-3 py-1 rounded-full text-sm font-medium ${clientStatus.bg} ${clientStatus.text}`}>
                 {clientStatus.label}
               </div>
-              <div className="w-10 h-10 rounded-full bg-swave-primary/20 flex items-center justify-center">
-                <span className="font-semibold text-swave-primary">
-                  {user?.business_name?.charAt(0) || 'S'}
-                </span>
-              </div>
+              <Link 
+                to="/profile" 
+                className="w-10 h-10 rounded-full bg-swave-primary/20 flex items-center justify-center hover:ring-2 hover:ring-swave-primary transition-all cursor-pointer"
+                title="Edit Profile"
+                data-testid="profile-link"
+              >
+                {profile?.avatar_url ? (
+                  <img 
+                    src={profile.avatar_url} 
+                    alt="Avatar" 
+                    className="w-10 h-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="font-semibold text-swave-primary">
+                    {user?.business_name?.charAt(0) || 'S'}
+                  </span>
+                )}
+              </Link>
             </div>
           </div>
         </header>
