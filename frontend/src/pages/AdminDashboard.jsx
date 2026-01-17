@@ -2042,6 +2042,65 @@ export default function AdminDashboard() {
                       </div>
                     </TabsContent>
                     
+                    <TabsContent value="social" className="space-y-4">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+                        {[
+                          { platform: 'instagram', icon: Instagram, color: 'text-pink-500', bg: 'bg-pink-500/10' },
+                          { platform: 'facebook', icon: Facebook, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+                          { platform: 'tiktok', icon: Music, color: 'text-white', bg: 'bg-black/50' },
+                          { platform: 'twitter', icon: Twitter, color: 'text-sky-400', bg: 'bg-sky-400/10' },
+                          { platform: 'linkedin', icon: Linkedin, color: 'text-blue-600', bg: 'bg-blue-600/10' },
+                        ].map(({ platform, icon: Icon, color, bg }) => {
+                          const clientSocials = selectedClient.client?.social_accounts || [];
+                          const account = clientSocials.find(a => a.platform === platform);
+                          const isConnected = !!account;
+                          
+                          return (
+                            <div 
+                              key={platform}
+                              className={`p-4 rounded-lg border transition-all ${
+                                isConnected 
+                                  ? `${bg} border-transparent` 
+                                  : 'bg-swave-bg border-swave-border border-dashed'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 mb-2">
+                                <Icon className={`w-5 h-5 ${isConnected ? color : 'text-gray-500'}`} />
+                                <span className={`text-sm font-medium capitalize ${isConnected ? color : 'text-gray-500'}`}>
+                                  {platform === 'twitter' ? 'X' : platform}
+                                </span>
+                              </div>
+                              {isConnected ? (
+                                <div>
+                                  <p className="text-sm font-medium truncate" title={account.username}>
+                                    @{account.username}
+                                  </p>
+                                  {account.profile_url && (
+                                    <a 
+                                      href={account.profile_url} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer"
+                                      className="text-xs text-swave-primary hover:underline flex items-center gap-1 mt-1"
+                                    >
+                                      View Profile <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  )}
+                                </div>
+                              ) : (
+                                <p className="text-xs text-gray-500">Not linked</p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="p-3 bg-blue-500/5 border border-blue-500/20 rounded-lg">
+                        <p className="text-xs text-swave-text-muted">
+                          <Share2 className="w-3 h-3 inline mr-1" />
+                          Clients can link their social accounts from their dashboard
+                        </p>
+                      </div>
+                    </TabsContent>
+                    
                     <TabsContent value="content">
                       {(selectedClient.posts || []).length > 0 ? (
                         <div className="space-y-3">
