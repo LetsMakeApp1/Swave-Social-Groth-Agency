@@ -1119,7 +1119,7 @@ async def upload_avatar(
     
     # Generate URL
     backend_url = os.environ.get("REACT_APP_BACKEND_URL", "")
-    avatar_url = f"{backend_url}/uploads/avatars/{filename}"
+    avatar_url = f"{backend_url}/api/uploads/avatars/{filename}"
     
     # Update user record
     await db.users.update_one(
