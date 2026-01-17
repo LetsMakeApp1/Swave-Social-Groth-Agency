@@ -59,27 +59,19 @@ export default function BookCallPage() {
 
     setIsSubmitting(true);
     try {
-      // Create lead first
-      const leadResponse = await axios.post(`${API_URL}/leads`, {
-        email: formData.email,
-        business_name: formData.business_name,
-        phone: formData.phone,
-        source: 'strategy_call',
-        quiz_result_id: resultId,
-        tier: tier,
-        notes: formData.notes
-      });
-
-      // Create booking
-      await axios.post(`${API_URL}/bookings`, {
-        lead_id: leadResponse.data.id,
+      // Use the new schedule-call endpoint that sends emails
+      await axios.post(`${API_URL}/schedule-call`, {
         date: format(selectedDate, 'yyyy-MM-dd'),
         time_slot: selectedTime,
-        notes: formData.notes
+        name: formData.business_name,
+        email: formData.email,
+        phone: formData.phone,
+        notes: formData.notes,
+        quiz_result_id: resultId
       });
 
       setIsBooked(true);
-      toast.success('Your strategy call has been scheduled!');
+      toast.success('Your consultation has been scheduled! Check your email for confirmation.');
     } catch (error) {
       console.error('Booking error:', error);
       toast.error('Something went wrong. Please try again.');
