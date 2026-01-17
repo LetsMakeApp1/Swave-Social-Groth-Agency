@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import useWebSocket from '../hooks/useWebSocket';
 import { 
   LayoutDashboard, Users, Calendar, FileText, MessageSquare, LogOut, Menu, X, 
   TrendingUp, Loader2, Clock, Mail, ChevronRight, ChevronLeft, Plus, Eye, Edit, Trash2, 
