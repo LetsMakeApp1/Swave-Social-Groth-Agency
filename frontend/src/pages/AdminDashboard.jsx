@@ -28,9 +28,10 @@ const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 // Content Calendar Component
-const ContentCalendar = ({ content, clients }) => {
+const ContentCalendar = ({ content, clients, onDateClick, onPostClick }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState('month'); // week, month
+  const [selectedDate, setSelectedDate] = useState(null);
   
   const platformIcons = {
     instagram: { name: 'IG', color: 'bg-pink-500' },
@@ -96,18 +97,40 @@ const ContentCalendar = ({ content, clients }) => {
   const nextMonth = () => {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
   };
+
+  const goToToday = () => {
+    setCurrentDate(new Date());
+  };
   
   const today = new Date();
+
+  const handleDateClick = (day) => {
+    if (!day.isCurrentMonth) return;
+    setSelectedDate(day.date);
+    if (onDateClick) {
+      onDateClick(day.date);
+    }
+  };
+
+  const handlePostClick = (e, post) => {
+    e.stopPropagation();
+    if (onPostClick) {
+      onPostClick(post);
+    }
+  };
   
   return (
     <Card className="bg-swave-surface border-swave-border">
       <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <CardTitle className="font-outfit text-base flex items-center gap-2">
             <CalendarDays className="w-5 h-5 text-blue-500" />
             Content Calendar
           </CardTitle>
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={goToToday} className="text-xs text-swave-primary">
+              Today
+            </Button>
             <Button variant="ghost" size="sm" onClick={prevMonth}>
               <ChevronLeft className="w-4 h-4" />
             </Button>
@@ -135,31 +158,40 @@ const ContentCalendar = ({ content, clients }) => {
           {days.map((day, index) => {
             const posts = getPostsForDate(day.date);
             const isToday = day.date.toDateString() === today.toDateString();
+            const isSelected = selectedDate && day.date.toDateString() === selectedDate.toDateString();
+            const isPast = day.date < new Date(today.getFullYear(), today.getMonth(), today.getDate());
             
             return (
               <div 
                 key={index}
-                className={`min-h-[80px] p-1 rounded-lg border transition-colors ${
+                onClick={() => handleDateClick(day)}
+                className={`min-h-[80px] p-1 rounded-lg border transition-all cursor-pointer group ${
                   day.isCurrentMonth 
-                    ? 'bg-swave-bg border-swave-border' 
-                    : 'bg-swave-bg/30 border-transparent'
-                } ${isToday ? 'ring-2 ring-swave-primary' : ''}`}
+                    ? 'bg-swave-bg border-swave-border hover:border-swave-primary/50' 
+                    : 'bg-swave-bg/30 border-transparent cursor-default'
+                } ${isToday ? 'ring-2 ring-swave-primary' : ''} ${isSelected ? 'border-swave-secondary ring-1 ring-swave-secondary' : ''} ${isPast && day.isCurrentMonth ? 'opacity-60' : ''}`}
               >
-                <div className={`text-xs mb-1 ${
-                  day.isCurrentMonth ? 'text-white' : 'text-swave-text-muted/50'
-                } ${isToday ? 'font-bold text-swave-primary' : ''}`}>
-                  {day.date.getDate()}
+                <div className="flex items-center justify-between">
+                  <div className={`text-xs ${
+                    day.isCurrentMonth ? 'text-white' : 'text-swave-text-muted/50'
+                  } ${isToday ? 'font-bold text-swave-primary' : ''}`}>
+                    {day.date.getDate()}
+                  </div>
+                  {day.isCurrentMonth && !isPast && (
+                    <Plus className="w-3 h-3 text-swave-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                  )}
                 </div>
                 
-                <div className="space-y-0.5">
+                <div className="space-y-0.5 mt-1">
                   {posts.slice(0, 3).map((post, i) => {
                     const platform = platformIcons[post.platform] || platformIcons.instagram;
                     const client = clients.find(c => c.id === post.client_id);
                     return (
                       <div 
                         key={i}
-                        className={`text-[10px] px-1 py-0.5 rounded border-l-2 ${statusColors[post.status]} bg-swave-surface truncate`}
-                        title={`${post.title} - ${client?.business_name || 'Unknown'}`}
+                        onClick={(e) => handlePostClick(e, post)}
+                        className={`text-[10px] px-1 py-0.5 rounded border-l-2 ${statusColors[post.status]} bg-swave-surface truncate hover:bg-swave-surface/80 cursor-pointer`}
+                        title={`${post.title} - ${client?.business_name || 'Unknown'} (Click to edit)`}
                       >
                         <span className={`inline-block w-3 h-3 rounded text-[8px] text-white text-center leading-3 mr-0.5 ${platform.color}`}>
                           {platform.name[0]}
@@ -188,6 +220,12 @@ const ContentCalendar = ({ content, clients }) => {
               <span className="capitalize text-swave-text-muted">{status.replace('_', ' ')}</span>
             </div>
           ))}
+        </div>
+
+        {/* Tip */}
+        <div className="mt-3 text-xs text-swave-text-muted flex items-center gap-2">
+          <Plus className="w-3 h-3" />
+          Click on any future date to schedule content
         </div>
       </CardContent>
     </Card>
