@@ -838,3 +838,65 @@ async def render_message_template(template_id: str, variables: Dict[str, str], a
     
     return {"rendered": content, "template": template}
 
+# ============== SOCIAL ACCOUNTS ==============
+
+class SocialAccountLink(BaseModel):
+    platform: str  # instagram, facebook, tiktok, twitter, linkedin
+    username: str
+    profile_url: Optional[str] = None
+    access_token: Optional[str] = None  # For future OAuth integration
+
+@router.get("/admin/clients/{client_id}/social-accounts")
+async def get_client_social_accounts(client_id: str, admin: dict = Depends(require_team_member)):
+    """Get linked social accounts for a client"""
+    accounts = await db.social_accounts.find(
+        {"client_id": client_id},
+        {"_id": 0, "access_token": 0}  # Don't expose tokens
+    ).to_list(20)
+    return {"accounts": accounts}
+
+@router.post("/admin/clients/{client_id}/social-accounts")
+async def link_client_social_account(client_id: str, account: SocialAccountLink, admin: dict = Depends(require_team_member)):
+    """Link a social account to a client"""
+    # Check if account already exists for this platform
+    existing = await db.social_accounts.find_one({
+        "client_id": client_id,
+        "platform": account.platform
+    })
+    
+    account_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    account_doc = {
+        "id": account_id,
+        "client_id": client_id,
+        "platform": account.platform,
+        "username": account.username,
+        "profile_url": account.profile_url or f"https://{account.platform}.com/{account.username.replace('@', '')}",
+        "connected": True,
+        "connected_at": now,
+        "connected_by": admin["id"]
+    }
+    
+    if existing:
+        # Update existing
+        await db.social_accounts.update_one(
+            {"id": existing["id"]},
+            {"$set": {**account_doc, "id": existing["id"], "updated_at": now}}
+        )
+        return {"status": "updated", "account_id": existing["id"]}
+    else:
+        await db.social_accounts.insert_one(account_doc)
+        return {"status": "linked", "account_id": account_id}
+
+@router.delete("/admin/clients/{client_id}/social-accounts/{platform}")
+async def unlink_client_social_account(client_id: str, platform: str, admin: dict = Depends(require_admin)):
+    """Unlink a social account from a client"""
+    result = await db.social_accounts.delete_one({
+        "client_id": client_id,
+        "platform": platform
+    })
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Social account not found")
+    return {"status": "unlinked"}
+
