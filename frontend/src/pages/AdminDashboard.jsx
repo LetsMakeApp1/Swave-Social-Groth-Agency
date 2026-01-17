@@ -1419,14 +1419,14 @@ export default function AdminDashboard() {
           {/* ============== DASHBOARD TAB ============== */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              {/* Top Metrics */}
+              {/* Top Metrics - Now Clickable */}
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-4">
                 {[
-                  { label: 'Active Clients', value: stats?.totals?.clients || clients.length, icon: Users, color: 'text-swave-primary', bg: 'bg-swave-primary/10' },
-                  { label: 'Posts This Week', value: thisWeekPosts.length, icon: Calendar, color: 'text-blue-500', bg: 'bg-blue-500/10' },
-                  { label: 'Pending Approvals', value: pendingApprovals.length, icon: Clock, color: 'text-yellow-500', bg: 'bg-yellow-500/10', alert: pendingApprovals.length > 0 },
-                  { label: 'Outstanding Invoices', value: outstandingInvoices.length, icon: CreditCard, color: 'text-orange-500', bg: 'bg-orange-500/10' },
-                  { label: 'Revenue (Month)', value: `EC$${stats?.monthly_revenue || 0}`, icon: DollarSign, color: 'text-green-500', bg: 'bg-green-500/10' },
+                  { label: 'Active Clients', value: stats?.totals?.clients || clients.length, icon: Users, color: 'text-swave-primary', bg: 'bg-swave-primary/10', tab: 'clients' },
+                  { label: 'Posts This Week', value: thisWeekPosts.length, icon: Calendar, color: 'text-blue-500', bg: 'bg-blue-500/10', tab: 'content' },
+                  { label: 'Pending Approvals', value: pendingApprovals.length, icon: Clock, color: 'text-yellow-500', bg: 'bg-yellow-500/10', alert: pendingApprovals.length > 0, tab: 'approvals' },
+                  { label: 'Outstanding Invoices', value: outstandingInvoices.length, icon: CreditCard, color: 'text-orange-500', bg: 'bg-orange-500/10', tab: 'invoices' },
+                  { label: 'Revenue (Month)', value: `EC$${stats?.monthly_revenue || 0}`, icon: DollarSign, color: 'text-green-500', bg: 'bg-green-500/10', tab: 'analytics' },
                 ].map((stat, i) => (
                   <motion.div
                     key={i}
@@ -1434,16 +1434,21 @@ export default function AdminDashboard() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.05 }}
                   >
-                    <Card className={`bg-swave-surface border-swave-border ${stat.alert ? 'border-yellow-500/50' : ''}`}>
+                    <Card 
+                      className={`bg-swave-surface border-swave-border cursor-pointer transition-all hover:border-swave-primary/50 hover:shadow-lg ${stat.alert ? 'border-yellow-500/50 animate-pulse' : ''}`}
+                      onClick={() => setActiveTab(stat.tab)}
+                      data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
                       <CardContent className="p-3 lg:p-4">
                         <div className="flex items-center gap-3">
                           <div className={`w-10 h-10 rounded-lg ${stat.bg} flex items-center justify-center flex-shrink-0`}>
                             <stat.icon className={`w-5 h-5 ${stat.color}`} />
                           </div>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="text-xl lg:text-2xl font-bold truncate">{stat.value}</p>
                             <p className="text-xs text-swave-text-muted truncate">{stat.label}</p>
                           </div>
+                          <ChevronRight className="w-4 h-4 text-swave-text-muted" />
                         </div>
                       </CardContent>
                     </Card>
@@ -1451,103 +1456,237 @@ export default function AdminDashboard() {
                 ))}
               </div>
 
-              {/* Alerts Section */}
-              {(pendingApprovals.length > 0 || messages.filter(m => m.status === 'open').length > 0) && (
-                <Card className="bg-red-500/5 border-red-500/20">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="font-outfit text-base flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-red-500" />
-                      Alerts
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
+              {/* Priority Action Banner */}
+              {(pendingApprovals.length > 0 || messages.filter(m => m.status === 'open').length > 0 || outstandingInvoices.length > 0) && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="bg-gradient-to-r from-red-500/10 via-orange-500/10 to-yellow-500/10 rounded-xl p-4 border border-red-500/20"
+                >
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                      <AlertTriangle className="w-5 h-5 text-red-500" />
+                    </div>
+                    <div>
+                      <h3 className="font-outfit font-semibold">Needs Your Attention</h3>
+                      <p className="text-sm text-swave-text-muted">These items require action</p>
+                    </div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {pendingApprovals.length > 0 && (
-                      <div className="flex items-center justify-between py-2 px-3 bg-yellow-500/10 rounded-lg">
-                        <div className="flex items-center gap-2">
-                          <Clock className="w-4 h-4 text-yellow-500" />
-                          <span className="text-sm">{pendingApprovals.length} client(s) waiting on approval</span>
+                      <button 
+                        onClick={() => setActiveTab('approvals')}
+                        className="flex items-center gap-3 p-3 bg-swave-surface/50 rounded-lg border border-yellow-500/30 hover:border-yellow-500 transition-colors text-left"
+                        data-testid="alert-pending-approvals"
+                      >
+                        <Clock className="w-5 h-5 text-yellow-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm">{pendingApprovals.length} Pending Approval{pendingApprovals.length > 1 ? 's' : ''}</p>
+                          <p className="text-xs text-swave-text-muted truncate">Content waiting for review</p>
                         </div>
-                        <Button size="sm" variant="ghost" onClick={() => setActiveTab('approvals')}>
-                          View <ChevronRight className="w-4 h-4 ml-1" />
-                        </Button>
-                      </div>
+                        <ChevronRight className="w-4 h-4 text-yellow-500" />
+                      </button>
                     )}
                     {messages.filter(m => m.status === 'open').length > 0 && (
-                      <div className="flex items-center justify-between py-2 px-3 bg-blue-500/10 rounded-lg">
-                        <div className="flex items-center gap-2">
-                          <MessageSquare className="w-4 h-4 text-blue-500" />
-                          <span className="text-sm">{messages.filter(m => m.status === 'open').length} unanswered message(s)</span>
+                      <button 
+                        onClick={() => setActiveTab('messages')}
+                        className="flex items-center gap-3 p-3 bg-swave-surface/50 rounded-lg border border-blue-500/30 hover:border-blue-500 transition-colors text-left"
+                        data-testid="alert-unread-messages"
+                      >
+                        <MessageSquare className="w-5 h-5 text-blue-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm">{messages.filter(m => m.status === 'open').length} Unread Message{messages.filter(m => m.status === 'open').length > 1 ? 's' : ''}</p>
+                          <p className="text-xs text-swave-text-muted truncate">Clients waiting for reply</p>
                         </div>
-                        <Button size="sm" variant="ghost" onClick={() => setActiveTab('messages')}>
-                          View <ChevronRight className="w-4 h-4 ml-1" />
-                        </Button>
-                      </div>
+                        <ChevronRight className="w-4 h-4 text-blue-500" />
+                      </button>
                     )}
-                  </CardContent>
-                </Card>
+                    {outstandingInvoices.length > 0 && (
+                      <button 
+                        onClick={() => setActiveTab('invoices')}
+                        className="flex items-center gap-3 p-3 bg-swave-surface/50 rounded-lg border border-orange-500/30 hover:border-orange-500 transition-colors text-left"
+                        data-testid="alert-outstanding-invoices"
+                      >
+                        <CreditCard className="w-5 h-5 text-orange-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm">{outstandingInvoices.length} Outstanding Invoice{outstandingInvoices.length > 1 ? 's' : ''}</p>
+                          <p className="text-xs text-swave-text-muted truncate">Awaiting payment</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-orange-500" />
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
               )}
 
-              {/* Quick Actions */}
+              {/* Quick Actions - Enhanced */}
               <Card className="bg-swave-surface border-swave-border">
                 <CardHeader className="pb-2">
-                  <CardTitle className="font-outfit text-base">Quick Actions</CardTitle>
+                  <CardTitle className="font-outfit text-base flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-swave-secondary" />
+                    Quick Actions
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     <Button 
                       variant="outline" 
-                      className="h-auto py-3 flex-col gap-2 border-swave-border hover:bg-swave-primary/10 hover:border-swave-primary/50"
+                      className="h-auto py-4 flex-col gap-2 border-swave-border hover:bg-swave-primary/10 hover:border-swave-primary/50 group"
                       onClick={() => setActiveTab('content')}
+                      data-testid="quick-create-post"
                     >
-                      <Plus className="w-5 h-5 text-swave-primary" />
-                      <span className="text-xs">Create Post</span>
+                      <div className="w-10 h-10 rounded-full bg-swave-primary/10 flex items-center justify-center group-hover:bg-swave-primary/20 transition-colors">
+                        <Plus className="w-5 h-5 text-swave-primary" />
+                      </div>
+                      <span className="text-xs font-medium">Create Post</span>
                     </Button>
                     <Button 
                       variant="outline" 
-                      className="h-auto py-3 flex-col gap-2 border-swave-border hover:bg-blue-500/10 hover:border-blue-500/50"
+                      className="h-auto py-4 flex-col gap-2 border-swave-border hover:bg-blue-500/10 hover:border-blue-500/50 group"
                       onClick={() => setActiveTab('content')}
+                      data-testid="quick-schedule"
                     >
-                      <Calendar className="w-5 h-5 text-blue-500" />
-                      <span className="text-xs">Schedule Content</span>
+                      <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center group-hover:bg-blue-500/20 transition-colors">
+                        <Calendar className="w-5 h-5 text-blue-500" />
+                      </div>
+                      <span className="text-xs font-medium">Schedule Content</span>
                     </Button>
                     <Button 
                       variant="outline" 
-                      className="h-auto py-3 flex-col gap-2 border-swave-border hover:bg-green-500/10 hover:border-green-500/50"
+                      className="h-auto py-4 flex-col gap-2 border-swave-border hover:bg-green-500/10 hover:border-green-500/50 group"
                       onClick={() => setActiveTab('invoices')}
+                      data-testid="quick-invoice"
                     >
-                      <CreditCard className="w-5 h-5 text-green-500" />
-                      <span className="text-xs">Send Invoice</span>
+                      <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center group-hover:bg-green-500/20 transition-colors">
+                        <CreditCard className="w-5 h-5 text-green-500" />
+                      </div>
+                      <span className="text-xs font-medium">Send Invoice</span>
                     </Button>
                     <Button 
                       variant="outline" 
-                      className="h-auto py-3 flex-col gap-2 border-swave-border hover:bg-swave-secondary/10 hover:border-swave-secondary/50"
-                      onClick={() => setActiveTab('clients')}
+                      className="h-auto py-4 flex-col gap-2 border-swave-border hover:bg-purple-500/10 hover:border-purple-500/50 group"
+                      onClick={() => setActiveTab('whatsapp')}
+                      data-testid="quick-whatsapp"
                     >
-                      <Eye className="w-5 h-5 text-swave-secondary" />
-                      <span className="text-xs">View Client</span>
+                      <div className="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center group-hover:bg-purple-500/20 transition-colors">
+                        <MessageCircle className="w-5 h-5 text-purple-500" />
+                      </div>
+                      <span className="text-xs font-medium">Send WhatsApp</span>
                     </Button>
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Client Pipeline + Recent Activity */}
+              {/* Today's Schedule + Recent Clients */}
               <div className="grid lg:grid-cols-2 gap-6">
-                {/* Client Pipeline */}
+                {/* Today's Schedule */}
                 <Card className="bg-swave-surface border-swave-border">
-                  <CardHeader>
-                    <CardTitle className="font-outfit text-base">Client Pipeline</CardTitle>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="font-outfit text-base flex items-center justify-between">
+                      <span className="flex items-center gap-2">
+                        <CalendarDays className="w-5 h-5 text-blue-500" />
+                        Today's Schedule
+                      </span>
+                      <Button size="sm" variant="ghost" onClick={() => setActiveTab('content')} className="text-xs">
+                        View All
+                      </Button>
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid grid-cols-3 gap-3">
-                      {[
-                        { status: 'onboarding', label: 'Onboarding', count: clients.filter(c => c.status === 'onboarding' || c.status === 'new').length },
-                        { status: 'building', label: 'Building', count: clients.filter(c => c.status === 'building').length },
-                        { status: 'live', label: 'Live', count: clients.filter(c => c.status === 'live').length },
-                      ].map((stage) => {
-                        const config = statusConfig[stage.status];
-                        return (
-                          <button 
-                            key={stage.status}
+                    {thisWeekPosts.filter(p => {
+                      const postDate = new Date(p.scheduled_date);
+                      const today = new Date();
+                      return postDate.toDateString() === today.toDateString();
+                    }).length > 0 ? (
+                      <div className="space-y-3">
+                        {thisWeekPosts.filter(p => {
+                          const postDate = new Date(p.scheduled_date);
+                          const today = new Date();
+                          return postDate.toDateString() === today.toDateString();
+                        }).slice(0, 3).map((post) => (
+                          <div key={post.id} className="flex items-center gap-3 p-3 bg-swave-bg rounded-lg">
+                            <div className={`w-2 h-2 rounded-full ${
+                              post.status === 'published' ? 'bg-green-500' :
+                              post.status === 'scheduled' ? 'bg-blue-500' :
+                              'bg-yellow-500'
+                            }`} />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{post.caption?.substring(0, 40)}...</p>
+                              <p className="text-xs text-swave-text-muted">{clients.find(c => c.id === post.client_id)?.business_name || 'Unknown'}</p>
+                            </div>
+                            <Badge variant="outline" className="text-xs capitalize">
+                              {post.platform}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <CalendarDays className="w-10 h-10 mx-auto mb-3 text-swave-text-muted opacity-50" />
+                        <p className="text-sm text-swave-text-muted">No posts scheduled for today</p>
+                        <Button size="sm" variant="outline" className="mt-3" onClick={() => setActiveTab('content')}>
+                          Schedule a Post
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Recent Clients */}
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="font-outfit text-base flex items-center justify-between">
+                      <span className="flex items-center gap-2">
+                        <Users className="w-5 h-5 text-swave-primary" />
+                        Recent Clients
+                      </span>
+                      <Button size="sm" variant="ghost" onClick={() => setActiveTab('clients')} className="text-xs">
+                        View All
+                      </Button>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {clients.length > 0 ? (
+                      <div className="space-y-3">
+                        {clients.slice(0, 4).map((client) => {
+                          const config = statusConfig[client.status] || statusConfig.onboarding;
+                          return (
+                            <button 
+                              key={client.id}
+                              onClick={() => {
+                                setSelectedClient(client);
+                                setActiveTab('clients');
+                              }}
+                              className="w-full flex items-center gap-3 p-3 bg-swave-bg rounded-lg hover:bg-swave-bg/80 transition-colors text-left"
+                            >
+                              <div className={`w-10 h-10 rounded-full ${config.bg} flex items-center justify-center flex-shrink-0`}>
+                                <span className={`text-sm font-semibold ${config.text}`}>
+                                  {client.business_name?.charAt(0) || 'C'}
+                                </span>
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">{client.business_name}</p>
+                                <p className="text-xs text-swave-text-muted">{client.email}</p>
+                              </div>
+                              <Badge className={`${config.bg} ${config.text} border-none text-xs`}>
+                                {config.label}
+                              </Badge>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <Users className="w-10 h-10 mx-auto mb-3 text-swave-text-muted opacity-50" />
+                        <p className="text-sm text-swave-text-muted">No clients yet</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Client Pipeline + Revenue Chart */}
+              <div className="grid lg:grid-cols-2 gap-6">
                             onClick={() => { setActiveTab('clients'); setFilterStatus(stage.status); }}
                             className={`text-center p-4 ${config.bg} rounded-lg border border-transparent hover:border-current transition-all`}
                           >
