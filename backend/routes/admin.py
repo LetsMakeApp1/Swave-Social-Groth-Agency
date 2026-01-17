@@ -376,15 +376,23 @@ async def upload_media(request: Request, file: UploadFile = File(...), admin: di
     }
     await db.media_files.insert_one(media_doc)
     
-    base_url = str(request.base_url).rstrip('/')
-    forwarded_host = request.headers.get("x-forwarded-host")
-    forwarded_proto = request.headers.get("x-forwarded-proto", "https")
-    if forwarded_host:
-        base_url = f"{forwarded_proto}://{forwarded_host}"
+    # Use environment variable for consistent URL generation
+    backend_url = os.environ.get('REACT_APP_BACKEND_URL', '')
+    if not backend_url:
+        # Fallback to request-based URL
+        base_url = str(request.base_url).rstrip('/')
+        forwarded_host = request.headers.get("x-forwarded-host")
+        forwarded_proto = request.headers.get("x-forwarded-proto", "https")
+        if forwarded_host:
+            base_url = f"{forwarded_proto}://{forwarded_host}"
+        media_url = f"{base_url}/uploads/{filename}"
+    else:
+        # Use configured backend URL - note: /uploads is served directly, not under /api
+        media_url = f"{backend_url}/uploads/{filename}"
     
     return {
         "id": media_doc["id"],
-        "url": f"{base_url}/uploads/{filename}",
+        "url": media_url,
         "filename": filename,
         "content_type": file.content_type,
         "size": len(contents),
