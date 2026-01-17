@@ -69,7 +69,7 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 ## Remaining Work
 
 ### P1 - Important Features
-- [ ] Create User Profile Editing Page
+- [x] Create User Profile Editing Page ✅
 - [ ] Make Admin Dashboard Interactive
 - [ ] Add Functionality to Content Calendar
 - [ ] Implement Message Template Management
@@ -100,6 +100,11 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 
 ### Schedule Call
 - `POST /api/schedule-call` - Public endpoint for booking consultations
+
+### User Profile
+- `GET /api/profile` - get full user profile (auth required)
+- `PUT /api/profile` - update profile fields (auth required)
+- `POST /api/profile/avatar` - upload avatar image (auth required)
 
 ### Client Reviews
 - `POST /api/reviews/submit` - Submit review (auth required)
