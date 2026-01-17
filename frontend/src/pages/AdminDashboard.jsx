@@ -1687,6 +1687,25 @@ export default function AdminDashboard() {
 
               {/* Client Pipeline + Revenue Chart */}
               <div className="grid lg:grid-cols-2 gap-6">
+                {/* Client Pipeline */}
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="font-outfit text-base flex items-center gap-2">
+                      <TrendingUp className="w-5 h-5 text-green-500" />
+                      Client Pipeline
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-3 gap-3">
+                      {[
+                        { status: 'onboarding', label: 'Onboarding', count: clients.filter(c => c.status === 'onboarding' || c.status === 'new').length },
+                        { status: 'building', label: 'Building', count: clients.filter(c => c.status === 'building').length },
+                        { status: 'live', label: 'Live', count: clients.filter(c => c.status === 'live').length },
+                      ].map((stage) => {
+                        const config = statusConfig[stage.status];
+                        return (
+                          <button 
+                            key={stage.status}
                             onClick={() => { setActiveTab('clients'); setFilterStatus(stage.status); }}
                             className={`text-center p-4 ${config.bg} rounded-lg border border-transparent hover:border-current transition-all`}
                           >
