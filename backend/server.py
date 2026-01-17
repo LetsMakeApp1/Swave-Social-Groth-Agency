@@ -168,7 +168,9 @@ api_router.include_router(whatsapp_router)
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+
+# Mount uploads under /api so it routes through the backend
+app.mount("/api/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
 # ============== LEAD ROUTES ==============
 
