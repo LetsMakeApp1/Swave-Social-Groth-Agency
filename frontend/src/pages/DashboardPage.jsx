@@ -663,7 +663,7 @@ export default function DashboardPage() {
               </motion.div>
 
               {/* Priority Actions - NEW */}
-              {(pendingApprovals.length > 0 || invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length > 0) && (
+              {(pendingApprovals.length > 0 || (invoices?.invoices || []).filter(i => i.status === 'pending' || i.status === 'overdue').length > 0) && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -693,7 +693,7 @@ export default function DashboardPage() {
                         <ChevronRight className="w-4 h-4 text-yellow-500" />
                       </button>
                     )}
-                    {invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length > 0 && (
+                    {(invoices?.invoices || []).filter(i => i.status === 'pending' || i.status === 'overdue').length > 0 && (
                       <button 
                         onClick={() => setActiveTab('payments')}
                         className="flex items-center gap-3 p-3 bg-swave-surface/50 rounded-lg border border-orange-500/30 hover:border-orange-500 transition-colors text-left"
@@ -701,7 +701,7 @@ export default function DashboardPage() {
                       >
                         <CreditCard className="w-5 h-5 text-orange-500 flex-shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm">{invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length} Invoice{invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length > 1 ? 's' : ''} Due</p>
+                          <p className="font-medium text-sm">{(invoices?.invoices || []).filter(i => i.status === 'pending' || i.status === 'overdue').length} Invoice{(invoices?.invoices || []).filter(i => i.status === 'pending' || i.status === 'overdue').length > 1 ? 's' : ''} Due</p>
                           <p className="text-xs text-swave-text-muted">View and pay your invoices</p>
                         </div>
                         <ChevronRight className="w-4 h-4 text-orange-500" />
