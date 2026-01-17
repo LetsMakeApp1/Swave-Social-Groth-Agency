@@ -28,6 +28,20 @@ from routes.auth import get_current_user
 
 router = APIRouter(tags=["Payments"])
 
+# Helper to get payment settings
+async def get_payment_settings():
+    """Get payment settings from admin_settings collection"""
+    settings = await db.admin_settings.find_one({})
+    if settings and "payment_settings" in settings:
+        return settings["payment_settings"]
+    # Return defaults
+    return {
+        "default_currency": "EC$",
+        "ec_to_usd_rate": 2.7,
+        "stripe_enabled": True,
+        "paypal_enabled": False
+    }
+
 # ============== MODELS ==============
 
 class OnboardingPaymentRequest(BaseModel):
