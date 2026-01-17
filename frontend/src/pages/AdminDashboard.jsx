@@ -3637,6 +3637,7 @@ export default function AdminDashboard() {
                   { id: 'notifications', label: 'Notifications', icon: Bell },
                   { id: 'payments', label: 'Payments', icon: CreditCard },
                   { id: 'branding', label: 'Branding', icon: Eye },
+                  { id: 'automations', label: 'Automations', icon: Zap },
                 ].map((tab) => (
                   <Button
                     key={tab.id}
