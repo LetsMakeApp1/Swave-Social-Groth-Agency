@@ -652,6 +652,7 @@ export default function AdminDashboard() {
   const [pendingInvites, setPendingInvites] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [templates, setTemplates] = useState([]);
   
   // UI states
   const [selectedClient, setSelectedClient] = useState(null);
@@ -662,6 +663,8 @@ export default function AdminDashboard() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [showNotifications, setShowNotifications] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState(null);
   
   // Forms
   const [newPost, setNewPost] = useState({ 
@@ -677,6 +680,9 @@ export default function AdminDashboard() {
   });
   const [newReview, setNewReview] = useState({
     author_name: '', business_name: '', rating: 5, review_text: '', author_image_url: '', tier: ''
+  });
+  const [newTemplate, setNewTemplate] = useState({
+    name: '', category: 'welcome', content: ''
   });
   const [editingReview, setEditingReview] = useState(null);
   const [editingInvoice, setEditingInvoice] = useState(null);
