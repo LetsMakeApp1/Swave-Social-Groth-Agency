@@ -1480,6 +1480,15 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {/* WebSocket Connection Status */}
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-swave-surface border border-swave-border">
+                <div className={`w-2 h-2 rounded-full ${
+                  wsConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'
+                }`} />
+                <span className="text-xs text-swave-text-muted hidden sm:inline">
+                  {wsConnected ? 'Live' : 'Offline'}
+                </span>
+              </div>
               <Button 
                 variant="ghost" 
                 size="sm" 
