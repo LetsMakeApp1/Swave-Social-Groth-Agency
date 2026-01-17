@@ -4239,6 +4239,79 @@ export default function AdminDashboard() {
 
         </div>
       </main>
+      
+      {/* Media Preview Modal */}
+      <AnimatePresence>
+        {mediaPreview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
+            onClick={() => setMediaPreview(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="relative max-w-5xl max-h-[90vh] w-full"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Close button */}
+              <button
+                onClick={() => setMediaPreview(null)}
+                className="absolute -top-10 right-0 text-white hover:text-swave-primary transition-colors"
+              >
+                <X className="w-8 h-8" />
+              </button>
+              
+              {/* Media content */}
+              <div className="bg-swave-surface rounded-xl overflow-hidden border border-swave-border">
+                {mediaPreview.isVideo ? (
+                  <video 
+                    src={mediaPreview.url} 
+                    controls 
+                    autoPlay
+                    className="w-full max-h-[80vh] object-contain"
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                ) : (
+                  <img 
+                    src={mediaPreview.url} 
+                    alt="Media preview" 
+                    className="w-full max-h-[80vh] object-contain"
+                  />
+                )}
+                
+                {/* Info bar */}
+                <div className="p-4 border-t border-swave-border flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {mediaPreview.isVideo ? (
+                      <Video className="w-5 h-5 text-swave-primary" />
+                    ) : (
+                      <Image className="w-5 h-5 text-swave-primary" />
+                    )}
+                    <span className="text-sm text-swave-text-muted">
+                      {mediaPreview.isVideo ? 'Video Preview' : 'Image Preview'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a 
+                      href={mediaPreview.url} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-sm text-swave-primary hover:underline flex items-center gap-1"
+                    >
+                      Open in new tab <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
