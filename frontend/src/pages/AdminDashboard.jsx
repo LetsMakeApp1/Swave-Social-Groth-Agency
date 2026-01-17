@@ -917,7 +917,7 @@ export default function AdminDashboard() {
     if (!files || files.length === 0) return;
     
     setUploadingMedia(true);
-    const uploadedUrls = [...newPost.media_urls];
+    const uploadedMedia = [...newPost.media_urls];
     
     for (const file of files) {
       try {
@@ -928,14 +928,18 @@ export default function AdminDashboard() {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
         
-        uploadedUrls.push(res.data.url);
+        // Store both URL and video flag
+        uploadedMedia.push({
+          url: res.data.url,
+          is_video: res.data.is_video || false
+        });
         toast.success(`Uploaded: ${file.name}`);
       } catch (error) {
         toast.error(`Failed to upload: ${file.name}`);
       }
     }
     
-    setNewPost(prev => ({ ...prev, media_urls: uploadedUrls }));
+    setNewPost(prev => ({ ...prev, media_urls: uploadedMedia }));
     setUploadingMedia(false);
     e.target.value = ''; // Reset input
   };
