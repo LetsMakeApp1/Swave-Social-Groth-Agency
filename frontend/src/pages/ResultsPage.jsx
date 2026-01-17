@@ -331,26 +331,16 @@ export default function ResultsPage() {
           className="space-y-4"
         >
           <Button 
-            onClick={handleStartOnboarding}
-            className="w-full bg-swave-secondary hover:bg-swave-secondary-glow rounded-full py-6 text-lg shadow-glow-orange"
-            data-testid="start-onboarding-btn"
-          >
-            Start Onboarding
-            <ArrowRight className="ml-2 h-5 w-5" />
-          </Button>
-          
-          <Button 
             onClick={handleBookCall}
-            variant="outline"
-            className="w-full border-swave-primary text-swave-primary hover:bg-swave-primary/10 rounded-full py-6"
-            data-testid="book-call-btn"
+            className="w-full bg-swave-secondary hover:bg-swave-secondary-glow rounded-full py-6 text-lg shadow-glow-orange"
+            data-testid="schedule-call-btn"
           >
-            <Phone className="mr-2 h-5 w-5" />
-            Book Strategy Call First
+            <Calendar className="mr-2 h-5 w-5" />
+            Schedule Your Free Consultation
           </Button>
           
           <p className="text-center text-sm text-swave-text-muted">
-            Not sure? Book a free call to discuss your needs.
+            Book a call to discuss your growth goals and how SWAVE can help.
           </p>
         </motion.div>
 
