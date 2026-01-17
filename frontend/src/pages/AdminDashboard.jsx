@@ -1304,8 +1304,8 @@ export default function AdminDashboard() {
                       {pendingApprovals.length}
                     </span>
                   )}
-                  {item.id === 'messages' && messages.filter(m => m.status === 'open').length > 0 && (
-                    <span className="ml-auto bg-blue-400 text-black text-xs font-bold px-1.5 py-0.5 rounded-full" title="Unread messages">
+                  {item.id === 'communications' && messages.filter(m => m.status === 'open').length > 0 && (
+                    <span className="ml-auto bg-green-500 text-black text-xs font-bold px-1.5 py-0.5 rounded-full" title="Unread messages">
                       {messages.filter(m => m.status === 'open').length}
                     </span>
                   )}
