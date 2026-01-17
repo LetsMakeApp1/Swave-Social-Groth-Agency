@@ -1948,6 +1948,169 @@ export default function DashboardPage() {
             </div>
           )}
 
+          {/* SOCIAL ACCOUNTS TAB */}
+          {activeTab === 'social' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-outfit text-xl font-bold">Social Media Accounts</h2>
+                  <p className="text-swave-text-muted">Link your social profiles for better content management</p>
+                </div>
+              </div>
+
+              {/* Linked Accounts Grid */}
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[
+                  { platform: 'instagram', icon: Instagram, color: 'text-pink-500', bg: 'bg-pink-500/10', hoverBg: 'hover:bg-pink-500/20', placeholder: '@yourbusiness' },
+                  { platform: 'facebook', icon: Facebook, color: 'text-blue-500', bg: 'bg-blue-500/10', hoverBg: 'hover:bg-blue-500/20', placeholder: 'yourbusiness' },
+                  { platform: 'tiktok', icon: Music, color: 'text-white', bg: 'bg-black/50', hoverBg: 'hover:bg-black/70', placeholder: '@yourbusiness' },
+                  { platform: 'twitter', icon: Twitter, color: 'text-sky-400', bg: 'bg-sky-400/10', hoverBg: 'hover:bg-sky-400/20', placeholder: '@yourbusiness' },
+                  { platform: 'linkedin', icon: Linkedin, color: 'text-blue-600', bg: 'bg-blue-600/10', hoverBg: 'hover:bg-blue-600/20', placeholder: 'company/yourbusiness' },
+                ].map(({ platform, icon: Icon, color, bg, hoverBg, placeholder }) => {
+                  const account = socialAccounts.find(a => a.platform === platform);
+                  const isConnected = !!account;
+                  const isEditing = newSocialAccount.platform === platform;
+                  
+                  return (
+                    <Card 
+                      key={platform} 
+                      className={`bg-swave-surface border-swave-border transition-all ${isConnected ? 'border-l-4 border-l-green-500' : ''}`}
+                    >
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-10 h-10 rounded-lg ${bg} flex items-center justify-center`}>
+                              <Icon className={`w-5 h-5 ${color}`} />
+                            </div>
+                            <div>
+                              <p className="font-medium capitalize">{platform === 'twitter' ? 'X (Twitter)' : platform}</p>
+                              {isConnected && (
+                                <p className="text-xs text-green-500">Connected</p>
+                              )}
+                            </div>
+                          </div>
+                          {isConnected && (
+                            <CheckCircle2 className="w-5 h-5 text-green-500" />
+                          )}
+                        </div>
+                        
+                        {isConnected ? (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between p-2 bg-swave-bg rounded">
+                              <span className="text-sm truncate">{account.username}</span>
+                              <a 
+                                href={account.profile_url} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="text-swave-primary hover:underline"
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                              </a>
+                            </div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="w-full border-red-500/30 text-red-500 hover:bg-red-500/10"
+                              onClick={async () => {
+                                if (window.confirm(`Unlink ${platform} account?`)) {
+                                  try {
+                                    await axios.delete(`${API_URL}/social-accounts/${platform}`);
+                                    setSocialAccounts(prev => prev.filter(a => a.platform !== platform));
+                                    toast.success(`${platform} account unlinked`);
+                                  } catch (e) {
+                                    toast.error('Failed to unlink account');
+                                  }
+                                }
+                              }}
+                            >
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Unlink
+                            </Button>
+                          </div>
+                        ) : isEditing ? (
+                          <div className="space-y-2">
+                            <Input
+                              value={newSocialAccount.username}
+                              onChange={(e) => setNewSocialAccount(prev => ({ ...prev, username: e.target.value }))}
+                              className="input-swave"
+                              placeholder={placeholder}
+                              data-testid={`social-${platform}-input`}
+                            />
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="flex-1"
+                                onClick={() => setNewSocialAccount({ platform: '', username: '' })}
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                size="sm"
+                                className="flex-1 bg-swave-primary hover:bg-swave-primary-glow"
+                                disabled={linkingSocial || !newSocialAccount.username}
+                                onClick={async () => {
+                                  setLinkingSocial(true);
+                                  try {
+                                    const res = await axios.post(`${API_URL}/social-accounts`, {
+                                      platform,
+                                      username: newSocialAccount.username
+                                    });
+                                    setSocialAccounts(prev => [...prev.filter(a => a.platform !== platform), {
+                                      platform,
+                                      username: newSocialAccount.username,
+                                      profile_url: res.data.profile_url || `https://${platform}.com/${newSocialAccount.username.replace('@', '')}`
+                                    }]);
+                                    setNewSocialAccount({ platform: '', username: '' });
+                                    toast.success(`${platform} account linked!`);
+                                  } catch (e) {
+                                    toast.error('Failed to link account');
+                                  } finally {
+                                    setLinkingSocial(false);
+                                  }
+                                }}
+                              >
+                                {linkingSocial ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className={`w-full border-swave-border ${hoverBg}`}
+                            onClick={() => setNewSocialAccount({ platform, username: '' })}
+                            data-testid={`link-${platform}-btn`}
+                          >
+                            <LinkIcon className="w-4 h-4 mr-2" />
+                            Link Account
+                          </Button>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              {/* Info Card */}
+              <Card className="bg-blue-500/5 border-blue-500/20">
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    <Share2 className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-medium text-blue-400">Why Link Your Accounts?</p>
+                      <p className="text-sm text-swave-text-muted mt-1">
+                        Linking your social media accounts helps your SWAVE team create targeted content 
+                        and track your social presence. Your login credentials are never stored - only your 
+                        profile username and link.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
           {/* SUPPORT TAB */}
           {activeTab === 'support' && (
             <div className="space-y-6">
