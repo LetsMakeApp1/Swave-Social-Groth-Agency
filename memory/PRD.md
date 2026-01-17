@@ -25,6 +25,16 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 - Client attempting to access `/admin` gets blocked with toast notification
 - Test report: `/app/test_reports/iteration_13.json`
 
+### Media Upload Fix (RESOLVED ✅)
+- Backend restart was required to pick up correct REACT_APP_BACKEND_URL
+- Uploads now correctly return `https://swave-growth-2.preview.emergentagent.com/api/uploads/...`
+- Images display correctly in content creator
+
+### Automations Moved to Settings (COMPLETED ✅)
+- Removed standalone "Automations" sidebar entry
+- Added "Automations" as a sub-tab within the Settings section
+- Maintains same functionality: Quiz Completion Email, Invoice Auto-Send, Approval Reminders, 30-Day Upsell, Inactive Client Alert
+
 ---
 
 ## ✅ Previous Fixes (January 17, 2026)
