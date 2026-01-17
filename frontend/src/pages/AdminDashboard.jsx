@@ -2204,6 +2204,107 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {/* ============== MESSAGES TAB ============== */}
+          {activeTab === 'messages' && (
+            <div className="space-y-6">
+              {/* Stats */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-2xl font-bold text-blue-400">{messages.length}</p>
+                    <p className="text-xs text-swave-text-muted">Total Messages</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-2xl font-bold text-yellow-500">{messages.filter(m => m.status === 'open').length}</p>
+                    <p className="text-xs text-swave-text-muted">Awaiting Reply</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="p-4 text-center">
+                    <p className="text-2xl font-bold text-green-500">{messages.filter(m => m.status === 'replied').length}</p>
+                    <p className="text-xs text-swave-text-muted">Replied</p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Messages List */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit text-base flex items-center gap-2">
+                    <MessageSquare className="w-5 h-5 text-blue-400" />
+                    Client Messages
+                  </CardTitle>
+                  <CardDescription>Support messages from clients</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {messages.length > 0 ? (
+                    <div className="space-y-4">
+                      {messages.map((msg) => (
+                        <div 
+                          key={msg.id} 
+                          className={`p-4 rounded-lg border ${msg.status === 'open' ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-swave-border bg-swave-bg'}`}
+                        >
+                          <div className="flex items-start justify-between mb-2">
+                            <div>
+                              <p className="font-semibold">{msg.business_name || msg.user_email}</p>
+                              <p className="text-sm text-swave-text-muted">{msg.subject}</p>
+                            </div>
+                            <Badge variant="outline" className={`${msg.status === 'open' ? 'border-yellow-500/50 text-yellow-500' : 'border-green-500/50 text-green-500'}`}>
+                              {msg.status === 'open' ? 'Awaiting Reply' : 'Replied'}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-swave-text-muted mb-3 line-clamp-3">{msg.message}</p>
+                          <div className="flex items-center justify-between text-xs text-swave-text-muted">
+                            <span>{new Date(msg.created_at).toLocaleDateString()}</span>
+                            {msg.category && <Badge variant="outline" className="text-xs">{msg.category}</Badge>}
+                          </div>
+                          {msg.admin_reply && (
+                            <div className="mt-3 pt-3 border-t border-swave-border">
+                              <p className="text-xs text-green-500 mb-1">Your Reply:</p>
+                              <p className="text-sm">{msg.admin_reply}</p>
+                            </div>
+                          )}
+                          {msg.status === 'open' && (
+                            <div className="mt-3 pt-3 border-t border-swave-border">
+                              <div className="flex gap-2">
+                                <Input
+                                  placeholder="Type your reply..."
+                                  className="input-swave flex-1"
+                                  id={`reply-${msg.id}`}
+                                />
+                                <Button
+                                  size="sm"
+                                  className="bg-swave-primary hover:bg-swave-primary-glow"
+                                  onClick={async () => {
+                                    const input = document.getElementById(`reply-${msg.id}`);
+                                    if (input && input.value) {
+                                      await replyToMessage(msg.id, input.value);
+                                      input.value = '';
+                                    }
+                                  }}
+                                >
+                                  <Send className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <MessageSquare className="w-12 h-12 mx-auto mb-4 text-swave-text-muted opacity-50" />
+                      <p className="text-swave-text-muted">No messages yet</p>
+                      <p className="text-sm text-swave-text-muted mt-1">Client messages will appear here</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
           {/* ============== REVIEWS TAB ============== */}
           {activeTab === 'reviews' && (
             <div className="space-y-6">
