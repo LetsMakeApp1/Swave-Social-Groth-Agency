@@ -134,8 +134,14 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       navigate('/login');
+      return;
     }
-  }, [isAuthenticated, authLoading, navigate]);
+    // Redirect admins to the admin panel - they shouldn't see client dashboard
+    if (!authLoading && isAuthenticated && user?.role === 'admin') {
+      navigate('/admin');
+      return;
+    }
+  }, [isAuthenticated, authLoading, navigate, user]);
 
   useEffect(() => {
     if (isAuthenticated) {
