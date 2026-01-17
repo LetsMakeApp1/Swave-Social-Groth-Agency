@@ -706,6 +706,9 @@ export default function AdminDashboard() {
   const [calendarSelectedDate, setCalendarSelectedDate] = useState(null);
   const [showQuickScheduleModal, setShowQuickScheduleModal] = useState(false);
   
+  // Refs for click-outside handling
+  const notificationsRef = useRef(null);
+  
   // Forms
   const [newPost, setNewPost] = useState({ 
     client_id: '', title: '', content: '', platforms: ['instagram'], 
