@@ -72,8 +72,8 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 - [x] Create User Profile Editing Page ✅
 - [x] Make Admin Dashboard Interactive ✅
 - [x] Make Client Dashboard Interactive ✅
+- [x] Implement Message Template Management ✅
 - [ ] Add Functionality to Content Calendar
-- [ ] Implement Message Template Management
 - [ ] Add UI for Linking Social Media Accounts
 - [ ] Implement Interactive/Auto-Closing Notifications
 - [ ] Fix Recurring Broken Media Image Uploads (needs investigation)
