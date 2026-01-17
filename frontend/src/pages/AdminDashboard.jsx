@@ -3168,50 +3168,112 @@ export default function AdminDashboard() {
           {/* ============== SOCIAL ACCOUNTS TAB ============== */}
           {activeTab === 'social' && (
             <div className="space-y-6">
-              <Card className="bg-swave-surface border-swave-border">
-                <CardHeader>
-                  <CardTitle className="font-outfit text-base">Connected Social Accounts</CardTitle>
-                  <CardDescription>Manage client social media connections</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {clients.slice(0, 5).map((client) => (
-                      <div key={client.id} className="p-4 bg-swave-bg rounded-lg">
-                        <div className="flex items-center justify-between mb-3">
-                          <h4 className="font-semibold">{client.business_name}</h4>
-                          <Badge variant="outline" className="border-swave-border">
+              {/* Header */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-outfit text-xl font-bold">Social Media Accounts</h2>
+                  <p className="text-sm text-swave-text-muted">Manage and view client social media connections</p>
+                </div>
+              </div>
+
+              {/* Client List with Social Accounts */}
+              <div className="space-y-4">
+                {clients.map((client) => {
+                  const clientSocials = client.social_accounts || [];
+                  return (
+                    <Card key={client.id} className="bg-swave-surface border-swave-border">
+                      <CardHeader className="pb-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-full ${tierConfig[client.tier]?.bg || 'bg-swave-primary/10'} flex items-center justify-center`}>
+                              <span className={`font-semibold ${tierConfig[client.tier]?.color || 'text-swave-primary'}`}>
+                                {client.business_name?.charAt(0) || 'C'}
+                              </span>
+                            </div>
+                            <div>
+                              <CardTitle className="font-outfit text-base">{client.business_name}</CardTitle>
+                              <p className="text-xs text-swave-text-muted">{client.email}</p>
+                            </div>
+                          </div>
+                          <Badge className={`${tierConfig[client.tier]?.bg} ${tierConfig[client.tier]?.color} border-none`}>
                             {tierConfig[client.tier]?.label || 'Growth'}
                           </Badge>
                         </div>
-                        <div className="grid grid-cols-3 gap-3">
-                          {['instagram', 'facebook', 'tiktok'].map((platform) => {
-                            const p = platformIcons[platform];
-                            const connected = Math.random() > 0.5; // Placeholder
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+                          {[
+                            { platform: 'instagram', icon: Instagram, color: 'text-pink-500', bg: 'bg-pink-500/10', hoverBg: 'hover:bg-pink-500/20' },
+                            { platform: 'facebook', icon: Facebook, color: 'text-blue-500', bg: 'bg-blue-500/10', hoverBg: 'hover:bg-blue-500/20' },
+                            { platform: 'tiktok', icon: Music, color: 'text-white', bg: 'bg-black/50', hoverBg: 'hover:bg-black/70' },
+                            { platform: 'twitter', icon: Twitter, color: 'text-sky-400', bg: 'bg-sky-400/10', hoverBg: 'hover:bg-sky-400/20' },
+                            { platform: 'linkedin', icon: Linkedin, color: 'text-blue-600', bg: 'bg-blue-600/10', hoverBg: 'hover:bg-blue-600/20' },
+                          ].map(({ platform, icon: Icon, color, bg, hoverBg }) => {
+                            const account = clientSocials.find(a => a.platform === platform);
+                            const isConnected = !!account;
+                            
                             return (
-                              <div key={platform} className={`p-3 rounded-lg flex items-center gap-2 ${connected ? p.bg : 'bg-swave-surface'}`}>
-                                {(() => { const Icon = p.icon; return <Icon className={`w-4 h-4 ${connected ? p.color : 'text-gray-500'}`} />; })()}
-                                <span className={`text-xs ${connected ? p.color : 'text-gray-500'}`}>
-                                  {connected ? 'Connected' : 'Not connected'}
-                                </span>
+                              <div 
+                                key={platform}
+                                className={`p-3 rounded-lg border transition-all ${
+                                  isConnected 
+                                    ? `${bg} border-transparent` 
+                                    : 'bg-swave-bg border-swave-border border-dashed'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 mb-2">
+                                  <Icon className={`w-4 h-4 ${isConnected ? color : 'text-gray-500'}`} />
+                                  <span className={`text-xs font-medium capitalize ${isConnected ? color : 'text-gray-500'}`}>
+                                    {platform === 'twitter' ? 'X' : platform}
+                                  </span>
+                                </div>
+                                {isConnected ? (
+                                  <div>
+                                    <p className="text-xs text-swave-text-muted truncate" title={account.username}>
+                                      {account.username}
+                                    </p>
+                                    <a 
+                                      href={account.profile_url} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer"
+                                      className="text-xs text-swave-primary hover:underline flex items-center gap-1 mt-1"
+                                    >
+                                      View <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  </div>
+                                ) : (
+                                  <p className="text-xs text-gray-500">Not linked</p>
+                                )}
                               </div>
                             );
                           })}
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              {clients.length === 0 && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="py-12 text-center">
+                    <Users className="w-12 h-12 mx-auto mb-4 text-swave-text-muted opacity-50" />
+                    <h3 className="font-semibold mb-2">No Clients Yet</h3>
+                    <p className="text-sm text-swave-text-muted">Client social accounts will appear here once they link them</p>
+                  </CardContent>
+                </Card>
+              )}
               
-              <Card className="bg-yellow-500/5 border-yellow-500/20">
+              <Card className="bg-blue-500/5 border-blue-500/20">
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
-                    <AlertTriangle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
+                    <Share2 className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-medium text-yellow-500">Social API Integration Coming Soon</p>
+                      <p className="font-medium text-blue-400">How Social Accounts Work</p>
                       <p className="text-sm text-swave-text-muted mt-1">
-                        Direct posting to Instagram, Facebook, and TikTok will be available in a future update. 
-                        For now, posts are managed manually.
+                        Clients can link their social media profiles from their dashboard. This helps you create 
+                        targeted content and track their social presence. Direct API posting will be available 
+                        in a future update.
                       </p>
                     </div>
                   </div>
