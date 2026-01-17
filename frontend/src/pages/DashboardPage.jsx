@@ -122,6 +122,11 @@ export default function DashboardPage() {
   const [historicalData, setHistoricalData] = useState(null);
   const [reportDateRange, setReportDateRange] = useState({ start: '', end: '' });
   const [exportingPdf, setExportingPdf] = useState(false);
+  
+  // Social accounts state
+  const [socialAccounts, setSocialAccounts] = useState([]);
+  const [linkingSocial, setLinkingSocial] = useState(false);
+  const [newSocialAccount, setNewSocialAccount] = useState({ platform: '', username: '' });
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
