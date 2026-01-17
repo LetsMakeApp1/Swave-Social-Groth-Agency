@@ -2740,6 +2740,234 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {/* ============== TEMPLATES TAB ============== */}
+          {activeTab === 'templates' && (
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-outfit text-xl font-bold">Message Templates</h2>
+                  <p className="text-sm text-swave-text-muted">Create and manage reusable message templates</p>
+                </div>
+                <Button 
+                  onClick={() => {
+                    setEditingTemplate(null);
+                    setNewTemplate({ name: '', category: 'welcome', content: '' });
+                    setShowTemplateModal(true);
+                  }}
+                  className="bg-swave-primary hover:bg-swave-primary-glow"
+                  data-testid="create-template-btn"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Template
+                </Button>
+              </div>
+
+              {/* Category Filters */}
+              <div className="flex flex-wrap gap-2">
+                {['all', 'welcome', 'follow_up', 'reminder', 'promotion', 'custom'].map((cat) => (
+                  <Button
+                    key={cat}
+                    variant={filterStatus === cat ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setFilterStatus(cat)}
+                    className={filterStatus === cat ? 'bg-swave-primary' : 'border-swave-border'}
+                  >
+                    {cat === 'all' ? 'All' : cat.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  </Button>
+                ))}
+              </div>
+
+              {/* Templates Grid */}
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {templates
+                  .filter(t => filterStatus === 'all' || t.category === filterStatus)
+                  .map((template) => (
+                  <Card key={template.id} className="bg-swave-surface border-swave-border hover:border-swave-primary/50 transition-colors">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <CardTitle className="font-outfit text-sm">{template.name}</CardTitle>
+                          <Badge variant="outline" className="mt-1 text-xs capitalize">
+                            {template.category.replace('_', ' ')}
+                          </Badge>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setEditingTemplate(template);
+                              setNewTemplate({
+                                name: template.name,
+                                category: template.category,
+                                content: template.content
+                              });
+                              setShowTemplateModal(true);
+                            }}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={async () => {
+                              if (window.confirm('Delete this template?')) {
+                                try {
+                                  await axios.delete(`${API_URL}/admin/templates/${template.id}`);
+                                  setTemplates(prev => prev.filter(t => t.id !== template.id));
+                                  toast.success('Template deleted');
+                                } catch (e) {
+                                  toast.error('Failed to delete template');
+                                }
+                              }
+                            }}
+                          >
+                            <Trash2 className="w-4 h-4 text-red-500" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-swave-text-muted line-clamp-3 mb-3">
+                        {template.content}
+                      </p>
+                      {template.variables?.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {template.variables.map((v, i) => (
+                            <span key={i} className="text-xs bg-swave-primary/10 text-swave-primary px-2 py-0.5 rounded">
+                              {`{{${v}}}`}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full mt-3 border-swave-border"
+                        onClick={() => {
+                          navigator.clipboard.writeText(template.content);
+                          toast.success('Template copied to clipboard');
+                        }}
+                      >
+                        <Copy className="w-4 h-4 mr-2" />
+                        Copy Template
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              {templates.length === 0 && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="py-12 text-center">
+                    <Copy className="w-12 h-12 mx-auto mb-4 text-swave-text-muted opacity-50" />
+                    <h3 className="font-semibold mb-2">No Templates Yet</h3>
+                    <p className="text-sm text-swave-text-muted mb-4">Create reusable message templates for WhatsApp and emails</p>
+                    <Button onClick={() => setShowTemplateModal(true)} className="bg-swave-primary">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Create Your First Template
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Template Modal */}
+              {showTemplateModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center">
+                  <div className="absolute inset-0 bg-black/50" onClick={() => setShowTemplateModal(false)} />
+                  <Card className="relative w-full max-w-lg mx-4 bg-swave-surface border-swave-border">
+                    <CardHeader>
+                      <CardTitle className="font-outfit">
+                        {editingTemplate ? 'Edit Template' : 'Create Template'}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div>
+                        <Label>Template Name</Label>
+                        <Input
+                          value={newTemplate.name}
+                          onChange={(e) => setNewTemplate(prev => ({ ...prev, name: e.target.value }))}
+                          className="input-swave mt-1"
+                          placeholder="e.g., Welcome Message"
+                          data-testid="template-name-input"
+                        />
+                      </div>
+                      <div>
+                        <Label>Category</Label>
+                        <Select
+                          value={newTemplate.category}
+                          onValueChange={(value) => setNewTemplate(prev => ({ ...prev, category: value }))}
+                        >
+                          <SelectTrigger className="input-swave mt-1">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="welcome">Welcome</SelectItem>
+                            <SelectItem value="follow_up">Follow Up</SelectItem>
+                            <SelectItem value="reminder">Reminder</SelectItem>
+                            <SelectItem value="promotion">Promotion</SelectItem>
+                            <SelectItem value="custom">Custom</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label>Message Content</Label>
+                        <Textarea
+                          value={newTemplate.content}
+                          onChange={(e) => setNewTemplate(prev => ({ ...prev, content: e.target.value }))}
+                          className="input-swave mt-1 min-h-[150px]"
+                          placeholder="Hi {{client_name}}, welcome to SWAVE! We're excited to help {{business_name}} grow..."
+                          data-testid="template-content-input"
+                        />
+                        <p className="text-xs text-swave-text-muted mt-1">
+                          Use {`{{variable_name}}`} for dynamic content (e.g., {`{{client_name}}`}, {`{{date}}`})
+                        </p>
+                      </div>
+                      <div className="flex gap-3 justify-end">
+                        <Button variant="outline" onClick={() => setShowTemplateModal(false)}>
+                          Cancel
+                        </Button>
+                        <Button
+                          className="bg-swave-primary hover:bg-swave-primary-glow"
+                          onClick={async () => {
+                            if (!newTemplate.name || !newTemplate.content) {
+                              toast.error('Please fill in all fields');
+                              return;
+                            }
+                            try {
+                              if (editingTemplate) {
+                                await axios.put(`${API_URL}/admin/templates/${editingTemplate.id}`, newTemplate);
+                                setTemplates(prev => prev.map(t => 
+                                  t.id === editingTemplate.id 
+                                    ? { ...t, ...newTemplate }
+                                    : t
+                                ));
+                                toast.success('Template updated');
+                              } else {
+                                const res = await axios.post(`${API_URL}/admin/templates`, newTemplate);
+                                setTemplates(prev => [res.data.template, ...prev]);
+                                toast.success('Template created');
+                              }
+                              setShowTemplateModal(false);
+                              setNewTemplate({ name: '', category: 'welcome', content: '' });
+                              setEditingTemplate(null);
+                            } catch (e) {
+                              toast.error('Failed to save template');
+                            }
+                          }}
+                          data-testid="save-template-btn"
+                        >
+                          {editingTemplate ? 'Update' : 'Create'} Template
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* ============== WHATSAPP TAB ============== */}
           {activeTab === 'whatsapp' && (
             <WhatsAppPanel />
