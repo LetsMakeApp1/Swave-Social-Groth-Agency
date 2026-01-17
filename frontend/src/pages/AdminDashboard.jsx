@@ -1521,38 +1521,81 @@ export default function AdminDashboard() {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="absolute right-0 top-full mt-2 w-80 bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
+                      className="absolute right-0 top-full mt-2 w-96 bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
                       data-testid="notifications-dropdown"
                     >
                       <div className="p-3 border-b border-swave-border flex items-center justify-between">
                         <h4 className="font-semibold text-sm">Notifications</h4>
-                        <button 
-                          onClick={() => setShowNotifications(false)}
-                          className="text-swave-text-muted hover:text-white"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          {notifications.length > 0 && (
+                            <button 
+                              onClick={() => setNotifications([])}
+                              className="text-xs text-swave-text-muted hover:text-white"
+                            >
+                              Clear all
+                            </button>
+                          )}
+                          <button 
+                            onClick={() => setShowNotifications(false)}
+                            className="text-swave-text-muted hover:text-white"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="max-h-80 overflow-y-auto">
+                      <div className="max-h-96 overflow-y-auto">
                         {notifications.length > 0 ? (
                           notifications.map((notif) => (
                             <div 
                               key={notif.id}
-                              className="p-3 border-b border-swave-border/50 last:border-0 hover:bg-swave-bg/50"
+                              className="p-3 border-b border-swave-border/50 last:border-0 hover:bg-swave-bg/50 cursor-pointer transition-colors group"
+                              onClick={() => {
+                                // Navigate to the relevant section based on notification type
+                                if (notif.action) {
+                                  if (notif.action.tab) setActiveTab(notif.action.tab);
+                                  if (notif.action.clientId) {
+                                    setActiveTab('clients');
+                                    // Load client details after tab switch
+                                    setTimeout(() => loadClientDetails(notif.action.clientId), 100);
+                                  }
+                                }
+                                dismissNotification(notif.id);
+                                setShowNotifications(false);
+                              }}
                             >
-                              <div className="flex items-start gap-2">
-                                <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                                  notif.type === 'error' ? 'bg-red-500' :
-                                  notif.type === 'warning' ? 'bg-yellow-500' :
-                                  notif.type === 'success' ? 'bg-green-500' : 'bg-blue-500'
-                                }`} />
+                              <div className="flex items-start gap-3">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                  notif.type === 'error' ? 'bg-red-500/10' :
+                                  notif.type === 'warning' ? 'bg-yellow-500/10' :
+                                  notif.type === 'success' ? 'bg-green-500/10' : 'bg-blue-500/10'
+                                }`}>
+                                  {notif.type === 'error' ? <XCircle className="w-4 h-4 text-red-500" /> :
+                                   notif.type === 'warning' ? <AlertTriangle className="w-4 h-4 text-yellow-500" /> :
+                                   notif.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-green-500" /> :
+                                   notif.icon ? <notif.icon className="w-4 h-4 text-blue-500" /> :
+                                   <Bell className="w-4 h-4 text-blue-500" />}
+                                </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium">{notif.title}</p>
-                                  <p className="text-xs text-swave-text-muted">{notif.message}</p>
+                                  <div className="flex items-center justify-between">
+                                    <p className="text-sm font-medium">{notif.title}</p>
+                                    <span className="text-[10px] text-swave-text-muted">
+                                      {notif.time || 'Just now'}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-swave-text-muted mt-0.5">{notif.message}</p>
+                                  {notif.action && (
+                                    <div className="flex items-center gap-1 mt-1.5 text-xs text-swave-primary group-hover:underline">
+                                      <span>{notif.action.label || 'View details'}</span>
+                                      <ChevronRight className="w-3 h-3" />
+                                    </div>
+                                  )}
                                 </div>
                                 <button 
-                                  onClick={() => dismissNotification(notif.id)}
-                                  className="text-swave-text-muted hover:text-white"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    dismissNotification(notif.id);
+                                  }}
+                                  className="text-swave-text-muted hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
@@ -1560,8 +1603,10 @@ export default function AdminDashboard() {
                             </div>
                           ))
                         ) : (
-                          <div className="p-4 text-center text-swave-text-muted text-sm">
-                            No new notifications
+                          <div className="p-8 text-center">
+                            <Bell className="w-8 h-8 mx-auto mb-2 text-swave-text-muted opacity-50" />
+                            <p className="text-sm text-swave-text-muted">No new notifications</p>
+                            <p className="text-xs text-swave-text-muted mt-1">You're all caught up!</p>
                           </div>
                         )}
                       </div>
