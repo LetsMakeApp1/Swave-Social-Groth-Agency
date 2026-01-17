@@ -118,6 +118,9 @@ export default function DashboardPage() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   
+  // Refs for click-outside handling
+  const notificationsRef = useRef(null);
+  
   // Reports state
   const [historicalData, setHistoricalData] = useState(null);
   const [reportDateRange, setReportDateRange] = useState({ start: '', end: '' });
