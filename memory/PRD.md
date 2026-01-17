@@ -58,6 +58,14 @@ SWAVE is a comprehensive business growth operating system for service-based busi
   - Payment method toggles (Stripe, PayPal, Bank Transfer)
 - New `/api/payments/settings` endpoint for frontend access
 
+### Real-time Updates via WebSockets (COMPLETED ✅)
+- WebSocket endpoint at `/api/ws` for live connections
+- Connection manager supports per-user and admin broadcasts
+- Event types: new_message, approval_request, payment_received, client_activity
+- Frontend hook: `useWebSocket` for connection management
+- Live connection indicator in admin header (green = connected)
+- Auto-reconnection with 3-second delay on disconnect
+
 ---
 
 ## ✅ Previous Fixes (January 17, 2026)
