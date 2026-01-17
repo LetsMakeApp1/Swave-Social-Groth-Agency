@@ -2476,25 +2476,29 @@ export default function AdminDashboard() {
                   { id: 'inbox', label: 'Support Inbox', icon: Inbox, count: messages.filter(m => m.status === 'open').length },
                   { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, count: 0 },
                   { id: 'templates', label: 'Templates', icon: Copy, count: templates.length },
-                ].map((tab) => (
-                  <Button
-                    key={tab.id}
-                    variant={clientDetailTab === tab.id ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setClientDetailTab(tab.id)}
-                    className={clientDetailTab === tab.id ? 'bg-swave-primary' : 'border-swave-border'}
-                  >
-                    <tab.icon className="w-4 h-4 mr-2" />
-                    {tab.label}
-                    {tab.count > 0 && (
-                      <span className="ml-2 bg-white/20 px-1.5 py-0.5 rounded text-xs">{tab.count}</span>
-                    )}
-                  </Button>
-                ))}
+                ].map((tab) => {
+                  // Default to inbox if no valid sub-tab selected
+                  const currentSubTab = ['inbox', 'whatsapp', 'templates'].includes(clientDetailTab) ? clientDetailTab : 'inbox';
+                  return (
+                    <Button
+                      key={tab.id}
+                      variant={currentSubTab === tab.id ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setClientDetailTab(tab.id)}
+                      className={currentSubTab === tab.id ? 'bg-swave-primary' : 'border-swave-border'}
+                    >
+                      <tab.icon className="w-4 h-4 mr-2" />
+                      {tab.label}
+                      {tab.count > 0 && (
+                        <span className="ml-2 bg-white/20 px-1.5 py-0.5 rounded text-xs">{tab.count}</span>
+                      )}
+                    </Button>
+                  );
+                })}
               </div>
 
-              {/* Support Inbox Sub-tab */}
-              {clientDetailTab === 'inbox' && (
+              {/* Support Inbox Sub-tab - Show by default or when selected */}
+              {(!['inbox', 'whatsapp', 'templates'].includes(clientDetailTab) || clientDetailTab === 'inbox') && (
                 <div className="space-y-4">
                   {/* Stats */}
                   <div className="grid grid-cols-3 gap-4">
