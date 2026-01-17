@@ -940,6 +940,74 @@ async def get_my_review(current_user: dict = Depends(get_current_user)):
     
     return {"has_review": True, "review": review}
 
+# ============== CLIENT SOCIAL ACCOUNTS ==============
+
+class ClientSocialAccountLink(BaseModel):
+    platform: str  # instagram, facebook, tiktok, twitter, linkedin
+    username: str
+    profile_url: Optional[str] = None
+
+@router.get("/social-accounts")
+async def get_my_social_accounts(current_user: dict = Depends(get_current_user)):
+    """Get client's linked social accounts"""
+    accounts = await db.social_accounts.find(
+        {"client_id": current_user["id"]},
+        {"_id": 0, "access_token": 0}
+    ).to_list(20)
+    return {"accounts": accounts}
+
+@router.post("/social-accounts")
+async def link_my_social_account(account: ClientSocialAccountLink, current_user: dict = Depends(get_current_user)):
+    """Link a social account to the current client"""
+    existing = await db.social_accounts.find_one({
+        "client_id": current_user["id"],
+        "platform": account.platform
+    })
+    
+    account_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Generate profile URL based on platform
+    profile_urls = {
+        "instagram": f"https://instagram.com/{account.username.replace('@', '')}",
+        "facebook": f"https://facebook.com/{account.username.replace('@', '')}",
+        "tiktok": f"https://tiktok.com/@{account.username.replace('@', '')}",
+        "twitter": f"https://x.com/{account.username.replace('@', '')}",
+        "linkedin": f"https://linkedin.com/in/{account.username.replace('@', '')}"
+    }
+    
+    account_doc = {
+        "id": account_id,
+        "client_id": current_user["id"],
+        "platform": account.platform,
+        "username": account.username,
+        "profile_url": account.profile_url or profile_urls.get(account.platform, ""),
+        "connected": True,
+        "connected_at": now,
+        "connected_by": current_user["id"]
+    }
+    
+    if existing:
+        await db.social_accounts.update_one(
+            {"id": existing["id"]},
+            {"$set": {**account_doc, "id": existing["id"], "updated_at": now}}
+        )
+        return {"status": "updated", "account_id": existing["id"]}
+    else:
+        await db.social_accounts.insert_one(account_doc)
+        return {"status": "linked", "account_id": account_id}
+
+@router.delete("/social-accounts/{platform}")
+async def unlink_my_social_account(platform: str, current_user: dict = Depends(get_current_user)):
+    """Unlink a social account"""
+    result = await db.social_accounts.delete_one({
+        "client_id": current_user["id"],
+        "platform": platform
+    })
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Social account not found")
+    return {"status": "unlinked"}
+
 # ============== USER PROFILE ==============
 
 class ProfileUpdate(BaseModel):
