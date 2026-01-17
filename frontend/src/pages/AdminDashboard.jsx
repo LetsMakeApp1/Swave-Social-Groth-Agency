@@ -743,6 +743,14 @@ export default function AdminDashboard() {
       setInvoices(invoicesRes.data.invoices || []);
       setAdminSettings(settingsRes.data);
       setReviews(reviewsRes.data.reviews || []);
+      
+      // Load templates separately to not break if endpoint doesn't exist
+      try {
+        const templatesRes = await axios.get(`${API_URL}/admin/templates`);
+        setTemplates(templatesRes.data.templates || []);
+      } catch (e) {
+        console.log('Templates not loaded:', e);
+      }
     } catch (error) {
       console.error('Error loading admin data:', error);
       if (error.response?.status === 403) {
