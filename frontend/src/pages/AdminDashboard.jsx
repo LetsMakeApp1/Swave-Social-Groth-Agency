@@ -4223,6 +4223,41 @@ export default function AdminDashboard() {
                 </Card>
               )}
 
+              {/* Automations Section */}
+              {settingsTab === 'automations' && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <CardTitle className="font-outfit text-base flex items-center gap-2">
+                      <Zap className="w-5 h-5 text-orange-500" />
+                      Automations
+                    </CardTitle>
+                    <CardDescription>Configure automated workflows and notifications</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {[
+                      { name: 'Quiz Completion Email', description: 'Send results email when quiz is completed', active: true },
+                      { name: 'Invoice Auto-Send', description: 'Auto-send invoice when onboarding completes', active: false },
+                      { name: 'Approval Reminders', description: 'Remind clients to approve pending posts', active: true },
+                      { name: '30-Day Upsell', description: 'Recommend add-ons after 30 days', active: false },
+                      { name: 'Inactive Client Alert', description: 'Flag clients with no activity in 14 days', active: true },
+                    ].map((automation, i) => (
+                      <div key={i} className="flex items-center justify-between p-4 bg-swave-bg rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-2 h-2 rounded-full ${automation.active ? 'bg-green-500' : 'bg-gray-500'}`} />
+                          <div>
+                            <p className="font-medium text-sm">{automation.name}</p>
+                            <p className="text-xs text-swave-text-muted">{automation.description}</p>
+                          </div>
+                        </div>
+                        <Button variant="ghost" size="sm">
+                          {automation.active ? <PauseCircle className="w-4 h-4" /> : <PlayCircle className="w-4 h-4" />}
+                        </Button>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Danger Zone */}
               <Card className="bg-red-500/5 border-red-500/20">
                 <CardHeader>
