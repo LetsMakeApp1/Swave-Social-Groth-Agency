@@ -822,6 +822,87 @@ export default function AdminDashboard() {
       setLoading(false);
     }
   };
+  
+  // Generate actionable notifications from data
+  const generateNotifications = useCallback((data) => {
+    const newNotifications = [];
+    const now = new Date();
+    
+    // Pending approvals
+    const pendingContent = data.content?.filter(c => c.status === 'pending_approval') || [];
+    if (pendingContent.length > 0) {
+      newNotifications.push({
+        id: 'pending-approvals',
+        type: 'warning',
+        icon: CheckCircle2,
+        title: `${pendingContent.length} Post${pendingContent.length > 1 ? 's' : ''} Awaiting Approval`,
+        message: pendingContent[0]?.title || 'Content needs your review',
+        time: 'Action needed',
+        action: { tab: 'approvals', label: 'Review now' }
+      });
+    }
+    
+    // Unread messages
+    const unreadMessages = data.messages?.filter(m => !m.read && m.direction === 'inbound') || [];
+    if (unreadMessages.length > 0) {
+      newNotifications.push({
+        id: 'unread-messages',
+        type: 'info',
+        icon: MessageSquare,
+        title: `${unreadMessages.length} Unread Message${unreadMessages.length > 1 ? 's' : ''}`,
+        message: unreadMessages[0]?.preview || 'You have messages to respond to',
+        time: 'Waiting',
+        action: { tab: 'communications', label: 'View messages' }
+      });
+    }
+    
+    // Pending invoices
+    const overdueInvoices = data.invoices?.filter(i => 
+      i.status === 'pending' && new Date(i.due_date) < now
+    ) || [];
+    if (overdueInvoices.length > 0) {
+      newNotifications.push({
+        id: 'overdue-invoices',
+        type: 'error',
+        icon: CreditCard,
+        title: `${overdueInvoices.length} Overdue Invoice${overdueInvoices.length > 1 ? 's' : ''}`,
+        message: `Total: $${overdueInvoices.reduce((sum, i) => sum + (i.amount || 0), 0).toFixed(2)}`,
+        time: 'Overdue',
+        action: { tab: 'invoices', label: 'View invoices' }
+      });
+    }
+    
+    // New leads (last 24 hours)
+    const yesterday = new Date(now - 24 * 60 * 60 * 1000);
+    const newLeads = data.leads?.filter(l => new Date(l.created_at) > yesterday) || [];
+    if (newLeads.length > 0) {
+      newNotifications.push({
+        id: 'new-leads',
+        type: 'success',
+        icon: Users,
+        title: `${newLeads.length} New Lead${newLeads.length > 1 ? 's' : ''} Today`,
+        message: newLeads[0]?.business_name || 'Potential new clients',
+        time: 'Today',
+        action: { tab: 'clients', label: 'View leads' }
+      });
+    }
+    
+    // Pending reviews
+    const pendingReviews = data.reviews?.filter(r => r.status === 'pending') || [];
+    if (pendingReviews.length > 0) {
+      newNotifications.push({
+        id: 'pending-reviews',
+        type: 'info',
+        icon: Star,
+        title: `${pendingReviews.length} Review${pendingReviews.length > 1 ? 's' : ''} to Moderate`,
+        message: 'Client reviews awaiting approval',
+        time: 'Pending',
+        action: { tab: 'reviews', label: 'Moderate reviews' }
+      });
+    }
+    
+    return newNotifications;
+  }, []);
 
   const refreshData = async () => {
     setRefreshing(true);
