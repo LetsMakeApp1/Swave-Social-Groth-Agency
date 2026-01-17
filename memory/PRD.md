@@ -99,22 +99,13 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 
 ## Remaining Work
 
-### P1 - Important Features
-- [x] Create User Profile Editing Page ✅
-- [x] Make Admin Dashboard Interactive ✅
-- [x] Make Client Dashboard Interactive ✅
-- [x] Implement Message Template Management ✅
-- [x] Add Functionality to Content Calendar ✅
-- [x] Fix Media Image Upload URL Issue ✅
-- [x] Add UI for Linking Social Media Accounts ✅
-- [x] Implement Interactive/Auto-Closing Notifications ✅
-
 ### P2 - Medium Priority
 - [ ] Implement Real-time Updates (Websockets)
 - [ ] Move "Automations" to Settings
-- [ ] Social media API integration (Meta, TikTok)
+- [ ] Dynamic Payment Currency (USD vs EC$)
 
 ### P3 - Future
+- [ ] Social media API integration (Meta, TikTok)
 - [ ] Domain verification for production emails
 - [ ] Production deployment to swaveservices.com
 
