@@ -115,6 +115,18 @@ async def create_checkout(request: Request, payment_data: OnboardingPaymentReque
         "display_currency": default_currency
     }
 
+@router.get("/payments/settings")
+async def get_public_payment_settings():
+    """Get public payment settings for frontend display"""
+    payment_settings = await get_payment_settings()
+    return {
+        "default_currency": payment_settings.get("default_currency", "EC$"),
+        "ec_to_usd_rate": payment_settings.get("ec_to_usd_rate", 2.7),
+        "display_currencies": payment_settings.get("display_currencies", ["EC$", "USD"]),
+        "stripe_enabled": payment_settings.get("stripe_enabled", True),
+        "paypal_enabled": payment_settings.get("paypal_enabled", False)
+    }
+
 @router.get("/payments/status/{session_id}")
 async def get_payment_status(request: Request, session_id: str):
     host_url = str(request.base_url).rstrip('/')
