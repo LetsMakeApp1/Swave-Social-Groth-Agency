@@ -3,22 +3,24 @@
 **PRODUCT REQUIREMENTS:**
 The user has provided a substantial list of new requirements, bug fixes, and usability improvements. The key items are:
 1.  **Dashboard & UI/UX Overhaul:**
-    *   Fix UI discrepancies between local and platform previews.
-    *   Make the admin dashboard more interactive and action-oriented.
+    *   Fix UI discrepancies and routing issues.
+    *   Make admin and client dashboards more interactive and action-oriented.
     *   Improve the content calendar to be more functional.
     *   Add real-time updates for multi-user collaboration.
     *   Implement interactive notifications and ensure pop-ups close on outside clicks.
+    *   Consolidate confusing communication sections (Messages, WhatsApp) into a single hub.
 2.  **User & Auth Features:**
     *   Implement password reset/retrieval.
     *   Create a user profile page for editing personal info and avatar.
 3.  **Core Feature Changes:**
-    *   **Post-Quiz Flow:** Remove the payment step after the quiz. Instead, prompt users to schedule a call, which should trigger an email notification to the admin.
+    *   **Post-Quiz Flow:** Remove the payment step after the quiz. Instead, prompt users to schedule a call, which should trigger an email notification to the admin and client.
     *   **Review System:** Change the flow so only logged-in clients can leave reviews. Admins should only be able to manage and feature existing reviews, not create them.
-    *   **Social Media:** Add the UI for clients to link their social media accounts.
+    *   **Social Media:** Add the UI for clients and admins to link/view social media accounts.
     *   **Message Templates:** Allow admins to create and save pre-built message templates.
 4.  **Bug Fixes:**
-    *   Fix the unread messages link on the dashboard, which leads to a blank screen.
+    *   Fix the unread messages link on the dashboard, which led to a blank screen.
     *   Fix the recurring issue of uploaded media images appearing broken.
+    *   Fix crashes related to missing icons and null objects on dashboards.
 5.  **Configuration & Integrations:**
     *   Configure the WhatsApp integration using the provided Twilio credentials.
     *   Move the Automations section into the Settings area.
@@ -26,118 +28,107 @@ The user has provided a substantial list of new requirements, bug fixes, and usa
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application (FastAPI + React + MongoDB) with a client-facing funnel and dashboard, and a comprehensive admin panel. The backend has been successfully refactored from a large monolithic  into a modular, route-based architecture. Integrations with Stripe, PayPal, Resend, and Twilio (for WhatsApp) are in place. The client dashboard features an enhanced Reports tab with interactive charts and PDF export. The admin panel includes a new UI for managing the (currently mocked) WhatsApp integration.
+A full-stack application (FastAPI + React + MongoDB) with a client-facing funnel and a comprehensive admin panel. The backend is modular, and integrations with Stripe, PayPal, Resend, and a now-configured Twilio (for WhatsApp) are in place.
+
+Key features implemented in this session include a functional password reset flow, a revised post-quiz schedule call funnel, client-side review submissions, and a user profile page. The admin and client dashboards have been significantly enhanced to be more interactive and actionable. Most notably, the separate Messages, WhatsApp, and Templates sections in the admin panel have been consolidated into a single, intuitive Communications hub to resolve user confusion. The persistent broken media upload issue has been fixed by routing uploads through the API.
+
+However, a critical routing bug was discovered where admin users were incorrectly being directed to the client dashboard, causing confusion and errors. A fix was implemented but requires verification.
 
 **Last working item**:
-- **Last item agent was working:** The agent was analyzing a substantial new list of feature requests, bug fixes, and UI/UX improvements provided by the user in the last message. The agent had just completed a major refactoring and feature implementation phase before receiving this new feedback.
-- **Status:** NOT STARTED
-- **Agent Testing Done:** Y
-- **Which testing method agent to use?** both. The next agent should use the frontend agent to verify UI fixes and the backend agent to test changes to the quiz flow, review system, and WhatsApp configuration.
-- **User Testing Done:** Y (User provided a large list of feedback based on their testing)
+- **Last item agent was working:** Fixing a critical routing bug where admin users were being incorrectly routed to the client-facing dashboard () instead of the admin panel (). The agent added a redirect in  to push admin users to the correct page.
+- **Status:** USER VERIFICATION PENDING
+- **Agent Testing Done:** N (The agent implemented the code fix, but browser-based testing (screenshot tool) crashed repeatedly, preventing a full end-to-end verification of the login and redirect flow for an admin user.)
+- **Which testing method agent to use?** frontend testing agent. The agent should perform two tests:
+    1. Log in as an admin and verify it redirects to  and that navigating to  manually also redirects back to .
+    2. Log in as a client and verify it redirects to .
+- **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-*   Issue 1: Configure and Test WhatsApp Integration (P0 - HIGHEST)
-*   Issue 2: Remove Post-Quiz Pay Gate & Implement Schedule Call Flow (P0)
-*   Issue 3: Fix Broken Unread Messages Link (P0)
-*   Issue 4: Fix Recurring Broken Media Image Uploads (P0)
-*   Issue 5: Correct Review Creation Flow (P0)
-*   Issue 6: Implement Password Reset/Forgot Password (P0)
-*   Issue 7: Fix Admin Dashboard UI Discrepancy (P0)
-*   Issue 8: Create User Profile Editing Page (P1)
-*   Issue 9: Make Admin Dashboard Interactive (P1)
-*   Issue 10: Add Functionality to Content Calendar (P1)
-*   Issue 11: Implement Message Template Management for Admins (P1)
-*   Issue 12: Add UI for Linking Social Media Accounts (P1)
-*   Issue 13: Implement Interactive/Auto-Closing Notifications (P1)
-*   Issue 14: Implement Real-time Updates (Websockets) (P2)
-*   Issue 15: Move Automations to Settings (P2)
+*   Issue 1: Verify Admin/Client role-based routing fix (P0 - HIGHEST)
+*   Issue 2: Implement Real-time Updates (Websockets) (P2)
+*   Issue 3: Move Automations to Settings (P2)
+*   Issue 4: Dynamic Payment Currency (USD vs EC$) (P2)
 
 **Issues Detail:**
-*   **Issue 1: Configure and Test WhatsApp Integration**
-    *   **Attempted fixes:** The agent implemented the backend routes and frontend panel for WhatsApp using Twilio.
+*   **Issue 1: Verify Admin/Client role-based routing fix**
+    *   **Attempted fixes:** The agent added a  hook in  to check if  is 'admin' and, if so, navigate to .
     *   **Next debug checklist:**
-        1.  Add the user-provided Twilio credentials (Account SID, Auth Token, Phone Number) to the backend  file.
-        2.  Update the  logic in  to check for these environment variables.
-        3.  Test the Send Message and Send Client Notification functionality from the admin panel to ensure messages are sent successfully via Twilio.
-    *   **Why fix this issue and what will be achieved with the fix?** This will enable a core communication channel requested by the user.
+        1.  Use the  to simulate an admin login.
+        2.  Assert that the final URL is .
+        3.  Manually navigate to  while logged in as admin and assert it redirects back to .
+        4.  If it fails, review the logic in  and  to ensure the  object is available and correct at the time of the check.
+    *   **Why fix this issue and what will be achieved with the fix?** This is a critical bug that breaks the user experience for admins, showing them the wrong interface and causing errors.
+    *   **Status:** USER VERIFICATION PENDING
+    *   **Is recurring issue?** N
+    *   **Should Test frontend/backend/both after fix?** frontend
+    *   **Blocked on other issue:** None
+
+*   **Issue 2: Implement Real-time Updates (Websockets)**
+    *   **Attempted fixes:** None.
+    *   **Next debug checklist:**
+        1.  Choose a WebSocket library (e.g., ).
+        2.  Implement a WebSocket endpoint in the backend.
+        3.  Update frontend components (e.g., ) to connect to the WebSocket and update state (e.g., new messages, notifications) in real-time.
+    *   **Why fix this issue and what will be achieved with the fix?** Will enable multi-user collaboration and provide a more dynamic user experience.
     *   **Status:** NOT STARTED
     *   **Is recurring issue?** N
     *   **Should Test frontend/backend/both after fix?** both
     *   **Blocked on other issue:** None
 
-*   **Issue 2: Remove Post-Quiz Pay Gate & Implement Schedule Call Flow**
-    *   **Attempted fixes:** None. Current flow leads to a payment request.
+*   **Issue 3: Move Automations to Settings**
+    *   **Attempted fixes:** None.
     *   **Next debug checklist:**
-        1.  Modify  to remove the payment prompt and replace it with a Schedule a Call button.
-        2.  Create a new backend endpoint (e.g., in ) that, when called, uses the  utility to email the admin about the consultation request.
-        3.  Connect the new frontend button to this backend endpoint.
-    *   **Why fix this issue and what will be achieved with the fix?** This aligns the client acquisition funnel with the user's business process.
-    *   **Status:** NOT STARTED
-    *   **Is recurring issue?** N
-    *   **Should Test frontend/backend/both after fix?** both
-    *   **Blocked on other issue:** None
-
-*   **Issue 3: Fix Broken Unread Messages Link**
-    *   **Attempted fixes:** None. The user reports clicking the alert leads to a blank screen.
-    *   **Next debug checklist:**
-        1.  In , locate the  handler for the messages alert.
-        2.  Trace the navigation logic. It likely points to a route or tab that is not correctly rendering.
-        3.  Ensure the target component (e.g., a Messages tab/page) exists and is correctly wired up in  and the admin dashboard.
-    *   **Why fix this issue and what will be achieved with the fix?** Fixes a broken navigation link in a primary admin UI element.
+        1.  Locate the Automations tab/component in .
+        2.  Create a Settings tab if it doesn't exist.
+        3.  Move the Automations content into a sub-section within the Settings tab.
+        4.  Update sidebar navigation.
+    *   **Why fix this issue and what will be achieved with the fix?** To improve the information architecture of the admin panel as requested by the user.
     *   **Status:** NOT STARTED
     *   **Is recurring issue?** N
     *   **Should Test frontend/backend/both after fix?** frontend
     *   **Blocked on other issue:** None
 
-*   **Issue 4: Fix Recurring Broken Media Image Uploads**
-    *   **Attempted fixes:** In a previous session, the agent fixed the upload logic to return a full URL. However, the user reports images still appear broken.
+*   **Issue 4: Dynamic Payment Currency (USD vs EC$)**
+    *   **Attempted fixes:** None.
     *   **Next debug checklist:**
-        1.  Review the  endpoint in . Verify that the file is saved correctly and the URL returned is publicly accessible.
-        2.  Check the frontend component that renders these images ('s content creation section). Ensure there are no race conditions or state update issues causing the  attribute to be set incorrectly.
-        3.  Test the E2E flow: upload an image, see the API response, and verify the frontend renders it correctly.
-    *   **Why fix this issue and what will be achieved with the fix?** Content creation is a core feature, and broken images make it unusable.
-    *   **Status:** NOT STARTED
-    *   **Is recurring issue?** Y
-    *   **Should Test frontend/backend/both after fix?** both
-    *   **Blocked on other issue:** None
-
-*   **Issue 5: Correct Review Creation Flow**
-    *   **Attempted fixes:** The agent built a review system where admins can create reviews. This is incorrect.
-    *   **Next debug checklist:**
-        1.  Remove the Create Review functionality from .
-        2.  Create a new component/section in the client-facing  for clients to submit reviews.
-        3.  The backend  endpoint should be changed to a client-facing endpoint like  and should automatically associate the review with the currently authenticated client user.
-    *   **Why fix this issue and what will be achieved with the fix?** Aligns the feature with its intended purpose of collecting authentic client feedback.
+        1.  Review payment creation endpoints in .
+        2.  Ensure they fetch the default currency from admin settings instead of using a hardcoded value.
+        3.  Implement a setting in the admin panel to manage this currency.
+    *   **Why fix this issue and what will be achieved with the fix?** Allows the business to correctly charge clients in their local or preferred currency.
     *   **Status:** NOT STARTED
     *   **Is recurring issue?** N
-    *   **Should Test frontend/backend/both after fix?** both
+    *   **Should Test frontend/backend/both after fix?** backend
     *   **Blocked on other issue:** None
 
-**(and so on for the other 10 issues)**
-
 **In progress Task List**:
-None. The previous tasks were completed.
+None.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   P1: Create User Profile Editing Page
-    *   P1: Make Admin Dashboard Interactive
-    *   P1: Add Functionality to Content Calendar
-    *   P1: Implement Message Template Management for Admins
-    *   P1: Add UI for Linking Social Media Accounts
-    *   P1: Implement Interactive/Auto-Closing Notifications
-*   **Future Tasks:**
     *   P2: Implement Real-time Updates (Websockets)
     *   P2: Move Automations to Settings
+*   **Future Tasks:**
     *   P3: Social Media API Integration (Deferred): Integrate with Meta, TikTok, and other platform APIs for direct content posting.
 
 **Completed work in this session**
-- **Backend Refactoring:** Completed the monumental task of refactoring  from **3268 lines to 325**, moving all endpoints into a modular  structure.
-- **Role-Based Access Control (RBAC):** Enforced permission checks () on critical admin endpoints for content and invoicing.
-- **Client Reports Tab:** Implemented the backend endpoint for historical reports with date filtering and a frontend UI with interactive bar charts.
-- **PDF Export:** Added a Export PDF feature for client reports using .
-- **WhatsApp Integration:** Implemented backend routes and a frontend admin panel for sending messages via Twilio. Fixed an auth bug where the check for  was too strict.
-- **Onboarding Tab Bug Fix:** Resolved a critical frontend error () that was breaking the client dashboard's Onboarding tab.
+- **P0 Fixes & Features:**
+  - **WhatsApp Configured:** Added user-provided Twilio credentials to  and verified the connection.
+  - **Password Reset:** Implemented full-stack password reset functionality via email ().
+  - **Post-Quiz Funnel Changed:** Removed payment gate and implemented a Schedule a Call flow that emails the admin.
+  - **Client-Side Reviews:** Corrected the flow to allow clients to submit reviews from their dashboard, and for admins to approve/manage them.
+  - **Unread Messages Link Fixed:** Created a Messages tab in the admin dashboard, fixing the broken link. This was later merged into the Communications hub.
+- **P1 Features:**
+  - **User Profile Page:** Created a page for clients to edit their profile information and avatar.
+  - **Interactive Dashboards:** Enhanced both admin and client dashboards with actionable cards, better stats, and improved UI.
+  - **Message Template Management:** Admins can now create, view, and delete message templates.
+  - **Interactive Content Calendar:** Added functionality to click on calendar days to open a post-scheduling modal.
+  - **Social Media Linking UI:** Created UI for both clients and admins to manage social media account connections.
+  - **Auto-Closing Notifications:** Implemented a click-outside-to-close feature for notification pop-ups.
+- **Critical Bug Fixes:**
+  - **Broken Media Uploads (Recurring):** **FIXED**. Changed the static file serving path from  to  to ensure correct routing in the Kubernetes environment. Updated all upload endpoints to return the new URL structure.
+  - **Dashboard Crashes:** Fixed a  error on the client dashboard and a missing  icon import crash on the admin dashboard.
+- **Major UI Refactoring:**
+  - **Communications Hub:** Consolidated the separate and confusing Messages, WhatsApp, and Templates tabs into a single, intuitive Communications hub in the admin dashboard with sub-tabs for each function.
 
 **Earlier issues found/mentioned but not fixed**
 *   **Issue 1: Dynamic Payment Currency (USD vs EC$)**
@@ -147,96 +138,91 @@ None. The previous tasks were completed.
     *   **Is recurring issue?** N
 
 **Known issue recurrence from previous fork**
-*   **Issue:** Broken Media Images. Users report that uploaded images still appear broken in the content creation UI, even after a previous fix.
+*   **Issue:** Broken Media Images.
 *   **Recurrence count:** 1
-*   **Status:** NOT STARTED
+*   **Status:** RESOLVED. The issue was traced to Kubernetes ingress routing. Serving uploads from  instead of  has fixed the problem.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-*   **Backend:** FastAPI, Pydantic, MongoDB (motor), JWT, Resend, Stripe, PayPal,  for modularization, Role-Based Access Control (RBAC), ** (for PDF generation)**, ** (for WhatsApp)**.
-*   **Frontend:** React, React Router, Axios, TailwindCSS, Shadcn UI, .
+*   **Backend:** FastAPI, MongoDB, JWT. Key focus on API endpoint creation and modification.
+*   **Frontend:** React, React Router, Axios, TailwindCSS, Shadcn UI. Heavy focus on state management (, ), component refactoring, and fixing UI/UX issues.
+*   **Architecture:** A critical change was made to serve static uploads via an API-prefixed route () to solve an ingress routing issue. Role-based routing was a key focus for fixing UI discrepancies.
 
 **key DB schema**
-No new schemas were added in this session. The  collection is used for RBAC with the  field.
+*   :  and  fields added for password reset.  array added.
+*   :  field added (, , ).
+*   : New collection to store admin-created templates.
+*   : New collection to link users to social media platforms.
 
 **changes in tech stack**
--  added to  for PDF generation.
--  added to  for WhatsApp integration.
+None.
 
 **All files of reference**
-*   : Now a minimal file, responsible only for app initialization and including the modular routers.
-*   : All endpoint logic now resides here in separate files (, , , , , , ).
-*   : New file for a shared database connection and RBAC helper functions.
-*   : Heavily modified to fix the Onboarding tab and implement the interactive Reports tab with charts and a PDF export function.
-*   : Modified to add the new WhatsApp admin panel.
+*   : The most heavily modified file. Contains the new Communications hub, enhanced dashboard UI, interactive content calendar, and fixes for multiple crashes.
+*   : The second most modified file. Contains the admin role-check redirect, enhanced client UI, social accounts tab, and profile page link.
+*   : Modified to serve uploads from .
+*   , , , : All updated with new endpoints and logic.
+*   , , : New pages created for core features.
+*   : Updated with progress on all completed tasks.
 
 **Areas that need refactoring**:
-*   The user requested to move the Automations feature into the Settings section of the admin panel.
+*   The Automations feature needs to be moved into a Settings section in the admin panel.
 
 **key api endpoints**
-*   **Reports:**  (new endpoint with date filtering)
-*   **PDF Export:**  (new endpoint to generate PDF)
-*   **WhatsApp:** , ,  (new endpoints)
+*   **Password Reset:** , 
+*   **Schedule Call:** 
+*   **Client Reviews:** 
+*   **Admin Reviews:** , 
+*   **User Profile:** , 
+*   **Message Templates:** , , 
+*   **Social Accounts:** , , 
+*   **Media Uploads:**  (URL path in response is now )
 
 **Critical Info for New Agent**
-*   **New User Feedback is Priority #1:** The user's last message contains a long list of critical feedback and bug reports. You MUST address these items first, starting with the P0 issues.
-*   **WhatsApp Credentials:** The user has provided Twilio credentials. You need to configure them in the backend to make the WhatsApp integration functional.
-    *   Account SID: 
-    *   Auth Token: 
-    *   Twilio Number: 
-*   **Fundamental Flow Change:** Pay close attention to the request to remove the post-quiz pay gate. This is a significant change to the client acquisition funnel.
-*   **Recurring Bug:** The issue with broken media images is recurring. Investigate the root cause thoroughly this time, examining both the backend upload process and the frontend rendering logic.
+*   **Verify Routing Fix First:** The top priority is to verify the fix for the admin/client routing bug. The user cannot properly use the admin panel until this is confirmed to be working. Use the frontend testing agent.
+*   **Communications Hub is New:** The admin Communications hub is a major new UI consolidation. Be aware that what were once three separate tabs are now sub-tabs within this single component.
+*   **Media Uploads Path Changed:** The fix for broken images involved changing the serving path to . Any new code that handles uploaded file URLs must use this path prefix.
+*   **User is Perceptive:** The user has a keen eye for UI/UX inconsistencies and logical flaws in the application flow. Pay close attention to their feedback as it is usually accurate and points to real issues.
 
 **documents and test reports created in this job**
 *    (Updated)
 *   
-*   
-*   
-*   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **Agent (Msg 247-254):** Ran tests, updated PRD, and finished implementation of PDF export and WhatsApp integration.
-2.  **User (Msg 255):** Reported a critical error on the Onboarding tab with a screenshot.
-3.  **Agent (Msg 256-276):** Investigated and fixed the frontend  bug, verified the fix with a screenshot, and finished the task.
-4.  **User (Msg 277):** Approved the fix and asked the agent to proceed.
-5.  **Agent (Msg 278-334):** Implemented the frontend for the Reports tab charts and the WhatsApp admin panel, verified both with screenshots and tests, and finished the task.
-6.  **User (Msg 335):** Provided a very large and detailed list of new requirements, bug fixes, UI/UX feedback, and configuration details (Twilio keys). **This is the primary source of new work.** (PENDING)
-7.  **Agent (Msg 336):** Acknowledged the new requests and began analysis. (IN PROGRESS AT END OF FORK)
+1.  **User (Msg 367):** Pointed out confusion between Messages, WhatsApp, and Notifications sections.
+2.  **Agent (Msg 368):** Acknowledged the valid point and proposed solutions to consolidate the sections.
+3.  **User (Msg 369):** Chose Option A (consolidated Communications hub), and reported two more bugs: media still not showing up and the social accounts tab crashing.
+4.  **Agent (Msg 370-446):** Fixed the social accounts crash, consolidated the communications UI, and fixed the media upload issue by changing the serving path to . Verified all three fixes with screenshots.
+5.  **User (Msg 450):** Reported a critical bug: the admin account is being shown the client dashboard.
+6.  **Agent (Msg 451-464):** Identified the routing issue and implemented a fix in  to redirect admins.
+7.  **Agent (Msg 465-468):** Attempted to verify the fix with a screenshot, but the browser crashed. Confirmed the frontend code compiled successfully and summarized the fix. The final verification is still pending.
 
 **Project Health Check:**
 *   **Broken:**
-    *   **Post-Quiz Flow:** The payment gate is contrary to the user's new requirement.
-    *   **Admin Messages Link:** The link in the admin dashboard leads to a blank screen.
-    *   **Image Uploads:** The recurring issue of images appearing broken makes content creation unreliable.
-    *   **Review Creation:** The current flow allows admins to create reviews, which is incorrect.
-    *   **UI Discrepancy:** The UI in the platform preview is out of sync with the latest code.
+    *   **Admin/Client Routing:** A fix has been implemented to prevent admins from seeing the client dashboard, but it has not been successfully tested due to environment instability (browser crashes). **This is the highest priority issue to verify.**
 *   **Mocked:**
-    *   Social media account linking is not yet implemented.
-    *   The content calendar is a UI shell without full functionality.
+    *   The Automations section is a placeholder.
+    *   Real-time updates are not implemented.
 
 **3rd Party Integrations**
 *   **Stripe (Payments):** Active.
 *   **Resend (Email):** Active.
 *   **PayPal (Payments):** Active.
-*   **Twilio (WhatsApp):** Integrated but requires configuration with the provided user keys.
+*   **Twilio (WhatsApp):** **Configured and Active.**
 
 **Testing status**
-- **Testing agent used after significant changes:** YES. The agent ran comprehensive backend and frontend tests after the refactoring and new feature implementations. The last report was .
+- **Testing agent used after significant changes:** YES. Used for the initial batch of P0 fixes ().
 - **Troubleshoot agent used after agent stuck in loop:** NO
 - **Test files created:** None permanent.
-- **Known regressions:** The Broken Media Images issue has regressed.
+- **Known regressions:** The media upload issue was a regression that is now fixed. The admin routing issue can be considered a newly discovered bug. The agent experienced multiple browser crashes with the screenshot tool towards the end of the session, which hindered testing.
 
 **Credentials to test flow:**
-*   **Admin User:**  (password was set during creation; if unknown, create a new admin).
-*   **Client User:** Register a new user through the UI.
+*   **Admin User:**  (password was set during creation; if unknown, create a new admin or use password reset).
+*   **Client User:** Register a new user through the UI (e.g., ).
 *   **Stripe:** Use standard test card numbers.
-*   **PayPal:** Sandbox credentials are in .
-*   **Twilio (WhatsApp):**
-    *   Account SID: 
-    *   Auth Token: 
-    *   Phone Number: 
+*   **Twilio (WhatsApp):** Credentials are in  and are functional.
 
 **What agent forgot to execute**
-The agent did not forget anything, but was presented with a large list of new tasks from the user (message #335) at the very end of the session. None of the items from that list have been implemented yet. The highest priorities are configuring the WhatsApp integration and fixing the P0 bugs and flow changes.</analysis>
+The agent was actively addressing user-reported issues. No planned tasks were forgotten, but the final verification of the last critical bug fix could not be completed due to tooling issues (browser crashes).</analysis>
