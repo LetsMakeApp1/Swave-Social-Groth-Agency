@@ -68,6 +68,7 @@ class ReviewUpdate(BaseModel):
     tier: Optional[str] = None
     featured: Optional[bool] = None
     display_order: Optional[int] = None
+    status: Optional[str] = None  # pending, approved, rejected
 
 # ============== PUBLIC ROUTES ==============
 
@@ -75,7 +76,7 @@ class ReviewUpdate(BaseModel):
 async def get_public_reviews():
     """Get featured reviews for homepage (public endpoint, max 5)"""
     reviews = await db.reviews.find(
-        {"featured": True},
+        {"featured": True, "status": {"$ne": "rejected"}},
         {"_id": 0}
     ).sort("display_order", 1).limit(5).to_list(5)
     return {"reviews": reviews}
@@ -139,6 +140,14 @@ async def update_review(review_id: str, updates: ReviewUpdate, admin: dict = Dep
             if featured_count >= 5:
                 raise HTTPException(status_code=400, detail="Maximum 5 featured reviews allowed. Unfeature another review first.")
         update_data["featured"] = updates.featured
+    
+    # Handle status changes
+    if updates.status is not None:
+        if updates.status not in ["pending", "approved", "rejected"]:
+            raise HTTPException(status_code=400, detail="Invalid status")
+        update_data["status"] = updates.status
+        if updates.status == "approved":
+            update_data["approved_at"] = datetime.now(timezone.utc).isoformat()
     
     result = await db.reviews.update_one(
         {"id": review_id},
