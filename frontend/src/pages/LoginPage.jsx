@@ -132,6 +132,15 @@ export default function LoginPage() {
                   Sign up
                 </Link>
               </p>
+              <p className="text-swave-text-muted mt-2">
+                <Link 
+                  to="/forgot-password" 
+                  className="text-swave-text-muted hover:text-swave-primary transition-colors"
+                  data-testid="forgot-password-link"
+                >
+                  Forgot your password?
+                </Link>
+              </p>
             </div>
           </CardContent>
         </Card>
