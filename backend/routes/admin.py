@@ -747,3 +747,86 @@ async def reset_admin_settings(admin: dict = Depends(require_admin)):
     await db.admin_settings.replace_one({"type": "global"}, settings_to_save, upsert=True)
     settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
     return {"status": "reset", "settings": settings}
+
+# ============== MESSAGE TEMPLATES ==============
+
+class MessageTemplate(BaseModel):
+    name: str
+    category: str  # welcome, follow_up, reminder, promotion, custom
+    content: str
+    variables: Optional[List[str]] = None  # e.g., ["client_name", "service", "date"]
+
+@router.get("/admin/templates")
+async def get_message_templates(admin: dict = Depends(require_team_member)):
+    """Get all message templates"""
+    templates = await db.message_templates.find({}, {"_id": 0}).to_list(100)
+    return {"templates": templates}
+
+@router.post("/admin/templates")
+async def create_message_template(template: MessageTemplate, admin: dict = Depends(require_admin)):
+    """Create a new message template"""
+    template_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Extract variables from content (e.g., {{client_name}})
+    import re
+    variables = re.findall(r'\{\{(\w+)\}\}', template.content)
+    
+    template_doc = {
+        "id": template_id,
+        "name": template.name,
+        "category": template.category,
+        "content": template.content,
+        "variables": list(set(variables)),
+        "created_by": admin["id"],
+        "created_at": now,
+        "updated_at": now
+    }
+    
+    await db.message_templates.insert_one(template_doc)
+    return {"status": "created", "template": {k: v for k, v in template_doc.items() if k != "_id"}}
+
+@router.put("/admin/templates/{template_id}")
+async def update_message_template(template_id: str, template: MessageTemplate, admin: dict = Depends(require_admin)):
+    """Update an existing message template"""
+    existing = await db.message_templates.find_one({"id": template_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Template not found")
+    
+    import re
+    variables = re.findall(r'\{\{(\w+)\}\}', template.content)
+    
+    await db.message_templates.update_one(
+        {"id": template_id},
+        {"$set": {
+            "name": template.name,
+            "category": template.category,
+            "content": template.content,
+            "variables": list(set(variables)),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    return {"status": "updated"}
+
+@router.delete("/admin/templates/{template_id}")
+async def delete_message_template(template_id: str, admin: dict = Depends(require_admin)):
+    """Delete a message template"""
+    result = await db.message_templates.delete_one({"id": template_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Template not found")
+    return {"status": "deleted"}
+
+@router.post("/admin/templates/{template_id}/render")
+async def render_message_template(template_id: str, variables: Dict[str, str], admin: dict = Depends(require_team_member)):
+    """Render a template with provided variables"""
+    template = await db.message_templates.find_one({"id": template_id}, {"_id": 0})
+    if not template:
+        raise HTTPException(status_code=404, detail="Template not found")
+    
+    content = template["content"]
+    for key, value in variables.items():
+        content = content.replace(f"{{{{{key}}}}}", value)
+    
+    return {"rendered": content, "template": template}
+
