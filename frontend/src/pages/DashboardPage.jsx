@@ -582,25 +582,35 @@ export default function DashboardPage() {
           {/* DASHBOARD TAB */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              {/* Welcome Banner */}
+              {/* Welcome Banner with Quick Stats */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-gradient-to-r from-swave-primary/20 to-swave-secondary/20 rounded-2xl p-6 border border-swave-primary/20"
+                className="bg-gradient-to-r from-swave-primary/20 via-swave-secondary/10 to-swave-primary/20 rounded-2xl p-6 border border-swave-primary/20"
               >
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                   <div>
-                    <h2 className="font-outfit text-2xl font-bold mb-2">
+                    <h2 className="font-outfit text-2xl font-bold mb-2" data-testid="welcome-message">
                       Welcome back, {user?.business_name}! 👋
                     </h2>
                     <p className="text-swave-text-muted">
                       Your {profile?.user?.tier?.toUpperCase() || 'GROWTH'} system is {profile?.status || 'in progress'}.
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button 
+                      onClick={() => setActiveTab('content')}
+                      variant="outline"
+                      className="border-swave-border hover:border-swave-primary"
+                      data-testid="view-content-btn"
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      View Content
+                    </Button>
                     <Button 
                       onClick={() => setActiveTab('onboarding')}
-                      className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full"
+                      className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full shadow-glow-orange"
+                      data-testid="next-action-btn"
                     >
                       Next Action
                       <ChevronRight className="ml-1 w-4 h-4" />
@@ -609,46 +619,167 @@ export default function DashboardPage() {
                 </div>
               </motion.div>
 
-              {/* System at a Glance */}
+              {/* Priority Actions - NEW */}
+              {(pendingApprovals.length > 0 || invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length > 0) && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 rounded-xl p-4 border border-yellow-500/20"
+                >
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center">
+                      <AlertCircle className="w-5 h-5 text-yellow-500" />
+                    </div>
+                    <div>
+                      <h3 className="font-outfit font-semibold">Action Required</h3>
+                      <p className="text-sm text-swave-text-muted">These items need your attention</p>
+                    </div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {pendingApprovals.length > 0 && (
+                      <button 
+                        onClick={() => setActiveTab('content')}
+                        className="flex items-center gap-3 p-3 bg-swave-surface/50 rounded-lg border border-yellow-500/30 hover:border-yellow-500 transition-colors text-left"
+                        data-testid="action-pending-approvals"
+                      >
+                        <Clock className="w-5 h-5 text-yellow-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm">{pendingApprovals.length} Content Awaiting Approval</p>
+                          <p className="text-xs text-swave-text-muted">Review and approve your content</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-yellow-500" />
+                      </button>
+                    )}
+                    {invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length > 0 && (
+                      <button 
+                        onClick={() => setActiveTab('payments')}
+                        className="flex items-center gap-3 p-3 bg-swave-surface/50 rounded-lg border border-orange-500/30 hover:border-orange-500 transition-colors text-left"
+                        data-testid="action-pending-invoices"
+                      >
+                        <CreditCard className="w-5 h-5 text-orange-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm">{invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length} Invoice{invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length > 1 ? 's' : ''} Due</p>
+                          <p className="text-xs text-swave-text-muted">View and pay your invoices</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-orange-500" />
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+
+              {/* System at a Glance - Enhanced with Click Actions */}
               <div>
-                <h3 className="font-outfit text-lg font-semibold mb-4">Your System at a Glance</h3>
+                <h3 className="font-outfit text-lg font-semibold mb-4 flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-swave-primary" />
+                  Your System at a Glance
+                </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   {[
-                    { icon: Globe, title: 'Website', status: profile?.system?.website?.status || 'pending' },
-                    { icon: Smartphone, title: 'App', status: profile?.system?.app?.status || 'pending', included: profile?.system?.app?.included },
-                    { icon: Share2, title: 'Social Media', status: profile?.system?.social?.status || 'pending', included: profile?.system?.social?.included },
-                    { icon: PieChart, title: 'Analytics', status: profile?.system?.analytics?.status || 'active' }
+                    { icon: Globe, title: 'Website', status: profile?.system?.website?.status || 'pending', tab: 'system' },
+                    { icon: Smartphone, title: 'App', status: profile?.system?.app?.status || 'pending', included: profile?.system?.app?.included, tab: 'system' },
+                    { icon: Share2, title: 'Social Media', status: profile?.system?.social?.status || 'pending', included: profile?.system?.social?.included, tab: 'content' },
+                    { icon: PieChart, title: 'Analytics', status: profile?.system?.analytics?.status || 'active', tab: 'analytics' }
                   ].map((item, i) => {
                     const statusInfo = statusColors[item.status] || statusColors.pending;
                     return (
-                      <Card key={i} className="bg-swave-surface border-swave-border">
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between mb-3">
-                            <div className="w-10 h-10 rounded-lg bg-swave-primary/10 flex items-center justify-center">
-                              <item.icon className="w-5 h-5 text-swave-primary" />
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.1 }}
+                      >
+                        <Card 
+                          className="bg-swave-surface border-swave-border cursor-pointer hover:border-swave-primary/50 transition-all"
+                          onClick={() => setActiveTab(item.tab)}
+                        >
+                          <CardContent className="p-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="w-10 h-10 rounded-lg bg-swave-primary/10 flex items-center justify-center">
+                                <item.icon className="w-5 h-5 text-swave-primary" />
+                              </div>
+                              <span className={`px-2 py-1 rounded text-xs font-medium ${statusInfo.bg} ${statusInfo.text}`}>
+                                {statusInfo.label}
+                              </span>
                             </div>
-                            <span className={`px-2 py-1 rounded text-xs font-medium ${statusInfo.bg} ${statusInfo.text}`}>
-                              {statusInfo.label}
-                            </span>
-                          </div>
-                          <h4 className="font-semibold">{item.title}</h4>
-                          {item.included === false && (
-                            <p className="text-xs text-swave-text-muted mt-1">Upgrade to unlock</p>
-                          )}
-                        </CardContent>
-                      </Card>
+                            <h4 className="font-semibold">{item.title}</h4>
+                            {item.included === false && (
+                              <p className="text-xs text-swave-text-muted mt-1">Upgrade to unlock</p>
+                            )}
+                          </CardContent>
+                        </Card>
+                      </motion.div>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Stats Grid */}
+              {/* Quick Actions - NEW */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader className="pb-2">
+                  <CardTitle className="font-outfit text-base flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-swave-secondary" />
+                    Quick Actions
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <Button 
+                      variant="outline" 
+                      className="h-auto py-4 flex-col gap-2 border-swave-border hover:bg-swave-primary/10 hover:border-swave-primary/50 group"
+                      onClick={() => setActiveTab('content')}
+                      data-testid="quick-review-content"
+                    >
+                      <div className="w-10 h-10 rounded-full bg-swave-primary/10 flex items-center justify-center group-hover:bg-swave-primary/20 transition-colors">
+                        <FileText className="w-5 h-5 text-swave-primary" />
+                      </div>
+                      <span className="text-xs font-medium">Review Content</span>
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="h-auto py-4 flex-col gap-2 border-swave-border hover:bg-blue-500/10 hover:border-blue-500/50 group"
+                      onClick={() => setActiveTab('analytics')}
+                      data-testid="quick-analytics"
+                    >
+                      <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center group-hover:bg-blue-500/20 transition-colors">
+                        <BarChart3 className="w-5 h-5 text-blue-500" />
+                      </div>
+                      <span className="text-xs font-medium">View Analytics</span>
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="h-auto py-4 flex-col gap-2 border-swave-border hover:bg-green-500/10 hover:border-green-500/50 group"
+                      onClick={() => setActiveTab('support')}
+                      data-testid="quick-support"
+                    >
+                      <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center group-hover:bg-green-500/20 transition-colors">
+                        <MessageSquare className="w-5 h-5 text-green-500" />
+                      </div>
+                      <span className="text-xs font-medium">Get Support</span>
+                    </Button>
+                    <Link to="/profile">
+                      <Button 
+                        variant="outline" 
+                        className="w-full h-auto py-4 flex-col gap-2 border-swave-border hover:bg-purple-500/10 hover:border-purple-500/50 group"
+                        data-testid="quick-profile"
+                      >
+                        <div className="w-10 h-10 rounded-full bg-purple-500/10 flex items-center justify-center group-hover:bg-purple-500/20 transition-colors">
+                          <Settings className="w-5 h-5 text-purple-500" />
+                        </div>
+                        <span className="text-xs font-medium">Edit Profile</span>
+                      </Button>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Stats Grid - Enhanced */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: 'Total Leads', value: stats?.total_leads || 0, trend: 12, icon: TrendingUp },
-                  { label: 'Total Bookings', value: stats?.total_bookings || 0, trend: 8, icon: TrendingUp },
-                  { label: 'Quiz Completions', value: stats?.total_quiz_completions || 0, trend: 15, icon: TrendingUp },
-                  { label: 'Conversion Rate', value: `${stats?.conversion_rate || 0}%`, trend: null, icon: ArrowUpRight }
+                  { label: 'Total Leads', value: stats?.total_leads || 0, trend: 12, icon: TrendingUp, color: 'text-green-500', bg: 'bg-green-500/10' },
+                  { label: 'Total Bookings', value: stats?.total_bookings || 0, trend: 8, icon: TrendingUp, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+                  { label: 'Quiz Completions', value: stats?.total_quiz_completions || 0, trend: 15, icon: TrendingUp, color: 'text-purple-500', bg: 'bg-purple-500/10' },
+                  { label: 'Conversion Rate', value: `${stats?.conversion_rate || 0}%`, trend: null, icon: ArrowUpRight, color: 'text-swave-secondary', bg: 'bg-swave-secondary/10' }
                 ].map((stat, i) => (
                   <motion.div
                     key={i}
@@ -656,14 +787,22 @@ export default function DashboardPage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.1 }}
                   >
-                    <Card className="bg-swave-surface border-swave-border">
+                    <Card 
+                      className="bg-swave-surface border-swave-border cursor-pointer hover:border-swave-primary/50 transition-all"
+                      onClick={() => setActiveTab('analytics')}
+                    >
                       <CardContent className="p-4">
-                        <p className="text-sm text-swave-text-muted mb-1">{stat.label}</p>
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="text-sm text-swave-text-muted">{stat.label}</p>
+                          <div className={`w-8 h-8 rounded-lg ${stat.bg} flex items-center justify-center`}>
+                            <stat.icon className={`w-4 h-4 ${stat.color}`} />
+                          </div>
+                        </div>
                         <div className="flex items-end justify-between">
                           <p className="font-outfit text-3xl font-bold">{stat.value}</p>
                           {stat.trend && (
                             <div className="flex items-center text-swave-success text-sm">
-                              <stat.icon className="w-4 h-4 mr-1" />
+                              <TrendingUp className="w-4 h-4 mr-1" />
                               +{stat.trend}%
                             </div>
                           )}
