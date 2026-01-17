@@ -63,9 +63,14 @@ async def create_checkout(request: Request, payment_data: OnboardingPaymentReque
     if payment_data.tier not in PRICING_TIERS:
         raise HTTPException(status_code=400, detail="Invalid tier")
     
+    # Get dynamic payment settings
+    payment_settings = await get_payment_settings()
+    ec_to_usd_rate = payment_settings.get("ec_to_usd_rate", 2.7)
+    default_currency = payment_settings.get("default_currency", "EC$")
+    
     tier_info = PRICING_TIERS[payment_data.tier]
     onboarding_fee_ec = tier_info.get("onboarding_min", 300)
-    onboarding_fee_usd = round(onboarding_fee_ec / 2.7, 2)
+    onboarding_fee_usd = round(onboarding_fee_ec / ec_to_usd_rate, 2)
     
     host_url = str(request.base_url).rstrip('/')
     webhook_url = f"{host_url}/api/webhook/stripe"
@@ -75,12 +80,13 @@ async def create_checkout(request: Request, payment_data: OnboardingPaymentReque
     success_url = f"{payment_data.origin_url}/onboarding/success?session_id={{CHECKOUT_SESSION_ID}}"
     cancel_url = f"{payment_data.origin_url}/onboarding?cancelled=true"
     
+    # Stripe always uses USD, but we store both amounts
     checkout_request = CheckoutSessionRequest(
         amount=float(onboarding_fee_usd),
         currency="usd",
         success_url=success_url,
         cancel_url=cancel_url,
-        metadata={"tier": payment_data.tier, "type": "onboarding_deposit"},
+        metadata={"tier": payment_data.tier, "type": "onboarding_deposit", "display_currency": default_currency},
         payment_methods=["card"]
     )
     
@@ -92,6 +98,8 @@ async def create_checkout(request: Request, payment_data: OnboardingPaymentReque
         "amount": onboarding_fee_usd,
         "amount_ec": onboarding_fee_ec,
         "currency": "usd",
+        "display_currency": default_currency,
+        "ec_to_usd_rate": ec_to_usd_rate,
         "tier": payment_data.tier,
         "type": "onboarding_deposit",
         "status": "initiated",
@@ -100,7 +108,12 @@ async def create_checkout(request: Request, payment_data: OnboardingPaymentReque
     }
     await db.payment_transactions.insert_one(transaction_doc)
     
-    return {"url": session.url, "session_id": session.session_id}
+    return {
+        "url": session.url, 
+        "session_id": session.session_id,
+        "display_amount": onboarding_fee_ec if default_currency == "EC$" else onboarding_fee_usd,
+        "display_currency": default_currency
+    }
 
 @router.get("/payments/status/{session_id}")
 async def get_payment_status(request: Request, session_id: str):
