@@ -4005,7 +4005,7 @@ export default function AdminDashboard() {
                     <div className="flex items-center justify-between p-4 bg-swave-bg rounded-lg">
                       <div>
                         <p className="font-medium text-sm">Auto-approve after deadline</p>
-                        <p className="text-xs text-swave-text-muted">Automatically approve posts if client doesn't review</p>
+                        <p className="text-xs text-swave-text-muted">Automatically approve posts if client doesn&apos;t review</p>
                       </div>
                       <button
                         onClick={() => updateSystemRule('auto_approve_enabled', !adminSettings.system_rules.auto_approve_enabled)}
