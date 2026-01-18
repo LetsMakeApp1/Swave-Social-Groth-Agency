@@ -3307,7 +3307,7 @@ export default function AdminDashboard() {
                                           <Star key={i} className={`w-3.5 h-3.5 ${i < review.rating ? 'text-yellow-400 fill-yellow-400' : 'text-swave-border'}`} />
                                         ))}
                                       </div>
-                                      <p className="text-sm text-swave-text-muted line-clamp-2">"{review.review_text}"</p>
+                                      <p className="text-sm text-swave-text-muted line-clamp-2">&quot;{review.review_text}&quot;</p>
                                     </div>
                                   </div>
                                   <div className="flex items-center gap-2">
@@ -3364,7 +3364,7 @@ export default function AdminDashboard() {
                                           <Star key={i} className={`w-3.5 h-3.5 ${i < review.rating ? 'text-yellow-400 fill-yellow-400' : 'text-swave-border'}`} />
                                         ))}
                                       </div>
-                                      <p className="text-sm text-swave-text-muted line-clamp-2">"{review.review_text}"</p>
+                                      <p className="text-sm text-swave-text-muted line-clamp-2">&quot;{review.review_text}&quot;</p>
                                     </div>
                                   </div>
                                   <div className="flex items-center gap-2">
