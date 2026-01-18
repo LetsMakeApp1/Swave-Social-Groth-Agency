@@ -121,7 +121,7 @@ async def get_current_user_optional(credentials: HTTPAuthorizationCredentials = 
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         user = await db.users.find_one({"id": payload["user_id"]}, {"_id": 0, "password_hash": 0})
         return user
-    except:
+    except Exception:
         return None
 
 # ============== EMAIL HELPERS ==============
