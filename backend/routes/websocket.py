@@ -78,7 +78,7 @@ def verify_ws_token(token: str) -> Optional[dict]:
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         return payload
-    except:
+    except Exception:
         return None
 
 @router.websocket("/ws")
