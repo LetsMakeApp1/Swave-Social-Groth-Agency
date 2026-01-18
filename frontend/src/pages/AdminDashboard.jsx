@@ -1920,7 +1920,7 @@ export default function AdminDashboard() {
                     <CardTitle className="font-outfit text-base flex items-center justify-between">
                       <span className="flex items-center gap-2">
                         <CalendarDays className="w-5 h-5 text-blue-500" />
-                        Today's Schedule
+                        Today&apos;s Schedule
                       </span>
                       <Button size="sm" variant="ghost" onClick={() => setActiveTab('content')} className="text-xs">
                         View All
