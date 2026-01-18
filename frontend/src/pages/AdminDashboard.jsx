@@ -1088,10 +1088,11 @@ export default function AdminDashboard() {
   };
 
   // Message actions
-  const replyToMessage = async (messageId) => {
-    if (!replyText.trim()) return;
+  const replyToMessage = async (messageId, replyContent) => {
+    const text = replyContent || replyText;
+    if (!text?.trim()) return;
     try {
-      await axios.put(`${API_URL}/admin/messages/${messageId}/reply?reply=${encodeURIComponent(replyText)}`);
+      await axios.put(`${API_URL}/admin/messages/${messageId}/reply?reply=${encodeURIComponent(text)}`);
       toast.success('Reply sent');
       setReplyText('');
       setSelectedMessage(null);
