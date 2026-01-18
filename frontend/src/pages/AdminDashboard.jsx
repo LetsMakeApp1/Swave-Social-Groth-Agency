@@ -2882,57 +2882,111 @@ export default function AdminDashboard() {
                     <CardContent>
                       {messages.length > 0 ? (
                         <div className="space-y-4">
-                          {messages.map((msg) => (
-                            <div 
-                              key={msg.id} 
-                              className={`p-4 rounded-lg border ${msg.status === 'open' ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-swave-border bg-swave-bg'}`}
-                            >
-                              <div className="flex items-start justify-between mb-2">
-                                <div>
-                                  <p className="font-semibold">{msg.business_name || msg.user_email}</p>
-                                  <p className="text-sm text-swave-text-muted">{msg.subject}</p>
-                                </div>
-                                <Badge variant="outline" className={`${msg.status === 'open' ? 'border-yellow-500/50 text-yellow-500' : 'border-green-500/50 text-green-500'}`}>
-                                  {msg.status === 'open' ? 'Awaiting Reply' : 'Replied'}
-                                </Badge>
-                              </div>
-                              <p className="text-sm text-swave-text-muted mb-3 line-clamp-3">{msg.message}</p>
-                              <div className="flex items-center justify-between text-xs text-swave-text-muted">
-                                <span>{new Date(msg.created_at).toLocaleDateString()}</span>
-                                {msg.category && <Badge variant="outline" className="text-xs">{msg.category}</Badge>}
-                              </div>
-                              {msg.admin_reply && (
-                                <div className="mt-3 pt-3 border-t border-swave-border">
-                                  <p className="text-xs text-green-500 mb-1">Your Reply:</p>
-                                  <p className="text-sm">{msg.admin_reply}</p>
-                                </div>
-                              )}
-                              {msg.status === 'open' && (
-                                <div className="mt-3 pt-3 border-t border-swave-border">
-                                  <div className="flex gap-2">
-                                    <Input
-                                      placeholder="Type your reply..."
-                                      className="input-swave flex-1"
-                                      id={`reply-${msg.id}`}
-                                    />
-                                    <Button
-                                      size="sm"
-                                      className="bg-swave-primary hover:bg-swave-primary-glow"
-                                      onClick={async () => {
-                                        const input = document.getElementById(`reply-${msg.id}`);
-                                        if (input && input.value) {
-                                          await replyToMessage(msg.id, input.value);
-                                          input.value = '';
-                                        }
-                                      }}
-                                    >
-                                      <Send className="w-4 h-4" />
-                                    </Button>
+                          {messages.map((msg) => {
+                            // Find client info for avatar
+                            const client = clients.find(c => c.email === msg.user_email || c.id === msg.client_id);
+                            const clientName = msg.business_name || client?.business_name || msg.user_email?.split('@')[0] || 'Client';
+                            const avatarInitial = clientName.charAt(0).toUpperCase();
+                            
+                            return (
+                              <div 
+                                key={msg.id} 
+                                className={`p-4 rounded-lg border ${msg.status === 'open' ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-swave-border bg-swave-bg'}`}
+                              >
+                                <div className="flex items-start gap-3 mb-3">
+                                  {/* Client Avatar */}
+                                  <div className="w-10 h-10 rounded-full bg-swave-primary/20 flex items-center justify-center flex-shrink-0">
+                                    <span className="text-sm font-semibold text-swave-primary">{avatarInitial}</span>
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center justify-between">
+                                      <div>
+                                        <p className="font-semibold">{clientName}</p>
+                                        <p className="text-xs text-swave-text-muted">{msg.user_email}</p>
+                                      </div>
+                                      <Badge variant="outline" className={`${msg.status === 'open' ? 'border-yellow-500/50 text-yellow-500' : 'border-green-500/50 text-green-500'}`}>
+                                        {msg.status === 'open' ? 'Awaiting Reply' : 'Replied'}
+                                      </Badge>
+                                    </div>
+                                    <p className="text-sm font-medium text-swave-primary mt-1">{msg.subject}</p>
                                   </div>
                                 </div>
-                              )}
-                            </div>
-                          ))}
+                                
+                                {/* Conversation Thread */}
+                                <div className="ml-13 space-y-3">
+                                  {/* Original Message */}
+                                  <div className="bg-swave-surface rounded-lg p-3 border border-swave-border">
+                                    <div className="flex items-center gap-2 mb-1">
+                                      <div className="w-6 h-6 rounded-full bg-swave-primary/20 flex items-center justify-center">
+                                        <span className="text-xs font-semibold text-swave-primary">{avatarInitial}</span>
+                                      </div>
+                                      <span className="text-xs font-medium">{clientName}</span>
+                                      <span className="text-xs text-swave-text-muted">
+                                        {new Date(msg.created_at).toLocaleString()}
+                                      </span>
+                                    </div>
+                                    <p className="text-sm pl-8">{msg.message}</p>
+                                  </div>
+                                  
+                                  {/* Admin Reply */}
+                                  {msg.admin_reply && (
+                                    <div className="bg-green-500/10 rounded-lg p-3 border border-green-500/30">
+                                      <div className="flex items-center gap-2 mb-1">
+                                        <div className="w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center">
+                                          <span className="text-xs font-semibold text-green-500">A</span>
+                                        </div>
+                                        <span className="text-xs font-medium text-green-400">Admin (You)</span>
+                                        <span className="text-xs text-swave-text-muted">
+                                          {msg.replied_at ? new Date(msg.replied_at).toLocaleString() : 'Just now'}
+                                        </span>
+                                      </div>
+                                      <p className="text-sm pl-8">{msg.admin_reply}</p>
+                                    </div>
+                                  )}
+                                  
+                                  {/* Reply Input */}
+                                  {msg.status === 'open' && (
+                                    <div className="flex gap-2">
+                                      <Input
+                                        placeholder="Type your reply..."
+                                        className="input-swave flex-1"
+                                        id={`reply-${msg.id}`}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter' && !e.shiftKey) {
+                                            e.preventDefault();
+                                            const input = document.getElementById(`reply-${msg.id}`);
+                                            if (input && input.value) {
+                                              replyToMessage(msg.id, input.value);
+                                              input.value = '';
+                                            }
+                                          }
+                                        }}
+                                      />
+                                      <Button
+                                        size="sm"
+                                        className="bg-swave-primary hover:bg-swave-primary-glow"
+                                        onClick={async () => {
+                                          const input = document.getElementById(`reply-${msg.id}`);
+                                          if (input && input.value) {
+                                            await replyToMessage(msg.id, input.value);
+                                            input.value = '';
+                                          }
+                                        }}
+                                      >
+                                        <Send className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  )}
+                                </div>
+                                
+                                {/* Category & Date Footer */}
+                                <div className="flex items-center justify-between text-xs text-swave-text-muted mt-3 pt-2 border-t border-swave-border/50">
+                                  <span>{new Date(msg.created_at).toLocaleDateString()}</span>
+                                  {msg.category && <Badge variant="outline" className="text-xs">{msg.category}</Badge>}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       ) : (
                         <div className="text-center py-12">
