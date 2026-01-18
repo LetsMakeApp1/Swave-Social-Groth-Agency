@@ -134,7 +134,7 @@ async def websocket_endpoint(
                 # Send keepalive ping
                 try:
                     await websocket.send_json({"type": "ping"})
-                except:
+                except Exception:
                     break
                     
     except WebSocketDisconnect:
