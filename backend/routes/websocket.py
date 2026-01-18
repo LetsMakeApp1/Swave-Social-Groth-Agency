@@ -47,7 +47,7 @@ class ConnectionManager:
             for connection in self.active_connections[user_id]:
                 try:
                     await connection.send_json(message)
-                except:
+                except Exception:
                     disconnected.append(connection)
             # Clean up disconnected
             for conn in disconnected:
@@ -59,7 +59,7 @@ class ConnectionManager:
         for connection in self.admin_connections:
             try:
                 await connection.send_json(message)
-            except:
+            except Exception:
                 disconnected.append(connection)
         # Clean up disconnected
         for conn in disconnected:
