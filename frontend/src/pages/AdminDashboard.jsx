@@ -1725,7 +1725,7 @@ export default function AdminDashboard() {
                           <div className="p-8 text-center">
                             <Bell className="w-8 h-8 mx-auto mb-2 text-swave-text-muted opacity-50" />
                             <p className="text-sm text-swave-text-muted">No new notifications</p>
-                            <p className="text-xs text-swave-text-muted mt-1">You're all caught up!</p>
+                            <p className="text-xs text-swave-text-muted mt-1">You&apos;re all caught up!</p>
                           </div>
                         )}
                       </div>
