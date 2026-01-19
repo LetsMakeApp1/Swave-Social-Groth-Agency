@@ -27,7 +27,7 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 
 ### Media Upload Fix (RESOLVED ✅)
 - Backend restart was required to pick up correct REACT_APP_BACKEND_URL
-- Uploads now correctly return `https://swave-growth-2.preview.emergentagent.com/api/uploads/...`
+- Uploads now correctly return `https://swaveboost.preview.emergentagent.com/api/uploads/...`
 - Images display correctly in content creator
 
 ### Automations Moved to Settings (COMPLETED ✅)
