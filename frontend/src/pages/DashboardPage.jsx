@@ -170,7 +170,7 @@ export default function DashboardPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [statsRes, analyticsRes, profileRes, invoicesRes, reportRes, messagesRes, contentRes, assetsRes, notifsRes] = await Promise.all([
+      const [statsRes, analyticsRes, profileRes, invoicesRes, reportRes, messagesRes, contentRes, assetsRes, notifsRes, usageRes] = await Promise.all([
         axios.get(`${API_URL}/dashboard/stats`),
         axios.get(`${API_URL}/dashboard/analytics`),
         axios.get(`${API_URL}/client/profile`),
@@ -179,7 +179,8 @@ export default function DashboardPage() {
         axios.get(`${API_URL}/support/messages`),
         axios.get(`${API_URL}/client/content`).catch(() => ({ data: { posts: [] } })),
         axios.get(`${API_URL}/client/assets`).catch(() => ({ data: { assets: [] } })),
-        axios.get(`${API_URL}/client/notifications`).catch(() => ({ data: { notifications: [] } }))
+        axios.get(`${API_URL}/client/notifications`).catch(() => ({ data: { notifications: [] } })),
+        axios.get(`${API_URL}/client/usage`).catch(() => ({ data: null }))
       ]);
       
       setStats(statsRes.data);
@@ -191,6 +192,7 @@ export default function DashboardPage() {
       setContentPosts(contentRes.data.posts || []);
       setClientAssets(assetsRes.data.assets || []);
       setNotifications(notifsRes.data.notifications || []);
+      setTierUsage(usageRes.data);
       setAutoPay(profileRes.data?.auto_pay !== false); // Default to true
       
       // Load social accounts
