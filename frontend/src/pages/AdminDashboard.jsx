@@ -2755,9 +2755,21 @@ export default function AdminDashboard() {
                               onClick={() => setMediaPreview({ url, isVideo })}
                             >
                               {isVideo ? (
-                                <div className="w-20 h-20 rounded-lg border border-swave-border bg-swave-bg flex flex-col items-center justify-center gap-1 hover:border-swave-primary transition-colors">
-                                  <Video className="w-6 h-6 text-swave-primary" />
-                                  <span className="text-[10px] text-swave-text-muted">Video</span>
+                                <div className="w-20 h-20 rounded-lg border border-swave-border bg-swave-bg overflow-hidden relative hover:border-swave-primary transition-colors">
+                                  <video 
+                                    src={url} 
+                                    className="w-full h-full object-cover"
+                                    preload="metadata"
+                                    muted
+                                    playsInline
+                                    onLoadedMetadata={(e) => {
+                                      // Seek to 1 second for thumbnail
+                                      e.target.currentTime = 1;
+                                    }}
+                                  />
+                                  <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                    <Video className="w-6 h-6 text-white" />
+                                  </div>
                                 </div>
                               ) : (
                                 <img 
