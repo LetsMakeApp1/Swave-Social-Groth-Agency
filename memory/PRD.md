@@ -66,6 +66,20 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 - Live connection indicator in admin header (green = connected)
 - Auto-reconnection with 3-second delay on disconnect
 
+### AI Content Assistant (COMPLETED ✅) - V1 PHASE 2
+- GPT-5.2 powered content generation
+- Backend endpoints:
+  - `POST /api/ai/generate-content` - Full content generation
+  - `POST /api/ai/generate-hashtags` - Hashtag suggestions
+  - `POST /api/ai/suggest-best-time` - Posting time optimization
+  - `GET /api/ai/content-types/{platform}` - Content type recommendations
+- Frontend UI in Create Post panel:
+  - Optimize for: Engagement / Leads / Bookings
+  - Tone: Professional / Casual / Playful / Urgent
+  - Topic input (optional)
+  - Generate Caption, Suggest Hashtags, Best Time buttons
+- AI generates: Caption, hashtags, CTA, content type, best time, tips
+
 ---
 
 ## ✅ Previous Fixes (January 17, 2026)
