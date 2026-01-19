@@ -1119,139 +1119,263 @@ export default function DashboardPage() {
           {/* CONTENT TAB - Client Approval System */}
           {activeTab === 'content' && (
             <div className="space-y-6">
+              {/* Header with summary */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-outfit text-xl font-bold">Content Approvals</h2>
+                  <p className="text-sm text-swave-text-muted">Review and approve content before it goes live</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-yellow-500">{pendingApprovals.length}</p>
+                    <p className="text-xs text-swave-text-muted">Pending</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-500">{contentPosts.filter(p => p.status === 'approved' || p.status === 'scheduled').length}</p>
+                    <p className="text-xs text-swave-text-muted">Approved</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-emerald-500">{contentPosts.filter(p => p.status === 'published').length}</p>
+                    <p className="text-xs text-swave-text-muted">Published</p>
+                  </div>
+                </div>
+              </div>
+
               {/* Pending Approvals Alert */}
               {pendingApprovals.length > 0 && (
-                <Card className="bg-yellow-500/5 border-yellow-500/20">
+                <Card className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border-yellow-500/30">
                   <CardContent className="p-4">
                     <div className="flex items-center gap-3">
-                      <Clock className="w-5 h-5 text-yellow-500" />
-                      <div>
-                        <p className="font-medium text-yellow-500">{pendingApprovals.length} post(s) waiting for your approval</p>
-                        <p className="text-sm text-swave-text-muted">Review and approve before they're scheduled to post.</p>
+                      <div className="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center">
+                        <Clock className="w-5 h-5 text-yellow-500" />
                       </div>
+                      <div className="flex-1">
+                        <p className="font-semibold text-yellow-400">{pendingApprovals.length} post{pendingApprovals.length > 1 ? 's' : ''} waiting for your approval</p>
+                        <p className="text-sm text-swave-text-muted">Review below to approve or request changes</p>
+                      </div>
+                      <Button 
+                        size="sm"
+                        variant="outline"
+                        className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
+                        onClick={() => {
+                          const el = document.getElementById('pending-approvals');
+                          el?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                      >
+                        Review Now
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
               )}
-
-              <p className="text-swave-text-muted">Review and approve content created by the SWAVE team for your social media.</p>
               
-              {/* Pending Approval Posts */}
+              {/* Pending Approval Posts - Social Media Style Preview */}
               {pendingApprovals.length > 0 && (
-                <div className="space-y-4">
-                  <h3 className="font-outfit font-semibold text-lg">Needs Your Approval</h3>
-                  {pendingApprovals.map((post) => {
-                    const platform = platformIcons[post.platform] || platformIcons.instagram;
-                    const status = statusColors[post.status] || statusColors.pending_review;
-                    return (
-                      <Card key={post.id} className="bg-swave-surface border-yellow-500/30">
-                        <CardContent className="p-4">
-                          <div className="flex items-start justify-between gap-4 mb-4">
-                            <div className="flex items-center gap-3">
-                              <div className={`w-10 h-10 rounded-lg ${platform.bg} flex items-center justify-center`}>
-                                <span className={`text-sm font-bold ${platform.color}`}>{platform.name.charAt(0)}</span>
-                              </div>
-                              <div>
-                                <h4 className="font-semibold">{post.title}</h4>
-                                <p className="text-xs text-swave-text-muted">
-                                  {platform.name} • {post.scheduled_date ? `Scheduled: ${new Date(post.scheduled_date).toLocaleDateString()}` : 'Not scheduled yet'}
-                                </p>
-                              </div>
+                <div className="space-y-4" id="pending-approvals">
+                  <h3 className="font-outfit font-semibold text-lg flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-yellow-500 animate-pulse"></span>
+                    Needs Your Approval
+                  </h3>
+                  <div className="grid md:grid-cols-2 gap-6">
+                    {pendingApprovals.map((post) => {
+                      const platform = platformIcons[post.platform] || platformIcons.instagram;
+                      const mediaUrl = post.media_urls?.[0]?.url || post.media_urls?.[0];
+                      const isVideo = post.media_urls?.[0]?.is_video || mediaUrl?.match(/\.(mp4|mov|webm)$/i);
+                      
+                      return (
+                        <Card key={post.id} className="bg-swave-surface border-swave-border overflow-hidden">
+                          {/* Social Media Style Header */}
+                          <div className="p-3 border-b border-swave-border flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-full ${platform.bg} flex items-center justify-center`}>
+                              {post.platform === 'instagram' && <Instagram className={`w-5 h-5 ${platform.color}`} />}
+                              {post.platform === 'facebook' && <Facebook className={`w-5 h-5 ${platform.color}`} />}
+                              {post.platform === 'tiktok' && <Music className={`w-5 h-5 ${platform.color}`} />}
+                              {!['instagram', 'facebook', 'tiktok'].includes(post.platform) && (
+                                <span className={`text-sm font-bold ${platform.color}`}>{platform.name?.charAt(0)}</span>
+                              )}
                             </div>
-                            <span className={`text-xs px-2 py-1 rounded ${status.bg} ${status.text}`}>
-                              {status.label}
+                            <div className="flex-1">
+                              <p className="font-semibold text-sm">{profile?.business_name || 'Your Business'}</p>
+                              <p className="text-xs text-swave-text-muted">{platform.name}</p>
+                            </div>
+                            <span className="text-xs px-2 py-1 rounded-full bg-yellow-500/20 text-yellow-400 font-medium">
+                              Pending Approval
                             </span>
                           </div>
                           
-                          {/* Post Preview */}
-                          <div className="p-4 bg-swave-bg rounded-lg mb-4">
-                            <p className="text-sm whitespace-pre-wrap">{post.content}</p>
+                          {/* Media Preview */}
+                          {mediaUrl && (
+                            <div className="aspect-square bg-swave-bg relative overflow-hidden">
+                              {isVideo ? (
+                                <div className="w-full h-full flex items-center justify-center">
+                                  <video 
+                                    src={mediaUrl} 
+                                    className="max-w-full max-h-full object-contain"
+                                    controls
+                                  />
+                                </div>
+                              ) : (
+                                <img 
+                                  src={mediaUrl} 
+                                  alt="Post preview" 
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.target.style.display = 'none';
+                                  }}
+                                />
+                              )}
+                            </div>
+                          )}
+                          
+                          {/* Caption Preview */}
+                          <div className="p-4 space-y-3">
+                            <div className="text-sm">
+                              <span className="font-semibold mr-2">{profile?.business_name?.toLowerCase().replace(/\s/g, '') || 'yourbusiness'}</span>
+                              <span className="whitespace-pre-wrap">{post.content?.substring(0, 200)}{post.content?.length > 200 ? '...' : ''}</span>
+                            </div>
                             {post.hashtags && (
-                              <p className="text-sm text-swave-primary mt-2">{post.hashtags}</p>
+                              <p className="text-sm text-swave-primary">{post.hashtags}</p>
                             )}
                             {post.cta && (
-                              <p className="text-xs text-swave-secondary mt-2">CTA: {post.cta}</p>
+                              <p className="text-xs text-swave-secondary bg-swave-secondary/10 px-2 py-1 rounded inline-block">
+                                CTA: {post.cta}
+                              </p>
                             )}
+                            <p className="text-xs text-swave-text-muted">
+                              {post.scheduled_date 
+                                ? `Scheduled: ${new Date(post.scheduled_date).toLocaleDateString()} at ${new Date(post.scheduled_date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`
+                                : 'Schedule pending your approval'
+                              }
+                            </p>
                           </div>
                           
                           {/* Action Buttons */}
-                          <div className="flex flex-col sm:flex-row gap-2">
-                            <Button 
-                              onClick={() => approvePost(post.id)}
-                              className="bg-swave-success hover:bg-swave-success/80 flex-1"
-                            >
-                              <CheckCircle2 className="w-4 h-4 mr-2" />
-                              Approve
-                            </Button>
-                            {selectedPost === post.id ? (
-                              <div className="flex-1 space-y-2">
-                                <Textarea 
-                                  value={feedbackText}
-                                  onChange={(e) => setFeedbackText(e.target.value)}
-                                  placeholder="What changes would you like?"
-                                  className="input-swave min-h-[80px]"
-                                />
-                                <div className="flex gap-2">
-                                  <Button 
-                                    onClick={() => requestChanges(post.id)}
-                                    variant="outline"
-                                    className="flex-1 border-swave-secondary text-swave-secondary"
-                                  >
-                                    <Send className="w-4 h-4 mr-2" />
-                                    Send Feedback
-                                  </Button>
-                                  <Button 
-                                    variant="ghost"
-                                    onClick={() => { setSelectedPost(null); setFeedbackText(''); }}
-                                  >
-                                    Cancel
-                                  </Button>
-                                </div>
-                              </div>
-                            ) : (
+                          <div className="p-4 pt-0 space-y-3">
+                            <div className="flex gap-2">
+                              <Button 
+                                onClick={() => approvePost(post.id)}
+                                className="bg-green-600 hover:bg-green-700 flex-1"
+                              >
+                                <CheckCircle2 className="w-4 h-4 mr-2" />
+                                Approve
+                              </Button>
                               <Button 
                                 variant="outline"
                                 className="border-swave-border flex-1"
-                                onClick={() => setSelectedPost(post.id)}
+                                onClick={() => setSelectedPost(selectedPost === post.id ? null : post.id)}
                               >
                                 Request Changes
                               </Button>
-                            )}
+                            </div>
+                            
+                            {/* Feedback Form */}
+                            <AnimatePresence>
+                              {selectedPost === post.id && (
+                                <motion.div
+                                  initial={{ opacity: 0, height: 0 }}
+                                  animate={{ opacity: 1, height: 'auto' }}
+                                  exit={{ opacity: 0, height: 0 }}
+                                  className="space-y-2 overflow-hidden"
+                                >
+                                  <Textarea 
+                                    value={feedbackText}
+                                    onChange={(e) => setFeedbackText(e.target.value)}
+                                    placeholder="What changes would you like? Be specific so we can make it perfect."
+                                    className="input-swave min-h-[80px]"
+                                  />
+                                  <div className="flex gap-2">
+                                    <Button 
+                                      onClick={() => requestChanges(post.id)}
+                                      className="bg-swave-secondary hover:bg-swave-secondary/80 flex-1"
+                                      disabled={!feedbackText.trim()}
+                                    >
+                                      <Send className="w-4 h-4 mr-2" />
+                                      Send Feedback
+                                    </Button>
+                                    <Button 
+                                      variant="ghost"
+                                      onClick={() => { setSelectedPost(null); setFeedbackText(''); }}
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
                           </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
+                        </Card>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
-              {/* All Content */}
+              {/* All Content Grid */}
               <div className="space-y-4">
-                <h3 className="font-outfit font-semibold text-lg">All Content</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-outfit font-semibold text-lg">All Content</h3>
+                  <div className="flex gap-2">
+                    {['all', 'approved', 'scheduled', 'published'].map((filter) => (
+                      <button
+                        key={filter}
+                        className={`text-xs px-3 py-1 rounded-full transition-colors ${
+                          filter === 'all' 
+                            ? 'bg-swave-primary text-white' 
+                            : 'bg-swave-bg text-swave-text-muted hover:bg-swave-surface'
+                        }`}
+                      >
+                        {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                
                 {contentPosts.length > 0 ? (
-                  <div className="grid gap-3">
-                    {contentPosts.filter(p => p.status !== 'pending_review').map((post) => {
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {contentPosts.filter(p => p.status !== 'pending_review' && p.status !== 'pending_approval').map((post) => {
                       const platform = platformIcons[post.platform] || platformIcons.instagram;
                       const status = statusColors[post.status] || statusColors.draft;
+                      const mediaUrl = post.media_urls?.[0]?.url || post.media_urls?.[0];
+                      
                       return (
-                        <Card key={post.id} className="bg-swave-surface border-swave-border">
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                <div className={`w-8 h-8 rounded ${platform.bg} flex items-center justify-center`}>
-                                  <span className={`text-xs font-bold ${platform.color}`}>{platform.name.charAt(0)}</span>
-                                </div>
-                                <div>
-                                  <p className="font-medium text-sm">{post.title}</p>
-                                  <p className="text-xs text-swave-text-muted">
-                                    {post.scheduled_date ? new Date(post.scheduled_date).toLocaleDateString() : 'Not scheduled'}
-                                  </p>
-                                </div>
+                        <Card key={post.id} className="bg-swave-surface border-swave-border overflow-hidden group hover:border-swave-primary/50 transition-colors">
+                          {/* Thumbnail */}
+                          <div className="aspect-video bg-swave-bg relative overflow-hidden">
+                            {mediaUrl ? (
+                              <img 
+                                src={mediaUrl} 
+                                alt={post.title}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <FileText className="w-8 h-8 text-swave-text-muted" />
                               </div>
-                              <span className={`text-xs px-2 py-0.5 rounded ${status.bg} ${status.text}`}>
+                            )}
+                            <div className="absolute top-2 right-2">
+                              <span className={`text-[10px] px-2 py-0.5 rounded ${status.bg} ${status.text} font-medium`}>
                                 {status.label}
                               </span>
                             </div>
+                            <div className="absolute bottom-2 left-2">
+                              <div className={`w-6 h-6 rounded ${platform.bg} flex items-center justify-center`}>
+                                <span className={`text-[10px] font-bold ${platform.color}`}>{platform.name?.charAt(0)}</span>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {/* Info */}
+                          <CardContent className="p-3">
+                            <p className="font-medium text-sm truncate">{post.title}</p>
+                            <p className="text-xs text-swave-text-muted mt-1">
+                              {post.scheduled_date 
+                                ? new Date(post.scheduled_date).toLocaleDateString()
+                                : 'Not scheduled'
+                              }
+                            </p>
                           </CardContent>
                         </Card>
                       );
@@ -1259,9 +1383,10 @@ export default function DashboardPage() {
                   </div>
                 ) : (
                   <Card className="bg-swave-surface border-swave-border">
-                    <CardContent className="p-8 text-center">
-                      <FileText className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
-                      <p className="text-swave-text-muted">No content yet. The SWAVE team will create posts for you soon!</p>
+                    <CardContent className="p-12 text-center">
+                      <FileText className="w-16 h-16 text-swave-text-muted mx-auto mb-4 opacity-50" />
+                      <h3 className="font-semibold mb-2">No Content Yet</h3>
+                      <p className="text-swave-text-muted">The SWAVE team will create posts for you soon!</p>
                     </CardContent>
                   </Card>
                 )}
