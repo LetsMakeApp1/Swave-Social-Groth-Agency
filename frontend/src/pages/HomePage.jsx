@@ -119,7 +119,7 @@ export default function HomePage() {
                   Login
                 </Button>
                 <Button 
-                  onClick={() => navigate('/quiz')}
+                  onClick={() => navigate('/assessment')}
                   className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full px-5"
                   data-testid="get-started-btn"
                 >
@@ -156,7 +156,7 @@ export default function HomePage() {
               ) : (
                 <>
                   <Button 
-                    onClick={() => { navigate('/quiz'); setMobileMenuOpen(false); }}
+                    onClick={() => { navigate('/assessment'); setMobileMenuOpen(false); }}
                     className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full"
                   >
                     Get My Growth Plan
@@ -202,7 +202,7 @@ export default function HomePage() {
             
             <motion.div variants={fadeInUp}>
               <Button 
-                onClick={() => navigate('/quiz')}
+                onClick={() => navigate('/assessment')}
                 className="bg-swave-secondary hover:bg-swave-secondary-glow text-white rounded-full px-6 py-5 md:px-8 md:py-6 text-base md:text-lg font-semibold shadow-glow-orange"
                 data-testid="hero-cta-btn"
               >
@@ -506,7 +506,7 @@ export default function HomePage() {
             </motion.p>
             <motion.div variants={fadeInUp}>
               <Button 
-                onClick={() => navigate('/quiz')}
+                onClick={() => navigate('/assessment')}
                 className="bg-swave-secondary hover:bg-swave-secondary-glow text-white rounded-full px-8 py-6 text-lg font-semibold shadow-glow-orange w-full sm:w-auto"
                 data-testid="final-cta-btn"
               >
