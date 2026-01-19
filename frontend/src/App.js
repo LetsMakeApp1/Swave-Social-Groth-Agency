@@ -25,7 +25,7 @@ function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/quiz" element={<QuizPage />} />
+            <Route path="/quiz" element={<Navigate to="/assessment" replace />} />
             <Route path="/quiz/edit" element={<QuizEditPage />} />
             <Route path="/results/:resultId" element={<ResultsPage />} />
             <Route path="/book-call" element={<BookCallPage />} />
