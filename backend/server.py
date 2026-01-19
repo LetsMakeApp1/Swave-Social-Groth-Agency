@@ -29,6 +29,7 @@ from routes.whatsapp import router as whatsapp_router
 from routes.websocket import router as websocket_router
 from routes.ai_content import router as ai_content_router
 from routes.workflows import router as workflows_router
+from routes.assessment import router as assessment_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -170,6 +171,7 @@ api_router.include_router(whatsapp_router)
 api_router.include_router(websocket_router)
 api_router.include_router(ai_content_router)
 api_router.include_router(workflows_router)
+api_router.include_router(assessment_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
