@@ -2587,10 +2587,98 @@ export default function AdminDashboard() {
                       )}
                     </div>
                   </div>
+                  
+                  {/* AI Content Assistant Panel */}
+                  <div className="p-4 bg-gradient-to-r from-purple-500/10 to-blue-500/10 rounded-xl border border-purple-500/20">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Zap className="w-5 h-5 text-purple-400" />
+                      <h4 className="font-semibold text-sm">AI Content Assistant</h4>
+                      <Badge className="bg-purple-500/20 text-purple-300 border-none text-[10px]">GPT-5.2</Badge>
+                    </div>
+                    
+                    <div className="grid sm:grid-cols-3 gap-3 mb-3">
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Optimize for</Label>
+                        <Select value={aiOptimizeFor} onValueChange={setAiOptimizeFor}>
+                          <SelectTrigger className="bg-swave-bg border-swave-border mt-1 h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="engagement">🎯 Engagement</SelectItem>
+                            <SelectItem value="leads">📩 Leads</SelectItem>
+                            <SelectItem value="bookings">📅 Bookings</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Tone</Label>
+                        <Select value={aiTone} onValueChange={setAiTone}>
+                          <SelectTrigger className="bg-swave-bg border-swave-border mt-1 h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="professional">Professional</SelectItem>
+                            <SelectItem value="casual">Casual</SelectItem>
+                            <SelectItem value="playful">Playful</SelectItem>
+                            <SelectItem value="urgent">Urgent</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Topic (optional)</Label>
+                        <Input 
+                          value={aiTopic}
+                          onChange={(e) => setAiTopic(e.target.value)}
+                          placeholder="e.g., Summer sale"
+                          className="bg-swave-bg border-swave-border mt-1 h-9"
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        onClick={generateAIContent}
+                        disabled={aiGenerating || !newPost.client_id}
+                        className="bg-purple-600 hover:bg-purple-700 text-white"
+                        size="sm"
+                      >
+                        {aiGenerating ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <Zap className="w-4 h-4 mr-2" />
+                        )}
+                        Generate Caption
+                      </Button>
+                      <Button
+                        onClick={generateHashtags}
+                        disabled={aiGenerating || !newPost.content}
+                        variant="outline"
+                        className="border-purple-500/30 text-purple-300 hover:bg-purple-500/10"
+                        size="sm"
+                      >
+                        <Hash className="w-4 h-4 mr-2" />
+                        Suggest Hashtags
+                      </Button>
+                      <Button
+                        onClick={suggestBestTime}
+                        disabled={!newPost.platforms?.length}
+                        variant="outline"
+                        className="border-purple-500/30 text-purple-300 hover:bg-purple-500/10"
+                        size="sm"
+                      >
+                        <Clock className="w-4 h-4 mr-2" />
+                        Best Time
+                      </Button>
+                    </div>
+                  </div>
+                  
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-xs">Post Type</Label>
-                      <Select defaultValue="image">
+                      <Select 
+                        value={newPost.content_type || 'image'} 
+                        onValueChange={(value) => setNewPost({...newPost, content_type: value})}
+                      >
                         <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
                           <SelectValue />
                         </SelectTrigger>
