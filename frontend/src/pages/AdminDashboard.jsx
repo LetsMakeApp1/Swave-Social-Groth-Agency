@@ -707,13 +707,19 @@ export default function AdminDashboard() {
   const [showQuickScheduleModal, setShowQuickScheduleModal] = useState(false);
   const [mediaPreview, setMediaPreview] = useState(null); // For media preview modal
   
+  // AI Content Assistant state
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiOptimizeFor, setAiOptimizeFor] = useState('engagement'); // engagement, leads, bookings
+  const [aiTone, setAiTone] = useState('professional'); // professional, casual, playful, urgent
+  const [aiTopic, setAiTopic] = useState('');
+  
   // Refs for click-outside handling
   const notificationsRef = useRef(null);
   
   // Forms
   const [newPost, setNewPost] = useState({ 
     client_id: '', title: '', content: '', platforms: ['instagram'], 
-    status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: ''
+    status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '', content_type: 'image'
   });
   const [replyText, setReplyText] = useState('');
   const [newInvoice, setNewInvoice] = useState({
