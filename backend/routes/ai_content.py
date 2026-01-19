@@ -16,7 +16,33 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from shared.database import db
 
 # Auth dependency
-from routes.auth import get_current_user, require_admin
+from routes.auth import get_current_user
+
+# Import require_admin from server
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Define require_admin locally to avoid circular imports
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+import jwt
+
+security = HTTPBearer()
+JWT_SECRET = os.environ.get('JWT_SECRET', 'fallback-secret')
+JWT_ALGORITHM = os.environ.get('JWT_ALGORITHM', 'HS256')
+
+async def require_admin(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Require admin role for endpoint"""
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        if payload.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Admin access required")
+        user = await db.users.find_one({"id": payload["user_id"]}, {"_id": 0, "password_hash": 0})
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        return user
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
 
 router = APIRouter(tags=["AI Content"])
 
