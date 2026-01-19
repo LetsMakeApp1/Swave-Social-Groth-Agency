@@ -1033,7 +1033,7 @@ async def update_admin_settings(updates: SettingsUpdate, admin: dict = Depends(r
 
 @router.put("/admin/settings/{section}")
 async def update_settings_section(section: str, data: Dict[str, Any], admin: dict = Depends(require_admin)):
-    valid_sections = ["posting_limits", "system_rules", "business_info", "notifications", "payment_settings", "branding"]
+    valid_sections = ["posting_limits", "system_rules", "business_info", "notifications", "payment_settings", "branding", "pricing"]
     if section not in valid_sections:
         raise HTTPException(status_code=400, detail="Invalid section")
     
