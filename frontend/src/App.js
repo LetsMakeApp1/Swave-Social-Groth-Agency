@@ -1,7 +1,6 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "./components/ui/sonner";
 import HomePage from "./pages/HomePage";
-import QuizPage from "./pages/QuizPage";
 import QuizEditPage from "./pages/QuizEditPage";
 import ResultsPage from "./pages/ResultsPage";
 import BookCallPage from "./pages/BookCallPage";
