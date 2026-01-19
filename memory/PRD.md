@@ -80,6 +80,53 @@ SWAVE is a comprehensive business growth operating system for service-based busi
   - Generate Caption, Suggest Hashtags, Best Time buttons
 - AI generates: Caption, hashtags, CTA, content type, best time, tips
 
+### Phase 1 Foundation (COMPLETED ✅)
+
+#### 1. Client Content Approval UI
+- Social media-style post preview (looks like Instagram)
+- Client avatar and business name in post header
+- Media preview (images and videos)
+- Caption preview with hashtags
+- Approve / Request Changes buttons
+- Feedback form for change requests
+- Summary stats (Pending, Approved, Published)
+- All Content grid view
+
+#### 2. Tier Enforcement Engine
+- Hard limits defined per tier in PRICING_TIERS:
+  - Starter: 12 posts/month, no reels/carousels, 48h approval window
+  - Growth: 20 posts/month, reels/carousels enabled, 24h auto-approve
+  - Scale: Unlimited posts, all features, VIP support
+- Backend enforcement on content creation
+- Blocks creation when limit reached
+- Returns upgrade prompt in error
+- New endpoints:
+  - `GET /api/admin/client/{id}/usage` - Client usage stats
+  - `GET /api/client/usage` - Self usage stats
+
+#### 3. Client Dashboard Tier Usage Card
+- Shows current plan name and badge
+- Monthly cost display
+- Feature badges (Reels, Carousels, Funnels)
+- Usage progress bar
+- Posts remaining counter
+- Low usage warning
+- Upgrade Plan button
+
+#### 4. Auto-Workflow Engine
+- Backend workflow system at `/app/backend/routes/workflows.py`
+- Features:
+  - Auto-approve after approval window (24h Growth/Scale, 48h Starter)
+  - Approval reminders at 24h
+  - Auto-schedule approved posts
+  - Inactive client detection (14 days)
+  - Workflow logging system
+- Endpoints:
+  - `POST /api/workflows/run-all` - Trigger all workflows
+  - `POST /api/workflows/run-approvals` - Run approval workflows
+  - `GET /api/workflows/stats` - Get workflow statistics
+  - `GET /api/workflows/logs` - View workflow logs
+
 ---
 
 ## ✅ Previous Fixes (January 17, 2026)
