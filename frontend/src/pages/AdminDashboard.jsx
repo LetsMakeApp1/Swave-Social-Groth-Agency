@@ -4087,6 +4087,7 @@ export default function AdminDashboard() {
               {/* Settings Navigation */}
               <div className="flex flex-wrap gap-2">
                 {[
+                  { id: 'pricing', label: 'Pricing', icon: DollarSign },
                   { id: 'posting', label: 'Posting Limits', icon: FileText },
                   { id: 'system', label: 'System Rules', icon: Settings },
                   { id: 'business', label: 'Business Info', icon: Globe },
@@ -4107,6 +4108,258 @@ export default function AdminDashboard() {
                   </Button>
                 ))}
               </div>
+
+              {/* Pricing Section */}
+              {settingsTab === 'pricing' && (
+                <div className="space-y-6">
+                  {/* Tier Pricing */}
+                  <Card className="bg-swave-surface border-swave-border">
+                    <CardHeader>
+                      <CardTitle className="font-outfit text-base flex items-center gap-2">
+                        <DollarSign className="w-5 h-5 text-swave-secondary" />
+                        Tier Pricing
+                      </CardTitle>
+                      <CardDescription>Configure monthly and setup costs for each tier</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {['starter', 'growth', 'scale'].map((tierKey) => {
+                        const tc = tierConfig[tierKey];
+                        const tierData = adminSettings?.pricing?.tiers?.[tierKey] || {};
+                        return (
+                          <div key={tierKey} className={`p-4 rounded-lg ${tc.bg} border border-swave-border`}>
+                            <div className="flex items-center justify-between mb-4">
+                              <span className={`font-semibold text-lg ${tc.color}`}>{tc.label}</span>
+                            </div>
+                            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Monthly Cost (EC$)</Label>
+                                <Input
+                                  type="number"
+                                  value={tierData.monthly_cost || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.tiers) newPricing.tiers = {};
+                                    if (!newPricing.tiers[tierKey]) newPricing.tiers[tierKey] = {};
+                                    newPricing.tiers[tierKey].monthly_cost = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Setup Min (EC$)</Label>
+                                <Input
+                                  type="number"
+                                  value={tierData.setup_min || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.tiers) newPricing.tiers = {};
+                                    if (!newPricing.tiers[tierKey]) newPricing.tiers[tierKey] = {};
+                                    newPricing.tiers[tierKey].setup_min = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Setup Max (EC$)</Label>
+                                <Input
+                                  type="number"
+                                  value={tierData.setup_max || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.tiers) newPricing.tiers = {};
+                                    if (!newPricing.tiers[tierKey]) newPricing.tiers[tierKey] = {};
+                                    newPricing.tiers[tierKey].setup_max = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Posts/Month</Label>
+                                <Input
+                                  type="number"
+                                  value={tierData.limits?.posts_per_month || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.tiers) newPricing.tiers = {};
+                                    if (!newPricing.tiers[tierKey]) newPricing.tiers[tierKey] = {};
+                                    if (!newPricing.tiers[tierKey].limits) newPricing.tiers[tierKey].limits = {};
+                                    newPricing.tiers[tierKey].limits.posts_per_month = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                  placeholder="-1 for unlimited"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
+
+                  {/* Website Packages */}
+                  <Card className="bg-swave-surface border-swave-border">
+                    <CardHeader>
+                      <CardTitle className="font-outfit text-base flex items-center gap-2">
+                        <Globe className="w-5 h-5 text-blue-400" />
+                        Website Packages
+                      </CardTitle>
+                      <CardDescription>Configure website build pricing tiers</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {[
+                        { key: 'rapid_launch', label: 'Rapid Launch', color: 'text-blue-400', bg: 'bg-blue-500/10' },
+                        { key: 'growth_site', label: 'Growth Site', color: 'text-purple-400', bg: 'bg-purple-500/10' },
+                        { key: 'premium_platform', label: 'Premium Platform', color: 'text-orange-400', bg: 'bg-orange-500/10' }
+                      ].map((pkg) => {
+                        const pkgData = adminSettings?.pricing?.website_packages?.[pkg.key] || {};
+                        return (
+                          <div key={pkg.key} className={`p-4 rounded-lg ${pkg.bg} border border-swave-border`}>
+                            <div className="flex items-center justify-between mb-4">
+                              <span className={`font-semibold ${pkg.color}`}>{pkg.label}</span>
+                            </div>
+                            <div className="grid sm:grid-cols-3 gap-4">
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Setup Min (EC$)</Label>
+                                <Input
+                                  type="number"
+                                  value={pkgData.setup_min || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.website_packages) newPricing.website_packages = {};
+                                    if (!newPricing.website_packages[pkg.key]) newPricing.website_packages[pkg.key] = {};
+                                    newPricing.website_packages[pkg.key].setup_min = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Setup Max (EC$)</Label>
+                                <Input
+                                  type="number"
+                                  value={pkgData.setup_max || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.website_packages) newPricing.website_packages = {};
+                                    if (!newPricing.website_packages[pkg.key]) newPricing.website_packages[pkg.key] = {};
+                                    newPricing.website_packages[pkg.key].setup_max = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Monthly (EC$)</Label>
+                                <Input
+                                  type="number"
+                                  value={pkgData.monthly || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.website_packages) newPricing.website_packages = {};
+                                    if (!newPricing.website_packages[pkg.key]) newPricing.website_packages[pkg.key] = {};
+                                    newPricing.website_packages[pkg.key].monthly = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
+
+                  {/* App Packages */}
+                  <Card className="bg-swave-surface border-swave-border">
+                    <CardHeader>
+                      <CardTitle className="font-outfit text-base flex items-center gap-2">
+                        <Smartphone className="w-5 h-5 text-green-400" />
+                        App Packages
+                      </CardTitle>
+                      <CardDescription>Configure mobile app development pricing</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {[
+                        { key: 'app_lite', label: 'App Lite', color: 'text-green-400', bg: 'bg-green-500/10' },
+                        { key: 'app_growth', label: 'App Growth', color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
+                        { key: 'app_premium', label: 'App Premium', color: 'text-pink-400', bg: 'bg-pink-500/10' }
+                      ].map((pkg) => {
+                        const pkgData = adminSettings?.pricing?.app_packages?.[pkg.key] || {};
+                        return (
+                          <div key={pkg.key} className={`p-4 rounded-lg ${pkg.bg} border border-swave-border`}>
+                            <div className="flex items-center justify-between mb-4">
+                              <span className={`font-semibold ${pkg.color}`}>{pkg.label}</span>
+                            </div>
+                            <div className="grid sm:grid-cols-3 gap-4">
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Setup Min (EC$)</Label>
+                                <Input
+                                  type="number"
+                                  value={pkgData.setup_min || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.app_packages) newPricing.app_packages = {};
+                                    if (!newPricing.app_packages[pkg.key]) newPricing.app_packages[pkg.key] = {};
+                                    newPricing.app_packages[pkg.key].setup_min = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Setup Max (EC$)</Label>
+                                <Input
+                                  type="number"
+                                  value={pkgData.setup_max || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.app_packages) newPricing.app_packages = {};
+                                    if (!newPricing.app_packages[pkg.key]) newPricing.app_packages[pkg.key] = {};
+                                    newPricing.app_packages[pkg.key].setup_max = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label className="text-xs text-swave-text-muted">Monthly (EC$)</Label>
+                                <Input
+                                  type="number"
+                                  value={pkgData.monthly || 0}
+                                  onChange={(e) => {
+                                    const newPricing = { ...adminSettings.pricing };
+                                    if (!newPricing.app_packages) newPricing.app_packages = {};
+                                    if (!newPricing.app_packages[pkg.key]) newPricing.app_packages[pkg.key] = {};
+                                    newPricing.app_packages[pkg.key].monthly = parseInt(e.target.value) || 0;
+                                    updateSettings({ pricing: newPricing });
+                                  }}
+                                  className="bg-swave-bg border-swave-border mt-1"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
+
+                  {/* Save Button */}
+                  <div className="flex justify-end">
+                    <Button
+                      onClick={() => saveSettings()}
+                      className="bg-swave-primary hover:bg-swave-primary-glow"
+                    >
+                      <Check className="w-4 h-4 mr-2" />
+                      Save Pricing Changes
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               {/* Posting Limits Section */}
               {settingsTab === 'posting' && adminSettings?.posting_limits && (
