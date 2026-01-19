@@ -240,7 +240,60 @@ async def reply_to_message(message_id: str, reply: str, admin: dict = Depends(re
 
 @router.post("/admin/content")
 async def create_content_post(post: ContentPost, user: dict = Depends(require_permission("content.write"))):
-    """Create content post - requires content.write permission"""
+    """Create content post - requires content.write permission, enforces tier limits"""
+    
+    # Get client to check tier
+    client = await db.users.find_one({"id": post.client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    client_tier = client.get("tier", "starter")
+    tier_config = PRICING_TIERS.get(client_tier, PRICING_TIERS["starter"])
+    tier_limits = tier_config.get("limits", {})
+    
+    # Check monthly post limit
+    posts_limit = tier_limits.get("posts_per_month", 12)
+    if posts_limit != -1:  # -1 means unlimited
+        # Count posts this month
+        now = datetime.now(timezone.utc)
+        start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        monthly_posts = await db.content_posts.count_documents({
+            "client_id": post.client_id,
+            "created_at": {"$gte": start_of_month.isoformat()}
+        })
+        
+        if monthly_posts >= posts_limit:
+            raise HTTPException(
+                status_code=403, 
+                detail=f"Monthly post limit reached ({posts_limit} posts). Client needs to upgrade to create more content."
+            )
+    
+    # Check content type restrictions
+    content_type = None
+    if post.media_urls:
+        # Determine content type from media
+        for media in post.media_urls:
+            url = media if isinstance(media, str) else media.get('url', '')
+            if url.lower().endswith(('.mp4', '.mov', '.webm')):
+                content_type = 'reel'
+                break
+        if not content_type and len(post.media_urls) > 1:
+            content_type = 'carousel'
+    
+    # Check if reels are allowed
+    if content_type == 'reel' and not tier_limits.get("reels_enabled", False):
+        raise HTTPException(
+            status_code=403,
+            detail="Reels are not available in the current tier. Upgrade to Growth or Scale to unlock Reels."
+        )
+    
+    # Check if carousels are allowed
+    if content_type == 'carousel' and not tier_limits.get("carousels_enabled", False):
+        raise HTTPException(
+            status_code=403,
+            detail="Carousels are not available in the current tier. Upgrade to Growth or Scale to unlock Carousels."
+        )
+    
     post_doc = {
         "id": str(uuid.uuid4()),
         "client_id": post.client_id,
@@ -250,6 +303,7 @@ async def create_content_post(post: ContentPost, user: dict = Depends(require_pe
         "scheduled_date": post.scheduled_date,
         "status": post.status,
         "media_urls": post.media_urls,
+        "content_type": content_type or "image",
         "created_by": user["id"],
         "created_at": datetime.now(timezone.utc).isoformat()
     }
