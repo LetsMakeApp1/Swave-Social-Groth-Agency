@@ -1,0 +1,1205 @@
+import { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  ChevronRight, ChevronLeft, Loader2, Check, Building2, Target, Globe, 
+  Smartphone, TrendingUp, DollarSign, Users, Zap, BarChart3, Palette,
+  Calendar, MessageSquare, ShoppingCart, Mail, Phone, MapPin, Star,
+  ArrowRight, Sparkles, CheckCircle2, AlertCircle
+} from 'lucide-react';
+import { Button } from '../components/ui/button';
+import { Progress } from '../components/ui/progress';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Label } from '../components/ui/label';
+import axios from 'axios';
+import { toast } from 'sonner';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
+
+// Assessment phases
+const PHASES = [
+  { id: 'welcome', title: 'Welcome', icon: Sparkles },
+  { id: 'business', title: 'Your Business', icon: Building2 },
+  { id: 'goals', title: 'Your Goals', icon: Target },
+  { id: 'digital', title: 'Digital Presence', icon: Globe },
+  { id: 'operations', title: 'Operations', icon: Calendar },
+  { id: 'growth', title: 'Growth Intent', icon: TrendingUp },
+  { id: 'contact', title: 'Get Results', icon: Star }
+];
+
+// Business type options with icons
+const BUSINESS_TYPES = [
+  { value: 'hair_beauty', label: 'Hair & Beauty', icon: '💇', desc: 'Salon, barbershop, spa, aesthetics' },
+  { value: 'fitness_wellness', label: 'Fitness & Wellness', icon: '💪', desc: 'Gym, yoga, personal training' },
+  { value: 'rentals', label: 'Rentals & Events', icon: '🚗', desc: 'Cars, equipment, venues, party' },
+  { value: 'food_beverage', label: 'Food & Beverage', icon: '🍽️', desc: 'Restaurant, catering, bar' },
+  { value: 'professional_services', label: 'Professional Services', icon: '💼', desc: 'Consulting, legal, accounting' },
+  { value: 'retail_ecommerce', label: 'Retail & E-commerce', icon: '🛍️', desc: 'Store, online shop, boutique' },
+  { value: 'healthcare', label: 'Healthcare', icon: '⚕️', desc: 'Medical, dental, therapy' },
+  { value: 'education', label: 'Education & Training', icon: '📚', desc: 'Tutoring, courses, workshops' },
+  { value: 'construction_trades', label: 'Construction & Trades', icon: '🔧', desc: 'Contractor, plumber, electrician' },
+  { value: 'creative_agency', label: 'Creative & Agency', icon: '🎨', desc: 'Design, marketing, media' },
+  { value: 'other', label: 'Other', icon: '✨', desc: 'Something unique' }
+];
+
+// Business stage options
+const BUSINESS_STAGES = [
+  { value: 'idea', label: 'Just an idea', desc: 'Planning to launch', icon: '💡' },
+  { value: 'launching', label: 'Launching soon', desc: 'Getting ready to open', icon: '🚀' },
+  { value: 'new', label: 'New business', desc: 'Under 1 year old', icon: '🌱' },
+  { value: 'established', label: 'Established', desc: '1-3 years, growing steadily', icon: '📈' },
+  { value: 'scaling', label: 'Ready to scale', desc: '3+ years, want to expand', icon: '⚡' }
+];
+
+// Primary goal options
+const PRIMARY_GOALS = [
+  { value: 'get_customers', label: 'Get more customers', icon: Users, color: 'text-blue-400' },
+  { value: 'build_brand', label: 'Build my brand', icon: Palette, color: 'text-purple-400' },
+  { value: 'automate_ops', label: 'Automate operations', icon: Zap, color: 'text-yellow-400' },
+  { value: 'increase_revenue', label: 'Increase revenue', icon: DollarSign, color: 'text-green-400' },
+  { value: 'expand_online', label: 'Expand online presence', icon: Globe, color: 'text-cyan-400' },
+  { value: 'launch_properly', label: 'Launch properly', icon: TrendingUp, color: 'text-orange-400' }
+];
+
+// Challenges
+const CHALLENGES = [
+  { value: 'no_website', label: 'No website or outdated website' },
+  { value: 'no_leads', label: 'Website doesn\'t generate leads' },
+  { value: 'poor_brand', label: 'Brand looks unprofessional' },
+  { value: 'manual_bookings', label: 'Handling bookings manually' },
+  { value: 'no_social', label: 'Inconsistent social media' },
+  { value: 'no_followup', label: 'Losing leads - no follow-up system' },
+  { value: 'pricing_confusion', label: 'Customers confused about pricing/services' },
+  { value: 'time_wasted', label: 'Wasting time on admin tasks' },
+  { value: 'cant_scale', label: 'Can\'t handle more customers' },
+  { value: 'no_reviews', label: 'Not getting reviews or referrals' }
+];
+
+// Website status
+const WEBSITE_STATUS = [
+  { value: 'none', label: 'No website', desc: 'I don\'t have one yet', urgency: 'high' },
+  { value: 'outdated', label: 'Outdated', desc: 'Looks old, needs refresh', urgency: 'high' },
+  { value: 'basic', label: 'Basic but works', desc: 'Has info but no leads', urgency: 'medium' },
+  { value: 'good', label: 'Good website', desc: 'Modern and gets some leads', urgency: 'low' },
+  { value: 'excellent', label: 'Excellent', desc: 'Optimized and converting well', urgency: 'none' }
+];
+
+// Social media platforms
+const SOCIAL_PLATFORMS = [
+  { value: 'instagram', label: 'Instagram', icon: '📸' },
+  { value: 'facebook', label: 'Facebook', icon: '👥' },
+  { value: 'tiktok', label: 'TikTok', icon: '🎵' },
+  { value: 'linkedin', label: 'LinkedIn', icon: '💼' },
+  { value: 'whatsapp', label: 'WhatsApp Business', icon: '💬' },
+  { value: 'none', label: 'None currently', icon: '❌' }
+];
+
+// Social posting frequency
+const POSTING_FREQUENCY = [
+  { value: 'never', label: 'Never or rarely', score: 0 },
+  { value: 'monthly', label: 'A few times a month', score: 1 },
+  { value: 'weekly', label: 'Weekly', score: 2 },
+  { value: 'multiple_weekly', label: 'Multiple times per week', score: 3 },
+  { value: 'daily', label: 'Daily or more', score: 4 }
+];
+
+// App interest levels
+const APP_INTEREST = [
+  { value: 'not_interested', label: 'Not interested right now', score: 0 },
+  { value: 'curious', label: 'Curious, tell me more', score: 1 },
+  { value: 'considering', label: 'Actively considering', score: 2 },
+  { value: 'ready', label: 'Ready to build one', score: 3 }
+];
+
+// App features wanted
+const APP_FEATURES = [
+  { value: 'booking', label: 'Booking & Scheduling', icon: Calendar },
+  { value: 'payments', label: 'Online Payments', icon: DollarSign },
+  { value: 'catalog', label: 'Product/Service Catalog', icon: ShoppingCart },
+  { value: 'loyalty', label: 'Loyalty & Rewards', icon: Star },
+  { value: 'notifications', label: 'Push Notifications', icon: MessageSquare },
+  { value: 'chat', label: 'In-App Chat/Support', icon: MessageSquare }
+];
+
+// Budget ranges
+const BUDGET_RANGES = [
+  { value: 'under_500', label: 'Under EC$500/month', tier: 'starter', monthly: [100, 500] },
+  { value: '500_1500', label: 'EC$500 - EC$1,500/month', tier: 'growth', monthly: [500, 1500] },
+  { value: '1500_3000', label: 'EC$1,500 - EC$3,000/month', tier: 'growth', monthly: [1500, 3000] },
+  { value: 'over_3000', label: 'EC$3,000+/month', tier: 'scale', monthly: [3000, 10000] },
+  { value: 'flexible', label: 'Flexible for right solution', tier: 'flexible', monthly: [500, 5000] }
+];
+
+// Investment mindset
+const INVESTMENT_MINDSET = [
+  { value: 'cheapest', label: 'Need the most affordable option', score: 0 },
+  { value: 'value', label: 'Want good value for money', score: 1 },
+  { value: 'results', label: 'Focused on results, willing to invest', score: 2 },
+  { value: 'premium', label: 'Want the best, price is secondary', score: 3 }
+];
+
+// Timeline urgency
+const TIMELINE = [
+  { value: 'asap', label: 'ASAP - Need this yesterday', urgency: 3 },
+  { value: 'month', label: 'Within 1 month', urgency: 2 },
+  { value: 'quarter', label: 'Within 3 months', urgency: 1 },
+  { value: 'exploring', label: 'Just exploring options', urgency: 0 }
+];
+
+export default function GrowthAssessmentPage() {
+  const navigate = useNavigate();
+  const [currentPhase, setCurrentPhase] = useState(0);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  
+  // Form data
+  const [data, setData] = useState({
+    // Business Profile
+    business_name: '',
+    business_type: [],
+    business_stage: '',
+    team_size: '',
+    location: '',
+    
+    // Goals & Challenges
+    primary_goal: '',
+    secondary_goals: [],
+    challenges: [],
+    
+    // Digital Presence
+    website_status: '',
+    website_needs: [],
+    social_platforms: [],
+    posting_frequency: '',
+    content_help_needed: false,
+    
+    // App Interest
+    app_interest: '',
+    app_features: [],
+    
+    // Operations
+    relies_on_bookings: '',
+    current_booking_method: '',
+    wants_automation: [],
+    
+    // Growth Intent
+    budget_range: '',
+    investment_mindset: '',
+    timeline: '',
+    decision_maker: '',
+    
+    // Contact
+    contact_name: '',
+    email: '',
+    phone: '',
+    preferred_contact: 'email',
+    notes: ''
+  });
+
+  const updateData = (field, value) => {
+    setData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const toggleArrayValue = (field, value) => {
+    setData(prev => {
+      const current = prev[field] || [];
+      const updated = current.includes(value)
+        ? current.filter(v => v !== value)
+        : [...current, value];
+      return { ...prev, [field]: updated };
+    });
+  };
+
+  const progress = ((currentPhase + 1) / PHASES.length) * 100;
+
+  const handleNext = () => {
+    setIsTransitioning(true);
+    setTimeout(() => {
+      if (currentPhase < PHASES.length - 1) {
+        setCurrentPhase(prev => prev + 1);
+        setCurrentStep(0);
+      }
+      setIsTransitioning(false);
+    }, 200);
+  };
+
+  const handleBack = () => {
+    setIsTransitioning(true);
+    setTimeout(() => {
+      if (currentPhase > 0) {
+        setCurrentPhase(prev => prev - 1);
+        setCurrentStep(0);
+      }
+      setIsTransitioning(false);
+    }, 200);
+  };
+
+  const handleSubmit = async () => {
+    // Validate required fields
+    if (!data.email || !data.contact_name) {
+      toast.error('Please provide your name and email');
+      return;
+    }
+    
+    setIsSubmitting(true);
+    try {
+      const response = await axios.post(`${API_URL}/assessment/submit`, data);
+      navigate(`/assessment/results/${response.data.id}`);
+    } catch (error) {
+      console.error('Assessment submission error:', error);
+      toast.error('Something went wrong. Please try again.');
+      setIsSubmitting(false);
+    }
+  };
+
+  const canProceed = () => {
+    const phase = PHASES[currentPhase].id;
+    
+    switch (phase) {
+      case 'welcome':
+        return true;
+      case 'business':
+        return data.business_name && data.business_type.length > 0 && data.business_stage;
+      case 'goals':
+        return data.primary_goal && data.challenges.length > 0;
+      case 'digital':
+        return data.website_status && data.social_platforms.length > 0;
+      case 'operations':
+        return data.relies_on_bookings;
+      case 'growth':
+        return data.budget_range && data.investment_mindset && data.timeline;
+      case 'contact':
+        return data.contact_name && data.email;
+      default:
+        return true;
+    }
+  };
+
+  // Render phase content
+  const renderPhaseContent = () => {
+    const phase = PHASES[currentPhase].id;
+    
+    switch (phase) {
+      case 'welcome':
+        return (
+          <div className="text-center max-w-2xl mx-auto space-y-8">
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-swave-secondary to-swave-primary flex items-center justify-center">
+                <Sparkles className="w-10 h-10 text-white" />
+              </div>
+              <h1 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
+                Let's Build Your Growth Plan
+              </h1>
+              <p className="text-lg text-swave-text-muted mb-8">
+                In the next few minutes, we'll understand your business and create a 
+                personalized roadmap for your digital growth.
+              </p>
+            </motion.div>
+            
+            <div className="grid md:grid-cols-3 gap-4 text-left">
+              {[
+                { icon: Target, title: 'Understand Your Goals', desc: 'What success looks like for you' },
+                { icon: BarChart3, title: 'Analyze Your Needs', desc: 'Website, app, social media' },
+                { icon: DollarSign, title: 'Get Your Quote', desc: 'Transparent pricing, no surprises' }
+              ].map((item, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.4 + i * 0.1 }}
+                  className="p-4 rounded-xl bg-swave-surface border border-swave-border"
+                >
+                  <item.icon className="w-8 h-8 text-swave-secondary mb-3" />
+                  <h3 className="font-semibold mb-1">{item.title}</h3>
+                  <p className="text-sm text-swave-text-muted">{item.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+            
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.8 }}
+              className="text-sm text-swave-text-muted flex items-center justify-center gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4 text-green-500" />
+              Takes about 3-5 minutes • No commitment required
+            </motion.p>
+          </div>
+        );
+        
+      case 'business':
+        return (
+          <div className="max-w-3xl mx-auto space-y-8">
+            <div className="text-center mb-8">
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
+                Tell Us About Your Business
+              </h2>
+              <p className="text-swave-text-muted">
+                Help us understand what you do so we can tailor our recommendations
+              </p>
+            </div>
+            
+            {/* Business Name */}
+            <div>
+              <Label className="text-sm font-medium mb-2 block">Business Name *</Label>
+              <Input
+                value={data.business_name}
+                onChange={(e) => updateData('business_name', e.target.value)}
+                placeholder="Enter your business name"
+                className="input-swave text-lg"
+                data-testid="assessment-business-name"
+              />
+            </div>
+            
+            {/* Business Type */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                What type of business are you? * <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+              </Label>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {BUSINESS_TYPES.map((type) => {
+                  const isSelected = data.business_type.includes(type.value);
+                  return (
+                    <motion.button
+                      key={type.value}
+                      onClick={() => toggleArrayValue('business_type', type.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-4 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-type-${type.value}`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span className="text-2xl">{type.icon}</span>
+                        <div>
+                          <p className="font-medium">{type.label}</p>
+                          <p className="text-xs text-swave-text-muted">{type.desc}</p>
+                        </div>
+                        {isSelected && <Check className="w-5 h-5 text-swave-secondary ml-auto" />}
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Business Stage */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">What stage is your business? *</Label>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {BUSINESS_STAGES.map((stage) => {
+                  const isSelected = data.business_stage === stage.value;
+                  return (
+                    <motion.button
+                      key={stage.value}
+                      onClick={() => updateData('business_stage', stage.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-4 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-stage-${stage.value}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="text-2xl">{stage.icon}</span>
+                        <div>
+                          <p className="font-medium">{stage.label}</p>
+                          <p className="text-xs text-swave-text-muted">{stage.desc}</p>
+                        </div>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Location */}
+            <div>
+              <Label className="text-sm font-medium mb-2 block">Location (City/Parish)</Label>
+              <Input
+                value={data.location}
+                onChange={(e) => updateData('location', e.target.value)}
+                placeholder="e.g., Castries, St. Lucia"
+                className="input-swave"
+              />
+            </div>
+          </div>
+        );
+        
+      case 'goals':
+        return (
+          <div className="max-w-3xl mx-auto space-y-8">
+            <div className="text-center mb-8">
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
+                What Are You Trying to Achieve?
+              </h2>
+              <p className="text-swave-text-muted">
+                Understanding your goals helps us recommend the right solution
+              </p>
+            </div>
+            
+            {/* Primary Goal */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">What's your #1 goal right now? *</Label>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {PRIMARY_GOALS.map((goal) => {
+                  const isSelected = data.primary_goal === goal.value;
+                  const Icon = goal.icon;
+                  return (
+                    <motion.button
+                      key={goal.value}
+                      onClick={() => updateData('primary_goal', goal.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-4 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-goal-${goal.value}`}
+                    >
+                      <Icon className={`w-8 h-8 mb-2 ${isSelected ? 'text-swave-secondary' : goal.color}`} />
+                      <p className="font-medium">{goal.label}</p>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Challenges */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                What challenges are you facing? * <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+              </Label>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {CHALLENGES.map((challenge) => {
+                  const isSelected = data.challenges.includes(challenge.value);
+                  return (
+                    <motion.button
+                      key={challenge.value}
+                      onClick={() => toggleArrayValue('challenges', challenge.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-3 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-challenge-${challenge.value}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
+                          isSelected ? 'border-swave-secondary bg-swave-secondary' : 'border-swave-border'
+                        }`}>
+                          {isSelected && <Check className="w-3 h-3 text-white" />}
+                        </div>
+                        <span className="font-medium text-sm">{challenge.label}</span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+        
+      case 'digital':
+        return (
+          <div className="max-w-3xl mx-auto space-y-8">
+            <div className="text-center mb-8">
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
+                Your Digital Presence
+              </h2>
+              <p className="text-swave-text-muted">
+                Let's see where you are online and where you want to be
+              </p>
+            </div>
+            
+            {/* Website Status */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">How would you describe your current website? *</Label>
+              <div className="space-y-2">
+                {WEBSITE_STATUS.map((status) => {
+                  const isSelected = data.website_status === status.value;
+                  return (
+                    <motion.button
+                      key={status.value}
+                      onClick={() => updateData('website_status', status.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-website-${status.value}`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                            isSelected ? 'border-swave-secondary' : 'border-swave-border'
+                          }`}>
+                            {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                          </div>
+                          <div>
+                            <p className="font-medium">{status.label}</p>
+                            <p className="text-xs text-swave-text-muted">{status.desc}</p>
+                          </div>
+                        </div>
+                        {status.urgency === 'high' && (
+                          <span className="text-xs px-2 py-1 rounded-full bg-red-500/10 text-red-400">High Priority</span>
+                        )}
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Social Platforms */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                Which social platforms do you use? * <span className="text-swave-text-muted font-normal">(Select all)</span>
+              </Label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {SOCIAL_PLATFORMS.map((platform) => {
+                  const isSelected = data.social_platforms.includes(platform.value);
+                  return (
+                    <motion.button
+                      key={platform.value}
+                      onClick={() => toggleArrayValue('social_platforms', platform.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-3 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-social-${platform.value}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl">{platform.icon}</span>
+                        <span className="font-medium text-sm">{platform.label}</span>
+                        {isSelected && <Check className="w-4 h-4 text-swave-secondary ml-auto" />}
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Posting Frequency */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">How often do you currently post on social media?</Label>
+              <div className="space-y-2">
+                {POSTING_FREQUENCY.map((freq) => {
+                  const isSelected = data.posting_frequency === freq.value;
+                  return (
+                    <motion.button
+                      key={freq.value}
+                      onClick={() => updateData('posting_frequency', freq.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`w-full text-left p-3 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                          isSelected ? 'border-swave-secondary' : 'border-swave-border'
+                        }`}>
+                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                        </div>
+                        <span className="font-medium">{freq.label}</span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* App Interest */}
+            <div className="pt-4 border-t border-swave-border">
+              <Label className="text-sm font-medium mb-3 block">
+                Are you interested in a mobile app for your business?
+              </Label>
+              <div className="space-y-2">
+                {APP_INTEREST.map((interest) => {
+                  const isSelected = data.app_interest === interest.value;
+                  return (
+                    <motion.button
+                      key={interest.value}
+                      onClick={() => updateData('app_interest', interest.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`w-full text-left p-3 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-primary bg-swave-primary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                          isSelected ? 'border-swave-primary' : 'border-swave-border'
+                        }`}>
+                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-primary" />}
+                        </div>
+                        <span className="font-medium">{interest.label}</span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+              
+              {/* App Features (conditional) */}
+              {data.app_interest && data.app_interest !== 'not_interested' && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  className="mt-4"
+                >
+                  <Label className="text-sm font-medium mb-3 block">
+                    What features would you want in your app?
+                  </Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {APP_FEATURES.map((feature) => {
+                      const isSelected = data.app_features.includes(feature.value);
+                      const Icon = feature.icon;
+                      return (
+                        <motion.button
+                          key={feature.value}
+                          onClick={() => toggleArrayValue('app_features', feature.value)}
+                          whileTap={{ scale: 0.98 }}
+                          className={`text-left p-3 rounded-xl border-2 transition-all ${
+                            isSelected
+                              ? 'border-swave-primary bg-swave-primary/10'
+                              : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <Icon className={`w-5 h-5 ${isSelected ? 'text-swave-primary' : 'text-swave-text-muted'}`} />
+                            <span className="font-medium text-sm">{feature.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </div>
+          </div>
+        );
+        
+      case 'operations':
+        return (
+          <div className="max-w-3xl mx-auto space-y-8">
+            <div className="text-center mb-8">
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
+                Your Business Operations
+              </h2>
+              <p className="text-swave-text-muted">
+                Understanding your workflow helps us recommend the right automation
+              </p>
+            </div>
+            
+            {/* Relies on Bookings */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                Does your business rely on appointments, bookings, or reservations? *
+              </Label>
+              <div className="grid sm:grid-cols-3 gap-3">
+                {[
+                  { value: 'yes_heavily', label: 'Yes, heavily', desc: 'Core to my business', icon: '📅' },
+                  { value: 'sometimes', label: 'Sometimes', desc: 'Part of what I do', icon: '📋' },
+                  { value: 'no', label: 'Not really', desc: 'Walk-ins or inquiries', icon: '🚶' }
+                ].map((option) => {
+                  const isSelected = data.relies_on_bookings === option.value;
+                  return (
+                    <motion.button
+                      key={option.value}
+                      onClick={() => updateData('relies_on_bookings', option.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-4 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-booking-${option.value}`}
+                    >
+                      <span className="text-2xl block mb-2">{option.icon}</span>
+                      <p className="font-medium">{option.label}</p>
+                      <p className="text-xs text-swave-text-muted">{option.desc}</p>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Current Booking Method (conditional) */}
+            {data.relies_on_bookings && data.relies_on_bookings !== 'no' && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+              >
+                <Label className="text-sm font-medium mb-3 block">
+                  How do you currently handle bookings?
+                </Label>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {[
+                    { value: 'phone_whatsapp', label: 'Phone calls & WhatsApp', icon: Phone },
+                    { value: 'social_dm', label: 'Social media DMs', icon: MessageSquare },
+                    { value: 'email', label: 'Email', icon: Mail },
+                    { value: 'software', label: 'Booking software', icon: Calendar },
+                    { value: 'walkin', label: 'Walk-ins only', icon: Users },
+                    { value: 'mixed', label: 'Mix of everything', icon: Zap }
+                  ].map((method) => {
+                    const isSelected = data.current_booking_method === method.value;
+                    const Icon = method.icon;
+                    return (
+                      <motion.button
+                        key={method.value}
+                        onClick={() => updateData('current_booking_method', method.value)}
+                        whileTap={{ scale: 0.98 }}
+                        className={`text-left p-3 rounded-xl border-2 transition-all ${
+                          isSelected
+                            ? 'border-swave-secondary bg-swave-secondary/10'
+                            : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Icon className={`w-5 h-5 ${isSelected ? 'text-swave-secondary' : 'text-swave-text-muted'}`} />
+                          <span className="font-medium">{method.label}</span>
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+            
+            {/* Automation Needs */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                What would you like to automate? <span className="text-swave-text-muted font-normal">(Select all)</span>
+              </Label>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {[
+                  { value: 'booking_reminders', label: 'Booking reminders', desc: 'Reduce no-shows' },
+                  { value: 'lead_followup', label: 'Lead follow-up', desc: 'Never lose a lead' },
+                  { value: 'payments', label: 'Payment collection', desc: 'Get paid faster' },
+                  { value: 'reviews', label: 'Review requests', desc: 'Build social proof' },
+                  { value: 'reporting', label: 'Reports & analytics', desc: 'Track performance' },
+                  { value: 'social_posting', label: 'Social media posting', desc: 'Stay consistent' }
+                ].map((item) => {
+                  const isSelected = data.wants_automation.includes(item.value);
+                  return (
+                    <motion.button
+                      key={item.value}
+                      onClick={() => toggleArrayValue('wants_automation', item.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-3 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
+                          isSelected ? 'border-swave-secondary bg-swave-secondary' : 'border-swave-border'
+                        }`}>
+                          {isSelected && <Check className="w-3 h-3 text-white" />}
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm">{item.label}</p>
+                          <p className="text-xs text-swave-text-muted">{item.desc}</p>
+                        </div>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+        
+      case 'growth':
+        return (
+          <div className="max-w-3xl mx-auto space-y-8">
+            <div className="text-center mb-8">
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
+                Your Growth Investment
+              </h2>
+              <p className="text-swave-text-muted">
+                Help us understand your budget and timeline
+              </p>
+            </div>
+            
+            {/* Budget Range */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                What's your monthly budget for growth services? *
+              </Label>
+              <div className="space-y-2">
+                {BUDGET_RANGES.map((budget) => {
+                  const isSelected = data.budget_range === budget.value;
+                  return (
+                    <motion.button
+                      key={budget.value}
+                      onClick={() => updateData('budget_range', budget.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-budget-${budget.value}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                          isSelected ? 'border-swave-secondary' : 'border-swave-border'
+                        }`}>
+                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                        </div>
+                        <span className="font-medium">{budget.label}</span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Investment Mindset */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                What's your investment mindset? *
+              </Label>
+              <div className="space-y-2">
+                {INVESTMENT_MINDSET.map((mindset) => {
+                  const isSelected = data.investment_mindset === mindset.value;
+                  return (
+                    <motion.button
+                      key={mindset.value}
+                      onClick={() => updateData('investment_mindset', mindset.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-mindset-${mindset.value}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                          isSelected ? 'border-swave-secondary' : 'border-swave-border'
+                        }`}>
+                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                        </div>
+                        <span className="font-medium">{mindset.label}</span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Timeline */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                When do you want to get started? *
+              </Label>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {TIMELINE.map((time) => {
+                  const isSelected = data.timeline === time.value;
+                  return (
+                    <motion.button
+                      key={time.value}
+                      onClick={() => updateData('timeline', time.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-4 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-timeline-${time.value}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                          isSelected ? 'border-swave-secondary' : 'border-swave-border'
+                        }`}>
+                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                        </div>
+                        <span className="font-medium">{time.label}</span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Decision Maker */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                Are you the decision maker for this investment?
+              </Label>
+              <div className="grid sm:grid-cols-3 gap-3">
+                {[
+                  { value: 'yes', label: 'Yes, I decide' },
+                  { value: 'partner', label: 'Need to discuss with partner' },
+                  { value: 'team', label: 'Team decision' }
+                ].map((option) => {
+                  const isSelected = data.decision_maker === option.value;
+                  return (
+                    <motion.button
+                      key={option.value}
+                      onClick={() => updateData('decision_maker', option.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-3 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                    >
+                      <span className="font-medium text-sm">{option.label}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+        
+      case 'contact':
+        return (
+          <div className="max-w-2xl mx-auto space-y-8">
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
+                <CheckCircle2 className="w-8 h-8 text-white" />
+              </div>
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
+                Almost Done!
+              </h2>
+              <p className="text-swave-text-muted">
+                Enter your details to get your personalized growth plan
+              </p>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Your Name *</Label>
+                <Input
+                  value={data.contact_name}
+                  onChange={(e) => updateData('contact_name', e.target.value)}
+                  placeholder="Enter your full name"
+                  className="input-swave"
+                  data-testid="assessment-contact-name"
+                />
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Email Address *</Label>
+                <Input
+                  type="email"
+                  value={data.email}
+                  onChange={(e) => updateData('email', e.target.value)}
+                  placeholder="you@business.com"
+                  className="input-swave"
+                  data-testid="assessment-email"
+                />
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Phone Number</Label>
+                <Input
+                  type="tel"
+                  value={data.phone}
+                  onChange={(e) => updateData('phone', e.target.value)}
+                  placeholder="+1 758 XXX XXXX"
+                  className="input-swave"
+                />
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium mb-3 block">Preferred contact method</Label>
+                <div className="flex gap-3">
+                  {[
+                    { value: 'email', label: 'Email', icon: Mail },
+                    { value: 'phone', label: 'Phone', icon: Phone },
+                    { value: 'whatsapp', label: 'WhatsApp', icon: MessageSquare }
+                  ].map((method) => {
+                    const isSelected = data.preferred_contact === method.value;
+                    const Icon = method.icon;
+                    return (
+                      <motion.button
+                        key={method.value}
+                        onClick={() => updateData('preferred_contact', method.value)}
+                        whileTap={{ scale: 0.98 }}
+                        className={`flex-1 text-left p-3 rounded-xl border-2 transition-all ${
+                          isSelected
+                            ? 'border-swave-secondary bg-swave-secondary/10'
+                            : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                        }`}
+                      >
+                        <div className="flex items-center justify-center gap-2">
+                          <Icon className={`w-4 h-4 ${isSelected ? 'text-swave-secondary' : 'text-swave-text-muted'}`} />
+                          <span className="font-medium text-sm">{method.label}</span>
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium mb-2 block">Anything else we should know?</Label>
+                <Textarea
+                  value={data.notes}
+                  onChange={(e) => updateData('notes', e.target.value)}
+                  placeholder="Share any additional context about your business or goals..."
+                  className="input-swave min-h-[100px]"
+                />
+              </div>
+            </div>
+            
+            <div className="bg-swave-surface rounded-xl p-4 border border-swave-border">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5" />
+                <div>
+                  <p className="font-medium text-sm">What happens next?</p>
+                  <p className="text-sm text-swave-text-muted">
+                    You'll get your personalized growth plan instantly. A SWAVE growth consultant 
+                    will reach out within 24 hours to discuss your options.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+        
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-swave-bg flex flex-col">
+      {/* Header */}
+      <header className="border-b border-swave-border sticky top-0 bg-swave-bg/80 backdrop-blur-xl z-40">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2" data-testid="assessment-logo">
+            <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain" />
+            <span className="font-outfit font-bold text-lg text-white hidden sm:block">SWAVE</span>
+          </Link>
+          
+          {/* Phase indicators */}
+          <div className="hidden md:flex items-center gap-1">
+            {PHASES.map((phase, index) => {
+              const Icon = phase.icon;
+              const isActive = index === currentPhase;
+              const isComplete = index < currentPhase;
+              return (
+                <div
+                  key={phase.id}
+                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs transition-all ${
+                    isActive 
+                      ? 'bg-swave-secondary/20 text-swave-secondary' 
+                      : isComplete 
+                        ? 'text-green-500' 
+                        : 'text-swave-text-muted'
+                  }`}
+                >
+                  {isComplete ? (
+                    <CheckCircle2 className="w-4 h-4" />
+                  ) : (
+                    <Icon className="w-4 h-4" />
+                  )}
+                  <span className="hidden lg:inline">{phase.title}</span>
+                </div>
+              );
+            })}
+          </div>
+          
+          <div className="text-right">
+            <p className="text-xs text-swave-text-muted">Step {currentPhase + 1} of {PHASES.length}</p>
+            <p className="text-sm font-medium">{PHASES[currentPhase].title}</p>
+          </div>
+        </div>
+      </header>
+
+      {/* Progress Bar */}
+      <div className="w-full bg-swave-surface">
+        <Progress value={progress} className="h-1 rounded-none" />
+      </div>
+
+      {/* Main Content */}
+      <main className="flex-1 py-8 px-4 overflow-y-auto">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentPhase}
+            initial={{ opacity: 0, x: isTransitioning ? 20 : 0 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.3 }}
+          >
+            {renderPhaseContent()}
+          </motion.div>
+        </AnimatePresence>
+      </main>
+
+      {/* Navigation Footer */}
+      <footer className="border-t border-swave-border bg-swave-surface/50 backdrop-blur-xl sticky bottom-0">
+        <div className="max-w-5xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <Button
+              variant="ghost"
+              onClick={handleBack}
+              disabled={currentPhase === 0}
+              className="text-swave-text-muted hover:text-white"
+              data-testid="assessment-back-btn"
+            >
+              <ChevronLeft className="mr-1 h-5 w-5" />
+              Back
+            </Button>
+
+            {currentPhase === PHASES.length - 1 ? (
+              <Button
+                onClick={handleSubmit}
+                disabled={!canProceed() || isSubmitting}
+                className="bg-gradient-to-r from-swave-secondary to-orange-500 hover:opacity-90 rounded-full px-8 shadow-glow-orange"
+                data-testid="assessment-submit-btn"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Generating Your Plan...
+                  </>
+                ) : (
+                  <>
+                    Get My Growth Plan
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                  </>
+                )}
+              </Button>
+            ) : (
+              <Button
+                onClick={handleNext}
+                disabled={!canProceed()}
+                className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full px-6 shadow-glow-orange disabled:opacity-50"
+                data-testid="assessment-next-btn"
+              >
+                {currentPhase === 0 ? "Let's Start" : 'Continue'}
+                <ChevronRight className="ml-1 h-5 w-5" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
