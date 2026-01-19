@@ -1148,6 +1148,105 @@ export default function AdminDashboard() {
     }));
   };
 
+  // AI Content Assistant functions
+  const generateAIContent = async () => {
+    if (!newPost.client_id) {
+      toast.error('Please select a client first');
+      return;
+    }
+    if (!newPost.platforms || newPost.platforms.length === 0) {
+      toast.error('Please select at least one platform');
+      return;
+    }
+    
+    setAiGenerating(true);
+    try {
+      const platform = newPost.platforms[0]; // Use first selected platform
+      const res = await axios.post(`${API_URL}/ai/generate-content`, {
+        client_id: newPost.client_id,
+        platform: platform,
+        optimization_goal: aiOptimizeFor,
+        content_type: newPost.content_type || 'image',
+        topic: aiTopic || null,
+        tone: aiTone
+      });
+      
+      if (res.data.success && res.data.data) {
+        const generated = res.data.data;
+        setNewPost(prev => ({
+          ...prev,
+          title: generated.caption?.split('\n')[0]?.substring(0, 50) || prev.title,
+          content: generated.caption || prev.content,
+          hashtags: generated.hashtags?.join(' ') || prev.hashtags,
+          cta: generated.cta || prev.cta,
+          content_type: generated.content_type || prev.content_type
+        }));
+        
+        // Show tips
+        if (generated.tips?.length > 0) {
+          toast.success(`AI Tips: ${generated.tips[0]}`);
+        } else {
+          toast.success('Content generated! Review and customize as needed.');
+        }
+      }
+    } catch (error) {
+      toast.error('Failed to generate content');
+      console.error('AI generation error:', error);
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
+  const generateHashtags = async () => {
+    if (!newPost.content) {
+      toast.error('Please add a caption first');
+      return;
+    }
+    
+    setAiGenerating(true);
+    try {
+      const client = clients.find(c => c.id === newPost.client_id);
+      const res = await axios.post(`${API_URL}/ai/generate-hashtags`, {
+        caption: newPost.content,
+        platform: newPost.platforms?.[0] || 'instagram',
+        industry: client?.industry || 'general',
+        count: 15
+      });
+      
+      if (res.data.hashtags) {
+        setNewPost(prev => ({
+          ...prev,
+          hashtags: res.data.hashtags.map(h => `#${h}`).join(' ')
+        }));
+        toast.success(`Generated ${res.data.hashtags.length} hashtags`);
+      }
+    } catch (error) {
+      toast.error('Failed to generate hashtags');
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
+  const suggestBestTime = async () => {
+    try {
+      const client = clients.find(c => c.id === newPost.client_id);
+      const res = await axios.post(`${API_URL}/ai/suggest-best-time`, {
+        platform: newPost.platforms?.[0] || 'instagram',
+        industry: client?.industry || 'general',
+        goal: aiOptimizeFor
+      });
+      
+      if (res.data.best_time) {
+        toast.success(`Best time for ${aiOptimizeFor}: ${res.data.best_time}`, {
+          duration: 5000,
+          description: res.data.tip
+        });
+      }
+    } catch (error) {
+      toast.error('Failed to get suggestion');
+    }
+  };
+
   // Notification actions
   const dismissNotification = async (notifId) => {
     try {
