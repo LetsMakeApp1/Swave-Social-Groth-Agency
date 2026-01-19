@@ -105,6 +105,7 @@ export default function DashboardPage() {
   const [report, setReport] = useState(null);
   const [messages, setMessages] = useState([]);
   const [contentPosts, setContentPosts] = useState([]);
+  const [tierUsage, setTierUsage] = useState(null); // Tier limits and usage
   
   // Support form
   const [supportForm, setSupportForm] = useState({ subject: '', message: '', category: 'general' });
