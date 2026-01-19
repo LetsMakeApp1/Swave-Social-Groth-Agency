@@ -1027,6 +1027,8 @@ async def update_admin_settings(updates: SettingsUpdate, admin: dict = Depends(r
         update_data["payment_settings"] = updates.payment_settings
     if updates.branding:
         update_data["branding"] = updates.branding
+    if updates.pricing:
+        update_data["pricing"] = updates.pricing
     
     result = await db.admin_settings.update_one({"type": "global"}, {"$set": update_data}, upsert=True)
     return {"status": "updated", "modified_count": result.modified_count}
