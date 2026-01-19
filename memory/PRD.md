@@ -10,7 +10,6 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 - **Payments**: Stripe + PayPal (EC$ converted to USD)
 - **Email**: Resend
 - **WhatsApp**: Twilio WhatsApp API (CONFIGURED)
-- **Reports**: ReportLab PDF generation
 - **Auth**: JWT with bcrypt + Role-Based Access Control (RBAC)
 - **AI**: GPT-5.2 via Emergent LLM Key
 
@@ -18,93 +17,50 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 
 ## ✅ Latest Implementation (January 2026)
 
-### Growth Assessment System (NEW - COMPLETE ✅)
-Comprehensive multi-step onboarding flow replacing the old quiz system:
+### Admin-Editable Pricing System (COMPLETE ✅)
+Full admin control over all pricing in the application:
 
-**Frontend (`/assessment`)**:
-- 7-phase assessment flow: Welcome → Business → Goals → Digital Presence → Operations → Growth Intent → Contact
-- Collects: business type, stage, goals, challenges, website status, social platforms, app interest, automation needs, budget, timeline
-- Progress indicator with phase icons
-- Responsive design with smooth animations
-- Auto-validates required fields per phase
+**Backend Changes:**
+- Added `DEFAULT_PRICING` constant in `routes/admin.py` with tier, website, and app package pricing
+- Added `pricing` to `SettingsUpdate` model and valid sections
+- Updated `get_admin_settings` to include pricing defaults
+- Updated assessment routes to fetch pricing from database via `get_pricing_config()`
 
-**Backend (`/api/assessment/*`)**:
-- `POST /api/assessment/submit` - Process assessment and generate recommendations
-- `GET /api/assessment/result/:id` - Retrieve saved assessment results  
-- `GET /api/assessment/pricing` - Get pricing configuration (for future admin editing)
+**Frontend Changes:**
+- Added **Pricing** tab to Admin Settings (first position)
+- UI for editing:
+  - **Tier Pricing**: Monthly cost, Setup min/max, Posts/month for Starter/Growth/Scale
+  - **Website Packages**: Setup min/max, Monthly for Rapid Launch/Growth Site/Premium Platform
+  - **App Packages**: Setup min/max, Monthly for App Lite/App Growth/App Premium
+- Save button persists changes to database
 
-**Recommendation Engine**:
-- **Tier Determination**: Recommends Starter/Growth/Scale based on budget, stage, goals, mindset
-- **Website Package**: Recommends Rapid Launch/Growth Site/Premium Platform based on website status
-- **App Package**: Recommends App Lite/App Growth/App Premium based on app interest and features
-- **Investment Calculation**: Aggregates setup and monthly costs from all recommended packages
-- **Readiness Score**: 0-100 score based on business stage, mindset, timeline
-- **Dynamic Insights**: Personalized recommendations based on challenges and goals
+**Integration:**
+- Assessment `/api/assessment/submit` now reads pricing from database
+- Falls back to defaults if not set
+- Public `/api/assessment/pricing` endpoint for frontend access
 
-**Results Page (`/assessment/results/:id`)**:
-- Personalized greeting with business name
-- Quick stats: Tier, Monthly Investment, Setup Investment, Readiness Score
-- Tab navigation: Overview, Social Media, Website, Mobile App, Investment
-- Tier details with features included
-- Key insights with priority indicators
-- Challenge solutions mapping
-- Investment breakdown with line items
-- CTA: Schedule Call, Email Us
+### Growth Assessment System (COMPLETE ✅)
+Comprehensive multi-step onboarding flow:
+- 7-phase assessment: Welcome → Business → Goals → Digital → Operations → Growth → Contact
+- Recommendation engine determines tier, website package, app package
+- Investment calculator aggregates all costs
+- Results page with tabs: Overview, Social Media, Website, App, Investment
+- `/quiz` redirects to `/assessment`
 
-**Route Changes**:
-- `/quiz` now redirects to `/assessment`
-- Homepage "Get Started" buttons navigate to `/assessment`
-
-### Video Thumbnail Fix (IMPROVED ✅)
-- Video thumbnails in admin dashboard now show actual video frame
+### Video Thumbnail Fix (COMPLETE ✅)
+- Video thumbnails show actual video frame with play icon overlay
 - Uses `<video>` element with `preload="metadata"` and seeks to 1 second
-- Overlay with play icon indicates video type
-- Falls back gracefully for videos without content at 1 second
 
 ---
 
-## ✅ Previous Implementations
-
-### AI Content Assistant (GPT-5.2) - COMPLETE ✅
-- Backend endpoints: generate-content, generate-hashtags, suggest-best-time, content-types
-- Frontend UI with optimization goals (Engagement/Leads/Bookings) and tone selection
-- Uses Emergent LLM Key via `emergentintegrations` library
-
-### Tier Enforcement Engine - COMPLETE ✅
-- Hard limits per tier: posts/month, reels, carousels
-- Backend enforcement on content creation
-- Client dashboard shows plan usage and limits
-
-### Auto-Workflow Engine - COMPLETE ✅
-- Background task system for automations
-- Auto-approve, approval reminders, scheduling
-- Workflow logging
-
-### Client Dashboard Enhancements - COMPLETE ✅
-- Content approval UI with social-style preview
-- Plan usage card with progress bars
-- Feature badges and upgrade prompts
-
-### Real-time Updates (WebSockets) - COMPLETE ✅
-- Live connection indicator
-- Auto-reconnection
-- Event types: new_message, approval_request, payment_received
-
-### Dynamic Payment Currency - COMPLETE ✅
-- Admin-configurable default currency (EC$/USD)
-- Exchange rate settings
-- Payment method toggles
-
----
-
-## Pricing Configuration
+## Pricing Configuration (Admin-Editable)
 
 ### Tier Pricing (EC$)
-| Tier | Monthly | Setup Min | Setup Max |
-|------|---------|-----------|-----------|
-| Starter | 150 | 500 | 1,000 |
-| Growth | 350 | 800 | 1,500 |
-| Scale | 550 | 1,200 | 2,500 |
+| Tier | Monthly | Setup Min | Setup Max | Posts/Month |
+|------|---------|-----------|-----------|-------------|
+| Starter | 150 | 500 | 1,000 | 12 |
+| Growth | 350 | 800 | 1,500 | 20 |
+| Scale | 550 | 1,200 | 2,500 | Unlimited |
 
 ### Website Packages (EC$)
 | Package | Setup Min | Setup Max | Monthly |
@@ -122,12 +78,20 @@ Comprehensive multi-step onboarding flow replacing the old quiz system:
 
 ---
 
-## Upcoming Tasks (P0-P2)
+## Previous Implementations ✅
 
-### P0 - High Priority
-- [ ] **Admin-Editable Pricing**: Create settings panel to edit tier/website/app pricing in admin dashboard
+- **AI Content Assistant (GPT-5.2)**: Generate posts, captions, hashtags
+- **Tier Enforcement Engine**: Hard limits per tier
+- **Auto-Workflow Engine**: Background task system
+- **Client Dashboard**: Content approval, plan usage
+- **Real-time Updates (WebSockets)**: Live notifications
+- **Dynamic Payment Currency**: EC$/USD toggle
 
-### P1 - Medium Priority  
+---
+
+## Upcoming Tasks
+
+### P1 - Medium Priority
 - [ ] **AI Monthly Report Writer**: Generate AI-written performance summaries for clients
 - [ ] **Client Health Score**: Calculate and display client health based on activity/engagement
 
@@ -136,6 +100,9 @@ Comprehensive multi-step onboarding flow replacing the old quiz system:
 - [ ] **Smart Upsell Engine**: AI-driven upgrade suggestions
 - [ ] **Revenue Intelligence Panel**: Revenue forecasting for admins
 
+### Future
+- Full Client App Overhaul ("Growth Cockpit")
+
 ---
 
 ## Code Architecture
@@ -143,22 +110,16 @@ Comprehensive multi-step onboarding flow replacing the old quiz system:
 /app
 ├── backend/
 │   ├── routes/
-│   │   ├── assessment.py      # NEW - Growth Assessment & Recommendation Engine
+│   │   ├── assessment.py      # Assessment & Recommendation Engine (uses DB pricing)
+│   │   ├── admin.py           # Includes DEFAULT_PRICING, pricing settings endpoints
 │   │   ├── ai_content.py      # AI Content Assistant
-│   │   ├── admin.py           # Admin endpoints with tier enforcement
-│   │   ├── client.py          # Client endpoints with usage tracking
-│   │   ├── workflows.py       # Auto-workflow engine
 │   │   └── ...
-│   └── shared/
-│       └── database.py        # PRICING_TIERS with limits
 ├── frontend/
 │   └── src/
 │       ├── pages/
-│       │   ├── GrowthAssessmentPage.jsx  # NEW - Multi-step assessment
-│       │   ├── AssessmentResultsPage.jsx # NEW - Results display
-│       │   ├── AdminDashboard.jsx        # Updated video thumbnails
-│       │   └── ...
-│       └── App.js                         # Routes with /quiz redirect
+│       │   ├── GrowthAssessmentPage.jsx  # Multi-step assessment
+│       │   ├── AssessmentResultsPage.jsx # Results display
+│       │   └── AdminDashboard.jsx        # Pricing tab in Settings
 └── memory/
     └── PRD.md
 ```
@@ -167,13 +128,11 @@ Comprehensive multi-step onboarding flow replacing the old quiz system:
 
 ## Test Reports
 - `iteration_14.json` - Growth Assessment (100% pass)
-- `iteration_13.json` - Admin/Client Routing (100% pass)
 
 ## Test Credentials
 - **Admin**: admin@swave.com / admin123
-- **Test Assessment**: 8b2521b4-d433-4020-ab83-01f06c4a04a0
 
 ---
 
 ## Last Updated
-January 2026 - Growth Assessment System implemented and tested
+January 2026 - Admin-Editable Pricing System implemented
