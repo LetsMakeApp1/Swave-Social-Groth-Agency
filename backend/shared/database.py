@@ -134,7 +134,19 @@ PRICING_TIERS = {
             "Analytics installed",
             "AI-assisted copywriting"
         ],
-        "outcome": "Professional online presence that starts generating inquiries."
+        "outcome": "Professional online presence that starts generating inquiries.",
+        # Tier Limits
+        "limits": {
+            "posts_per_month": 12,
+            "reels_enabled": False,
+            "carousels_enabled": False,
+            "auto_approve": False,
+            "approval_window_hours": 48,
+            "analytics_depth": "basic",
+            "support_priority": "standard",
+            "funnels_enabled": False,
+            "automations_enabled": False
+        }
     },
     "growth": {
         "name": "Growth Business",
@@ -153,7 +165,19 @@ PRICING_TIERS = {
             "Conversion & funnel analytics",
             "Optional light e-commerce"
         ],
-        "outcome": "A website designed to generate leads and bookings consistently."
+        "outcome": "A website designed to generate leads and bookings consistently.",
+        # Tier Limits
+        "limits": {
+            "posts_per_month": 20,
+            "reels_enabled": True,
+            "carousels_enabled": True,
+            "auto_approve": True,
+            "approval_window_hours": 24,
+            "analytics_depth": "advanced",
+            "support_priority": "priority",
+            "funnels_enabled": True,
+            "automations_enabled": False
+        }
     },
     "scale": {
         "name": "Premium Brand",
@@ -173,6 +197,18 @@ PRICING_TIERS = {
             "CRM & automation-ready",
             "Priority support"
         ],
-        "outcome": "A scalable digital platform built for growth."
+        "outcome": "A scalable digital platform built for growth.",
+        # Tier Limits
+        "limits": {
+            "posts_per_month": -1,  # Unlimited
+            "reels_enabled": True,
+            "carousels_enabled": True,
+            "auto_approve": True,
+            "approval_window_hours": 24,
+            "analytics_depth": "full",
+            "support_priority": "vip",
+            "funnels_enabled": True,
+            "automations_enabled": True
+        }
     }
 }
