@@ -997,7 +997,7 @@ async def delete_invoice(invoice_id: str, admin: dict = Depends(require_admin)):
 async def get_admin_settings(admin: dict = Depends(require_admin)):
     settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
     if not settings:
-        settings_to_insert = {"type": "global", **DEFAULT_SETTINGS, "created_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat()}
+        settings_to_insert = {"type": "global", **DEFAULT_SETTINGS, "pricing": DEFAULT_PRICING, "created_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat()}
         await db.admin_settings.insert_one(settings_to_insert)
         settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
     
@@ -1008,6 +1008,14 @@ async def get_admin_settings(admin: dict = Depends(require_admin)):
             for subkey in DEFAULT_SETTINGS[key]:
                 if subkey not in settings[key]:
                     settings[key][subkey] = DEFAULT_SETTINGS[key][subkey]
+    
+    # Ensure pricing exists with defaults
+    if "pricing" not in settings:
+        settings["pricing"] = DEFAULT_PRICING
+    else:
+        for pkg_type in DEFAULT_PRICING:
+            if pkg_type not in settings["pricing"]:
+                settings["pricing"][pkg_type] = DEFAULT_PRICING[pkg_type]
     
     return settings
 
