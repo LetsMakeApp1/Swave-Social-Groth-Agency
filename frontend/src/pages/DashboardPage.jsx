@@ -720,6 +720,99 @@ export default function DashboardPage() {
                 </motion.div>
               )}
 
+              {/* Plan & Usage Card - NEW */}
+              {tierUsage && (
+                <Card className="bg-swave-surface border-swave-border overflow-hidden">
+                  <CardContent className="p-0">
+                    <div className="grid md:grid-cols-2">
+                      {/* Plan Info */}
+                      <div className="p-6 border-b md:border-b-0 md:border-r border-swave-border">
+                        <div className="flex items-center justify-between mb-4">
+                          <div>
+                            <span className="text-xs text-swave-text-muted uppercase tracking-wide">Your Plan</span>
+                            <h3 className="font-outfit text-xl font-bold text-swave-primary">{tierUsage.tier_name}</h3>
+                          </div>
+                          <Badge className={`${
+                            tierUsage.tier === 'scale' ? 'bg-purple-500/20 text-purple-400' :
+                            tierUsage.tier === 'growth' ? 'bg-green-500/20 text-green-400' :
+                            'bg-blue-500/20 text-blue-400'
+                          } border-none`}>
+                            {tierUsage.tier?.toUpperCase()}
+                          </Badge>
+                        </div>
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2 text-sm">
+                            <span className="text-swave-text-muted">Monthly Cost:</span>
+                            <span className="font-semibold">{tierUsage.currency}{tierUsage.monthly_cost}/month</span>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {tierUsage.features?.reels_enabled && (
+                              <span className="text-xs px-2 py-1 rounded-full bg-green-500/10 text-green-400">Reels</span>
+                            )}
+                            {tierUsage.features?.carousels_enabled && (
+                              <span className="text-xs px-2 py-1 rounded-full bg-green-500/10 text-green-400">Carousels</span>
+                            )}
+                            {tierUsage.features?.funnels_enabled && (
+                              <span className="text-xs px-2 py-1 rounded-full bg-green-500/10 text-green-400">Funnels</span>
+                            )}
+                            {!tierUsage.features?.reels_enabled && (
+                              <span className="text-xs px-2 py-1 rounded-full bg-swave-bg text-swave-text-muted">Reels Locked</span>
+                            )}
+                          </div>
+                        </div>
+                        {tierUsage.upgrade_available && (
+                          <Button 
+                            onClick={() => setShowUpgradeModal(true)}
+                            className="w-full mt-4 bg-gradient-to-r from-swave-primary to-swave-secondary hover:opacity-90"
+                            size="sm"
+                          >
+                            <TrendingUp className="w-4 h-4 mr-2" />
+                            Upgrade Plan
+                          </Button>
+                        )}
+                      </div>
+                      
+                      {/* Usage Stats */}
+                      <div className="p-6">
+                        <span className="text-xs text-swave-text-muted uppercase tracking-wide">This Month&apos;s Usage</span>
+                        <div className="mt-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm">Posts Created</span>
+                            <span className="font-semibold">
+                              {tierUsage.usage?.posts_used} / {tierUsage.usage?.posts_limit}
+                            </span>
+                          </div>
+                          <div className="w-full h-3 bg-swave-bg rounded-full overflow-hidden">
+                            <div 
+                              className={`h-full rounded-full transition-all ${
+                                tierUsage.usage?.posts_percentage > 90 ? 'bg-red-500' :
+                                tierUsage.usage?.posts_percentage > 70 ? 'bg-yellow-500' :
+                                'bg-swave-primary'
+                              }`}
+                              style={{ width: `${Math.min(tierUsage.usage?.posts_percentage || 0, 100)}%` }}
+                            />
+                          </div>
+                          <p className="text-xs text-swave-text-muted mt-2">
+                            {tierUsage.usage?.posts_remaining === 'Unlimited' 
+                              ? 'Unlimited posts available' 
+                              : `${tierUsage.usage?.posts_remaining} posts remaining`
+                            }
+                          </p>
+                        </div>
+                        {tierUsage.usage?.posts_percentage >= 80 && tierUsage.upgrade_available && (
+                          <div className="mt-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+                            <p className="text-xs text-yellow-400">
+                              <AlertCircle className="w-3 h-3 inline mr-1" />
+                              Running low on posts! Upgrade for more content capacity.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* System at a Glance - Enhanced with Click Actions */}
               <div>
                 <h3 className="font-outfit text-lg font-semibold mb-4 flex items-center gap-2">
