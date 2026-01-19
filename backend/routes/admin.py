@@ -317,6 +317,84 @@ async def get_all_content(user: dict = Depends(require_permission("content.read"
     posts = await db.content_posts.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
     return {"posts": posts}
 
+@router.get("/admin/client/{client_id}/usage")
+async def get_client_usage(client_id: str, user: dict = Depends(require_admin)):
+    """Get client usage against tier limits"""
+    client = await db.users.find_one({"id": client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    client_tier = client.get("tier", "starter")
+    tier_config = PRICING_TIERS.get(client_tier, PRICING_TIERS["starter"])
+    tier_limits = tier_config.get("limits", {})
+    
+    # Count posts this month
+    now = datetime.now(timezone.utc)
+    start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    monthly_posts = await db.content_posts.count_documents({
+        "client_id": client_id,
+        "created_at": {"$gte": start_of_month.isoformat()}
+    })
+    
+    # Count by type
+    reels_count = await db.content_posts.count_documents({
+        "client_id": client_id,
+        "content_type": "reel",
+        "created_at": {"$gte": start_of_month.isoformat()}
+    })
+    
+    carousels_count = await db.content_posts.count_documents({
+        "client_id": client_id,
+        "content_type": "carousel",
+        "created_at": {"$gte": start_of_month.isoformat()}
+    })
+    
+    posts_limit = tier_limits.get("posts_per_month", 12)
+    
+    return {
+        "client_id": client_id,
+        "tier": client_tier,
+        "tier_name": tier_config.get("name", "Unknown"),
+        "usage": {
+            "posts_used": monthly_posts,
+            "posts_limit": posts_limit if posts_limit != -1 else "Unlimited",
+            "posts_remaining": (posts_limit - monthly_posts) if posts_limit != -1 else "Unlimited",
+            "posts_percentage": round((monthly_posts / posts_limit) * 100, 1) if posts_limit != -1 else 0,
+            "reels_count": reels_count,
+            "carousels_count": carousels_count
+        },
+        "features": {
+            "reels_enabled": tier_limits.get("reels_enabled", False),
+            "carousels_enabled": tier_limits.get("carousels_enabled", False),
+            "auto_approve": tier_limits.get("auto_approve", False),
+            "funnels_enabled": tier_limits.get("funnels_enabled", False),
+            "automations_enabled": tier_limits.get("automations_enabled", False),
+            "analytics_depth": tier_limits.get("analytics_depth", "basic"),
+            "support_priority": tier_limits.get("support_priority", "standard")
+        },
+        "upgrade_available": client_tier != "scale",
+        "upgrade_benefits": _get_upgrade_benefits(client_tier)
+    }
+
+def _get_upgrade_benefits(current_tier: str) -> list:
+    """Get benefits of upgrading from current tier"""
+    if current_tier == "starter":
+        return [
+            "Unlock Reels & Carousels",
+            "Get 20 posts/month (vs 12)",
+            "Auto-approve after 24h",
+            "Advanced analytics",
+            "Lead capture funnels"
+        ]
+    elif current_tier == "growth":
+        return [
+            "Unlimited posts",
+            "Full analytics & heatmaps",
+            "CRM & automation ready",
+            "VIP support priority"
+        ]
+    return []
+
 @router.get("/admin/content/client/{client_id}")
 async def get_client_content_admin(client_id: str, user: dict = Depends(require_permission("content.read"))):
     """Get client content - requires content.read permission"""
