@@ -1052,7 +1052,7 @@ async def update_settings_section(section: str, data: Dict[str, Any], admin: dic
 
 @router.post("/admin/settings/reset")
 async def reset_admin_settings(admin: dict = Depends(require_admin)):
-    settings_to_save = {"type": "global", **DEFAULT_SETTINGS, "created_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat()}
+    settings_to_save = {"type": "global", **DEFAULT_SETTINGS, "pricing": DEFAULT_PRICING, "created_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat()}
     await db.admin_settings.replace_one({"type": "global"}, settings_to_save, upsert=True)
     settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
     return {"status": "reset", "settings": settings}
