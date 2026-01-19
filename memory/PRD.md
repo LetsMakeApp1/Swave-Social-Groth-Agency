@@ -12,239 +12,129 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 - **WhatsApp**: Twilio WhatsApp API (CONFIGURED)
 - **Reports**: ReportLab PDF generation
 - **Auth**: JWT with bcrypt + Role-Based Access Control (RBAC)
+- **AI**: GPT-5.2 via Emergent LLM Key
 
 ---
 
-## ✅ Latest Fixes (December 2025)
+## ✅ Latest Implementation (January 2026)
 
-### Admin/Client Routing Fix (VERIFIED ✅)
-- Fixed critical bug where admin users were being shown client dashboard
-- Admin login now correctly redirects to `/admin`
-- Admin manually navigating to `/dashboard` gets redirected back to `/admin`
-- Client login correctly redirects to `/dashboard`
-- Client attempting to access `/admin` gets blocked with toast notification
-- Test report: `/app/test_reports/iteration_13.json`
+### Growth Assessment System (NEW - COMPLETE ✅)
+Comprehensive multi-step onboarding flow replacing the old quiz system:
 
-### Media Upload Fix (RESOLVED ✅)
-- Backend restart was required to pick up correct REACT_APP_BACKEND_URL
-- Uploads now correctly return `https://swaveboost.preview.emergentagent.com/api/uploads/...`
-- Images display correctly in content creator
+**Frontend (`/assessment`)**:
+- 7-phase assessment flow: Welcome → Business → Goals → Digital Presence → Operations → Growth Intent → Contact
+- Collects: business type, stage, goals, challenges, website status, social platforms, app interest, automation needs, budget, timeline
+- Progress indicator with phase icons
+- Responsive design with smooth animations
+- Auto-validates required fields per phase
 
-### Automations Moved to Settings (COMPLETED ✅)
-- Removed standalone "Automations" from sidebar
-- Added as sub-tab within Settings section (alongside Posting Limits, System Rules, etc.)
-- Same functionality preserved: Quiz Email, Invoice Auto-Send, Approval Reminders, etc.
+**Backend (`/api/assessment/*`)**:
+- `POST /api/assessment/submit` - Process assessment and generate recommendations
+- `GET /api/assessment/result/:id` - Retrieve saved assessment results  
+- `GET /api/assessment/pricing` - Get pricing configuration (for future admin editing)
 
-### Social Accounts Moved to Client Detail (COMPLETED ✅)
-- Removed standalone "Social Accounts" tab from sidebar (per user feedback)
-- Social accounts now displayed within each client's detail view as a "Social" tab
-- Cleaner information architecture - client data stays with client
+**Recommendation Engine**:
+- **Tier Determination**: Recommends Starter/Growth/Scale based on budget, stage, goals, mindset
+- **Website Package**: Recommends Rapid Launch/Growth Site/Premium Platform based on website status
+- **App Package**: Recommends App Lite/App Growth/App Premium based on app interest and features
+- **Investment Calculation**: Aggregates setup and monthly costs from all recommended packages
+- **Readiness Score**: 0-100 score based on business stage, mindset, timeline
+- **Dynamic Insights**: Personalized recommendations based on challenges and goals
 
-### Admin Profile Avatar Added (COMPLETED ✅)
-- Added admin avatar/profile section to top right header
-- Shows username and "Administrator" role
-- Provides visual identity for logged-in admin user
+**Results Page (`/assessment/results/:id`)**:
+- Personalized greeting with business name
+- Quick stats: Tier, Monthly Investment, Setup Investment, Readiness Score
+- Tab navigation: Overview, Social Media, Website, Mobile App, Investment
+- Tier details with features included
+- Key insights with priority indicators
+- Challenge solutions mapping
+- Investment breakdown with line items
+- CTA: Schedule Call, Email Us
 
-### Media Upload Display Fixed (COMPLETED ✅)
-- Fixed broken media preview in content creator
-- Now properly handles both images and videos
-- Videos show video icon, images show thumbnails
+**Route Changes**:
+- `/quiz` now redirects to `/assessment`
+- Homepage "Get Started" buttons navigate to `/assessment`
 
-### Dynamic Payment Currency (COMPLETED ✅)
-- Backend now uses admin-configured currency settings
-- Payment Settings UI in Settings > Payments:
-  - Default Currency selector (EC$ or USD)
-  - Configurable EC$ to USD exchange rate
-  - Payment method toggles (Stripe, PayPal, Bank Transfer)
-- New `/api/payments/settings` endpoint for frontend access
+### Video Thumbnail Fix (IMPROVED ✅)
+- Video thumbnails in admin dashboard now show actual video frame
+- Uses `<video>` element with `preload="metadata"` and seeks to 1 second
+- Overlay with play icon indicates video type
+- Falls back gracefully for videos without content at 1 second
 
-### Real-time Updates via WebSockets (COMPLETED ✅)
-- WebSocket endpoint at `/api/ws` for live connections
-- Connection manager supports per-user and admin broadcasts
-- Event types: new_message, approval_request, payment_received, client_activity
-- Frontend hook: `useWebSocket` for connection management
-- Live connection indicator in admin header (green = connected)
-- Auto-reconnection with 3-second delay on disconnect
+---
 
-### AI Content Assistant (COMPLETED ✅) - V1 PHASE 2
-- GPT-5.2 powered content generation
-- Backend endpoints:
-  - `POST /api/ai/generate-content` - Full content generation
-  - `POST /api/ai/generate-hashtags` - Hashtag suggestions
-  - `POST /api/ai/suggest-best-time` - Posting time optimization
-  - `GET /api/ai/content-types/{platform}` - Content type recommendations
-- Frontend UI in Create Post panel:
-  - Optimize for: Engagement / Leads / Bookings
-  - Tone: Professional / Casual / Playful / Urgent
-  - Topic input (optional)
-  - Generate Caption, Suggest Hashtags, Best Time buttons
-- AI generates: Caption, hashtags, CTA, content type, best time, tips
+## ✅ Previous Implementations
 
-### Phase 1 Foundation (COMPLETED ✅)
+### AI Content Assistant (GPT-5.2) - COMPLETE ✅
+- Backend endpoints: generate-content, generate-hashtags, suggest-best-time, content-types
+- Frontend UI with optimization goals (Engagement/Leads/Bookings) and tone selection
+- Uses Emergent LLM Key via `emergentintegrations` library
 
-#### 1. Client Content Approval UI
-- Social media-style post preview (looks like Instagram)
-- Client avatar and business name in post header
-- Media preview (images and videos)
-- Caption preview with hashtags
-- Approve / Request Changes buttons
-- Feedback form for change requests
-- Summary stats (Pending, Approved, Published)
-- All Content grid view
-
-#### 2. Tier Enforcement Engine
-- Hard limits defined per tier in PRICING_TIERS:
-  - Starter: 12 posts/month, no reels/carousels, 48h approval window
-  - Growth: 20 posts/month, reels/carousels enabled, 24h auto-approve
-  - Scale: Unlimited posts, all features, VIP support
+### Tier Enforcement Engine - COMPLETE ✅
+- Hard limits per tier: posts/month, reels, carousels
 - Backend enforcement on content creation
-- Blocks creation when limit reached
-- Returns upgrade prompt in error
-- New endpoints:
-  - `GET /api/admin/client/{id}/usage` - Client usage stats
-  - `GET /api/client/usage` - Self usage stats
+- Client dashboard shows plan usage and limits
 
-#### 3. Client Dashboard Tier Usage Card
-- Shows current plan name and badge
-- Monthly cost display
-- Feature badges (Reels, Carousels, Funnels)
-- Usage progress bar
-- Posts remaining counter
-- Low usage warning
-- Upgrade Plan button
+### Auto-Workflow Engine - COMPLETE ✅
+- Background task system for automations
+- Auto-approve, approval reminders, scheduling
+- Workflow logging
 
-#### 4. Auto-Workflow Engine
-- Backend workflow system at `/app/backend/routes/workflows.py`
-- Features:
-  - Auto-approve after approval window (24h Growth/Scale, 48h Starter)
-  - Approval reminders at 24h
-  - Auto-schedule approved posts
-  - Inactive client detection (14 days)
-  - Workflow logging system
-- Endpoints:
-  - `POST /api/workflows/run-all` - Trigger all workflows
-  - `POST /api/workflows/run-approvals` - Run approval workflows
-  - `GET /api/workflows/stats` - Get workflow statistics
-  - `GET /api/workflows/logs` - View workflow logs
+### Client Dashboard Enhancements - COMPLETE ✅
+- Content approval UI with social-style preview
+- Plan usage card with progress bars
+- Feature badges and upgrade prompts
+
+### Real-time Updates (WebSockets) - COMPLETE ✅
+- Live connection indicator
+- Auto-reconnection
+- Event types: new_message, approval_request, payment_received
+
+### Dynamic Payment Currency - COMPLETE ✅
+- Admin-configurable default currency (EC$/USD)
+- Exchange rate settings
+- Payment method toggles
 
 ---
 
-## ✅ Previous Fixes (January 17, 2026)
+## Pricing Configuration
 
-### Communications Hub Consolidation
-- Merged Messages, WhatsApp, and Templates into single "Communications" tab
-- Sub-tabs: Support Inbox (incoming client messages), WhatsApp (outbound), Templates (reusable)
-- Badge shows unread message count on sidebar
+### Tier Pricing (EC$)
+| Tier | Monthly | Setup Min | Setup Max |
+|------|---------|-----------|-----------|
+| Starter | 150 | 500 | 1,000 |
+| Growth | 350 | 800 | 1,500 |
+| Scale | 550 | 1,200 | 2,500 |
 
-### Media Upload Fix
-- Changed uploads path from `/uploads` to `/api/uploads` to route through backend
-- Kubernetes ingress now properly routes media requests to backend
-- Images and videos now display correctly in both admin and client dashboards
+### Website Packages (EC$)
+| Package | Setup Min | Setup Max | Monthly |
+|---------|-----------|-----------|---------|
+| Rapid Launch | 1,000 | 1,500 | 50 |
+| Growth Site | 1,500 | 3,000 | 100 |
+| Premium Platform | 3,000 | 5,000 | 150 |
 
-### Social Accounts Error Fix
-- Added missing `Music` and `Inbox` icons to imports
-- Social Accounts tab now displays without errors
-
----
-
-## ✅ Completed Work (January 17, 2026)
-
-### P0 Fixes Implemented
-
-#### 1. WhatsApp Integration (COMPLETE - CONFIGURED)
-- Twilio credentials added to backend .env
-- Account SID: AC867fa7ea877ca406a86ff5e189b9047a
-- WhatsApp Number: whatsapp:+17173731442
-- Status endpoint returns `configured: true`
-
-#### 2. Password Reset/Forgot Password (COMPLETE)
-- `POST /api/auth/forgot-password` - sends reset email via Resend
-- `POST /api/auth/reset-password` - validates token and resets password
-- `GET /api/auth/verify-reset-token/{token}` - validates token
-- Frontend pages: `/forgot-password` and `/reset-password`
-- Reset link valid for 1 hour, prevents email enumeration
-
-#### 3. Schedule Call Flow (COMPLETE)
-- `POST /api/schedule-call` - public endpoint replacing payment gate
-- Sends confirmation email to potential client
-- Sends notification email to admin
-- Creates booking record in database
-- Results page updated with "Schedule Your Free Consultation" button
-
-#### 4. Messages Tab in Admin Dashboard (COMPLETE)
-- Added `messages` to sidebar navigation
-- Messages tab with stats: Total, Awaiting Reply, Replied
-- Reply functionality directly in message card
-- Unread count badge in sidebar
-
-#### 5. Client Review System (COMPLETE)
-- `POST /api/reviews/submit` - authenticated clients can submit reviews
-- `GET /api/reviews/my-review` - get client's own review
-- Reviews have status: pending, approved, rejected
-- Admin approval required before featuring
-- Prevents duplicate reviews per client
-
-### Previous Completions
-- Backend Refactoring (server.py: 3268 → 325 lines)
-- Role-Based Access Control (RBAC)
-- Client Reports Tab with charts and PDF export
-- WhatsApp Admin Panel UI
+### App Packages (EC$)
+| Package | Setup Min | Setup Max | Monthly |
+|---------|-----------|-----------|---------|
+| App Lite | 3,000 | 5,000 | 100 |
+| App Growth | 5,000 | 8,000 | 150 |
+| App Premium | 8,000 | 15,000 | 250 |
 
 ---
 
-## Test Reports
-- `iteration_13.json` - Admin/Client Routing Fix (100% frontend pass)
-- `iteration_12.json` - P0 Fixes (86% backend, 100% frontend)
-- `iteration_11.json` - Previous: Reports + WhatsApp UI
+## Upcoming Tasks (P0-P2)
 
----
+### P0 - High Priority
+- [ ] **Admin-Editable Pricing**: Create settings panel to edit tier/website/app pricing in admin dashboard
 
-## Remaining Work
+### P1 - Medium Priority  
+- [ ] **AI Monthly Report Writer**: Generate AI-written performance summaries for clients
+- [ ] **Client Health Score**: Calculate and display client health based on activity/engagement
 
-### P3 - Future
-- [ ] Social media API integration (Meta, TikTok)
-- [ ] Domain verification for production emails
-- [ ] Production deployment to swaveservices.com
-
----
-
-## API Endpoints
-
-### Auth
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login
-- `GET /api/auth/me` - Get current user
-- `POST /api/auth/forgot-password` - Request password reset
-- `POST /api/auth/reset-password` - Reset password with token
-- `GET /api/auth/verify-reset-token/{token}` - Verify reset token
-
-### Schedule Call
-- `POST /api/schedule-call` - Public endpoint for booking consultations
-
-### User Profile
-- `GET /api/profile` - get full user profile (auth required)
-- `PUT /api/profile` - update profile fields (auth required)
-- `POST /api/profile/avatar` - upload avatar image (auth required)
-
-### Client Reviews
-- `POST /api/reviews/submit` - Submit review (auth required)
-- `GET /api/reviews/my-review` - Get own review (auth required)
-- `GET /api/reviews` - Get featured reviews (public)
-- `GET /api/admin/reviews` - Get all reviews (admin)
-- `PUT /api/admin/reviews/{id}` - Update review (admin)
-
-### WhatsApp
-- `GET /api/whatsapp/status` - Check configuration status
-- `POST /api/whatsapp/send` - Send message (admin)
-- `GET /api/whatsapp/templates` - Get message templates (admin)
-- `GET /api/whatsapp/logs` - Get message logs (admin)
-
----
-
-## Test Credentials
-- **Admin**: admin@swave.com / admin123
-- **Stripe Test Card**: 4242 4242 4242 4242
-- **WhatsApp**: whatsapp:+17173731442
+### P2 - Lower Priority
+- [ ] **Auto-Recycle Winning Content**: Suggest reusing top-performing posts
+- [ ] **Smart Upsell Engine**: AI-driven upgrade suggestions
+- [ ] **Revenue Intelligence Panel**: Revenue forecasting for admins
 
 ---
 
@@ -252,34 +142,38 @@ SWAVE is a comprehensive business growth operating system for service-based busi
 ```
 /app
 ├── backend/
-│   ├── .env (Twilio credentials added)
-│   ├── requirements.txt
-│   ├── server.py (325 lines)
 │   ├── routes/
-│   │   ├── admin.py
-│   │   ├── auth.py (password reset added)
-│   │   ├── client.py (schedule-call, reviews added)
-│   │   ├── payments.py
-│   │   ├── quiz.py
-│   │   ├── reviews.py (status field added)
-│   │   └── whatsapp.py (configured)
+│   │   ├── assessment.py      # NEW - Growth Assessment & Recommendation Engine
+│   │   ├── ai_content.py      # AI Content Assistant
+│   │   ├── admin.py           # Admin endpoints with tier enforcement
+│   │   ├── client.py          # Client endpoints with usage tracking
+│   │   ├── workflows.py       # Auto-workflow engine
+│   │   └── ...
 │   └── shared/
-│       └── database.py
+│       └── database.py        # PRICING_TIERS with limits
 ├── frontend/
 │   └── src/
-│       ├── App.js (new routes added)
-│       └── pages/
-│           ├── ForgotPasswordPage.jsx (NEW)
-│           ├── ResetPasswordPage.jsx (NEW)
-│           ├── ResultsPage.jsx (updated)
-│           ├── BookCallPage.jsx (updated)
-│           ├── AdminDashboard.jsx (Messages tab)
-│           └── LoginPage.jsx (forgot password link)
+│       ├── pages/
+│       │   ├── GrowthAssessmentPage.jsx  # NEW - Multi-step assessment
+│       │   ├── AssessmentResultsPage.jsx # NEW - Results display
+│       │   ├── AdminDashboard.jsx        # Updated video thumbnails
+│       │   └── ...
+│       └── App.js                         # Routes with /quiz redirect
 └── memory/
     └── PRD.md
 ```
 
 ---
 
+## Test Reports
+- `iteration_14.json` - Growth Assessment (100% pass)
+- `iteration_13.json` - Admin/Client Routing (100% pass)
+
+## Test Credentials
+- **Admin**: admin@swave.com / admin123
+- **Test Assessment**: 8b2521b4-d433-4020-ab83-01f06c4a04a0
+
+---
+
 ## Last Updated
-December 2025 - Production Ready: Email domain verified, code cleaned, ready for deployment
+January 2026 - Growth Assessment System implemented and tested
