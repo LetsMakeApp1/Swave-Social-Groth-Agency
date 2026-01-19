@@ -14,6 +14,8 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProfilePage from "./pages/ProfilePage";
 import DashboardPage from "./pages/DashboardPage";
 import AdminDashboard from "./pages/AdminDashboard";
+import GrowthAssessmentPage from "./pages/GrowthAssessmentPage";
+import AssessmentResultsPage from "./pages/AssessmentResultsPage";
 import { AuthProvider } from "./context/AuthContext";
 import "./App.css";
 
@@ -37,6 +39,8 @@ function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/admin/*" element={<AdminDashboard />} />
+            <Route path="/assessment" element={<GrowthAssessmentPage />} />
+            <Route path="/assessment/results/:resultId" element={<AssessmentResultsPage />} />
           </Routes>
         </BrowserRouter>
         <Toaster position="top-right" />
