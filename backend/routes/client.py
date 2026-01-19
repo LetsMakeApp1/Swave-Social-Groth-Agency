@@ -585,6 +585,43 @@ async def get_support_messages(current_user: dict = Depends(get_current_user)):
 
 # ============== CLIENT CONTENT ==============
 
+@router.get("/client/usage")
+async def get_client_usage(current_user: dict = Depends(get_current_user)):
+    """Get client's usage against tier limits"""
+    client_tier = current_user.get("tier", "starter")
+    tier_config = PRICING_TIERS.get(client_tier, PRICING_TIERS["starter"])
+    tier_limits = tier_config.get("limits", {})
+    
+    # Count posts this month
+    now = datetime.now(timezone.utc)
+    start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    monthly_posts = await db.content_posts.count_documents({
+        "client_id": current_user["id"],
+        "created_at": {"$gte": start_of_month.isoformat()}
+    })
+    
+    posts_limit = tier_limits.get("posts_per_month", 12)
+    
+    return {
+        "tier": client_tier,
+        "tier_name": tier_config.get("name", "Unknown"),
+        "monthly_cost": tier_config.get("monthly_cost", 0),
+        "currency": tier_config.get("currency", "EC$"),
+        "usage": {
+            "posts_used": monthly_posts,
+            "posts_limit": posts_limit if posts_limit != -1 else "Unlimited",
+            "posts_remaining": (posts_limit - monthly_posts) if posts_limit != -1 else "Unlimited",
+            "posts_percentage": round((monthly_posts / posts_limit) * 100, 1) if posts_limit != -1 else 0
+        },
+        "features": {
+            "reels_enabled": tier_limits.get("reels_enabled", False),
+            "carousels_enabled": tier_limits.get("carousels_enabled", False),
+            "funnels_enabled": tier_limits.get("funnels_enabled", False),
+            "analytics_depth": tier_limits.get("analytics_depth", "basic")
+        },
+        "upgrade_available": client_tier != "scale"
+    }
+
 @router.get("/client/content")
 async def get_client_content(current_user: dict = Depends(get_current_user)):
     """Get content posts for the authenticated client"""
