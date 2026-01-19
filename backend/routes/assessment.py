@@ -53,31 +53,57 @@ class AssessmentSubmission(BaseModel):
     preferred_contact: Optional[str] = "email"
     notes: Optional[str] = None
 
-# ============== PRICING CONFIGURATION ==============
-# These can be made admin-editable in the future
+# ============== HELPER TO GET PRICING ==============
 
-TIER_PRICING = {
-    "starter": {
-        "name": "Starter",
-        "description": "Perfect for new businesses getting started with digital presence",
-        "monthly_cost": 150,
-        "setup_min": 500,
-        "setup_max": 1000,
-        "features": [
-            "Up to 12 social posts/month",
-            "Content calendar & scheduling",
-            "Basic analytics dashboard",
-            "Email support",
-            "Mobile-responsive content"
-        ],
-        "limits": {
-            "posts_per_month": 12,
-            "reels_enabled": False,
-            "carousels_enabled": False
+async def get_pricing_config() -> Dict[str, Any]:
+    """Get pricing configuration from database or use defaults"""
+    settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0, "pricing": 1})
+    
+    if settings and "pricing" in settings:
+        return settings["pricing"]
+    
+    # Default pricing if not set
+    return {
+        "tiers": {
+            "starter": {
+                "name": "Starter",
+                "description": "Perfect for new businesses getting started with digital presence",
+                "monthly_cost": 150,
+                "setup_min": 500,
+                "setup_max": 1000,
+                "features": ["Up to 12 social posts/month", "Content calendar & scheduling", "Basic analytics dashboard", "Email support", "Mobile-responsive content"],
+                "limits": {"posts_per_month": 12, "reels_enabled": False, "carousels_enabled": False}
+            },
+            "growth": {
+                "name": "Growth",
+                "description": "For businesses ready to accelerate their digital growth",
+                "monthly_cost": 350,
+                "setup_min": 800,
+                "setup_max": 1500,
+                "features": ["Up to 20 social posts/month", "Reels & video content", "Carousel posts", "Advanced analytics", "Priority support", "AI content assistant", "Lead capture funnels"],
+                "limits": {"posts_per_month": 20, "reels_enabled": True, "carousels_enabled": True}
+            },
+            "scale": {
+                "name": "Scale",
+                "description": "Full-service solution for businesses ready to dominate",
+                "monthly_cost": 550,
+                "setup_min": 1200,
+                "setup_max": 2500,
+                "features": ["Unlimited social posts", "All content types", "Full automation suite", "Dedicated account manager", "Custom integrations", "Revenue tracking", "VIP support"],
+                "limits": {"posts_per_month": -1, "reels_enabled": True, "carousels_enabled": True}
+            }
+        },
+        "website_packages": {
+            "rapid_launch": {"name": "Rapid Launch", "description": "Get online fast with a professional presence", "setup_min": 1000, "setup_max": 1500, "monthly": 50, "features": ["Up to 5 pages", "Mobile-first design", "Contact/booking forms", "Google Maps integration", "Basic SEO setup", "Analytics installed"]},
+            "growth_site": {"name": "Growth Site", "description": "A website designed to generate leads and conversions", "setup_min": 1500, "setup_max": 3000, "monthly": 100, "features": ["Up to 10 pages", "Lead capture funnels", "Advanced SEO", "Blog/content section", "Email integration", "Conversion analytics"]},
+            "premium_platform": {"name": "Premium Platform", "description": "A scalable digital platform for serious growth", "setup_min": 3000, "setup_max": 5000, "monthly": 150, "features": ["15+ pages", "Custom UI/UX design", "Multi-location support", "CRM integration", "E-commerce ready", "Advanced automation"]}
+        },
+        "app_packages": {
+            "app_lite": {"name": "App Lite", "description": "Essential mobile features for your business", "setup_min": 3000, "setup_max": 5000, "monthly": 100, "features": ["iOS & Android", "Booking system", "Push notifications", "Basic catalog", "Contact integration"]},
+            "app_growth": {"name": "App Growth", "description": "Full-featured app for growing businesses", "setup_min": 5000, "setup_max": 8000, "monthly": 150, "features": ["All Lite features", "Loyalty program", "In-app payments", "Advanced analytics", "Custom branding"]},
+            "app_premium": {"name": "App Premium", "description": "Enterprise-grade mobile solution", "setup_min": 8000, "setup_max": 15000, "monthly": 250, "features": ["All Growth features", "Custom integrations", "Advanced automation", "Multi-location", "Priority support"]}
         }
-    },
-    "growth": {
-        "name": "Growth",
+    }
         "description": "For businesses ready to accelerate their digital growth",
         "monthly_cost": 350,
         "setup_min": 800,
