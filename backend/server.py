@@ -28,6 +28,7 @@ from routes.admin import router as admin_router
 from routes.whatsapp import router as whatsapp_router
 from routes.websocket import router as websocket_router
 from routes.ai_content import router as ai_content_router
+from routes.workflows import router as workflows_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
