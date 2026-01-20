@@ -23,9 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Badge } from '../components/ui/badge';
 import { Progress } from '../components/ui/progress';
 import { DatePicker } from '../components/ui/date-picker';
-import { ContentCalendar } from '../components/admin/ContentCalendar';
-import { AnalyticsDashboard } from '../components/admin/AnalyticsDashboard';
-import { DripCampaignsPanel } from '../components/admin/DripCampaignsPanel';
+import { ContentCalendar, AnalyticsDashboard, DripCampaignsPanel, HexIcon, GlassCard, StatCard, defaultAnimateProps } from '../components/admin';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import axios from 'axios';
