@@ -1013,36 +1013,36 @@ export default function DashboardPage() {
         </header>
         
         {/* Content Area */}
-        <div className="p-4 lg:p-8">
+        <div className="p-3 sm:p-4 lg:p-8">
           {/* ============== GROWTH COCKPIT ============== */}
           {activeTab === 'cockpit' && (
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {/* Welcome Hero */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className={`relative overflow-hidden rounded-2xl p-6 lg:p-8 bg-gradient-to-r ${tier.gradient} bg-opacity-20`}
+                className={`relative overflow-hidden rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 bg-gradient-to-r ${tier.gradient} bg-opacity-20`}
               >
                 <div className="absolute inset-0 bg-swave-bg/80" />
                 <div className="relative z-10">
-                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4">
                     <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <Sparkles className="w-5 h-5 text-swave-secondary" />
-                        <span className="text-sm text-swave-secondary">Growth Cockpit</span>
+                      <div className="flex items-center gap-2 mb-1 sm:mb-2">
+                        <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-swave-secondary" />
+                        <span className="text-xs sm:text-sm text-swave-secondary">Growth Cockpit</span>
                       </div>
-                      <h2 className="font-outfit text-2xl lg:text-3xl font-bold mb-2" data-testid="welcome-message">
+                      <h2 className="font-outfit text-lg sm:text-2xl lg:text-3xl font-bold mb-1 sm:mb-2" data-testid="welcome-message">
                         Welcome back, {user?.business_name}!
                       </h2>
-                      <p className="text-swave-text-muted max-w-lg">
+                      <p className="text-xs sm:text-sm text-swave-text-muted max-w-lg">
                         Your growth journey is in full swing. Here's your command center for everything happening with your brand.
                       </p>
                     </div>
-                    <div className={`flex items-center gap-3 px-4 py-3 rounded-xl ${tier.bg} ${tier.border} border`}>
-                      <Award className={`w-8 h-8 ${tier.color}`} />
+                    <div className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl ${tier.bg} ${tier.border} border`}>
+                      <Award className={`w-6 h-6 sm:w-8 sm:h-8 ${tier.color}`} />
                       <div>
-                        <p className="text-xs text-swave-text-muted">Your Plan</p>
-                        <p className={`font-bold text-lg ${tier.color}`}>{tier.name}</p>
+                        <p className="text-[10px] sm:text-xs text-swave-text-muted">Your Plan</p>
+                        <p className={`font-bold text-sm sm:text-lg ${tier.color}`}>{tier.name}</p>
                       </div>
                     </div>
                   </div>
