@@ -1178,6 +1178,260 @@ async def link_client_social_account(client_id: str, account: SocialAccountLink,
     existing = await db.social_accounts.find_one({
         "client_id": client_id,
         "platform": account.platform
+
+
+# ============== SMART CONTENT CALENDAR ==============
+
+@router.get("/admin/calendar/events")
+async def get_calendar_events(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    client_id: Optional[str] = None,
+    admin: dict = Depends(require_team_member)
+):
+    """Get calendar events (scheduled content) for the calendar view"""
+    query = {}
+    
+    if client_id:
+        query["client_id"] = client_id
+    
+    if start_date:
+        query["scheduled_date"] = {"$gte": start_date}
+    if end_date:
+        if "scheduled_date" in query:
+            query["scheduled_date"]["$lte"] = end_date
+        else:
+            query["scheduled_date"] = {"$lte": end_date}
+    
+    # Get scheduled content
+    content = await db.content_posts.find(
+        query,
+        {"_id": 0}
+    ).sort("scheduled_date", 1).to_list(500)
+    
+    # Transform to calendar events
+    events = []
+    for post in content:
+        if post.get("scheduled_date"):
+            client = await db.users.find_one({"id": post.get("client_id")}, {"business_name": 1})
+            events.append({
+                "id": post.get("id"),
+                "title": f"{post.get('platform', 'Post').title()} - {client.get('business_name', 'Client') if client else 'Unknown'}",
+                "start": post.get("scheduled_date"),
+                "end": post.get("scheduled_date"),
+                "type": "content",
+                "platform": post.get("platform"),
+                "status": post.get("status"),
+                "client_id": post.get("client_id"),
+                "client_name": client.get("business_name") if client else "Unknown",
+                "content_preview": post.get("content", "")[:100],
+                "media_url": post.get("media_urls", [None])[0] if post.get("media_urls") else None
+            })
+    
+    return {"events": events, "total": len(events)}
+
+
+@router.put("/admin/calendar/reschedule/{post_id}")
+async def reschedule_content(post_id: str, new_date: str, admin: dict = Depends(require_team_member)):
+    """Reschedule content to a new date (drag-drop support)"""
+    result = await db.content_posts.update_one(
+        {"id": post_id},
+        {"$set": {"scheduled_date": new_date, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Content not found")
+    return {"status": "rescheduled", "new_date": new_date}
+
+
+@router.get("/admin/calendar/optimal-times")
+async def get_optimal_posting_times(
+    platform: Optional[str] = None,
+    client_id: Optional[str] = None,
+    admin: dict = Depends(require_team_member)
+):
+    """Get optimal posting times based on engagement data"""
+    # Default optimal times by platform (Caribbean timezone EST-4)
+    optimal_times = {
+        "instagram": {
+            "best_days": ["Tuesday", "Wednesday", "Thursday"],
+            "best_times": ["11:00", "14:00", "19:00"],
+            "peak_engagement": "Wednesday 11:00 AM",
+            "avoid": ["Sunday early morning", "Late night after 10 PM"]
+        },
+        "facebook": {
+            "best_days": ["Wednesday", "Thursday", "Friday"],
+            "best_times": ["09:00", "13:00", "16:00"],
+            "peak_engagement": "Thursday 1:00 PM",
+            "avoid": ["Saturday", "Sunday morning"]
+        },
+        "tiktok": {
+            "best_days": ["Tuesday", "Thursday", "Friday"],
+            "best_times": ["12:00", "15:00", "21:00"],
+            "peak_engagement": "Thursday 9:00 PM",
+            "avoid": ["Monday morning", "Sunday"]
+        },
+        "twitter": {
+            "best_days": ["Tuesday", "Wednesday", "Thursday"],
+            "best_times": ["09:00", "12:00", "17:00"],
+            "peak_engagement": "Wednesday 9:00 AM",
+            "avoid": ["Weekend evenings"]
+        },
+        "linkedin": {
+            "best_days": ["Tuesday", "Wednesday", "Thursday"],
+            "best_times": ["08:00", "10:00", "12:00"],
+            "peak_engagement": "Tuesday 10:00 AM",
+            "avoid": ["Weekend", "After 6 PM"]
+        }
+    }
+    
+    if platform and platform in optimal_times:
+        return {"platform": platform, **optimal_times[platform]}
+    
+    return {"platforms": optimal_times}
+
+
+@router.get("/admin/calendar/holidays")
+async def get_holidays_and_events(year: Optional[int] = None, admin: dict = Depends(require_team_member)):
+    """Get Caribbean holidays and marketing events for content planning"""
+    current_year = year or datetime.now().year
+    
+    # Caribbean and international marketing events
+    events = [
+        {"date": f"{current_year}-01-01", "name": "New Year's Day", "type": "holiday", "content_tip": "Fresh start, goals, motivation"},
+        {"date": f"{current_year}-02-14", "name": "Valentine's Day", "type": "marketing", "content_tip": "Love, relationships, self-care"},
+        {"date": f"{current_year}-02-23", "name": "Carnival Monday", "type": "regional", "content_tip": "Caribbean culture, celebration"},
+        {"date": f"{current_year}-02-24", "name": "Carnival Tuesday", "type": "regional", "content_tip": "Costumes, music, festivities"},
+        {"date": f"{current_year}-03-08", "name": "International Women's Day", "type": "marketing", "content_tip": "Empowerment, women leaders"},
+        {"date": f"{current_year}-03-17", "name": "St. Patrick's Day", "type": "marketing", "content_tip": "Green themes, luck"},
+        {"date": f"{current_year}-04-01", "name": "April Fools", "type": "marketing", "content_tip": "Humor, pranks, fun content"},
+        {"date": f"{current_year}-05-01", "name": "Labour Day", "type": "holiday", "content_tip": "Workers appreciation"},
+        {"date": f"{current_year}-05-12", "name": "Mother's Day", "type": "marketing", "content_tip": "Family, gratitude, gifts"},
+        {"date": f"{current_year}-06-16", "name": "Father's Day", "type": "marketing", "content_tip": "Family, appreciation"},
+        {"date": f"{current_year}-06-19", "name": "Juneteenth", "type": "awareness", "content_tip": "History, culture, celebration"},
+        {"date": f"{current_year}-08-01", "name": "Emancipation Day", "type": "regional", "content_tip": "Caribbean heritage, freedom"},
+        {"date": f"{current_year}-08-31", "name": "Independence Day (T&T)", "type": "regional", "content_tip": "National pride"},
+        {"date": f"{current_year}-10-31", "name": "Halloween", "type": "marketing", "content_tip": "Costumes, spooky fun"},
+        {"date": f"{current_year}-11-11", "name": "Singles Day", "type": "marketing", "content_tip": "Sales, self-love"},
+        {"date": f"{current_year}-11-29", "name": "Black Friday", "type": "marketing", "content_tip": "Deals, shopping"},
+        {"date": f"{current_year}-12-02", "name": "Cyber Monday", "type": "marketing", "content_tip": "Online deals"},
+        {"date": f"{current_year}-12-25", "name": "Christmas", "type": "holiday", "content_tip": "Family, gifts, celebration"},
+        {"date": f"{current_year}-12-26", "name": "Boxing Day", "type": "holiday", "content_tip": "Post-Christmas sales"},
+        {"date": f"{current_year}-12-31", "name": "New Year's Eve", "type": "holiday", "content_tip": "Reflection, celebration"}
+    ]
+    
+    return {"year": current_year, "events": events}
+
+
+# ============== CLIENT PORTAL BRANDING ==============
+
+class BrandingUpdate(BaseModel):
+    company_name: Optional[str] = None
+    tagline: Optional[str] = None
+    primary_color: Optional[str] = None
+    secondary_color: Optional[str] = None
+    accent_color: Optional[str] = None
+    background_color: Optional[str] = None
+    text_color: Optional[str] = None
+    logo_url: Optional[str] = None
+    favicon_url: Optional[str] = None
+    custom_css: Optional[str] = None
+    white_label: Optional[bool] = None
+
+
+@router.get("/admin/branding")
+async def get_branding_settings(admin: dict = Depends(require_admin)):
+    """Get current branding settings"""
+    settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
+    
+    default_branding = {
+        "company_name": "SWAVE",
+        "tagline": "Growth Operating System",
+        "primary_color": "#00d4aa",
+        "secondary_color": "#9B59B6",
+        "accent_color": "#ff6b6b",
+        "background_color": "#0a0a0f",
+        "text_color": "#ffffff",
+        "logo_url": "",
+        "favicon_url": "",
+        "custom_css": "",
+        "white_label": False
+    }
+    
+    branding = settings.get("branding", {}) if settings else {}
+    return {**default_branding, **branding}
+
+
+@router.put("/admin/branding")
+async def update_branding_settings(branding: BrandingUpdate, admin: dict = Depends(require_admin)):
+    """Update branding settings"""
+    update_data = {k: v for k, v in branding.dict().items() if v is not None}
+    
+    if update_data:
+        await db.admin_settings.update_one(
+            {"type": "global"},
+            {
+                "$set": {
+                    **{f"branding.{k}": v for k, v in update_data.items()},
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            },
+            upsert=True
+        )
+    
+    return {"status": "updated", "branding": update_data}
+
+
+@router.post("/admin/branding/upload-logo")
+async def upload_branding_logo(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
+    """Upload a custom logo"""
+    allowed_types = ["image/png", "image/jpeg", "image/svg+xml", "image/webp"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Invalid file type. Use PNG, JPEG, SVG, or WebP")
+    
+    # Save file
+    file_ext = file.filename.split(".")[-1]
+    filename = f"logo_{uuid.uuid4().hex[:8]}.{file_ext}"
+    file_path = UPLOADS_DIR / filename
+    
+    content = await file.read()
+    if len(content) > 2 * 1024 * 1024:  # 2MB limit
+        raise HTTPException(status_code=400, detail="File too large. Maximum 2MB")
+    
+    with open(file_path, "wb") as f:
+        f.write(content)
+    
+    logo_url = f"/uploads/{filename}"
+    
+    # Update branding
+    await db.admin_settings.update_one(
+        {"type": "global"},
+        {"$set": {"branding.logo_url": logo_url}},
+        upsert=True
+    )
+    
+    return {"logo_url": logo_url}
+
+
+@router.get("/public/branding")
+async def get_public_branding():
+    """Get public branding settings (no auth required for client portal)"""
+    settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
+    
+    default_branding = {
+        "company_name": "SWAVE",
+        "tagline": "Growth Operating System",
+        "primary_color": "#00d4aa",
+        "secondary_color": "#9B59B6",
+        "accent_color": "#ff6b6b",
+        "background_color": "#0a0a0f",
+        "text_color": "#ffffff",
+        "logo_url": "",
+        "white_label": False
+    }
+    
+    branding = settings.get("branding", {}) if settings else {}
+    return {**default_branding, **branding}
+
     })
     
     account_id = str(uuid.uuid4())
