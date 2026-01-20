@@ -718,6 +718,11 @@ export default function AdminDashboard() {
   const [healthSummary, setHealthSummary] = useState(null);
   const [loadingHealth, setLoadingHealth] = useState(false);
   
+  // Revenue Intelligence state
+  const [revenueData, setRevenueData] = useState(null);
+  const [upsellOpportunities, setUpsellOpportunities] = useState(null);
+  const [loadingRevenue, setLoadingRevenue] = useState(false);
+  
   // Refs for click-outside handling
   const notificationsRef = useRef(null);
   
