@@ -1939,44 +1939,6 @@ async def get_all_growth_plans(admin: dict = Depends(require_admin)):
         "plans": plans,
         "total": len(plans)
     }
-            if days_old >= 30 and engagement_rate > 2:
-                all_opportunities.append({
-                    "post_id": post.get("id"),
-                    "client_id": client["id"],
-                    "client_name": client.get("business_name"),
-                    "content_preview": post.get("content", "")[:100] + "...",
-                    "platform": post.get("platform"),
-                    "media_url": post.get("media_urls", [None])[0] if post.get("media_urls") else None,
-                    "days_old": days_old,
-                    "engagement_rate": round(engagement_rate, 2),
-                    "recycle_score": round(engagement_rate * (1 + days_old / 90), 2)
-                })
-    
-    # Sort by recycle score
-    all_opportunities.sort(key=lambda x: x["recycle_score"], reverse=True)
-    
-    return {
-        "total_opportunities": len(all_opportunities),
-        "opportunities": all_opportunities[:20],  # Top 20
-        "generated_at": now.isoformat()
-    }
-
-                    "invoice_number": inv.get("invoice_number"),
-                    "client_id": inv.get("client_id"),
-                    "client_name": inv.get("client_name"),
-                    "amount": amount,
-                    "due_date": inv.get("due_date"),
-                    "days_overdue": days_overdue,
-                    "aging_bucket": bucket,
-                    "status": inv.get("status")
-                })
-        except Exception:
-            continue
-    
-    # Sort by days overdue (most overdue first)
-    overdue_items.sort(key=lambda x: x["days_overdue"], reverse=True)
-    
-    total_overdue = sum(item["amount"] for item in overdue_items)
     
     return {
         "summary": {
