@@ -976,6 +976,60 @@ export default function AdminDashboard() {
     }
   };
 
+  // Billing Intelligence handlers
+  const handleAutoInvoice = async () => {
+    setGeneratingInvoices(true);
+    try {
+      const response = await axios.post(`${API_URL}/intelligence/billing/auto-invoice`);
+      setAutoInvoiceResults(response.data);
+      toast.success(`Generated ${response.data.summary?.invoices_generated || 0} invoices`);
+      loadRevenueData();
+    } catch (error) {
+      toast.error('Failed to generate invoices');
+      console.error(error);
+    } finally {
+      setGeneratingInvoices(false);
+    }
+  };
+
+  const loadReconciliation = async () => {
+    setLoadingReconciliation(true);
+    try {
+      const response = await axios.get(`${API_URL}/intelligence/billing/reconciliation`);
+      setReconciliationData(response.data);
+    } catch (error) {
+      toast.error('Failed to load reconciliation data');
+      console.error(error);
+    } finally {
+      setLoadingReconciliation(false);
+    }
+  };
+
+  const loadUnderBilled = async () => {
+    setLoadingUnderBilled(true);
+    try {
+      const response = await axios.get(`${API_URL}/intelligence/billing/under-billed`);
+      setUnderBilledData(response.data);
+    } catch (error) {
+      toast.error('Failed to load under-billed data');
+      console.error(error);
+    } finally {
+      setLoadingUnderBilled(false);
+    }
+  };
+
+  const handleInvoiceClient = async (clientId) => {
+    try {
+      const response = await axios.post(`${API_URL}/intelligence/billing/invoice-client/${clientId}`);
+      toast.success(`Invoice ${response.data.invoice_number} created`);
+      loadUnderBilled();
+      loadRevenueData();
+    } catch (error) {
+      toast.error('Failed to create invoice');
+      console.error(error);
+    }
+  };
+
   // Handle WebSocket messages for real-time updates
   useEffect(() => {
     if (!wsMessage) return;
