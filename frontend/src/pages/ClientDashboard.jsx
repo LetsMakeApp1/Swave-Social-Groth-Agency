@@ -363,42 +363,80 @@ export default function DashboardPage() {
             </div>
             
             <div className="flex items-center gap-3">
+              {/* WebSocket Connection Status */}
+              <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-full bg-swave-surface text-xs">
+                {wsConnected ? (
+                  <>
+                    <Wifi className="w-3 h-3 text-green-500" />
+                    <span className="text-green-500">Live</span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="w-3 h-3 text-swave-text-muted" />
+                    <span className="text-swave-text-muted">Offline</span>
+                  </>
+                )}
+              </div>
+              
               {/* Notifications */}
               <div className="relative" ref={notificationsRef}>
                 <button 
                   onClick={() => setShowNotifications(!showNotifications)}
                   className="relative p-2 hover:bg-swave-surface rounded-lg transition-colors"
+                  data-testid="notifications-btn"
                 >
                   <Bell className="w-5 h-5" />
                   {notifications.length > 0 && (
-                    <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
+                    <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
                   )}
                 </button>
                 
                 {showNotifications && (
-                  <div className="absolute right-0 mt-2 w-72 bg-swave-surface border border-swave-border rounded-xl shadow-xl">
-                    <div className="p-3 border-b border-swave-border">
+                  <div className="absolute right-0 mt-2 w-80 bg-swave-surface border border-swave-border rounded-xl shadow-xl z-50">
+                    <div className="p-3 border-b border-swave-border flex items-center justify-between">
                       <h3 className="font-medium">Notifications</h3>
+                      {notifications.length > 0 && (
+                        <Badge className="bg-red-500/20 text-red-400">{notifications.length}</Badge>
+                      )}
                     </div>
-                    <div className="p-2 max-h-64 overflow-y-auto">
+                    <div className="p-2 max-h-80 overflow-y-auto">
                       {notifications.length > 0 ? notifications.map((n, i) => (
                         <button
-                          key={i}
+                          key={n.id || i}
                           onClick={() => {
-                            setActiveTab(n.type === 'approval' ? 'content' : 'billing');
+                            setActiveTab(n.type === 'approval' || n.type === 'new_content' ? 'content' : 'billing');
                             setShowNotifications(false);
                           }}
-                          className="w-full flex items-center gap-3 p-3 hover:bg-swave-bg rounded-lg text-left"
+                          className="w-full flex items-start gap-3 p-3 hover:bg-swave-bg rounded-lg text-left transition-colors"
                         >
-                          {n.type === 'approval' ? (
-                            <Clock className="w-5 h-5 text-yellow-500" />
-                          ) : (
-                            <CreditCard className="w-5 h-5 text-orange-500" />
-                          )}
-                          <span className="text-sm">{n.message}</span>
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                            n.type === 'approval' || n.type === 'new_content' ? 'bg-yellow-500/20' : 
+                            n.type === 'invoice' ? 'bg-orange-500/20' : 'bg-blue-500/20'
+                          }`}>
+                            {n.type === 'approval' || n.type === 'new_content' ? (
+                              <Clock className="w-4 h-4 text-yellow-500" />
+                            ) : n.type === 'invoice' ? (
+                              <CreditCard className="w-4 h-4 text-orange-500" />
+                            ) : (
+                              <Bell className="w-4 h-4 text-blue-500" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium">{n.title || 'Notification'}</p>
+                            <p className="text-xs text-swave-text-muted truncate">{n.message}</p>
+                            {n.timestamp && (
+                              <p className="text-xs text-swave-text-muted mt-1">
+                                {new Date(n.timestamp).toLocaleTimeString()}
+                              </p>
+                            )}
+                          </div>
                         </button>
                       )) : (
-                        <p className="text-sm text-swave-text-muted text-center py-4">No notifications</p>
+                        <div className="text-center py-8 text-swave-text-muted">
+                          <Bell className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                          <p className="text-sm">No notifications</p>
+                          <p className="text-xs mt-1">You're all caught up!</p>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -410,6 +448,7 @@ export default function DashboardPage() {
                 variant="outline" 
                 size="sm"
                 className="hidden sm:flex border-swave-border"
+                data-testid="refresh-btn"
               >
                 <RefreshCw className="w-4 h-4 mr-2" />
                 Refresh
