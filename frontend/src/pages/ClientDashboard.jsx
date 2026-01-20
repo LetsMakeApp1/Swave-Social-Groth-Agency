@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -8,7 +8,8 @@ import {
   ArrowUpRight, Eye, ThumbsUp, ThumbsDown, Send, Upload, Calendar,
   DollarSign, Star, Users, Globe, Smartphone, Share2, Instagram,
   Facebook, Twitter, Music, Plus, ExternalLink, Sparkles, Award,
-  PieChart, Activity, RefreshCw, Download, Filter, Search
+  PieChart, Activity, RefreshCw, Download, Filter, Search, Heart,
+  MessageCircle, Bookmark, Play, Image, MoreHorizontal, Wifi, WifiOff
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
@@ -17,6 +18,7 @@ import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
 import { Badge } from '../components/ui/badge';
 import { useAuth } from '../context/AuthContext';
+import useWebSocket from '../hooks/useWebSocket';
 import { toast } from 'sonner';
 import axios from 'axios';
 
