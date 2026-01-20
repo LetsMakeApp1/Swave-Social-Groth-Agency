@@ -2581,67 +2581,11 @@ export default function AdminDashboard() {
 
           {/* ============== APPROVALS TAB ============== */}
           {activeTab === 'approvals' && (
-            <div className="space-y-4">
-              <p className="text-swave-text-muted text-sm">
-                Posts waiting for client approval. Clients can approve directly from their dashboard.
-              </p>
-              
-              {pendingApprovals.length > 0 ? (
-                <div className="grid gap-4">
-                  {pendingApprovals.map((post) => {
-                    const client = clients.find(c => c.id === post.client_id);
-                    const platform = platformIcons[post.platform];
-                    return (
-                      <Card key={post.id} className="bg-swave-surface border-yellow-500/20">
-                        <CardContent className="p-4">
-                          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                            <div className="flex items-center gap-3">
-                              {platform && (
-                                <div className={`w-10 h-10 rounded-lg ${platform.bg} flex items-center justify-center`}>
-                                  {(() => { const Icon = platform.icon; return <Icon className={`w-5 h-5 ${platform.color}`} />; })()}
-                                </div>
-                              )}
-                              <div>
-                                <h4 className="font-semibold">{post.title}</h4>
-                                <p className="text-sm text-swave-text-muted">
-                                  {client?.business_name} • {post.scheduled_date ? `Due: ${new Date(post.scheduled_date).toLocaleDateString()}` : 'Not scheduled'}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Button size="sm" variant="outline" className="border-swave-border">
-                                <Eye className="w-4 h-4 mr-1" />
-                                Preview
-                              </Button>
-                              <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => updatePostStatus(post.id, 'approved')}>
-                                <CheckCircle2 className="w-4 h-4 mr-1" />
-                                Approve
-                              </Button>
-                            </div>
-                          </div>
-                          <div className="mt-3 p-3 bg-swave-bg rounded-lg">
-                            <p className="text-sm">{post.content}</p>
-                          </div>
-                          {post.client_feedback && (
-                            <div className="mt-2 p-2 bg-yellow-500/10 rounded border border-yellow-500/20">
-                              <p className="text-xs text-yellow-500 font-medium mb-1">Client Requested Changes:</p>
-                              <p className="text-sm">{post.client_feedback}</p>
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              ) : (
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardContent className="p-8 text-center">
-                    <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
-                    <p className="text-swave-text-muted">All caught up! No pending approvals.</p>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
+            <ApprovalsSection
+              pendingApprovals={pendingApprovals}
+              clients={clients}
+              updatePostStatus={updatePostStatus}
+            />
           )}
 
           {/* ============== MESSAGES TAB ============== */}
