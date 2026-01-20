@@ -330,22 +330,30 @@ export const ContentSection = ({
                   
                   return (
                     <div key={index} className="relative group">
-                      {isVideo ? (
-                        <div className="w-20 h-20 rounded-lg bg-gradient-to-br from-swave-primary/20 to-purple-500/20 flex items-center justify-center relative overflow-hidden border border-swave-border">
-                          <Video className="w-6 h-6 text-swave-primary/60 absolute" />
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="w-10 h-10 rounded-full bg-swave-primary/90 flex items-center justify-center shadow-lg">
-                              <Play className="w-5 h-5 text-white ml-0.5" fill="currentColor" />
+                      <div 
+                        className="cursor-pointer"
+                        onClick={() => setPreviewMedia({ url: mediaUrl, isVideo })}
+                      >
+                        {isVideo ? (
+                          <div className="w-20 h-20 rounded-lg bg-gradient-to-br from-swave-primary/20 to-purple-500/20 flex items-center justify-center relative overflow-hidden border border-swave-border hover:border-swave-primary transition-colors">
+                            <Video className="w-6 h-6 text-swave-primary/60 absolute" />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <div className="w-10 h-10 rounded-full bg-swave-primary/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                                <Play className="w-5 h-5 text-white ml-0.5" fill="currentColor" />
+                              </div>
                             </div>
+                            <span className="absolute bottom-1 left-1 text-[8px] bg-black/60 text-white px-1 rounded">TAP TO PREVIEW</span>
                           </div>
-                          <span className="absolute bottom-1 left-1 text-[8px] bg-black/60 text-white px-1 rounded">VIDEO</span>
-                        </div>
-                      ) : (
-                        <img src={mediaUrl} alt="" className="w-20 h-20 object-cover rounded-lg border border-swave-border" />
-                      )}
+                        ) : (
+                          <img src={mediaUrl} alt="" className="w-20 h-20 object-cover rounded-lg border border-swave-border hover:border-swave-primary transition-colors" />
+                        )}
+                      </div>
                       <button
-                        onClick={() => setNewPost({...newPost, media_urls: newPost.media_urls.filter((_, i) => i !== index)})}
-                        className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setNewPost({...newPost, media_urls: newPost.media_urls.filter((_, i) => i !== index)});
+                        }}
+                        className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
                       >
                         <X className="w-3 h-3" />
                       </button>
