@@ -945,6 +945,29 @@ export default function AdminDashboard() {
     toast.success('Data refreshed');
   };
 
+  // Load revenue data when Revenue tab is selected
+  useEffect(() => {
+    if (activeTab === 'revenue' && !revenueData) {
+      loadRevenueData();
+    }
+  }, [activeTab]);
+
+  const loadRevenueData = async () => {
+    setLoadingRevenue(true);
+    try {
+      const [revenueRes, upsellRes] = await Promise.all([
+        axios.get(`${API_URL}/intelligence/revenue/summary`),
+        axios.get(`${API_URL}/intelligence/upsell-opportunities`)
+      ]);
+      setRevenueData(revenueRes.data);
+      setUpsellOpportunities(upsellRes.data);
+    } catch (error) {
+      console.log('Revenue data not loaded:', error);
+    } finally {
+      setLoadingRevenue(false);
+    }
+  };
+
   // Handle WebSocket messages for real-time updates
   useEffect(() => {
     if (!wsMessage) return;
