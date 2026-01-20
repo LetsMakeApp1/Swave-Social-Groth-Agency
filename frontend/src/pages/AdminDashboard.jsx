@@ -3043,15 +3043,19 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-swave-bg flex" data-testid="admin-dashboard">
-      {/* Sidebar - Desktop */}
-      <aside className="hidden lg:flex flex-col w-64 fixed h-screen bg-swave-surface/50 backdrop-blur-xl border-r border-swave-border z-50">
-        <div className="p-5 border-b border-swave-border">
-          <Link to="/" className="flex items-center gap-3">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-10 w-10 object-contain rounded-lg" />
+    <div className="min-h-screen bg-swave-bg flex hex-grid" data-testid="admin-dashboard">
+      {/* Sidebar - Desktop - Glassmorphism */}
+      <aside className="hidden lg:flex flex-col w-64 fixed h-screen glass border-r border-white/5 z-50">
+        <div className="p-5 border-b border-white/5">
+          <Link to="/" className="flex items-center gap-3 group">
+            <div className="relative">
+              <div className="hexagon w-12 h-12 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center transition-transform group-hover:scale-105">
+                <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain rounded" />
+              </div>
+            </div>
             <div>
-              <span className="font-outfit font-bold text-lg text-white">SWAVE</span>
-              <p className="text-xs text-swave-secondary font-medium">Admin Panel</p>
+              <span className="font-outfit font-bold text-xl gradient-text">SWAVE</span>
+              <p className="text-xs text-swave-text-muted font-medium">Growth OS</p>
             </div>
           </Link>
         </div>
@@ -3063,27 +3067,27 @@ export default function AdminDashboard() {
                 <button
                   onClick={() => { setActiveTab(item.id); setSearchTerm(''); setFilterStatus('all'); }}
                   data-testid={`admin-nav-${item.id}`}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 ${
                     activeTab === item.id 
-                      ? 'bg-swave-secondary/10 text-swave-secondary border border-swave-secondary/20' 
-                      : 'text-swave-text-muted hover:bg-swave-surface hover:text-white'
+                      ? 'bg-gradient-to-r from-[#FF6B6B]/20 to-[#FF8E53]/10 text-white border border-[#FF6B6B]/30 shadow-glow-coral' 
+                      : 'text-swave-text-muted hover:bg-white/5 hover:text-white'
                   }`}
                 >
-                  <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-swave-secondary' : item.color}`} strokeWidth={1.5} />
+                  <item.icon className={`w-5 h-5 transition-colors ${activeTab === item.id ? 'text-[#FF6B6B]' : ''}`} strokeWidth={1.5} />
                   <span className="font-medium text-sm">{item.label}</span>
                   {item.id === 'approvals' && pendingApprovals.length > 0 && (
-                    <span className="ml-auto bg-yellow-500 text-black text-xs font-bold px-1.5 py-0.5 rounded-full" title="Pending approvals">
+                    <span className="ml-auto bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-glow-coral" title="Pending approvals">
                       {pendingApprovals.length}
                     </span>
                   )}
                   {item.id === 'communications' && messages.filter(m => m.status === 'open').length > 0 && (
-                    <span className="ml-auto bg-green-500 text-black text-xs font-bold px-1.5 py-0.5 rounded-full" title="Unread messages">
+                    <span className="ml-auto bg-swave-success text-black text-xs font-bold px-2 py-0.5 rounded-full" title="Unread messages">
                       {messages.filter(m => m.status === 'open').length}
                     </span>
                   )}
                   {item.id === 'content' && scheduledPosts.length > 0 && (
-                    <span className="ml-auto bg-blue-500/20 text-blue-400 text-xs font-bold px-1.5 py-0.5 rounded-full" title="Scheduled posts">
-                      {scheduledPosts.length} sched
+                    <span className="ml-auto bg-swave-accent/20 text-swave-accent text-xs font-bold px-2 py-0.5 rounded-full" title="Scheduled posts">
+                      {scheduledPosts.length}
                     </span>
                   )}
                 </button>
@@ -3092,15 +3096,15 @@ export default function AdminDashboard() {
           </ul>
         </nav>
 
-        <div className="p-3 border-t border-swave-border">
-          <div className="px-3 py-2 mb-2 rounded-lg bg-swave-bg/50">
+        <div className="p-3 border-t border-white/5">
+          <div className="px-3 py-2 mb-2 rounded-xl bg-white/5">
             <p className="text-xs text-swave-text-muted truncate">{user?.email}</p>
-            <p className="text-xs font-medium text-swave-secondary">Administrator</p>
+            <p className="text-xs font-semibold gradient-text">Administrator</p>
           </div>
           <Button
             variant="ghost"
             onClick={handleLogout}
-            className="w-full justify-start text-swave-text-muted hover:text-white hover:bg-red-500/10"
+            className="w-full justify-start text-swave-text-muted hover:text-white hover:bg-swave-error/10 rounded-xl transition-all"
             data-testid="admin-logout-btn"
           >
             <LogOut className="w-4 h-4 mr-3" />
