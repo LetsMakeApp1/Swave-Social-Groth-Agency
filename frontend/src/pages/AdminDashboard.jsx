@@ -4604,12 +4604,14 @@ export default function AdminDashboard() {
                         </div>
                         <div>
                           <Label className="text-xs">Scheduled Date</Label>
-                          <Input 
-                            type="date"
-                            value={editingPost.scheduled_date?.split('T')[0] || ''}
-                            onChange={(e) => setEditingPost({...editingPost, scheduled_date: e.target.value})}
-                            className="bg-swave-bg border-swave-border mt-1"
-                          />
+                          <div className="mt-1">
+                            <DatePicker
+                              date={editingPost.scheduled_date ? new Date(editingPost.scheduled_date) : undefined}
+                              onDateChange={(date) => setEditingPost({...editingPost, scheduled_date: date ? date.toISOString().split('T')[0] : ''})}
+                              placeholder="Select date"
+                              minDate={new Date()}
+                            />
+                          </div>
                         </div>
                       </div>
                       
