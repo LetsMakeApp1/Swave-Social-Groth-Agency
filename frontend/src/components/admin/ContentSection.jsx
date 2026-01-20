@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { 
   Plus, FileText, Zap, Hash, Clock, Grid, List, Edit, Trash2, X,
-  Instagram, Facebook, Twitter, Linkedin, Music, Loader2, Image, Upload
+  Instagram, Facebook, Twitter, Linkedin, Music, Loader2, Image, Upload, Play, Video
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
