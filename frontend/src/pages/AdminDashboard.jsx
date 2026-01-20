@@ -713,6 +713,10 @@ export default function AdminDashboard() {
   const [aiTone, setAiTone] = useState('professional'); // professional, casual, playful, urgent
   const [aiTopic, setAiTopic] = useState('');
   
+  // Client Health state
+  const [healthSummary, setHealthSummary] = useState(null);
+  const [loadingHealth, setLoadingHealth] = useState(false);
+  
   // Refs for click-outside handling
   const notificationsRef = useRef(null);
   
