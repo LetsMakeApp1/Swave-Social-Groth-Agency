@@ -1753,6 +1753,165 @@ async def get_all_recycle_opportunities(admin: dict = Depends(require_admin)):
         for post in content:
             engagement = post.get("engagement", {})
             likes = engagement.get("likes", 0)
+
+
+# ============== AI GROWTH STRATEGIST ==============
+
+@router.post("/growth-plan/generate/{client_id}")
+async def generate_growth_plan(client_id: str, admin: dict = Depends(require_admin)):
+    """
+    Generate an AI-powered monthly Growth Plan for a client.
+    Uses GPT-5.2 to analyze performance and recommend strategies.
+    """
+    from emergentintegrations.llm.chat import chat, UserMessage
+    
+    # Get client info
+    client = await db.users.find_one({"id": client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    now = datetime.now(timezone.utc)
+    current_month = now.strftime("%B %Y")
+    
+    # Gather client data for AI analysis
+    # 1. Recent content performance
+    content = await db.content_posts.find({
+        "client_id": client_id,
+        "status": {"$in": ["published", "approved"]}
+    }, {"_id": 0}).sort("created_at", -1).limit(20).to_list(20)
+    
+    # 2. Health score
+    health_data = await calculate_health_score(client_id)
+    
+    # 3. Recent activity
+    thirty_days_ago = (now - timedelta(days=30)).isoformat()
+    recent_posts = await db.content_posts.count_documents({
+        "client_id": client_id,
+        "created_at": {"$gte": thirty_days_ago}
+    })
+    
+    # 4. Platform distribution
+    platform_counts = {}
+    for post in content:
+        platform = post.get("platform", "unknown")
+        platform_counts[platform] = platform_counts.get(platform, 0) + 1
+    
+    # 5. Engagement summary
+    total_likes = sum(p.get("engagement", {}).get("likes", 0) for p in content)
+    total_comments = sum(p.get("engagement", {}).get("comments", 0) for p in content)
+    avg_engagement = round((total_likes + total_comments) / max(len(content), 1), 1)
+    
+    # Build context for AI
+    context = f"""
+    Client: {client.get('business_name', 'Business')}
+    Industry: {client.get('industry', 'General')}
+    Current Tier: {client.get('tier', 'starter').capitalize()}
+    Health Score: {health_data.get('overall_score', 0)}/100
+    
+    Last 30 Days Activity:
+    - Posts Published: {recent_posts}
+    - Total Content Pieces: {len(content)}
+    - Average Engagement: {avg_engagement} interactions/post
+    
+    Platform Distribution:
+    {chr(10).join(f'- {k}: {v} posts' for k, v in platform_counts.items())}
+    
+    Health Score Breakdown:
+    - Activity Score: {health_data.get('components', {}).get('activity_score', 0)}
+    - Engagement Score: {health_data.get('components', {}).get('engagement_score', 0)}
+    - Communication Score: {health_data.get('components', {}).get('communication_score', 0)}
+    
+    Top Performing Content Types: {', '.join(set(p.get('post_type', 'image') for p in content[:5]))}
+    """
+    
+    prompt = f"""You are a social media growth strategist for SWAVE, a Caribbean digital marketing agency.
+    
+    Analyze this client's data and create a personalized Growth Plan for {current_month}.
+    
+    {context}
+    
+    Create a Growth Plan with:
+    1. **Executive Summary** (2-3 sentences on current state and main opportunity)
+    2. **Key Metrics to Track** (3 specific KPIs with target numbers)
+    3. **Content Strategy** (Platform focus, content types, posting frequency recommendations)
+    4. **Growth Tactics** (3 specific actionable tactics with expected impact)
+    5. **Risk Mitigation** (1-2 potential challenges and how to address them)
+    6. **Monthly Goals** (3 SMART goals for the month)
+    
+    Be specific, actionable, and realistic for a Caribbean market. Use EC$ for any monetary references.
+    Format as clean sections with headers. Keep it concise but impactful."""
+    
+    try:
+        EMERGENT_API_KEY = os.environ.get('EMERGENT_API_KEY')
+        if not EMERGENT_API_KEY:
+            raise HTTPException(status_code=500, detail="AI service not configured")
+        
+        response = await chat(
+            api_key=EMERGENT_API_KEY,
+            model="gpt-5.2",
+            messages=[UserMessage(content=prompt)]
+        )
+        
+        growth_plan_content = response.content if hasattr(response, 'content') else str(response)
+        
+        # Store the growth plan
+        growth_plan_doc = {
+            "id": str(uuid.uuid4()),
+            "client_id": client_id,
+            "client_name": client.get("business_name"),
+            "month": current_month,
+            "content": growth_plan_content,
+            "context_data": {
+                "health_score": health_data.get("overall_score"),
+                "recent_posts": recent_posts,
+                "avg_engagement": avg_engagement,
+                "platforms": platform_counts
+            },
+            "created_at": now.isoformat(),
+            "created_by": admin["id"]
+        }
+        
+        await db.growth_plans.insert_one(growth_plan_doc)
+        growth_plan_doc.pop("_id", None)
+        
+        return {
+            "success": True,
+            "growth_plan": growth_plan_doc
+        }
+        
+    except Exception as e:
+        logger.error(f"Growth plan generation error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate growth plan: {str(e)}")
+
+
+@router.get("/growth-plan/{client_id}")
+async def get_growth_plans(client_id: str, admin: dict = Depends(require_admin)):
+    """Get all growth plans for a client"""
+    plans = await db.growth_plans.find(
+        {"client_id": client_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(20)
+    
+    return {
+        "client_id": client_id,
+        "plans": plans,
+        "total": len(plans)
+    }
+
+
+@router.get("/growth-plans/all")
+async def get_all_growth_plans(admin: dict = Depends(require_admin)):
+    """Get recent growth plans across all clients"""
+    plans = await db.growth_plans.find(
+        {},
+        {"_id": 0}
+    ).sort("created_at", -1).limit(50).to_list(50)
+    
+    return {
+        "plans": plans,
+        "total": len(plans)
+    }
+
             comments = engagement.get("comments", 0)
             shares = engagement.get("shares", 0)
             reach = engagement.get("reach", 100)
