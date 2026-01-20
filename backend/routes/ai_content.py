@@ -542,7 +542,7 @@ Use the client's business name and speak directly to them."""
 
     stats_summary = f"""
 Client: {stats['client']['business_name']}
-Tier: {stats['client']['tier'].title()}
+Tier: {(stats['client']['tier'] or 'starter').title()}
 Industry: {stats['client']['industry']}
 Report Period: {stats['period']['month_name']} {stats['period']['year']}
 
