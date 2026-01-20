@@ -56,7 +56,78 @@ class PayPalOrderCreate(BaseModel):
     return_url: str
     cancel_url: str
 
+class InvoicePaymentRequest(BaseModel):
+    invoice_id: str
+    origin_url: str
+
 # ============== STRIPE ROUTES ==============
+
+@router.post("/payments/invoice-checkout")
+async def create_invoice_checkout(request: Request, payment_data: InvoicePaymentRequest, current_user: dict = Depends(get_current_user)):
+    """Create a Stripe checkout session for paying an invoice"""
+    # Get the invoice
+    invoice = await db.invoices.find_one({"id": payment_data.invoice_id})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    if invoice.get("status") == "paid":
+        raise HTTPException(status_code=400, detail="Invoice is already paid")
+    
+    # Get dynamic payment settings
+    payment_settings = await get_payment_settings()
+    ec_to_usd_rate = payment_settings.get("ec_to_usd_rate", 2.7)
+    
+    # Convert EC$ to USD for Stripe
+    amount_ec = invoice.get("amount", 0)
+    amount_usd = round(amount_ec / ec_to_usd_rate, 2)
+    
+    host_url = str(request.base_url).rstrip('/')
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    
+    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+    
+    success_url = f"{payment_data.origin_url}/dashboard?payment=success&invoice={payment_data.invoice_id}"
+    cancel_url = f"{payment_data.origin_url}/dashboard?payment=cancelled"
+    
+    checkout_request = CheckoutSessionRequest(
+        amount=float(amount_usd),
+        currency="usd",
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={
+            "type": "invoice_payment",
+            "invoice_id": payment_data.invoice_id,
+            "invoice_number": invoice.get("invoice_number", ""),
+            "client_id": invoice.get("client_id", "")
+        },
+        payment_methods=["card"]
+    )
+    
+    session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_request)
+    
+    # Store transaction with invoice_id for webhook processing
+    transaction_doc = {
+        "id": str(uuid.uuid4()),
+        "session_id": session.session_id,
+        "invoice_id": payment_data.invoice_id,
+        "amount": amount_usd,
+        "amount_ec": amount_ec,
+        "currency": "usd",
+        "ec_to_usd_rate": ec_to_usd_rate,
+        "type": "invoice_payment",
+        "status": "initiated",
+        "payment_status": "pending",
+        "user_id": current_user.get("id"),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.payment_transactions.insert_one(transaction_doc)
+    
+    return {
+        "url": session.url,
+        "session_id": session.session_id,
+        "amount_ec": amount_ec,
+        "amount_usd": amount_usd
+    }
 
 @router.post("/payments/checkout")
 async def create_checkout(request: Request, payment_data: OnboardingPaymentRequest):
