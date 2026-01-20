@@ -1825,7 +1825,7 @@ async def generate_growth_plan(client_id: str, admin: dict = Depends(require_adm
     Generate an AI-powered monthly Growth Plan for a client.
     Uses GPT-5.2 to analyze performance and recommend strategies.
     """
-    from emergentintegrations.llm.chat import chat, UserMessage
+    from emergentintegrations.llm.chat import LlmChat, UserMessage
     
     # Get client info
     client = await db.users.find_one({"id": client_id}, {"_id": 0})
