@@ -167,6 +167,7 @@ async def stripe_webhook(request: Request):
     try:
         webhook_response = await stripe_checkout.handle_webhook(body, signature)
         
+        # Update payment transaction
         await db.payment_transactions.update_one(
             {"session_id": webhook_response.session_id},
             {"$set": {
@@ -176,6 +177,26 @@ async def stripe_webhook(request: Request):
                 "updated_at": datetime.now(timezone.utc).isoformat()
             }}
         )
+        
+        # Auto-update invoice status if payment was successful
+        if webhook_response.payment_status == "paid":
+            # Find the transaction to get invoice info
+            transaction = await db.payment_transactions.find_one({"session_id": webhook_response.session_id})
+            if transaction:
+                invoice_id = transaction.get("invoice_id") or transaction.get("metadata", {}).get("invoice_id")
+                if invoice_id:
+                    # Update the invoice to paid
+                    await db.invoices.update_one(
+                        {"id": invoice_id},
+                        {"$set": {
+                            "status": "paid",
+                            "paid_at": datetime.now(timezone.utc).isoformat(),
+                            "payment_method": "stripe",
+                            "payment_session_id": webhook_response.session_id,
+                            "updated_at": datetime.now(timezone.utc).isoformat()
+                        }}
+                    )
+                    logger.info(f"Auto-updated invoice {invoice_id} to paid status")
         
         return {"status": "success"}
     except Exception as e:
