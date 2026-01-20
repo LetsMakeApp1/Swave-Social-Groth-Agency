@@ -116,9 +116,7 @@ const StatCard = ({ label, value, change, icon: Icon, trend = 'up', variant = 'p
   );
 };
 
-// Content Calendar Component
-// Smart Content Calendar Component with AI-powered features
-const ContentCalendar = ({ content, clients, onDateClick, onPostClick }) => {
+// Content Calendar Component (moved to separate file)
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);
   const [holidays, setHolidays] = useState([]);
