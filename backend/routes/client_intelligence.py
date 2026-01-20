@@ -1939,20 +1939,6 @@ async def get_all_growth_plans(admin: dict = Depends(require_admin)):
         "plans": plans,
         "total": len(plans)
     }
-
-            comments = engagement.get("comments", 0)
-            shares = engagement.get("shares", 0)
-            reach = engagement.get("reach", 100)
-            
-            engagement_rate = ((likes + comments * 2 + shares * 3) / max(reach, 1)) * 100
-            
-            try:
-                created = datetime.fromisoformat(post.get("created_at", "").replace("Z", "+00:00"))
-                days_old = (now - created).days
-            except:
-                days_old = 30
-            
-            # Only suggest posts older than 30 days with decent engagement
             if days_old >= 30 and engagement_rate > 2:
                 all_opportunities.append({
                     "post_id": post.get("id"),
