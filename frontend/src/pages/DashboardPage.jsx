@@ -1865,7 +1865,7 @@ export default function DashboardPage() {
                   {!autoPay && (
                     <div className="mt-4 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
                       <p className="text-sm text-yellow-500">
-                        Auto-pay is disabled. You'll receive invoice reminders before each payment is due.
+                        Auto-pay is disabled. You will receive invoice reminders before each payment is due.
                       </p>
                     </div>
                   )}
