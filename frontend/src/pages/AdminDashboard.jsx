@@ -4001,59 +4001,13 @@ export default function AdminDashboard() {
 
           {/* ============== ANALYTICS TAB ============== */}
           {activeTab === 'analytics' && (
-            <div className="space-y-6">
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                  { label: 'Total Leads', value: leads.length, change: '+12%', up: true },
-                  { label: 'Conversion Rate', value: `${stats?.conversion_rate || 0}%`, change: '+5%', up: true },
-                  { label: 'Avg. Response Time', value: '2.4h', change: '-18%', up: true },
-                  { label: 'Client Satisfaction', value: '94%', change: '+2%', up: true },
-                ].map((stat, i) => (
-                  <Card key={i} className="bg-swave-surface border-swave-border">
-                    <CardContent className="p-4">
-                      <p className="text-xs text-swave-text-muted mb-1">{stat.label}</p>
-                      <div className="flex items-end justify-between">
-                        <p className="text-2xl font-bold">{stat.value}</p>
-                        <span className={`text-xs flex items-center ${stat.up ? 'text-green-500' : 'text-red-500'}`}>
-                          {stat.up ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                          {stat.change}
-                        </span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-
-              <Card className="bg-swave-surface border-swave-border">
-                <CardHeader>
-                  <CardTitle className="font-outfit text-base">Quiz Results Distribution</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {['starter', 'growth', 'scale'].map((tier) => {
-                      const count = quizResults.filter(r => r.tier === tier).length;
-                      const total = quizResults.length || 1;
-                      const percent = Math.round((count / total) * 100);
-                      const config = tierConfig[tier];
-                      return (
-                        <div key={tier}>
-                          <div className="flex justify-between text-sm mb-1">
-                            <span className={config.color}>{config.label}</span>
-                            <span className="text-swave-text-muted">{count} ({percent}%)</span>
-                          </div>
-                          <div className="h-2 bg-swave-bg rounded-full overflow-hidden">
-                            <div 
-                              className={`h-full rounded-full transition-all ${tier === 'starter' ? 'bg-blue-500' : tier === 'growth' ? 'bg-swave-primary' : 'bg-swave-secondary'}`}
-                              style={{ width: `${percent}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            <AnalyticsDashboard 
+              leads={leads} 
+              quizResults={quizResults} 
+              clients={clients}
+              stats={stats}
+              tierConfig={tierConfig}
+            />
           )}
 
           {/* ============== REVENUE INTELLIGENCE TAB ============== */}
