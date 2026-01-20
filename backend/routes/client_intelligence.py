@@ -1596,6 +1596,198 @@ async def get_overdue_invoices(admin: dict = Depends(require_admin)):
             if days_overdue > 0:
                 overdue_items.append({
                     "invoice_id": inv.get("id"),
+
+
+# ============== AUTO-RECYCLE WINNING CONTENT ==============
+
+@router.get("/content/top-performers/{client_id}")
+async def get_top_performing_content(client_id: str, admin: dict = Depends(require_admin)):
+    """
+    Identify top-performing content that can be recycled.
+    Analyzes engagement metrics to find winners.
+    """
+    # Get all published content for client
+    content = await db.content_posts.find({
+        "client_id": client_id,
+        "status": {"$in": ["published", "approved"]}
+    }, {"_id": 0}).to_list(500)
+    
+    if not content:
+        return {
+            "client_id": client_id,
+            "top_performers": [],
+            "recycle_suggestions": [],
+            "message": "No published content found"
+        }
+    
+    # Calculate performance scores
+    scored_content = []
+    for post in content:
+        # Get engagement data (simulated if not available from social APIs)
+        engagement = post.get("engagement", {})
+        likes = engagement.get("likes", 0)
+        comments = engagement.get("comments", 0)
+        shares = engagement.get("shares", 0)
+        reach = engagement.get("reach", 100)  # Default reach
+        
+        # Calculate engagement rate
+        engagement_total = likes + (comments * 2) + (shares * 3)  # Weight comments/shares higher
+        engagement_rate = (engagement_total / max(reach, 1)) * 100
+        
+        # Calculate recency penalty (older content is better candidate for recycling)
+        try:
+            created = datetime.fromisoformat(post.get("created_at", "").replace("Z", "+00:00"))
+            days_old = (datetime.now(timezone.utc) - created).days
+        except:
+            days_old = 30
+        
+        # Performance score: high engagement + older = good recycle candidate
+        recycle_score = engagement_rate * (1 + (days_old / 90))  # Boost score for older content
+        
+        scored_content.append({
+            "id": post.get("id"),
+            "content": post.get("content", "")[:200],
+            "platform": post.get("platform"),
+            "media_urls": post.get("media_urls", []),
+            "post_type": post.get("post_type", "image"),
+            "hashtags": post.get("hashtags"),
+            "created_at": post.get("created_at"),
+            "days_old": days_old,
+            "engagement": {
+                "likes": likes,
+                "comments": comments,
+                "shares": shares,
+                "reach": reach,
+                "rate": round(engagement_rate, 2)
+            },
+            "performance_score": round(engagement_rate, 2),
+            "recycle_score": round(recycle_score, 2)
+        })
+    
+    # Sort by performance score
+    top_performers = sorted(scored_content, key=lambda x: x["performance_score"], reverse=True)[:10]
+    
+    # Filter for recycle suggestions (high engagement + at least 30 days old)
+    recycle_candidates = [p for p in scored_content if p["days_old"] >= 30 and p["performance_score"] > 2]
+    recycle_suggestions = sorted(recycle_candidates, key=lambda x: x["recycle_score"], reverse=True)[:5]
+    
+    return {
+        "client_id": client_id,
+        "total_posts_analyzed": len(content),
+        "top_performers": top_performers,
+        "recycle_suggestions": recycle_suggestions,
+        "insights": {
+            "avg_engagement_rate": round(sum(p["engagement"]["rate"] for p in scored_content) / len(scored_content), 2) if scored_content else 0,
+            "best_platform": max(set(p["platform"] for p in top_performers), key=lambda x: sum(1 for p in top_performers if p["platform"] == x)) if top_performers else None,
+            "best_post_type": max(set(p["post_type"] for p in top_performers), key=lambda x: sum(1 for p in top_performers if p["post_type"] == x)) if top_performers else None
+        }
+    }
+
+
+@router.post("/content/recycle/{post_id}")
+async def recycle_content(post_id: str, new_platforms: List[str] = None, admin: dict = Depends(require_admin)):
+    """
+    Create a recycled version of a top-performing post.
+    Can be posted to different platforms with fresh scheduling.
+    """
+    import uuid as uuid_module
+    
+    # Get original post
+    original = await db.content_posts.find_one({"id": post_id}, {"_id": 0})
+    if not original:
+        raise HTTPException(status_code=404, detail="Post not found")
+    
+    now = datetime.now(timezone.utc)
+    platforms = new_platforms or [original.get("platform")]
+    
+    recycled_posts = []
+    for platform in platforms:
+        recycled_doc = {
+            "id": str(uuid_module.uuid4()),
+            "client_id": original.get("client_id"),
+            "content": original.get("content"),
+            "platform": platform,
+            "media_urls": original.get("media_urls"),
+            "hashtags": original.get("hashtags"),
+            "post_type": original.get("post_type", "image"),
+            "status": "draft",
+            "recycled_from": post_id,
+            "created_at": now.isoformat(),
+            "is_recycled": True
+        }
+        
+        await db.content_posts.insert_one(recycled_doc)
+        recycled_doc.pop("_id", None)
+        recycled_posts.append(recycled_doc)
+    
+    return {
+        "success": True,
+        "message": f"Created {len(recycled_posts)} recycled post(s)",
+        "recycled_posts": recycled_posts,
+        "original_post_id": post_id
+    }
+
+
+@router.get("/content/recycle-opportunities")
+async def get_all_recycle_opportunities(admin: dict = Depends(require_admin)):
+    """
+    Get recycle opportunities across all clients.
+    Shows content that performed well and is ready for recycling.
+    """
+    # Get all clients
+    clients = await db.users.find(
+        {"role": {"$ne": "admin"}},
+        {"_id": 0, "id": 1, "business_name": 1}
+    ).to_list(100)
+    
+    all_opportunities = []
+    now = datetime.now(timezone.utc)
+    
+    for client in clients:
+        content = await db.content_posts.find({
+            "client_id": client["id"],
+            "status": {"$in": ["published", "approved"]},
+            "is_recycled": {"$ne": True}  # Don't suggest already recycled content
+        }, {"_id": 0}).to_list(100)
+        
+        for post in content:
+            engagement = post.get("engagement", {})
+            likes = engagement.get("likes", 0)
+            comments = engagement.get("comments", 0)
+            shares = engagement.get("shares", 0)
+            reach = engagement.get("reach", 100)
+            
+            engagement_rate = ((likes + comments * 2 + shares * 3) / max(reach, 1)) * 100
+            
+            try:
+                created = datetime.fromisoformat(post.get("created_at", "").replace("Z", "+00:00"))
+                days_old = (now - created).days
+            except:
+                days_old = 30
+            
+            # Only suggest posts older than 30 days with decent engagement
+            if days_old >= 30 and engagement_rate > 2:
+                all_opportunities.append({
+                    "post_id": post.get("id"),
+                    "client_id": client["id"],
+                    "client_name": client.get("business_name"),
+                    "content_preview": post.get("content", "")[:100] + "...",
+                    "platform": post.get("platform"),
+                    "media_url": post.get("media_urls", [None])[0] if post.get("media_urls") else None,
+                    "days_old": days_old,
+                    "engagement_rate": round(engagement_rate, 2),
+                    "recycle_score": round(engagement_rate * (1 + days_old / 90), 2)
+                })
+    
+    # Sort by recycle score
+    all_opportunities.sort(key=lambda x: x["recycle_score"], reverse=True)
+    
+    return {
+        "total_opportunities": len(all_opportunities),
+        "opportunities": all_opportunities[:20],  # Top 20
+        "generated_at": now.isoformat()
+    }
+
                     "invoice_number": inv.get("invoice_number"),
                     "client_id": inv.get("client_id"),
                     "client_name": inv.get("client_name"),
