@@ -324,27 +324,22 @@ export const ContentSection = ({
                   const mediaUrl = typeof item === 'object' ? item.url : item;
                   const isVideo = typeof item === 'object' 
                     ? item.is_video 
-                    : (typeof mediaUrl === 'string' && (mediaUrl.includes('.mp4') || mediaUrl.includes('video')));
+                    : (typeof mediaUrl === 'string' && /\.(mp4|mov|webm|avi|mpeg)$/i.test(mediaUrl));
                   
                   return (
                     <div key={index} className="relative group">
                       {isVideo ? (
-                        <div className="w-20 h-20 rounded-lg bg-swave-bg flex items-center justify-center relative overflow-hidden">
-                          <video 
-                            src={mediaUrl} 
-                            className="w-full h-full object-cover" 
-                            preload="metadata"
-                            muted
-                            playsInline
-                          />
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                            <div className="w-8 h-8 rounded-full bg-white/80 flex items-center justify-center">
-                              <div className="w-0 h-0 border-l-[8px] border-l-swave-bg border-y-[5px] border-y-transparent ml-1" />
+                        <div className="w-20 h-20 rounded-lg bg-gradient-to-br from-swave-primary/20 to-purple-500/20 flex items-center justify-center relative overflow-hidden border border-swave-border">
+                          <Video className="w-6 h-6 text-swave-primary/60 absolute" />
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="w-10 h-10 rounded-full bg-swave-primary/90 flex items-center justify-center shadow-lg">
+                              <Play className="w-5 h-5 text-white ml-0.5" fill="currentColor" />
                             </div>
                           </div>
+                          <span className="absolute bottom-1 left-1 text-[8px] bg-black/60 text-white px-1 rounded">VIDEO</span>
                         </div>
                       ) : (
-                        <img src={mediaUrl} alt="" className="w-20 h-20 object-cover rounded-lg" />
+                        <img src={mediaUrl} alt="" className="w-20 h-20 object-cover rounded-lg border border-swave-border" />
                       )}
                       <button
                         onClick={() => setNewPost({...newPost, media_urls: newPost.media_urls.filter((_, i) => i !== index)})}
