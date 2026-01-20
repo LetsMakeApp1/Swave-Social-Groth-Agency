@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
   Plus, FileText, Zap, Hash, Clock, Grid, List, Edit, Trash2, X,
   Instagram, Facebook, Twitter, Linkedin, Music, Loader2, Image, Upload, Play, Video
@@ -16,6 +16,106 @@ import axios from 'axios';
 import { toast } from 'sonner';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+
+// Video Thumbnail Component - captures actual frame from video
+const VideoThumbnail = ({ src, onClick, onRemove, showRemove = true }) => {
+  const [thumbnail, setThumbnail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    if (!src) return;
+    
+    const video = document.createElement('video');
+    video.crossOrigin = 'anonymous';
+    video.preload = 'metadata';
+    video.muted = true;
+    video.playsInline = true;
+    
+    const handleLoadedData = () => {
+      // Seek to 0.5 seconds or 10% of duration for better thumbnail
+      video.currentTime = Math.min(0.5, video.duration * 0.1);
+    };
+    
+    const handleSeeked = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth || 160;
+        canvas.height = video.videoHeight || 160;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        setThumbnail(dataUrl);
+        setLoading(false);
+      } catch (e) {
+        console.log('Could not generate thumbnail:', e);
+        setLoading(false);
+      }
+    };
+    
+    const handleError = () => {
+      console.log('Video load error, using placeholder');
+      setLoading(false);
+    };
+    
+    video.addEventListener('loadeddata', handleLoadedData);
+    video.addEventListener('seeked', handleSeeked);
+    video.addEventListener('error', handleError);
+    
+    // Set source and start loading
+    video.src = src;
+    video.load();
+    
+    // Timeout fallback
+    const timeout = setTimeout(() => {
+      if (loading) setLoading(false);
+    }, 5000);
+    
+    return () => {
+      video.removeEventListener('loadeddata', handleLoadedData);
+      video.removeEventListener('seeked', handleSeeked);
+      video.removeEventListener('error', handleError);
+      clearTimeout(timeout);
+      video.src = '';
+    };
+  }, [src]);
+
+  return (
+    <div className="relative group">
+      <div 
+        className="w-20 h-20 rounded-lg overflow-hidden border border-swave-border hover:border-swave-primary transition-colors cursor-pointer relative"
+        onClick={onClick}
+      >
+        {loading ? (
+          <div className="w-full h-full bg-gradient-to-br from-swave-primary/20 to-purple-500/20 flex items-center justify-center">
+            <Loader2 className="w-5 h-5 text-swave-primary animate-spin" />
+          </div>
+        ) : thumbnail ? (
+          <img src={thumbnail} alt="Video thumbnail" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-swave-primary/20 to-purple-500/20 flex items-center justify-center">
+            <Video className="w-6 h-6 text-swave-primary/60" />
+          </div>
+        )}
+        {/* Play button overlay */}
+        <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/40 transition-colors">
+          <div className="w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+            <Play className="w-4 h-4 text-swave-bg ml-0.5" fill="currentColor" />
+          </div>
+        </div>
+        <span className="absolute bottom-1 left-1 text-[8px] bg-black/70 text-white px-1.5 py-0.5 rounded font-medium">VIDEO</span>
+      </div>
+      {showRemove && onRemove && (
+        <button
+          onClick={(e) => { e.stopPropagation(); onRemove(); }}
+          className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+        >
+          <X className="w-3 h-3" />
+        </button>
+      )}
+    </div>
+  );
+};
 
 // Platform icons configuration
 const platformIcons = {
