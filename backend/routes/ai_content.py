@@ -388,3 +388,268 @@ async def get_content_type_recommendation(
         "reason": rec["reason"],
         "all_types": PLATFORM_SPECS.get(platform, {}).get("content_types", [])
     }
+
+
+
+# ============== AI MONTHLY REPORT WRITER ==============
+
+class MonthlyReportRequest(BaseModel):
+    client_id: str
+    month: Optional[int] = None  # 1-12, defaults to previous month
+    year: Optional[int] = None
+
+async def get_client_monthly_stats(client_id: str, month: int, year: int) -> dict:
+    """Gather all client statistics for the month"""
+    from datetime import datetime, timedelta
+    from calendar import monthrange
+    
+    # Calculate date range for the month
+    start_date = datetime(year, month, 1)
+    _, last_day = monthrange(year, month)
+    end_date = datetime(year, month, last_day, 23, 59, 59)
+    
+    start_iso = start_date.isoformat()
+    end_iso = end_date.isoformat()
+    
+    # Get client info
+    client = await db.users.find_one({"id": client_id}, {"_id": 0, "password_hash": 0})
+    if not client:
+        return None
+    
+    # Get posts for the month
+    posts = await db.content_posts.find({
+        "client_id": client_id,
+        "created_at": {"$gte": start_iso, "$lte": end_iso}
+    }, {"_id": 0}).to_list(100)
+    
+    # Calculate post stats
+    total_posts = len(posts)
+    approved_posts = len([p for p in posts if p.get("status") == "approved"])
+    published_posts = len([p for p in posts if p.get("status") == "published"])
+    
+    # Engagement stats
+    total_engagement = sum(p.get("engagement", 0) for p in posts)
+    total_reach = sum(p.get("reach", 0) for p in posts)
+    total_clicks = sum(p.get("clicks", 0) for p in posts)
+    
+    # Content type breakdown
+    content_types = {}
+    for p in posts:
+        ct = p.get("content_type", "image")
+        content_types[ct] = content_types.get(ct, 0) + 1
+    
+    # Platform breakdown
+    platforms = {}
+    for p in posts:
+        platform = p.get("platform", "instagram")
+        platforms[platform] = platforms.get(platform, 0) + 1
+    
+    # Top performing posts
+    top_posts = sorted(posts, key=lambda x: x.get("engagement", 0), reverse=True)[:3]
+    
+    # Get payments for the month
+    payments = await db.payment_transactions.find({
+        "user_id": client_id,
+        "created_at": {"$gte": start_iso, "$lte": end_iso}
+    }, {"_id": 0}).to_list(50)
+    
+    total_paid = sum(p.get("amount", 0) for p in payments if p.get("status") == "completed")
+    
+    # Get reviews for the month
+    reviews = await db.reviews.find({
+        "client_id": client_id,
+        "created_at": {"$gte": start_iso, "$lte": end_iso}
+    }, {"_id": 0}).to_list(50)
+    
+    avg_rating = sum(r.get("rating", 0) for r in reviews) / len(reviews) if reviews else 0
+    
+    # Get bookings for the month
+    bookings = await db.bookings.find({
+        "client_id": client_id,
+        "created_at": {"$gte": start_iso, "$lte": end_iso}
+    }, {"_id": 0}).to_list(100)
+    
+    return {
+        "client": {
+            "business_name": client.get("business_name", "Client"),
+            "tier": client.get("tier", "growth"),
+            "industry": client.get("industry", "general")
+        },
+        "period": {
+            "month": month,
+            "year": year,
+            "month_name": start_date.strftime("%B")
+        },
+        "content": {
+            "total_posts": total_posts,
+            "approved": approved_posts,
+            "published": published_posts,
+            "by_type": content_types,
+            "by_platform": platforms,
+            "top_posts": [{
+                "content": p.get("content", "")[:100],
+                "engagement": p.get("engagement", 0),
+                "platform": p.get("platform", "instagram")
+            } for p in top_posts]
+        },
+        "engagement": {
+            "total": total_engagement,
+            "reach": total_reach,
+            "clicks": total_clicks,
+            "avg_per_post": total_engagement / total_posts if total_posts > 0 else 0
+        },
+        "payments": {
+            "total_paid": total_paid,
+            "transaction_count": len([p for p in payments if p.get("status") == "completed"])
+        },
+        "reviews": {
+            "count": len(reviews),
+            "avg_rating": round(avg_rating, 1)
+        },
+        "bookings": {
+            "count": len(bookings)
+        }
+    }
+
+
+@router.post("/ai/generate-monthly-report")
+async def generate_monthly_report(request: MonthlyReportRequest, user: dict = Depends(require_admin)):
+    """Generate AI-written monthly performance report for a client"""
+    
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=500, detail="AI service not configured")
+    
+    # Default to previous month if not specified
+    now = datetime.now()
+    month = request.month or (now.month - 1 if now.month > 1 else 12)
+    year = request.year or (now.year if now.month > 1 else now.year - 1)
+    
+    # Get client stats
+    stats = await get_client_monthly_stats(request.client_id, month, year)
+    if not stats:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    # Build the prompt
+    system_prompt = """You are a professional growth consultant writing monthly performance reports for clients.
+Your reports should be:
+- Warm and encouraging but honest
+- Written in plain English (no jargon)
+- Focused on actionable insights
+- Celebratory of wins, constructive about areas to improve
+- Concise yet comprehensive
+
+Use the client's business name and speak directly to them."""
+
+    stats_summary = f"""
+Client: {stats['client']['business_name']}
+Tier: {stats['client']['tier'].title()}
+Industry: {stats['client']['industry']}
+Report Period: {stats['period']['month_name']} {stats['period']['year']}
+
+CONTENT PERFORMANCE:
+- Total Posts Created: {stats['content']['total_posts']}
+- Posts Published: {stats['content']['published']}
+- Content Types: {', '.join([f"{k}: {v}" for k, v in stats['content']['by_type'].items()]) or 'N/A'}
+- Platforms: {', '.join([f"{k}: {v}" for k, v in stats['content']['by_platform'].items()]) or 'N/A'}
+
+ENGAGEMENT METRICS:
+- Total Engagement: {stats['engagement']['total']:,}
+- Total Reach: {stats['engagement']['reach']:,}
+- Link Clicks: {stats['engagement']['clicks']:,}
+- Average Engagement Per Post: {stats['engagement']['avg_per_post']:.0f}
+
+TOP PERFORMING CONTENT:
+{chr(10).join([f"- {p['platform'].title()}: {p['engagement']} engagements - '{p['content'][:50]}...'" for p in stats['content']['top_posts']]) or '- No standout posts this month'}
+
+BUSINESS METRICS:
+- New Reviews: {stats['reviews']['count']} (Avg Rating: {stats['reviews']['avg_rating']}/5)
+- Bookings: {stats['bookings']['count']}
+- Payments Received: ${stats['payments']['total_paid']:,.2f}
+"""
+
+    user_prompt = f"""Write a monthly performance report for this client based on these stats:
+
+{stats_summary}
+
+Structure your report as:
+1. GREETING & OVERVIEW (2-3 sentences welcoming them and summarizing the month)
+2. CONTENT HIGHLIGHTS (What went well, top performing content)
+3. ENGAGEMENT ANALYSIS (What the numbers mean, trends)
+4. WINS TO CELEBRATE (Specific achievements, even small ones)
+5. OPPORTUNITIES FOR GROWTH (1-2 actionable suggestions for next month)
+6. CLOSING (Encouraging sign-off)
+
+Keep the entire report under 400 words. Be specific and use actual numbers from the data.
+Write in a professional but friendly tone - like a trusted advisor updating their client.
+
+Respond with ONLY the report text, no JSON or formatting codes."""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"report-{request.client_id}-{month}-{year}",
+            system_message=system_prompt
+        ).with_model("openai", "gpt-5.2")
+        
+        report_text = await chat.send_message(UserMessage(text=user_prompt))
+        
+        # Save report to database
+        import uuid
+        report_id = str(uuid.uuid4())
+        report_doc = {
+            "id": report_id,
+            "client_id": request.client_id,
+            "month": month,
+            "year": year,
+            "period_name": f"{stats['period']['month_name']} {year}",
+            "report_text": report_text.strip(),
+            "stats": stats,
+            "generated_by": user["id"],
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.monthly_reports.insert_one(report_doc)
+        report_doc.pop("_id", None)
+        
+        return {
+            "success": True,
+            "report": report_doc
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Report generation failed: {str(e)}")
+
+
+@router.get("/ai/monthly-reports/{client_id}")
+async def get_client_reports(client_id: str, user: dict = Depends(require_admin)):
+    """Get all monthly reports for a client"""
+    reports = await db.monthly_reports.find(
+        {"client_id": client_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(24)  # Last 2 years max
+    
+    return {"reports": reports}
+
+
+@router.get("/ai/monthly-report/{report_id}")
+async def get_report_by_id(report_id: str, user: dict = Depends(get_current_user)):
+    """Get a specific monthly report by ID"""
+    report = await db.monthly_reports.find_one({"id": report_id}, {"_id": 0})
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    # Check access - admin can view any, clients can only view their own
+    if user.get("role") != "admin" and report["client_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    return report
+
+
+@router.get("/client/monthly-reports")
+async def get_my_reports(user: dict = Depends(get_current_user)):
+    """Get monthly reports for the logged-in client"""
+    reports = await db.monthly_reports.find(
+        {"client_id": user["id"]},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(12)
+    
+    return {"reports": reports}
