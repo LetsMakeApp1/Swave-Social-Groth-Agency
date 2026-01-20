@@ -1940,6 +1940,12 @@ async def generate_growth_plan(client_id: str, admin: dict = Depends(require_adm
         
         return {
             "success": True,
+            "growth_plan": growth_plan_doc
+        }
+        
+    except Exception as e:
+        logger.error(f"Growth plan generation error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate growth plan: {str(e)}")
 
 
 # ============== COMPETITIVE ANALYSIS ==============
