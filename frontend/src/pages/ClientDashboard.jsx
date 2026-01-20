@@ -175,12 +175,13 @@ export default function DashboardPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [profileRes, usageRes, contentRes, invoicesRes, reportsRes] = await Promise.all([
+      const [profileRes, usageRes, contentRes, invoicesRes, reportsRes, growthPlanRes] = await Promise.all([
         axios.get(`${API_URL}/client/profile`).catch(() => ({ data: null })),
         axios.get(`${API_URL}/client/usage`).catch(() => ({ data: null })),
         axios.get(`${API_URL}/client/content`).catch(() => ({ data: { posts: [] } })),
         axios.get(`${API_URL}/client/invoices`).catch(() => ({ data: { invoices: [] } })),
-        axios.get(`${API_URL}/client/monthly-reports`).catch(() => ({ data: { reports: [] } }))
+        axios.get(`${API_URL}/client/monthly-reports`).catch(() => ({ data: { reports: [] } })),
+        axios.get(`${API_URL}/client/growth-plans/latest`).catch(() => ({ data: { has_plan: false } }))
       ]);
       
       setProfile(profileRes.data);
@@ -188,6 +189,11 @@ export default function DashboardPage() {
       setContentPosts(contentRes.data?.posts || []);
       setInvoices(invoicesRes.data?.invoices || []);
       setAiReports(reportsRes.data?.reports || []);
+      
+      // Set growth plan
+      if (growthPlanRes.data?.has_plan) {
+        setGrowthPlan(growthPlanRes.data.plan);
+      }
       
       // Generate notifications
       const newNotifs = [];
@@ -205,6 +211,18 @@ export default function DashboardPage() {
       console.error('Failed to load data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadAllGrowthPlans = async () => {
+    setLoadingPlans(true);
+    try {
+      const res = await axios.get(`${API_URL}/client/growth-plans`);
+      setAllGrowthPlans(res.data?.plans || []);
+    } catch (error) {
+      console.error('Failed to load growth plans:', error);
+    } finally {
+      setLoadingPlans(false);
     }
   };
 
