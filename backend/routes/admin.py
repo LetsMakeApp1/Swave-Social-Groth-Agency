@@ -1453,18 +1453,6 @@ async def get_public_branding():
     
     branding = settings.get("branding", {}) if settings else {}
     return {**default_branding, **branding}
-    }
-    
-    if existing:
-        # Update existing
-        await db.social_accounts.update_one(
-            {"id": existing["id"]},
-            {"$set": {**account_doc, "id": existing["id"], "updated_at": now}}
-        )
-        return {"status": "updated", "account_id": existing["id"]}
-    else:
-        await db.social_accounts.insert_one(account_doc)
-        return {"status": "linked", "account_id": account_id}
 
 @router.delete("/admin/clients/{client_id}/social-accounts/{platform}")
 async def unlink_client_social_account(client_id: str, platform: str, admin: dict = Depends(require_admin)):
