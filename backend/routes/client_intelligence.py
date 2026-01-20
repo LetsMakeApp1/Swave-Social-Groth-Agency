@@ -494,3 +494,446 @@ async def get_at_risk_clients(admin: dict = Depends(require_admin)):
     at_risk.sort(key=lambda x: x["health_score"])
     
     return {"at_risk_clients": at_risk, "count": len(at_risk)}
+
+
+
+# ============== SMART UPSELL ENGINE ==============
+
+# Tier progression
+TIER_ORDER = ["starter", "growth", "scale"]
+TIER_MONTHLY_COSTS = {"starter": 150, "growth": 350, "scale": 550}
+
+async def get_tier_limits() -> Dict[str, Any]:
+    """Get tier limits from admin settings or defaults"""
+    settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0, "pricing": 1})
+    
+    if settings and "pricing" in settings and "tiers" in settings["pricing"]:
+        tiers = settings["pricing"]["tiers"]
+        return {
+            tier: {
+                "posts_per_month": tiers[tier].get("limits", {}).get("posts_per_month", 12),
+                "reels_enabled": tiers[tier].get("limits", {}).get("reels_enabled", False),
+                "carousels_enabled": tiers[tier].get("limits", {}).get("carousels_enabled", False),
+                "monthly_cost": tiers[tier].get("monthly_cost", TIER_MONTHLY_COSTS.get(tier, 150))
+            }
+            for tier in ["starter", "growth", "scale"]
+        }
+    
+    return {
+        "starter": {"posts_per_month": 12, "reels_enabled": False, "carousels_enabled": False, "monthly_cost": 150},
+        "growth": {"posts_per_month": 20, "reels_enabled": True, "carousels_enabled": True, "monthly_cost": 350},
+        "scale": {"posts_per_month": -1, "reels_enabled": True, "carousels_enabled": True, "monthly_cost": 550}
+    }
+
+
+async def analyze_upsell_opportunity(client_id: str) -> Dict[str, Any]:
+    """Analyze if a client is ready for an upsell"""
+    
+    client = await db.users.find_one({"id": client_id}, {"_id": 0, "password_hash": 0})
+    if not client:
+        return None
+    
+    current_tier = client.get("tier", "starter")
+    tier_index = TIER_ORDER.index(current_tier) if current_tier in TIER_ORDER else 0
+    
+    # Already at max tier
+    if tier_index >= len(TIER_ORDER) - 1:
+        return {
+            "ready_for_upsell": False,
+            "reason": "Already at highest tier",
+            "current_tier": current_tier,
+            "suggested_tier": None,
+            "signals": [],
+            "score": 0
+        }
+    
+    tier_limits = await get_tier_limits()
+    current_limits = tier_limits.get(current_tier, {})
+    next_tier = TIER_ORDER[tier_index + 1]
+    next_limits = tier_limits.get(next_tier, {})
+    
+    # Calculate upsell signals
+    signals = []
+    upsell_score = 0
+    
+    # Get current month's usage
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+    
+    # 1. Check if hitting post limits
+    posts_this_month = await db.content_posts.count_documents({
+        "client_id": client_id,
+        "created_at": {"$gte": month_start}
+    })
+    
+    post_limit = current_limits.get("posts_per_month", 12)
+    if post_limit > 0:  # Not unlimited
+        usage_percent = (posts_this_month / post_limit) * 100
+        if usage_percent >= 90:
+            signals.append({
+                "type": "limit_reached",
+                "message": f"Using {posts_this_month}/{post_limit} posts ({usage_percent:.0f}% of limit)",
+                "weight": 30
+            })
+            upsell_score += 30
+        elif usage_percent >= 70:
+            signals.append({
+                "type": "approaching_limit",
+                "message": f"Using {posts_this_month}/{post_limit} posts ({usage_percent:.0f}% of limit)",
+                "weight": 15
+            })
+            upsell_score += 15
+    
+    # 2. Check if requesting features not in current tier
+    if not current_limits.get("reels_enabled") and next_limits.get("reels_enabled"):
+        # Check if client has tried to post reels
+        reel_attempts = await db.content_posts.count_documents({
+            "client_id": client_id,
+            "content_type": "reel",
+            "created_at": {"$gte": month_start}
+        })
+        if reel_attempts > 0:
+            signals.append({
+                "type": "feature_request",
+                "message": f"Attempted {reel_attempts} reel posts (not available in {current_tier})",
+                "weight": 25
+            })
+            upsell_score += 25
+    
+    if not current_limits.get("carousels_enabled") and next_limits.get("carousels_enabled"):
+        carousel_attempts = await db.content_posts.count_documents({
+            "client_id": client_id,
+            "content_type": "carousel",
+            "created_at": {"$gte": month_start}
+        })
+        if carousel_attempts > 0:
+            signals.append({
+                "type": "feature_request",
+                "message": f"Attempted {carousel_attempts} carousel posts (not available in {current_tier})",
+                "weight": 20
+            })
+            upsell_score += 20
+    
+    # 3. Check engagement growth
+    last_month_start = (now.replace(day=1) - timedelta(days=30)).isoformat()
+    last_month_end = (now.replace(day=1) - timedelta(days=1)).isoformat()
+    
+    current_engagement = 0
+    current_posts = await db.content_posts.find({
+        "client_id": client_id,
+        "created_at": {"$gte": month_start}
+    }, {"_id": 0, "engagement": 1}).to_list(100)
+    current_engagement = sum(p.get("engagement", 0) for p in current_posts)
+    
+    last_posts = await db.content_posts.find({
+        "client_id": client_id,
+        "created_at": {"$gte": last_month_start, "$lte": last_month_end}
+    }, {"_id": 0, "engagement": 1}).to_list(100)
+    last_engagement = sum(p.get("engagement", 0) for p in last_posts)
+    
+    if last_engagement > 0:
+        engagement_growth = ((current_engagement - last_engagement) / last_engagement) * 100
+        if engagement_growth >= 20:
+            signals.append({
+                "type": "growth",
+                "message": f"Engagement up {engagement_growth:.0f}% month-over-month",
+                "weight": 20
+            })
+            upsell_score += 20
+    
+    # 4. Check payment reliability
+    payments = await db.payment_transactions.find({
+        "user_id": client_id,
+        "status": "completed"
+    }, {"_id": 0}).to_list(20)
+    
+    if len(payments) >= 3:
+        signals.append({
+            "type": "payment_history",
+            "message": f"Strong payment history ({len(payments)} completed payments)",
+            "weight": 15
+        })
+        upsell_score += 15
+    
+    # 5. Check health score
+    try:
+        health = await calculate_health_score(client_id)
+        if health["overall_score"] >= 70:
+            signals.append({
+                "type": "health",
+                "message": f"Healthy client score ({health['overall_score']}/100)",
+                "weight": 10
+            })
+            upsell_score += 10
+    except Exception:
+        pass
+    
+    # Calculate price difference
+    current_cost = current_limits.get("monthly_cost", 150)
+    next_cost = next_limits.get("monthly_cost", 350)
+    price_increase = next_cost - current_cost
+    
+    # Determine if ready for upsell (score > 50)
+    ready = upsell_score >= 50
+    
+    return {
+        "ready_for_upsell": ready,
+        "upsell_score": upsell_score,
+        "current_tier": current_tier,
+        "suggested_tier": next_tier if ready else None,
+        "current_cost": current_cost,
+        "suggested_cost": next_cost if ready else None,
+        "price_increase": price_increase if ready else None,
+        "signals": signals,
+        "reason": "Multiple growth indicators suggest upgrade readiness" if ready else "Not enough signals for upsell recommendation"
+    }
+
+
+@router.get("/upsell/{client_id}")
+async def get_upsell_analysis(client_id: str, admin: dict = Depends(require_admin)):
+    """Analyze upsell opportunity for a specific client"""
+    
+    analysis = await analyze_upsell_opportunity(client_id)
+    if not analysis:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    client = await db.users.find_one({"id": client_id}, {"_id": 0, "password_hash": 0})
+    
+    return {
+        "client_id": client_id,
+        "client_name": client.get("business_name", client.get("email")),
+        **analysis
+    }
+
+
+@router.get("/upsell-opportunities")
+async def get_all_upsell_opportunities(admin: dict = Depends(require_admin)):
+    """Get all clients ready for upsell"""
+    
+    clients = await db.users.find(
+        {"role": {"$ne": "admin"}, "tier": {"$in": ["starter", "growth"]}},
+        {"_id": 0, "id": 1, "business_name": 1, "email": 1, "tier": 1}
+    ).to_list(500)
+    
+    opportunities = []
+    
+    for client in clients:
+        try:
+            analysis = await analyze_upsell_opportunity(client["id"])
+            if analysis and analysis.get("ready_for_upsell"):
+                opportunities.append({
+                    "client_id": client["id"],
+                    "client_name": client.get("business_name", client.get("email")),
+                    "current_tier": analysis["current_tier"],
+                    "suggested_tier": analysis["suggested_tier"],
+                    "upsell_score": analysis["upsell_score"],
+                    "price_increase": analysis["price_increase"],
+                    "top_signals": [s["message"] for s in analysis["signals"][:3]]
+                })
+        except Exception:
+            continue
+    
+    # Sort by upsell score (highest first)
+    opportunities.sort(key=lambda x: x["upsell_score"], reverse=True)
+    
+    # Calculate potential revenue increase
+    total_potential = sum(o.get("price_increase", 0) for o in opportunities)
+    
+    return {
+        "opportunities": opportunities,
+        "count": len(opportunities),
+        "total_potential_monthly_increase": total_potential
+    }
+
+
+# ============== REVENUE INTELLIGENCE ==============
+
+@router.get("/revenue/summary")
+async def get_revenue_summary(admin: dict = Depends(require_admin)):
+    """Get comprehensive revenue intelligence dashboard data"""
+    
+    now = datetime.now(timezone.utc)
+    
+    # Define time periods
+    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    last_month_start = (current_month_start - timedelta(days=1)).replace(day=1)
+    last_month_end = current_month_start - timedelta(days=1)
+    three_months_ago = (current_month_start - timedelta(days=90)).isoformat()
+    
+    # Get all completed payments
+    all_payments = await db.payment_transactions.find(
+        {"status": "completed"},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    # Current month revenue
+    current_month_revenue = sum(
+        p.get("amount", 0) for p in all_payments
+        if p.get("created_at", "") >= current_month_start.isoformat()
+    )
+    
+    # Last month revenue
+    last_month_revenue = sum(
+        p.get("amount", 0) for p in all_payments
+        if last_month_start.isoformat() <= p.get("created_at", "") <= last_month_end.isoformat()
+    )
+    
+    # Revenue growth
+    revenue_growth = 0
+    if last_month_revenue > 0:
+        revenue_growth = ((current_month_revenue - last_month_revenue) / last_month_revenue) * 100
+    
+    # Get client counts by tier
+    tier_counts = {}
+    tier_limits = await get_tier_limits()
+    
+    for tier in TIER_ORDER:
+        count = await db.users.count_documents({"role": {"$ne": "admin"}, "tier": tier})
+        tier_counts[tier] = {
+            "count": count,
+            "monthly_rate": tier_limits.get(tier, {}).get("monthly_cost", 150),
+            "monthly_revenue": count * tier_limits.get(tier, {}).get("monthly_cost", 150)
+        }
+    
+    total_clients = sum(t["count"] for t in tier_counts.values())
+    
+    # Calculate MRR (Monthly Recurring Revenue)
+    mrr = sum(t["monthly_revenue"] for t in tier_counts.values())
+    
+    # Calculate ARR (Annual Recurring Revenue)
+    arr = mrr * 12
+    
+    # Average revenue per client
+    arpc = mrr / total_clients if total_clients > 0 else 0
+    
+    # Get pending invoices
+    pending_invoices = await db.invoices.find(
+        {"status": {"$in": ["pending", "overdue"]}},
+        {"_id": 0}
+    ).to_list(100)
+    
+    pending_amount = sum(inv.get("amount", 0) for inv in pending_invoices)
+    overdue_amount = sum(inv.get("amount", 0) for inv in pending_invoices if inv.get("status") == "overdue")
+    
+    # Revenue by month (last 6 months)
+    monthly_revenue = []
+    for i in range(6):
+        month_start = (current_month_start - timedelta(days=30 * i)).replace(day=1)
+        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        
+        month_total = sum(
+            p.get("amount", 0) for p in all_payments
+            if month_start.isoformat() <= p.get("created_at", "") <= month_end.isoformat()
+        )
+        
+        monthly_revenue.append({
+            "month": month_start.strftime("%B %Y"),
+            "month_short": month_start.strftime("%b"),
+            "revenue": month_total
+        })
+    
+    monthly_revenue.reverse()  # Oldest first
+    
+    # Churn risk impact
+    at_risk_clients = await db.users.find(
+        {"role": {"$ne": "admin"}},
+        {"_id": 0, "id": 1, "tier": 1}
+    ).to_list(500)
+    
+    at_risk_revenue = 0
+    for client in at_risk_clients:
+        try:
+            health = await calculate_health_score(client["id"])
+            if health["overall_score"] < RISK_THRESHOLDS["healthy"]:
+                client_tier = client.get("tier", "starter")
+                at_risk_revenue += tier_limits.get(client_tier, {}).get("monthly_cost", 150)
+        except Exception:
+            continue
+    
+    # Upsell opportunities summary
+    upsell_data = await get_all_upsell_opportunities(admin)
+    
+    return {
+        "current_period": {
+            "revenue": current_month_revenue,
+            "growth_percent": round(revenue_growth, 1),
+            "vs_last_month": current_month_revenue - last_month_revenue
+        },
+        "recurring_revenue": {
+            "mrr": mrr,
+            "arr": arr,
+            "arpc": round(arpc, 2)
+        },
+        "clients_by_tier": tier_counts,
+        "total_clients": total_clients,
+        "outstanding": {
+            "pending": pending_amount,
+            "overdue": overdue_amount,
+            "total": pending_amount
+        },
+        "monthly_trend": monthly_revenue,
+        "risk_analysis": {
+            "at_risk_mrr": at_risk_revenue,
+            "at_risk_percent": round((at_risk_revenue / mrr * 100) if mrr > 0 else 0, 1)
+        },
+        "growth_opportunities": {
+            "upsell_count": upsell_data["count"],
+            "potential_mrr_increase": upsell_data["total_potential_monthly_increase"]
+        },
+        "forecasts": {
+            "next_month_projected": mrr + (upsell_data["total_potential_monthly_increase"] * 0.3),  # 30% conversion assumption
+            "next_quarter_projected": (mrr * 3) + (upsell_data["total_potential_monthly_increase"] * 0.5 * 3)
+        },
+        "generated_at": now.isoformat()
+    }
+
+
+@router.get("/revenue/by-client")
+async def get_revenue_by_client(admin: dict = Depends(require_admin)):
+    """Get revenue breakdown by client"""
+    
+    clients = await db.users.find(
+        {"role": {"$ne": "admin"}},
+        {"_id": 0, "id": 1, "business_name": 1, "email": 1, "tier": 1, "created_at": 1}
+    ).to_list(500)
+    
+    client_revenue = []
+    tier_limits = await get_tier_limits()
+    
+    for client in clients:
+        # Get total payments from this client
+        payments = await db.payment_transactions.find(
+            {"user_id": client["id"], "status": "completed"},
+            {"_id": 0, "amount": 1}
+        ).to_list(100)
+        
+        total_paid = sum(p.get("amount", 0) for p in payments)
+        client_tier = client.get("tier", "starter")
+        monthly_value = tier_limits.get(client_tier, {}).get("monthly_cost", 150)
+        
+        # Calculate lifetime (months since signup)
+        try:
+            signup_date = datetime.fromisoformat(client.get("created_at", "").replace("Z", "+00:00"))
+            months_active = max(1, (datetime.now(timezone.utc) - signup_date).days // 30)
+        except Exception:
+            months_active = 1
+        
+        client_revenue.append({
+            "client_id": client["id"],
+            "client_name": client.get("business_name", client.get("email")),
+            "tier": client_tier,
+            "monthly_value": monthly_value,
+            "total_paid": total_paid,
+            "months_active": months_active,
+            "lifetime_value": total_paid,
+            "avg_monthly": round(total_paid / months_active, 2) if months_active > 0 else 0
+        })
+    
+    # Sort by lifetime value
+    client_revenue.sort(key=lambda x: x["lifetime_value"], reverse=True)
+    
+    return {
+        "clients": client_revenue,
+        "total_lifetime_revenue": sum(c["lifetime_value"] for c in client_revenue),
+        "average_ltv": round(sum(c["lifetime_value"] for c in client_revenue) / len(client_revenue), 2) if client_revenue else 0
+    }
