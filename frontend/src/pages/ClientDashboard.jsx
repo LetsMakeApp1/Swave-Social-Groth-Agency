@@ -827,14 +827,14 @@ export default function DashboardPage() {
       <aside className={`fixed inset-y-0 left-0 z-50 w-64 glass border-r border-white/5 transform transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="p-4 border-b border-white/5">
-            <Link to="/" className="flex items-center gap-3 group">
-              <div className="hexagon w-12 h-12 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center transition-transform group-hover:scale-105">
-                <img src={SWAVE_LOGO} alt="SWAVE" className="w-8 h-8 rounded" />
+          <div className="p-3 sm:p-4 border-b border-white/5">
+            <Link to="/" className="flex items-center gap-2 sm:gap-3 group">
+              <div className="hexagon w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center transition-transform group-hover:scale-105">
+                <img src={SWAVE_LOGO} alt="SWAVE" className="w-6 h-6 sm:w-8 sm:h-8 rounded" />
               </div>
               <div>
-                <span className="font-outfit font-bold text-lg gradient-text">SWAVE</span>
-                <span className={`ml-2 text-xs px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FF6B6B]/20 to-[#FF8E53]/20 text-[#FF6B6B] border border-[#FF6B6B]/30`}>
+                <span className="font-outfit font-bold text-base sm:text-lg gradient-text">SWAVE</span>
+                <span className={`ml-1 sm:ml-2 text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FF6B6B]/20 to-[#FF8E53]/20 text-[#FF6B6B] border border-[#FF6B6B]/30`}>
                   {tier.name}
                 </span>
               </div>
@@ -842,7 +842,7 @@ export default function DashboardPage() {
           </div>
           
           {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-1">
+          <nav className="flex-1 p-3 sm:p-4 space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -850,17 +850,17 @@ export default function DashboardPage() {
                 <button
                   key={item.id}
                   onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${
+                  className={`w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-300 ${
                     isActive 
                       ? 'bg-gradient-to-r from-[#FF6B6B]/20 to-[#FF8E53]/10 text-white border border-[#FF6B6B]/30 shadow-glow-coral' 
                       : 'text-swave-text-muted hover:bg-white/5 hover:text-white'
                   }`}
                   data-testid={`nav-${item.id}`}
                 >
-                  <Icon className={`w-5 h-5 transition-colors ${isActive ? 'text-[#FF6B6B]' : ''}`} />
-                  <span className="font-medium">{item.label}</span>
+                  <Icon className={`w-4 h-4 sm:w-5 sm:h-5 transition-colors ${isActive ? 'text-[#FF6B6B]' : ''}`} />
+                  <span className="font-medium text-sm sm:text-base">{item.label}</span>
                   {item.id === 'content' && pendingApprovals.length > 0 && (
-                    <span className="ml-auto bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white text-xs px-2 py-0.5 rounded-full font-bold shadow-glow-coral">
+                    <span className="ml-auto bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full font-bold shadow-glow-coral">
                       {pendingApprovals.length}
                     </span>
                   )}
@@ -870,22 +870,22 @@ export default function DashboardPage() {
           </nav>
           
           {/* User Info */}
-          <div className="p-4 border-t border-white/5">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="hexagon w-10 h-10 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center font-bold text-white">
+          <div className="p-3 sm:p-4 border-t border-white/5">
+            <div className="flex items-center gap-2 sm:gap-3 mb-3">
+              <div className="hexagon w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center font-bold text-white text-sm sm:text-base">
                 {user?.business_name?.charAt(0) || 'U'}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-medium truncate">{user?.business_name}</p>
-                <p className="text-xs text-swave-text-muted truncate">{user?.email}</p>
+                <p className="font-medium text-sm sm:text-base truncate">{user?.business_name}</p>
+                <p className="text-[10px] sm:text-xs text-swave-text-muted truncate">{user?.email}</p>
               </div>
             </div>
             <Button 
               variant="outline" 
-              className="w-full border-white/10 text-swave-text-muted hover:text-swave-error hover:border-swave-error/50 rounded-xl transition-all"
+              className="w-full border-white/10 text-swave-text-muted hover:text-swave-error hover:border-swave-error/50 rounded-xl transition-all text-sm"
               onClick={handleLogout}
             >
-              <LogOut className="w-4 h-4 mr-2" />
+              <LogOut className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
               Sign Out
             </Button>
           </div>
