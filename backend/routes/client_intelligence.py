@@ -5,6 +5,7 @@ from typing import Optional, List, Dict, Any
 import os
 import logging
 import resend
+import uuid
 from datetime import datetime, timezone, timedelta
 
 from shared.database import db
