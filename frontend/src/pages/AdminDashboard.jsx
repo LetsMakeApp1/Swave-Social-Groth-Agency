@@ -730,6 +730,9 @@ export default function AdminDashboard() {
   const [loadingReconciliation, setLoadingReconciliation] = useState(false);
   const [underBilledData, setUnderBilledData] = useState(null);
   const [loadingUnderBilled, setLoadingUnderBilled] = useState(false);
+  const [scheduleStatus, setScheduleStatus] = useState(null);
+  const [loadingSchedule, setLoadingSchedule] = useState(false);
+  const [savingSchedule, setSavingSchedule] = useState(false);
   
   // Refs for click-outside handling
   const notificationsRef = useRef(null);
