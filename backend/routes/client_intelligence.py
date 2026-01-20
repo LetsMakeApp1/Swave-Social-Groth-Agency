@@ -1404,6 +1404,16 @@ async def generate_auto_invoices(admin: dict = Depends(require_admin)):
                 })
             except Exception:
                 pass  # Don't fail if notification fails
+            
+            # Send email notification
+            try:
+                await send_invoice_email(
+                    client.get("email"),
+                    client.get("business_name", "Valued Client"),
+                    invoice_doc
+                )
+            except Exception as e:
+                logger.warning(f"Failed to send invoice email: {e}")
                 
         except Exception as e:
             errors.append({
