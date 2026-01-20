@@ -3,6 +3,8 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 import os
+import logging
+import resend
 from datetime import datetime, timezone, timedelta
 
 from shared.database import db
@@ -14,6 +16,15 @@ import jwt
 security = HTTPBearer()
 JWT_SECRET = os.environ.get('JWT_SECRET', 'fallback-secret')
 JWT_ALGORITHM = os.environ.get('JWT_ALGORITHM', 'HS256')
+
+# Email config
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
+if RESEND_API_KEY:
+    resend.api_key = RESEND_API_KEY
+
+logger = logging.getLogger(__name__)
 
 async def require_admin(credentials: HTTPAuthorizationCredentials = Depends(security)):
     """Require admin role"""
@@ -28,6 +39,114 @@ async def require_admin(credentials: HTTPAuthorizationCredentials = Depends(secu
         return user
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
+
+
+# ============== EMAIL HELPERS ==============
+
+async def send_invoice_email(client_email: str, client_name: str, invoice_data: dict):
+    """Send invoice notification email to client"""
+    if not RESEND_API_KEY:
+        logger.warning("RESEND_API_KEY not configured, skipping invoice email")
+        return False
+    
+    try:
+        invoice_number = invoice_data.get("invoice_number", "")
+        amount = invoice_data.get("amount", 0)
+        due_date = invoice_data.get("due_date", "")
+        description = invoice_data.get("description", "Monthly Plan")
+        
+        # Format due date
+        try:
+            due_dt = datetime.fromisoformat(due_date.replace("Z", "+00:00"))
+            formatted_due = due_dt.strftime("%B %d, %Y")
+        except:
+            formatted_due = "14 days from invoice date"
+        
+        # Build line items HTML
+        line_items_html = ""
+        for item in invoice_data.get("line_items", []):
+            line_items_html += f"""
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">{item.get('description', '')}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">EC${item.get('amount', 0)}</td>
+            </tr>
+            """
+        
+        html_content = f"""
+        <html>
+        <body style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f5f5f5;">
+            <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 30px; border-radius: 16px 16px 0 0;">
+                <h1 style="color: #00d4aa; margin: 0; font-size: 28px;">SWAVE</h1>
+                <p style="color: #ffffff; opacity: 0.9; margin: 10px 0 0 0;">Invoice Ready</p>
+            </div>
+            
+            <div style="background: white; padding: 30px; border-radius: 0 0 16px 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                <p style="color: #333; font-size: 16px;">Hi {client_name},</p>
+                
+                <p style="color: #666;">Your invoice for this month is ready for review and payment.</p>
+                
+                <div style="background: #f8f9fa; border-radius: 12px; padding: 20px; margin: 20px 0;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td style="color: #666; padding: 5px 0;">Invoice Number:</td>
+                            <td style="text-align: right; font-weight: bold; color: #333;">{invoice_number}</td>
+                        </tr>
+                        <tr>
+                            <td style="color: #666; padding: 5px 0;">Due Date:</td>
+                            <td style="text-align: right; font-weight: bold; color: #333;">{formatted_due}</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+                    <thead>
+                        <tr style="background: #f0f0f0;">
+                            <th style="padding: 12px; text-align: left; color: #333;">Description</th>
+                            <th style="padding: 12px; text-align: right; color: #333;">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {line_items_html}
+                    </tbody>
+                    <tfoot>
+                        <tr style="background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%);">
+                            <td style="padding: 15px; font-weight: bold; color: white; font-size: 18px;">Total Due</td>
+                            <td style="padding: 15px; text-align: right; font-weight: bold; color: white; font-size: 18px;">EC${amount}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{FRONTEND_URL}/dashboard" 
+                       style="display: inline-block; background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%); 
+                              color: white; padding: 15px 40px; text-decoration: none; border-radius: 8px; 
+                              font-weight: bold; font-size: 16px;">
+                        View Invoice & Pay
+                    </a>
+                </div>
+                
+                <p style="color: #999; font-size: 12px; text-align: center; margin-top: 30px;">
+                    Questions about this invoice? Reply to this email or contact us at support@swaveservices.com
+                </p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        resend.emails.send({
+            "from": SENDER_EMAIL,
+            "to": client_email,
+            "subject": f"Invoice {invoice_number} - EC${amount} Due {formatted_due}",
+            "html": html_content
+        })
+        
+        logger.info(f"Invoice email sent to {client_email} for {invoice_number}")
+        return True
+        
+    except Exception as e:
+        logger.error(f"Failed to send invoice email to {client_email}: {e}")
+        return False
+
 
 router = APIRouter(prefix="/intelligence", tags=["Client Intelligence"])
 
