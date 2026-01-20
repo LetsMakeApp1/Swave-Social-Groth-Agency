@@ -777,7 +777,7 @@ async def get_client_notifications(current_user: dict = Depends(get_current_user
             "created_at": datetime.now(timezone.utc).isoformat()
         })
     
-    onboarding = await db.onboarding_progress.find_one({"user_id": current_user["id"]})
+    return {"notifications": notifications}
 
 
 # ============== GROWTH PLANS (CLIENT VIEW) ==============
