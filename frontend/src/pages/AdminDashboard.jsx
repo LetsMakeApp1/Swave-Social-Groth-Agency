@@ -10,7 +10,8 @@ import {
   PlayCircle, PauseCircle, MoreVertical, ArrowUpRight, ArrowDownRight,
   DollarSign, Image, Video, Hash, CalendarDays, RefreshCw, UserCheck, Check,
   ChevronDown, ExternalLink, Copy, Globe, Star, Quote, GripVertical, MessageCircle,
-  Phone, Smartphone, Twitter, Linkedin, Music, Inbox, Target, PieChart, ThumbsUp, Lightbulb, Sparkles
+  Phone, Smartphone, Twitter, Linkedin, Music, Inbox, Target, PieChart, ThumbsUp, Lightbulb, Sparkles,
+  Hexagon
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
@@ -27,6 +28,59 @@ import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
+
+// Hexagonal Icon Container Component
+const HexIcon = ({ icon: Icon, size = 'md', variant = 'default', className = '' }) => {
+  const sizes = {
+    sm: 'w-10 h-10',
+    md: 'w-14 h-14',
+    lg: 'w-20 h-20',
+  };
+  
+  const variants = {
+    default: 'bg-gradient-to-br from-swave-primary/20 to-swave-primary-glow/20',
+    coral: 'bg-gradient-to-br from-[#FF6B6B]/20 to-[#FF8E53]/20',
+    purple: 'bg-gradient-to-br from-swave-secondary/20 to-swave-secondary/10',
+    cyan: 'bg-gradient-to-br from-swave-accent/20 to-swave-accent/10',
+    success: 'bg-gradient-to-br from-swave-success/20 to-swave-success/10',
+  };
+  
+  return (
+    <div className={`hexagon ${sizes[size]} ${variants[variant]} flex items-center justify-center transition-all duration-300 hover:scale-110 ${className}`}>
+      <Icon className={`${size === 'sm' ? 'w-4 h-4' : size === 'md' ? 'w-6 h-6' : 'w-8 h-8'} text-swave-primary`} />
+    </div>
+  );
+};
+
+// Stat Card with Large Number Display
+const StatCard = ({ label, value, change, icon: Icon, trend = 'up', color = 'coral' }) => {
+  const colors = {
+    coral: { bg: 'from-[#FF6B6B]/10 to-[#FF8E53]/5', border: 'border-[#FF6B6B]/20', text: 'text-[#FF6B6B]' },
+    purple: { bg: 'from-swave-secondary/10 to-swave-secondary/5', border: 'border-swave-secondary/20', text: 'text-swave-secondary' },
+    cyan: { bg: 'from-swave-accent/10 to-swave-accent/5', border: 'border-swave-accent/20', text: 'text-swave-accent' },
+    success: { bg: 'from-swave-success/10 to-swave-success/5', border: 'border-swave-success/20', text: 'text-swave-success' },
+  };
+  
+  const c = colors[color];
+  
+  return (
+    <Card className={`bg-gradient-to-br ${c.bg} border ${c.border} hover:border-opacity-50 transition-all duration-300 group overflow-hidden`}>
+      <CardContent className="p-6 relative">
+        <div className="absolute top-4 right-4 opacity-20 group-hover:opacity-30 transition-opacity">
+          <Icon className="w-12 h-12" />
+        </div>
+        <p className="text-xs uppercase tracking-widest text-swave-text-muted mb-2">{label}</p>
+        <p className="stat-number text-4xl font-bold mb-2">{value}</p>
+        {change && (
+          <div className={`flex items-center gap-1 text-sm ${trend === 'up' ? 'text-swave-success' : 'text-swave-error'}`}>
+            {trend === 'up' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
+            {change}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
 
 // Content Calendar Component
 // Smart Content Calendar Component with AI-powered features
