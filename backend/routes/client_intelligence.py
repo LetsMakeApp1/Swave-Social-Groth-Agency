@@ -125,7 +125,7 @@ async def calculate_payment_score(client_id: str, months: int = 6) -> Dict[str, 
                 due = datetime.fromisoformat(inv["due_date"].replace("Z", "+00:00"))
                 if paid > due:
                     late_count += 1
-            except:
+            except Exception:
                 pass
     
     # Score calculation
@@ -233,7 +233,6 @@ async def calculate_communication_score(client_id: str, days: int = 30) -> Dict[
     }, {"_id": 0}).to_list(50)
     
     # Content revision requests vs responses
-    revision_requests = await db.content_posts.count_documents({
         "client_id": client_id,
         "status": "revision_requested",
         "updated_at": {"$gte": cutoff}
@@ -488,7 +487,7 @@ async def get_at_risk_clients(admin: dict = Depends(require_admin)):
                         if v["score"] < 50
                     ]
                 })
-        except:
+        except Exception:
             continue
     
     # Sort by health score (lowest first)
