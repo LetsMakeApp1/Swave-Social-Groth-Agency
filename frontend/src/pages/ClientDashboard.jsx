@@ -1299,6 +1299,134 @@ export default function DashboardPage() {
                   )}
                 </CardContent>
               </Card>
+
+              {/* AI Growth Plan */}
+              <Card className="bg-gradient-to-br from-purple-500/10 via-swave-surface to-blue-500/10 border-purple-500/30">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="font-outfit flex items-center gap-2">
+                        <Target className="w-5 h-5 text-purple-500" />
+                        Your Growth Strategy
+                      </CardTitle>
+                      <CardDescription>
+                        AI-powered monthly roadmap created just for your business
+                      </CardDescription>
+                    </div>
+                    {growthPlan && (
+                      <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30">
+                        {growthPlan.month}
+                      </Badge>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {growthPlan ? (
+                    <div className="space-y-6">
+                      {/* Plan Header */}
+                      <div className="flex items-center gap-4 p-4 bg-swave-bg rounded-xl">
+                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
+                          <Zap className="w-7 h-7 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="font-outfit text-lg font-bold">
+                            Growth Plan: {growthPlan.month}
+                          </h3>
+                          <p className="text-sm text-swave-text-muted">
+                            Generated {new Date(growthPlan.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Plan Content - Formatted */}
+                      <div className="prose prose-sm prose-invert max-w-none">
+                        <div className="space-y-4">
+                          {growthPlan.content?.split('\n\n').map((section, idx) => {
+                            // Check if this is a header section
+                            const isHeader = section.startsWith('**') || section.startsWith('#');
+                            const headerMatch = section.match(/^\*\*(.+?)\*\*|^#+\s*(.+)/);
+                            
+                            if (headerMatch) {
+                              const headerText = headerMatch[1] || headerMatch[2];
+                              const content = section.replace(/^\*\*(.+?)\*\*|^#+\s*(.+)/, '').trim();
+                              
+                              return (
+                                <div key={idx} className="bg-swave-bg/50 rounded-xl p-4">
+                                  <h4 className="text-purple-400 font-semibold text-sm uppercase tracking-wide mb-2 flex items-center gap-2">
+                                    {headerText.includes('Summary') && <FileText className="w-4 h-4" />}
+                                    {headerText.includes('Metrics') && <BarChart3 className="w-4 h-4" />}
+                                    {headerText.includes('Strategy') && <Target className="w-4 h-4" />}
+                                    {headerText.includes('Tactics') && <Zap className="w-4 h-4" />}
+                                    {headerText.includes('Goals') && <CheckCircle2 className="w-4 h-4" />}
+                                    {headerText.includes('Risk') && <AlertCircle className="w-4 h-4" />}
+                                    {headerText}
+                                  </h4>
+                                  <p className="text-swave-text-muted text-sm leading-relaxed whitespace-pre-line">
+                                    {content}
+                                  </p>
+                                </div>
+                              );
+                            }
+                            
+                            return (
+                              <p key={idx} className="text-swave-text-muted text-sm leading-relaxed whitespace-pre-line">
+                                {section}
+                              </p>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Context Data */}
+                      {growthPlan.context_data && (
+                        <div className="grid sm:grid-cols-3 gap-4 pt-4 border-t border-swave-border">
+                          <div className="text-center p-3 bg-swave-bg rounded-lg">
+                            <p className="text-2xl font-bold text-purple-400">
+                              {growthPlan.context_data.health_score || 0}
+                            </p>
+                            <p className="text-xs text-swave-text-muted">Health Score</p>
+                          </div>
+                          <div className="text-center p-3 bg-swave-bg rounded-lg">
+                            <p className="text-2xl font-bold text-blue-400">
+                              {growthPlan.context_data.recent_posts || 0}
+                            </p>
+                            <p className="text-xs text-swave-text-muted">Posts (30 days)</p>
+                          </div>
+                          <div className="text-center p-3 bg-swave-bg rounded-lg">
+                            <p className="text-2xl font-bold text-green-400">
+                              {growthPlan.context_data.avg_engagement || 0}
+                            </p>
+                            <p className="text-xs text-swave-text-muted">Avg Engagement</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* View All Plans Button */}
+                      <Button 
+                        variant="outline" 
+                        className="w-full border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+                        onClick={() => {
+                          loadAllGrowthPlans();
+                          setSelectedPlan(growthPlan);
+                        }}
+                      >
+                        View All Growth Plans
+                        <ChevronRight className="w-4 h-4 ml-2" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <div className="w-16 h-16 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-4">
+                        <Target className="w-8 h-8 text-purple-500 opacity-50" />
+                      </div>
+                      <p className="font-medium text-swave-text-muted">Your Growth Plan is Coming</p>
+                      <p className="text-sm text-swave-text-muted mt-2 max-w-sm mx-auto">
+                        Your dedicated SWAVE strategist is crafting a personalized growth roadmap for your business
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
           )}
           
