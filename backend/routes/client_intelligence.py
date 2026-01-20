@@ -436,7 +436,7 @@ async def get_all_clients_health(admin: dict = Depends(require_admin)):
                 "top_recommendation": health["recommendations"][0]["action"] if health["recommendations"] else None
             })
             health_counts[health["risk_level"]] += 1
-        except Exception as e:
+        except Exception:
             # Skip clients with calculation errors
             continue
     
@@ -752,7 +752,6 @@ async def get_revenue_summary(admin: dict = Depends(require_admin)):
     current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     last_month_start = (current_month_start - timedelta(days=1)).replace(day=1)
     last_month_end = current_month_start - timedelta(days=1)
-    three_months_ago = (current_month_start - timedelta(days=90)).isoformat()
     
     # Get all completed payments
     all_payments = await db.payment_transactions.find(
