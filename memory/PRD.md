@@ -1,146 +1,67 @@
 # SWAVE Growth Operating System - PRD
 
-## Overview
-SWAVE is a comprehensive business growth operating system for service-based businesses in St. Lucia.
-
 ## Tech Stack
-- **Frontend**: React 19, Tailwind CSS, Framer Motion, Shadcn UI
-- **Backend**: FastAPI, Pydantic, Motor (async MongoDB)
-- **Database**: MongoDB
-- **Payments**: Stripe + PayPal (EC$ converted to USD)
-- **Email**: Resend
-- **WhatsApp**: Twilio WhatsApp API
-- **Auth**: JWT with bcrypt + RBAC
-- **AI**: GPT-5.2 via Emergent LLM Key
+React 19 + FastAPI + MongoDB + GPT-5.2 (Emergent LLM Key)
 
 ---
 
 ## ✅ Latest Implementation (January 2026)
 
-### AI Monthly Report Writer (COMPLETE ✅)
-AI-generated performance reports for clients using GPT-5.2:
+### Smart Upsell Engine (COMPLETE ✅)
+AI-driven client upgrade recommendations:
+- Analyzes 5 signals: limit usage, feature requests, engagement growth, payment history, health score
+- Upsell score (0-100) determines readiness
+- Endpoints: `GET /api/intelligence/upsell/{client_id}`, `GET /api/intelligence/upsell-opportunities`
 
-**Backend (`/api/ai/generate-monthly-report`):**
-- Gathers client statistics: posts, engagement, reach, clicks, payments, reviews, bookings
-- Generates professional plain-English report using GPT-5.2
-- Structures report: Greeting, Content Highlights, Engagement Analysis, Wins, Opportunities, Closing
-- Saves reports to `monthly_reports` collection
+### Revenue Intelligence Panel (COMPLETE ✅)
+Comprehensive revenue dashboard for admins:
+- **Metrics**: MRR, ARR, ARPC, Outstanding payments
+- **Revenue by Tier**: Visual breakdown with progress bars
+- **6-Month Trend**: Bar chart of monthly revenue
+- **Risk Analysis**: At-risk MRR from low health score clients
+- **Growth Opportunities**: Upsell-ready clients and potential MRR increase
+- **Forecasts**: Next month/quarter projections
+- Endpoints: `GET /api/intelligence/revenue/summary`, `GET /api/intelligence/revenue/by-client`
 
-**Endpoints:**
-- `POST /api/ai/generate-monthly-report` - Admin generates report for a client
-- `GET /api/ai/monthly-reports/{client_id}` - Get all reports for a client
-- `GET /api/ai/monthly-report/{report_id}` - Get specific report
-- `GET /api/client/monthly-reports` - Client gets their own reports
-
-**Frontend:**
-- Added "AI Monthly Summaries" section to client Reports tab
-- Expandable report cards with full text and quick stats
-- Shows period name, creation date, and statistics
-
-### Client Health Score System (COMPLETE ✅)
-Comprehensive client health monitoring to predict churn risk:
-
-**Health Score Components:**
-| Component | Weight | Factors |
-|-----------|--------|---------|
-| Activity | 30% | Approvals, logins, messages |
-| Payment | 25% | Completion rate, late payments, failed payments |
-| Engagement | 20% | Social media performance, posting frequency |
-| Communication | 15% | Response rate to admin messages |
-| Growth | 10% | Month-over-month improvements |
-
-**Risk Levels:**
-- `healthy` (70-100): Client is in good standing
-- `at_risk` (40-69): Needs attention
-- `critical` (0-39): High churn risk
-
-**Endpoints:**
-- `GET /api/intelligence/health/{client_id}` - Full health breakdown
-- `GET /api/intelligence/health-summary` - All clients health overview
-- `GET /api/intelligence/at-risk-clients` - Clients needing attention
-
-**Frontend:**
-- Added "At-Risk Clients Alert" card to Admin Clients tab
-- Shows clients with health score < 70
-- Quick actions to view client details
-
-### Admin-Editable Pricing (COMPLETE ✅)
-- Pricing tab in Admin Settings
-- Edit tier, website, and app package pricing
-- Assessment uses database pricing
-
-### Growth Assessment System (COMPLETE ✅)
-- 7-phase multi-step onboarding
-- Recommendation engine for tier/website/app
-- Results page with investment breakdown
+### Previous Features (COMPLETE ✅)
+- **AI Monthly Report Writer**: GPT-5.2 generated performance reports
+- **Client Health Score**: 5-component scoring (Activity, Payment, Engagement, Communication, Growth)
+- **Admin-Editable Pricing**: Tier/website/app pricing in Settings
+- **Growth Assessment**: 7-phase onboarding with recommendation engine
 
 ---
 
-## Pricing Configuration (Admin-Editable)
+## Pricing (Admin-Editable)
 
-### Tiers (EC$/month)
-| Tier | Monthly | Setup Range | Posts/Month |
-|------|---------|-------------|-------------|
-| Starter | 150 | 500-1,000 | 12 |
-| Growth | 350 | 800-1,500 | 20 |
-| Scale | 550 | 1,200-2,500 | Unlimited |
-
-### Website Packages (EC$)
-| Package | Setup Range | Monthly |
-|---------|-------------|---------|
-| Rapid Launch | 1,000-1,500 | 50 |
-| Growth Site | 1,500-3,000 | 100 |
-| Premium Platform | 3,000-5,000 | 150 |
-
-### App Packages (EC$)
-| Package | Setup Range | Monthly |
-|---------|-------------|---------|
-| App Lite | 3,000-5,000 | 100 |
-| App Growth | 5,000-8,000 | 150 |
-| App Premium | 8,000-15,000 | 250 |
+| Tier | Monthly | Setup | Posts/Mo |
+|------|---------|-------|----------|
+| Starter | EC$150 | $500-1000 | 12 |
+| Growth | EC$350 | $800-1500 | 20 |
+| Scale | EC$550 | $1200-2500 | ∞ |
 
 ---
 
 ## Code Architecture
 ```
-/app
-├── backend/
-│   ├── routes/
-│   │   ├── ai_content.py          # AI Content + Monthly Reports
-│   │   ├── client_intelligence.py # Health Score System (NEW)
-│   │   ├── assessment.py          # Growth Assessment
-│   │   ├── admin.py               # Pricing in settings
-│   │   └── ...
-├── frontend/
-│   └── src/pages/
-│       ├── AdminDashboard.jsx     # At-risk clients alert
-│       ├── DashboardPage.jsx      # AI Monthly Summaries
-│       ├── GrowthAssessmentPage.jsx
-│       └── AssessmentResultsPage.jsx
-└── memory/PRD.md
+/app/backend/routes/
+├── client_intelligence.py  # Health Score, Upsell Engine, Revenue Intelligence
+├── ai_content.py           # AI Content + Monthly Reports
+├── assessment.py           # Growth Assessment
+├── admin.py                # Pricing settings
 ```
 
 ---
 
-## Upcoming Tasks
+## Remaining Tasks
 
-### P2 - Lower Priority
-- [ ] **Auto-Recycle Winning Content**: Suggest reusing top-performing posts
-- [ ] **Smart Upsell Engine**: AI-driven upgrade suggestions based on health score
-- [ ] **Revenue Intelligence Panel**: Revenue forecasting for admins
-
-### Future
+### Future (Deferred)
+- **Auto-Recycle Winning Content** (needs social API integration)
 - Full Client App Overhaul ("Growth Cockpit")
 
 ---
 
 ## Test Credentials
-- **Admin**: admin@swave.com / admin123
-
-## Test Reports
-- `iteration_14.json` - Growth Assessment
-
----
+- Admin: admin@swave.com / admin123
 
 ## Last Updated
-January 2026 - AI Monthly Report Writer & Client Health Score implemented
+January 2026 - Smart Upsell Engine & Revenue Intelligence Panel implemented
