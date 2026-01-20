@@ -440,7 +440,7 @@ async def auto_invoice_scheduler_task():
                             generated_count += 1
                             total_amount += invoice_doc["amount"]
                             
-                            # Send notification
+                            # Send WebSocket notification
                             try:
                                 await notify_invoice_created(client_id, {
                                     "amount": invoice_doc["amount"],
@@ -448,6 +448,17 @@ async def auto_invoice_scheduler_task():
                                 })
                             except Exception:
                                 pass
+                            
+                            # Send email notification
+                            try:
+                                from routes.client_intelligence import send_invoice_email
+                                await send_invoice_email(
+                                    client.get("email"),
+                                    client.get("business_name", "Valued Client"),
+                                    invoice_doc
+                                )
+                            except Exception as e:
+                                logger.warning(f"Failed to send invoice email: {e}")
                                 
                         except Exception as e:
                             errors.append({"client_id": client_id, "error": str(e)})
