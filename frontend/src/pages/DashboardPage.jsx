@@ -127,6 +127,8 @@ export default function DashboardPage() {
   const [historicalData, setHistoricalData] = useState(null);
   const [reportDateRange, setReportDateRange] = useState({ start: '', end: '' });
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [aiReports, setAiReports] = useState([]);
+  const [selectedAiReport, setSelectedAiReport] = useState(null);
   
   // Social accounts state
   const [socialAccounts, setSocialAccounts] = useState([]);
