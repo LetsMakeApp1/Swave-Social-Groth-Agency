@@ -1940,6 +1940,362 @@ async def generate_growth_plan(client_id: str, admin: dict = Depends(require_adm
         
         return {
             "success": True,
+
+
+# ============== COMPETITIVE ANALYSIS ==============
+
+class CompetitorAccount(BaseModel):
+    platform: str
+    username: str
+    display_name: Optional[str] = None
+    profile_url: Optional[str] = None
+
+
+@router.post("/competitors/add/{client_id}")
+async def add_competitor(client_id: str, competitor: CompetitorAccount, admin: dict = Depends(require_admin)):
+    """Add a competitor to track for a client"""
+    competitor_doc = {
+        "id": str(uuid.uuid4()),
+        "client_id": client_id,
+        "platform": competitor.platform,
+        "username": competitor.username,
+        "display_name": competitor.display_name or competitor.username,
+        "profile_url": competitor.profile_url or f"https://{competitor.platform}.com/{competitor.username}",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        # Simulated metrics (would be real with API integration)
+        "metrics": {
+            "followers": 0,
+            "posts": 0,
+            "engagement_rate": 0,
+            "last_updated": None
+        }
+    }
+    
+    await db.competitors.insert_one(competitor_doc)
+    competitor_doc.pop("_id", None)
+    return competitor_doc
+
+
+@router.get("/competitors/{client_id}")
+async def get_competitors(client_id: str, admin: dict = Depends(require_admin)):
+    """Get all tracked competitors for a client"""
+    competitors = await db.competitors.find(
+        {"client_id": client_id},
+        {"_id": 0}
+    ).to_list(50)
+    
+    return {"competitors": competitors, "total": len(competitors)}
+
+
+@router.delete("/competitors/{competitor_id}")
+async def remove_competitor(competitor_id: str, admin: dict = Depends(require_admin)):
+    """Remove a tracked competitor"""
+    result = await db.competitors.delete_one({"id": competitor_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Competitor not found")
+    return {"status": "removed"}
+
+
+@router.get("/competitors/analysis/{client_id}")
+async def get_competitive_analysis(client_id: str, admin: dict = Depends(require_admin)):
+    """Get competitive analysis comparing client to competitors"""
+    # Get client data
+    client = await db.users.find_one({"id": client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    # Get client content metrics
+    now = datetime.now(timezone.utc)
+    thirty_days_ago = (now - timedelta(days=30)).isoformat()
+    
+    client_posts = await db.content_posts.find({
+        "client_id": client_id,
+        "status": "published",
+        "created_at": {"$gte": thirty_days_ago}
+    }, {"_id": 0}).to_list(100)
+    
+    client_engagement = sum(p.get("engagement", {}).get("likes", 0) + p.get("engagement", {}).get("comments", 0) for p in client_posts)
+    client_avg_engagement = round(client_engagement / max(len(client_posts), 1), 1)
+    
+    # Get competitors
+    competitors = await db.competitors.find({"client_id": client_id}, {"_id": 0}).to_list(20)
+    
+    # Generate analysis
+    analysis = {
+        "client": {
+            "name": client.get("business_name"),
+            "posts_30_days": len(client_posts),
+            "total_engagement": client_engagement,
+            "avg_engagement": client_avg_engagement,
+            "platforms": list(set(p.get("platform") for p in client_posts))
+        },
+        "competitors": [],
+        "insights": [],
+        "content_gaps": [],
+        "opportunities": []
+    }
+    
+    for comp in competitors:
+        # Simulated competitor data (would be real with API)
+        comp_data = {
+            "name": comp.get("display_name"),
+            "platform": comp.get("platform"),
+            "posts_30_days": 15,  # Simulated
+            "avg_engagement": 45,  # Simulated
+            "top_content_types": ["Reels", "Carousels"],  # Simulated
+            "posting_frequency": "5x per week"  # Simulated
+        }
+        analysis["competitors"].append(comp_data)
+    
+    # Generate insights
+    if len(client_posts) < 12:
+        analysis["insights"].append({
+            "type": "posting_frequency",
+            "message": "Consider increasing posting frequency to at least 3x per week",
+            "priority": "high"
+        })
+    
+    if client_avg_engagement < 20:
+        analysis["insights"].append({
+            "type": "engagement",
+            "message": "Focus on engagement-driving content like questions and polls",
+            "priority": "medium"
+        })
+    
+    # Content gaps
+    client_types = set(p.get("post_type", "image") for p in client_posts)
+    if "reel" not in client_types and "video" not in client_types:
+        analysis["content_gaps"].append({
+            "type": "video_content",
+            "message": "Competitors are using video/Reels. Consider adding video content.",
+            "potential_impact": "30-50% more reach"
+        })
+    
+    if "carousel" not in client_types:
+        analysis["content_gaps"].append({
+            "type": "carousels",
+            "message": "Carousel posts drive higher engagement. Try educational carousels.",
+            "potential_impact": "2x engagement rate"
+        })
+    
+    # Opportunities
+    analysis["opportunities"] = [
+        {"title": "Trending Audio", "description": "Use trending sounds in Reels for organic reach"},
+        {"title": "User-Generated Content", "description": "Encourage customers to share their experiences"},
+        {"title": "Behind the Scenes", "description": "Humanize your brand with BTS content"}
+    ]
+    
+    return analysis
+
+
+# ============== ADVANCED ANALYTICS ==============
+
+@router.get("/analytics/roi/{client_id}")
+async def get_roi_analytics(client_id: str, admin: dict = Depends(require_admin)):
+    """Calculate ROI metrics for a client"""
+    now = datetime.now(timezone.utc)
+    
+    # Get client tier for cost calculation
+    client = await db.users.find_one({"id": client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    tier_costs = {"starter": 150, "growth": 250, "scale": 550}
+    monthly_cost = tier_costs.get(client.get("tier", "starter"), 150)
+    
+    # Get content metrics
+    ninety_days_ago = (now - timedelta(days=90)).isoformat()
+    content = await db.content_posts.find({
+        "client_id": client_id,
+        "status": "published",
+        "created_at": {"$gte": ninety_days_ago}
+    }, {"_id": 0}).to_list(500)
+    
+    total_reach = sum(p.get("engagement", {}).get("reach", 100) for p in content)
+    total_engagement = sum(
+        p.get("engagement", {}).get("likes", 0) + 
+        p.get("engagement", {}).get("comments", 0) * 2 +
+        p.get("engagement", {}).get("shares", 0) * 3 
+        for p in content
+    )
+    
+    # Calculate metrics
+    cost_per_post = round(monthly_cost * 3 / max(len(content), 1), 2)  # 3 months
+    cost_per_engagement = round(monthly_cost * 3 / max(total_engagement, 1), 2)
+    cost_per_reach = round((monthly_cost * 3 / max(total_reach, 1)) * 1000, 2)  # CPM
+    
+    # Estimate value (industry benchmarks)
+    estimated_value_per_engagement = 0.50  # EC$0.50 per engagement
+    estimated_total_value = total_engagement * estimated_value_per_engagement
+    roi_percentage = round(((estimated_total_value - monthly_cost * 3) / (monthly_cost * 3)) * 100, 1)
+    
+    return {
+        "client_id": client_id,
+        "period": "90 days",
+        "investment": {
+            "monthly_cost": monthly_cost,
+            "total_cost": monthly_cost * 3,
+            "currency": "XCD"
+        },
+        "performance": {
+            "total_posts": len(content),
+            "total_reach": total_reach,
+            "total_engagement": total_engagement,
+            "avg_engagement_per_post": round(total_engagement / max(len(content), 1), 1)
+        },
+        "efficiency": {
+            "cost_per_post": cost_per_post,
+            "cost_per_engagement": cost_per_engagement,
+            "cpm": cost_per_reach  # Cost per 1000 impressions
+        },
+        "roi": {
+            "estimated_value": round(estimated_total_value, 2),
+            "roi_percentage": roi_percentage,
+            "assessment": "Positive" if roi_percentage > 0 else "Needs Improvement"
+        }
+    }
+
+
+@router.get("/analytics/attribution/{client_id}")
+async def get_attribution_analytics(client_id: str, admin: dict = Depends(require_admin)):
+    """Get content attribution and conversion funnel analytics"""
+    now = datetime.now(timezone.utc)
+    ninety_days_ago = (now - timedelta(days=90)).isoformat()
+    
+    # Get content by platform
+    content = await db.content_posts.find({
+        "client_id": client_id,
+        "status": "published",
+        "created_at": {"$gte": ninety_days_ago}
+    }, {"_id": 0}).to_list(500)
+    
+    # Platform breakdown
+    platform_stats = {}
+    for post in content:
+        platform = post.get("platform", "other")
+        if platform not in platform_stats:
+            platform_stats[platform] = {
+                "posts": 0,
+                "engagement": 0,
+                "reach": 0
+            }
+        platform_stats[platform]["posts"] += 1
+        platform_stats[platform]["engagement"] += (
+            post.get("engagement", {}).get("likes", 0) +
+            post.get("engagement", {}).get("comments", 0)
+        )
+        platform_stats[platform]["reach"] += post.get("engagement", {}).get("reach", 100)
+    
+    # Calculate attribution percentages
+    total_engagement = sum(p["engagement"] for p in platform_stats.values())
+    for platform in platform_stats:
+        platform_stats[platform]["attribution"] = round(
+            (platform_stats[platform]["engagement"] / max(total_engagement, 1)) * 100, 1
+        )
+        platform_stats[platform]["engagement_rate"] = round(
+            (platform_stats[platform]["engagement"] / max(platform_stats[platform]["reach"], 1)) * 100, 2
+        )
+    
+    # Content type breakdown
+    content_types = {}
+    for post in content:
+        ctype = post.get("post_type", "image")
+        if ctype not in content_types:
+            content_types[ctype] = {"count": 0, "engagement": 0}
+        content_types[ctype]["count"] += 1
+        content_types[ctype]["engagement"] += (
+            post.get("engagement", {}).get("likes", 0) +
+            post.get("engagement", {}).get("comments", 0)
+        )
+    
+    # Best performing
+    best_platform = max(platform_stats.items(), key=lambda x: x[1]["engagement"])[0] if platform_stats else None
+    best_content_type = max(content_types.items(), key=lambda x: x[1]["engagement"])[0] if content_types else None
+    
+    return {
+        "client_id": client_id,
+        "period": "90 days",
+        "platform_attribution": platform_stats,
+        "content_type_breakdown": content_types,
+        "top_performers": {
+            "best_platform": best_platform,
+            "best_content_type": best_content_type
+        },
+        "funnel": {
+            "awareness": sum(p["reach"] for p in platform_stats.values()),
+            "engagement": total_engagement,
+            "conversion_estimate": round(total_engagement * 0.02, 0)  # 2% estimate
+        },
+        "recommendations": [
+            f"Focus more content on {best_platform}" if best_platform else "Start posting consistently",
+            f"Create more {best_content_type} content" if best_content_type else "Diversify content types"
+        ]
+    }
+
+
+@router.get("/analytics/dashboard-summary")
+async def get_analytics_dashboard_summary(admin: dict = Depends(require_admin)):
+    """Get summary analytics for all clients - admin dashboard"""
+    now = datetime.now(timezone.utc)
+    thirty_days_ago = (now - timedelta(days=30)).isoformat()
+    
+    # Get all clients
+    clients = await db.users.find(
+        {"role": {"$ne": "admin"}},
+        {"_id": 0, "id": 1, "business_name": 1, "tier": 1}
+    ).to_list(500)
+    
+    # Aggregate metrics
+    total_posts = await db.content_posts.count_documents({
+        "created_at": {"$gte": thirty_days_ago}
+    })
+    
+    published_posts = await db.content_posts.count_documents({
+        "status": "published",
+        "created_at": {"$gte": thirty_days_ago}
+    })
+    
+    pending_approvals = await db.content_posts.count_documents({
+        "status": "pending_review"
+    })
+    
+    # Platform distribution
+    pipeline = [
+        {"$match": {"created_at": {"$gte": thirty_days_ago}}},
+        {"$group": {"_id": "$platform", "count": {"$sum": 1}}}
+    ]
+    platform_dist = await db.content_posts.aggregate(pipeline).to_list(20)
+    
+    # Top clients by activity
+    client_activity = []
+    for client in clients[:20]:
+        posts = await db.content_posts.count_documents({
+            "client_id": client["id"],
+            "created_at": {"$gte": thirty_days_ago}
+        })
+        client_activity.append({
+            "client_id": client["id"],
+            "name": client.get("business_name", "Unknown"),
+            "tier": client.get("tier", "starter"),
+            "posts_30_days": posts
+        })
+    
+    client_activity.sort(key=lambda x: x["posts_30_days"], reverse=True)
+    
+    return {
+        "period": "30 days",
+        "summary": {
+            "total_clients": len(clients),
+            "total_posts": total_posts,
+            "published_posts": published_posts,
+            "pending_approvals": pending_approvals,
+            "avg_posts_per_client": round(total_posts / max(len(clients), 1), 1)
+        },
+        "platform_distribution": {p["_id"]: p["count"] for p in platform_dist},
+        "top_clients": client_activity[:10],
+        "generated_at": now.isoformat()
+    }
+
             "growth_plan": growth_plan_doc
         }
         
