@@ -8,7 +8,7 @@ import {
   Send, Instagram, Facebook, Settings, CreditCard, BarChart3, Zap, Share2,
   AlertTriangle, CheckCircle2, XCircle, Bell, Search, Filter, Download,
   PlayCircle, PauseCircle, MoreVertical, ArrowUpRight, ArrowDownRight,
-  DollarSign, Image, Video, Hash, CalendarDays, RefreshCw, UserCheck,
+  DollarSign, Image, Video, Hash, CalendarDays, RefreshCw, UserCheck, Check,
   ChevronDown, ExternalLink, Copy, Globe, Star, Quote, GripVertical, MessageCircle,
   Phone, Smartphone, Twitter, Linkedin, Music, Inbox
 } from 'lucide-react';
