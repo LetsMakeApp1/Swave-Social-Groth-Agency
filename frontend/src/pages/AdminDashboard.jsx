@@ -1033,6 +1033,57 @@ export default function AdminDashboard() {
     }
   };
 
+  // Schedule management handlers
+  const loadScheduleStatus = async () => {
+    setLoadingSchedule(true);
+    try {
+      const response = await axios.get(`${API_URL}/intelligence/billing/schedule/status`);
+      setScheduleStatus(response.data);
+    } catch (error) {
+      console.error('Failed to load schedule status:', error);
+    } finally {
+      setLoadingSchedule(false);
+    }
+  };
+
+  const handleToggleSchedule = async (enabled) => {
+    setSavingSchedule(true);
+    try {
+      const response = await axios.post(`${API_URL}/intelligence/billing/schedule/configure`, null, {
+        params: { 
+          enabled, 
+          invoice_day: scheduleStatus?.invoice_day || 1 
+        }
+      });
+      toast.success(response.data.message);
+      loadScheduleStatus();
+    } catch (error) {
+      toast.error('Failed to update schedule');
+      console.error(error);
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
+
+  const handleUpdateInvoiceDay = async (day) => {
+    setSavingSchedule(true);
+    try {
+      const response = await axios.post(`${API_URL}/intelligence/billing/schedule/configure`, null, {
+        params: { 
+          enabled: scheduleStatus?.enabled ?? true, 
+          invoice_day: day 
+        }
+      });
+      toast.success(response.data.message);
+      loadScheduleStatus();
+    } catch (error) {
+      toast.error('Failed to update invoice day');
+      console.error(error);
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
+
   // Handle WebSocket messages for real-time updates
   useEffect(() => {
     if (!wsMessage) return;
