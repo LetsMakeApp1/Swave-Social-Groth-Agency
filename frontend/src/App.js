@@ -11,7 +11,7 @@ import RegisterPage from "./pages/RegisterPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProfilePage from "./pages/ProfilePage";
-import DashboardPage from "./pages/DashboardPage";
+import ClientDashboard from "./pages/ClientDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import GrowthAssessmentPage from "./pages/GrowthAssessmentPage";
 import AssessmentResultsPage from "./pages/AssessmentResultsPage";
@@ -36,7 +36,7 @@ function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<ClientDashboard />} />
             <Route path="/admin/*" element={<AdminDashboard />} />
             <Route path="/assessment" element={<GrowthAssessmentPage />} />
             <Route path="/assessment/results/:resultId" element={<AssessmentResultsPage />} />
