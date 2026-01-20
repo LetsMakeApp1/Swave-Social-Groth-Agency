@@ -4440,7 +4440,13 @@ export default function AdminDashboard() {
                     const status = statusConfig[post.status] || statusConfig.draft;
                     const platform = platformIcons[post.platform];
                     return (
-                      <Card key={post.id} className="bg-swave-surface border-swave-border">
+                      <Card 
+                        key={post.id} 
+                        id={`post-${post.id}`}
+                        className="bg-swave-surface border-swave-border cursor-pointer hover:border-swave-primary/50 transition-all"
+                        onClick={() => setEditingPost(post)}
+                        data-testid={`content-post-${post.id}`}
+                      >
                         <CardContent className="p-4">
                           <div className="flex flex-col lg:flex-row lg:items-start gap-4">
                             <div className="flex items-start gap-3 flex-1">
@@ -4468,7 +4474,7 @@ export default function AdminDashboard() {
                                 )}
                               </div>
                             </div>
-                            <div className="flex items-center gap-2 flex-shrink-0">
+                            <div className="flex items-center gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
                               <Select onValueChange={(value) => updatePostStatus(post.id, value)}>
                                 <SelectTrigger className="w-32 h-8 bg-swave-bg border-swave-border text-xs">
                                   <SelectValue placeholder="Update" />
@@ -4481,7 +4487,10 @@ export default function AdminDashboard() {
                                   <SelectItem value="published">Published</SelectItem>
                                 </SelectContent>
                               </Select>
-                              <Button variant="ghost" size="sm" className="h-8" onClick={() => deletePost(post.id)}>
+                              <Button variant="ghost" size="sm" className="h-8" onClick={(e) => { e.stopPropagation(); setEditingPost(post); }}>
+                                <Edit className="w-4 h-4 text-blue-500" />
+                              </Button>
+                              <Button variant="ghost" size="sm" className="h-8" onClick={(e) => { e.stopPropagation(); deletePost(post.id); }}>
                                 <Trash2 className="w-4 h-4 text-red-500" />
                               </Button>
                             </div>
