@@ -17,7 +17,12 @@ import {
   X,
   Star,
   ChevronLeft,
-  Quote
+  Quote,
+  Users,
+  Zap,
+  Target,
+  ArrowUpRight,
+  Play
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
@@ -35,6 +40,50 @@ const staggerContainer = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
 };
+
+// Floating Dashboard Panel Component
+const FloatingPanel = ({ children, className = '', delay = 0, rotation = 0 }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 40, rotateY: -10 }}
+    animate={{ opacity: 1, y: 0, rotateY: 0 }}
+    transition={{ duration: 0.8, delay, ease: "easeOut" }}
+    className={`glass-card p-4 ${className}`}
+    style={{ 
+      transform: `rotate(${rotation}deg)`,
+      transformStyle: 'preserve-3d'
+    }}
+  >
+    <motion.div
+      animate={{ y: [0, -5, 0] }}
+      transition={{ duration: 4 + delay, repeat: Infinity, ease: "easeInOut" }}
+    >
+      {children}
+    </motion.div>
+  </motion.div>
+);
+
+// Mini Chart Component
+const MiniChart = ({ color = '#7B61FF' }) => (
+  <svg viewBox="0 0 100 40" className="w-full h-10">
+    <defs>
+      <linearGradient id={`chartGrad-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+        <stop offset="100%" stopColor={color} stopOpacity="0" />
+      </linearGradient>
+    </defs>
+    <path
+      d="M0,35 Q15,30 25,25 T50,20 T75,15 T100,10"
+      fill="none"
+      stroke={color}
+      strokeWidth="2"
+      className="chart-line-glow"
+    />
+    <path
+      d="M0,35 Q15,30 25,25 T50,20 T75,15 T100,10 V40 H0 Z"
+      fill={`url(#chartGrad-${color.replace('#', '')})`}
+    />
+  </svg>
+);
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -88,40 +137,59 @@ export default function HomePage() {
     { icon: BarChart3, title: "Analytics", desc: "Track what's working" }
   ];
 
+  const processSteps = [
+    { icon: Target, title: "Analyze", desc: "Understand your goals" },
+    { icon: Zap, title: "Plan", desc: "Custom strategy" },
+    { icon: Play, title: "Execute", desc: "Launch campaigns" },
+    { icon: TrendingUp, title: "Optimize", desc: "Continuous improvement" }
+  ];
+
+  const stats = [
+    { value: "500+", label: "Clients Served" },
+    { value: "2.4M", label: "Posts Created" },
+    { value: "98%", label: "Satisfaction Rate" },
+    { value: "3x", label: "Avg. Growth" }
+  ];
+
   return (
-    <div className="min-h-screen bg-swave-bg">
+    <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep overflow-hidden">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-swave-bg/90 backdrop-blur-md border-b border-swave-border">
+      <header className="fixed top-0 left-0 right-0 z-50 glass-card rounded-none border-b border-swave-border/30">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2" data-testid="logo-link">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-9 w-9 object-contain" />
-            <span className="font-outfit font-bold text-xl text-white">SWAVE</span>
+          <Link to="/" className="flex items-center gap-2 group" data-testid="logo-link">
+            <div className="hex-soft w-9 h-9 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple">
+              <img src={SWAVE_LOGO} alt="SWAVE" className="h-6 w-6 object-contain" />
+            </div>
+            <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>
           </Link>
           
           {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-4">
+          <nav className="hidden md:flex items-center gap-6">
+            <a href="#features" className="text-swave-text-body hover:text-white transition-colors text-sm">Features</a>
+            <a href="#process" className="text-swave-text-body hover:text-white transition-colors text-sm">Process</a>
+            <a href="#testimonials" className="text-swave-text-body hover:text-white transition-colors text-sm">Testimonials</a>
+          </nav>
+
+          <div className="hidden md:flex items-center gap-3">
             {isAuthenticated ? (
               <Button 
                 onClick={() => navigate('/dashboard')}
-                className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full px-5"
-                data-testid="dashboard-btn"
+                className="btn-cta text-sm py-2 px-5"
               >
                 Dashboard
               </Button>
             ) : (
               <>
                 <Button 
-                  variant="ghost" 
+                  variant="ghost"
                   onClick={() => navigate('/login')}
-                  className="text-swave-text-muted hover:text-white"
-                  data-testid="login-btn"
+                  className="text-swave-text-body hover:text-white text-sm"
                 >
                   Login
                 </Button>
                 <Button 
                   onClick={() => navigate('/assessment')}
-                  className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full px-5"
-                  data-testid="get-started-btn"
+                  className="btn-cta text-sm py-2 px-5"
                 >
                   Get Started
                 </Button>
@@ -139,343 +207,378 @@ export default function HomePage() {
         </div>
 
         {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <motion.div 
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="md:hidden bg-swave-surface border-b border-swave-border px-4 py-4"
-          >
-            <div className="flex flex-col gap-3">
-              {isAuthenticated ? (
-                <Button 
-                  onClick={() => { navigate('/dashboard'); setMobileMenuOpen(false); }}
-                  className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full"
-                >
-                  Dashboard
-                </Button>
-              ) : (
-                <>
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="md:hidden glass-card rounded-none border-t border-swave-border/30 px-4 py-4"
+            >
+              <div className="flex flex-col gap-3">
+                {isAuthenticated ? (
                   <Button 
-                    onClick={() => { navigate('/assessment'); setMobileMenuOpen(false); }}
-                    className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full"
+                    onClick={() => { navigate('/dashboard'); setMobileMenuOpen(false); }}
+                    className="btn-cta"
                   >
-                    Get My Growth Plan
+                    Dashboard
                   </Button>
-                  <Button 
-                    variant="outline"
-                    onClick={() => { navigate('/login'); setMobileMenuOpen(false); }}
-                    className="border-swave-border"
-                  >
-                    Login
-                  </Button>
-                </>
-              )}
-            </div>
-          </motion.div>
-        )}
+                ) : (
+                  <>
+                    <Button 
+                      onClick={() => { navigate('/assessment'); setMobileMenuOpen(false); }}
+                      className="btn-cta"
+                    >
+                      Get My Growth Plan
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => { navigate('/login'); setMobileMenuOpen(false); }}
+                      className="btn-secondary"
+                    >
+                      Login
+                    </Button>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
-      {/* Hero Section - Mobile Optimized */}
-      <section className="pt-20 pb-12 md:pt-28 md:pb-20 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <motion.div 
-            initial="hidden"
-            animate="visible"
-            variants={staggerContainer}
-          >
-            <motion.h1 
-              variants={fadeInUp}
-              className="font-outfit text-3xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight mb-4 md:mb-6"
+      {/* Hero Section with Floating Panels */}
+      <section className="pt-24 pb-12 md:pt-32 md:pb-24 px-4 relative">
+        {/* Background Glow Effects */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-swave-primary/10 rounded-full blur-3xl" />
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-swave-cta/10 rounded-full blur-3xl" />
+        </div>
+
+        <div className="max-w-7xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left - Text Content */}
+            <motion.div 
+              initial="hidden"
+              animate="visible"
+              variants={staggerContainer}
+              className="text-center lg:text-left relative z-10"
             >
-              Turn your business into a{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-swave-primary to-swave-secondary">
-                growth machine
-              </span>
-            </motion.h1>
-            
-            <motion.p 
-              variants={fadeInUp}
-              className="text-base md:text-xl text-swave-text-muted mb-6 md:mb-8 max-w-2xl mx-auto"
-            >
-              Websites. Apps. Social. Analytics. All managed for you.
-            </motion.p>
-            
-            <motion.div variants={fadeInUp}>
-              <Button 
-                onClick={() => navigate('/assessment')}
-                className="bg-swave-secondary hover:bg-swave-secondary-glow text-white rounded-full px-6 py-5 md:px-8 md:py-6 text-base md:text-lg font-semibold shadow-glow-orange"
-                data-testid="hero-cta-btn"
+              <motion.div variants={fadeInUp} className="mb-4">
+                <span className="badge-primary text-xs">
+                  🚀 AI-Powered Growth Platform
+                </span>
+              </motion.div>
+              
+              <motion.h1 
+                variants={fadeInUp}
+                className="font-outfit text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight mb-6"
               >
-                Get My Free Growth Plan
-                <ChevronRight className="ml-2 h-5 w-5" />
-              </Button>
-              <p className="mt-3 text-sm text-swave-text-muted">Takes 2 minutes</p>
+                Turn your business into a{' '}
+                <span className="gradient-text-primary">
+                  growth machine
+                </span>
+              </motion.h1>
+              
+              <motion.p 
+                variants={fadeInUp}
+                className="text-lg md:text-xl text-swave-text-body mb-8 max-w-xl"
+              >
+                Websites. Apps. Social Media. Analytics. 
+                <span className="text-white font-medium"> All managed for you.</span>
+              </motion.p>
+              
+              <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                <Button 
+                  onClick={() => navigate('/assessment')}
+                  className="btn-cta text-base"
+                  data-testid="hero-cta-btn"
+                >
+                  Get My Free Growth Plan
+                  <ChevronRight className="ml-2 h-5 w-5" />
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => navigate('/login')}
+                  className="btn-secondary text-base"
+                >
+                  Book a Demo
+                </Button>
+              </motion.div>
+              
+              <motion.p variants={fadeInUp} className="mt-4 text-sm text-swave-text-muted">
+                Takes 2 minutes • No credit card required
+              </motion.p>
             </motion.div>
-          </motion.div>
+
+            {/* Right - Floating Dashboard Panels */}
+            <div className="relative h-[400px] md:h-[500px] hidden lg:block">
+              {/* Main Dashboard Panel */}
+              <FloatingPanel 
+                delay={0.2} 
+                className="absolute top-0 right-0 w-80 z-30"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-medium">Growth Overview</span>
+                  <span className="text-xs text-swave-success flex items-center">
+                    <ArrowUpRight className="w-3 h-3 mr-1" /> +24%
+                  </span>
+                </div>
+                <div className="text-3xl font-bold gradient-text-primary mb-2">$12,847</div>
+                <div className="text-xs text-swave-text-muted mb-3">Revenue this month</div>
+                <MiniChart color="#7B61FF" />
+              </FloatingPanel>
+
+              {/* Engagement Panel */}
+              <FloatingPanel 
+                delay={0.4} 
+                className="absolute top-20 left-0 w-64 z-20"
+                rotation={-2}
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="hex-soft w-10 h-10 bg-gradient-to-br from-swave-cta/30 to-swave-cta-pink/30 flex items-center justify-center">
+                    <Users className="w-5 h-5 text-swave-cta" />
+                  </div>
+                  <div>
+                    <div className="text-xs text-swave-text-muted">Engagement</div>
+                    <div className="text-lg font-bold">8.4K</div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <span className="text-xs px-2 py-1 rounded-full bg-swave-success/20 text-swave-success">+156 today</span>
+                </div>
+              </FloatingPanel>
+
+              {/* Content Panel */}
+              <FloatingPanel 
+                delay={0.6} 
+                className="absolute bottom-20 left-10 w-56 z-10"
+                rotation={3}
+              >
+                <div className="text-xs text-swave-text-muted mb-2">Content Published</div>
+                <div className="flex items-end gap-2">
+                  <span className="text-2xl font-bold">247</span>
+                  <span className="text-xs text-swave-text-muted mb-1">posts</span>
+                </div>
+                <div className="mt-2 h-1 bg-swave-surface rounded-full overflow-hidden">
+                  <div className="h-full w-3/4 bg-gradient-to-r from-swave-secondary to-swave-secondary-purple rounded-full" />
+                </div>
+              </FloatingPanel>
+
+              {/* Analytics Panel */}
+              <FloatingPanel 
+                delay={0.8} 
+                className="absolute bottom-0 right-10 w-72 z-20"
+                rotation={-1}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium">Platform Analytics</span>
+                  <BarChart3 className="w-4 h-4 text-swave-primary" />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { label: 'IG', value: '45%', color: 'bg-pink-500' },
+                    { label: 'FB', value: '32%', color: 'bg-blue-500' },
+                    { label: 'TT', value: '23%', color: 'bg-gray-700' },
+                  ].map((item, i) => (
+                    <div key={i} className="text-center">
+                      <div className={`w-8 h-8 mx-auto rounded-lg ${item.color} flex items-center justify-center text-xs font-bold text-white mb-1`}>
+                        {item.label}
+                      </div>
+                      <div className="text-xs text-swave-text-muted">{item.value}</div>
+                    </div>
+                  ))}
+                </div>
+              </FloatingPanel>
+
+              {/* Decorative Glowing Circle */}
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 rounded-full border border-swave-primary/20 animate-pulse" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full border border-swave-primary/10" />
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* One System Section - Compact for Mobile */}
-      <section className="py-10 md:py-16 px-4 bg-swave-surface/30">
-        <div className="max-w-4xl mx-auto">
+      {/* Stats Bar */}
+      <section className="py-8 border-y border-swave-border/30 bg-swave-surface/30">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {stats.map((stat, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="text-center"
+              >
+                <div className="stat-number-gradient text-3xl md:text-4xl font-bold mb-1">{stat.value}</div>
+                <div className="text-sm text-swave-text-muted">{stat.label}</div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Process Steps - Hex Tiles */}
+      <section id="process" className="py-16 md:py-24 px-4">
+        <div className="max-w-6xl mx-auto">
           <motion.div 
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
             variants={fadeInUp}
-            className="text-center mb-8"
+            className="text-center mb-12"
           >
-            <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-3">
-              One System. Everything Connected.
+            <h2 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
+              How It <span className="gradient-text-cta">Works</span>
             </h2>
-            <p className="text-swave-text-muted text-sm md:text-base">
-              Stop juggling tools. We build and manage it all.
+            <p className="text-swave-text-body max-w-2xl mx-auto">
+              Our proven 4-step process to transform your business
             </p>
           </motion.div>
 
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={staggerContainer}
-            className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4"
-          >
-            {systemParts.map((part, i) => (
-              <motion.div 
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+            {processSteps.map((step, i) => (
+              <motion.div
                 key={i}
-                variants={fadeInUp}
-                className="bg-swave-surface border border-swave-border rounded-xl p-4 text-center"
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.15 }}
+                className="relative group"
               >
-                <div className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-2 rounded-lg bg-swave-primary/10 flex items-center justify-center">
-                  <part.icon className="w-5 h-5 md:w-6 md:h-6 text-swave-primary" strokeWidth={1.5} />
+                {/* Connector Line */}
+                {i < processSteps.length - 1 && (
+                  <div className="hidden md:block absolute top-12 left-full w-full h-0.5 bg-gradient-to-r from-swave-primary/50 to-transparent z-0" />
+                )}
+                
+                <div className="flex flex-col items-center text-center">
+                  {/* Hex Icon */}
+                  <div className="relative mb-4">
+                    <div className="hex-tile-bordered w-20 h-20 md:w-24 md:h-24 transition-all group-hover:scale-110">
+                      <div className="hex-inner">
+                        <step.icon className="w-8 h-8 md:w-10 md:h-10 text-swave-primary" />
+                      </div>
+                    </div>
+                    <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-gradient-to-br from-swave-cta to-swave-cta-pink flex items-center justify-center text-xs font-bold text-white">
+                      {i + 1}
+                    </div>
+                  </div>
+                  <h3 className="font-outfit font-bold text-lg mb-1">{step.title}</h3>
+                  <p className="text-sm text-swave-text-muted">{step.desc}</p>
                 </div>
-                <h3 className="font-semibold text-sm md:text-base">{part.title}</h3>
-                <p className="text-xs text-swave-text-muted mt-1 hidden md:block">{part.desc}</p>
               </motion.div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      {/* Who We Help - Compact */}
-      <section className="py-10 md:py-16 px-4">
-        <div className="max-w-4xl mx-auto">
+      {/* Features Section */}
+      <section id="features" className="py-16 md:py-24 px-4 bg-swave-surface/30">
+        <div className="max-w-6xl mx-auto">
           <motion.div 
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
             variants={fadeInUp}
-            className="text-center mb-6"
+            className="text-center mb-12"
           >
-            <h2 className="font-outfit text-2xl md:text-3xl font-bold">
-              Built for St. Lucian Businesses
+            <h2 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
+              One System. <span className="gradient-text-secondary">Everything Connected.</span>
             </h2>
+            <p className="text-swave-text-body max-w-2xl mx-auto">
+              Everything you need to grow your business, all in one place
+            </p>
           </motion.div>
 
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={staggerContainer}
-            className="flex flex-wrap justify-center gap-2 md:gap-3"
-          >
-            {industries.map((industry, i) => (
-              <motion.div 
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {systemParts.map((part, i) => (
+              <motion.div
                 key={i}
-                variants={fadeInUp}
-                className="flex items-center gap-2 bg-swave-surface border border-swave-border rounded-full px-4 py-2"
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
               >
-                <industry.icon className="w-4 h-4 text-swave-secondary" strokeWidth={1.5} />
-                <span className="text-sm font-medium">{industry.title}</span>
+                <div className="glass-card p-6 h-full group hover:border-swave-primary/30 transition-all">
+                  <div className="hex-soft w-14 h-14 bg-gradient-to-br from-swave-primary/20 to-swave-primary-blue/20 flex items-center justify-center mb-4 transition-all group-hover:scale-110 group-hover:shadow-glow-purple">
+                    <part.icon className="w-6 h-6 text-swave-primary" />
+                  </div>
+                  <h3 className="font-outfit font-bold text-lg mb-2">{part.title}</h3>
+                  <p className="text-sm text-swave-text-muted">{part.desc}</p>
+                </div>
               </motion.div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      {/* Value Props - Mobile Friendly */}
-      <section className="py-10 md:py-12 px-4 border-y border-swave-border">
-        <div className="max-w-4xl mx-auto">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={staggerContainer}
-            className="grid grid-cols-3 gap-4 text-center"
-          >
-            <motion.div variants={fadeInUp}>
-              <p className="font-outfit text-xl md:text-3xl font-bold text-swave-primary">All-in-One</p>
-              <p className="text-xs md:text-sm text-swave-text-muted mt-1">Website, App, Social</p>
-            </motion.div>
-            <motion.div variants={fadeInUp}>
-              <p className="font-outfit text-xl md:text-3xl font-bold text-swave-secondary">Done-For-You</p>
-              <p className="text-xs md:text-sm text-swave-text-muted mt-1">We Build & Manage</p>
-            </motion.div>
-            <motion.div variants={fadeInUp}>
-              <p className="font-outfit text-xl md:text-3xl font-bold text-white">Predictable</p>
-              <p className="text-xs md:text-sm text-swave-text-muted mt-1">Clear Pricing</p>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* What You Get - Compact List */}
-      <section className="py-10 md:py-16 px-4">
-        <div className="max-w-2xl mx-auto">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={staggerContainer}
-          >
-            <motion.h2 
-              variants={fadeInUp}
-              className="font-outfit text-2xl md:text-3xl font-bold mb-6 text-center"
-            >
-              What You Get
-            </motion.h2>
-            <motion.div variants={staggerContainer} className="space-y-3">
-              {[
-                "Professional website that converts",
-                "Booking & payment systems",
-                "Social media management",
-                "Analytics & growth tracking",
-                "Monthly support & optimization"
-              ].map((item, i) => (
-                <motion.div 
-                  key={i}
-                  variants={fadeInUp}
-                  className="flex items-center gap-3 bg-swave-surface/50 rounded-lg px-4 py-3"
-                >
-                  <CheckCircle2 className="w-5 h-5 text-swave-success flex-shrink-0" />
-                  <span className="text-sm md:text-base">{item}</span>
-                </motion.div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Reviews & Testimonials Carousel */}
+      {/* Testimonials */}
       {reviews.length > 0 && (
-        <section className="py-12 md:py-20 px-4 bg-swave-surface/30" data-testid="reviews-section">
+        <section id="testimonials" className="py-16 md:py-24 px-4">
           <div className="max-w-4xl mx-auto">
             <motion.div 
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true }}
               variants={fadeInUp}
-              className="text-center mb-8"
+              className="text-center mb-12"
             >
-              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                What Our Clients Say
+              <h2 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
+                Trusted by <span className="gradient-text-primary">Growing Businesses</span>
               </h2>
-              <p className="text-swave-text-muted text-sm md:text-base">
-                Real results from real St. Lucian businesses
-              </p>
             </motion.div>
 
             <div className="relative">
-              {/* Navigation Arrows */}
-              {reviews.length > 1 && (
-                <>
-                  <button 
-                    onClick={prevReview}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 md:-translate-x-4 z-10 w-10 h-10 rounded-full bg-swave-surface border border-swave-border flex items-center justify-center hover:bg-swave-primary/10 transition-colors"
-                    data-testid="prev-review-btn"
-                  >
-                    <ChevronLeft className="w-5 h-5 text-white" />
-                  </button>
-                  <button 
-                    onClick={nextReview}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-2 md:translate-x-4 z-10 w-10 h-10 rounded-full bg-swave-surface border border-swave-border flex items-center justify-center hover:bg-swave-primary/10 transition-colors"
-                    data-testid="next-review-btn"
-                  >
-                    <ChevronRight className="w-5 h-5 text-white" />
-                  </button>
-                </>
-              )}
-
-              {/* Review Card */}
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentReviewIndex}
-                  initial={{ opacity: 0, x: 20 }}
+                  initial={{ opacity: 0, x: 50 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
+                  exit={{ opacity: 0, x: -50 }}
                   transition={{ duration: 0.3 }}
-                  className="bg-swave-surface border border-swave-border rounded-2xl p-6 md:p-8 mx-6 md:mx-12"
-                  data-testid="review-card"
+                  className="glass-card p-8 text-center"
                 >
-                  <div className="flex flex-col items-center text-center">
-                    {/* Quote Icon */}
-                    <div className="w-12 h-12 rounded-full bg-swave-primary/10 flex items-center justify-center mb-4">
-                      <Quote className="w-6 h-6 text-swave-primary" />
-                    </div>
-
-                    {/* Stars */}
-                    <div className="flex items-center gap-1 mb-4">
-                      {[...Array(5)].map((_, i) => (
-                        <Star 
-                          key={i} 
-                          className={`w-5 h-5 ${i < reviews[currentReviewIndex].rating ? 'text-yellow-400 fill-yellow-400' : 'text-swave-border'}`}
-                        />
-                      ))}
-                    </div>
-
-                    {/* Review Text */}
-                    <p className="text-base md:text-lg text-white mb-6 leading-relaxed max-w-2xl">
-                      "{reviews[currentReviewIndex].review_text}"
-                    </p>
-
-                    {/* Author Info */}
-                    <div className="flex items-center gap-3">
-                      {reviews[currentReviewIndex].author_image_url ? (
-                        <img 
-                          src={reviews[currentReviewIndex].author_image_url} 
-                          alt={reviews[currentReviewIndex].author_name}
-                          className="w-12 h-12 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-12 h-12 rounded-full bg-swave-secondary/20 flex items-center justify-center">
-                          <span className="text-lg font-bold text-swave-secondary">
-                            {reviews[currentReviewIndex].author_name.charAt(0)}
-                          </span>
-                        </div>
-                      )}
-                      <div className="text-left">
-                        <p className="font-semibold text-white">{reviews[currentReviewIndex].author_name}</p>
-                        {reviews[currentReviewIndex].business_name && (
-                          <p className="text-sm text-swave-text-muted">{reviews[currentReviewIndex].business_name}</p>
-                        )}
-                      </div>
-                      {reviews[currentReviewIndex].tier && (
-                        <span className={`ml-2 text-xs px-2 py-1 rounded-full ${
-                          reviews[currentReviewIndex].tier === 'scale' ? 'bg-swave-secondary/10 text-swave-secondary' :
-                          reviews[currentReviewIndex].tier === 'growth' ? 'bg-swave-primary/10 text-swave-primary' :
-                          'bg-blue-500/10 text-blue-400'
-                        }`}>
-                          {reviews[currentReviewIndex].tier.charAt(0).toUpperCase() + reviews[currentReviewIndex].tier.slice(1)}
-                        </span>
-                      )}
-                    </div>
+                  <Quote className="w-10 h-10 text-swave-primary/30 mx-auto mb-4" />
+                  <p className="text-lg md:text-xl text-swave-text-body mb-6 italic">
+                    "{reviews[currentReviewIndex]?.content}"
+                  </p>
+                  <div className="flex items-center justify-center gap-1 mb-3">
+                    {[...Array(5)].map((_, i) => (
+                      <Star 
+                        key={i} 
+                        className={`w-5 h-5 ${i < (reviews[currentReviewIndex]?.rating || 5) ? 'text-swave-cta fill-swave-cta' : 'text-swave-border'}`} 
+                      />
+                    ))}
                   </div>
+                  <div className="font-medium">{reviews[currentReviewIndex]?.reviewer_name}</div>
+                  <div className="text-sm text-swave-text-muted">{reviews[currentReviewIndex]?.business_type}</div>
                 </motion.div>
               </AnimatePresence>
 
-              {/* Dots Indicator */}
               {reviews.length > 1 && (
-                <div className="flex justify-center gap-2 mt-6">
-                  {reviews.map((_, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setCurrentReviewIndex(i)}
-                      className={`w-2.5 h-2.5 rounded-full transition-colors ${
-                        i === currentReviewIndex ? 'bg-swave-primary' : 'bg-swave-border hover:bg-swave-text-muted'
-                      }`}
-                      data-testid={`review-dot-${i}`}
-                    />
-                  ))}
+                <div className="flex justify-center gap-4 mt-6">
+                  <button 
+                    onClick={prevReview}
+                    className="p-2 rounded-full glass-card hover:border-swave-primary/30 transition-all"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <div className="flex items-center gap-2">
+                    {reviews.map((_, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setCurrentReviewIndex(i)}
+                        className={`w-2 h-2 rounded-full transition-all ${i === currentReviewIndex ? 'bg-swave-primary w-6' : 'bg-swave-border'}`}
+                      />
+                    ))}
+                  </div>
+                  <button 
+                    onClick={nextReview}
+                    className="p-2 rounded-full glass-card hover:border-swave-primary/30 transition-all"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
                 </div>
               )}
             </div>
@@ -483,65 +586,51 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* CTA Section - Mobile Optimized */}
-      <section className="py-12 md:py-20 px-4 bg-gradient-to-b from-swave-surface/50 to-swave-bg">
-        <div className="max-w-xl mx-auto text-center">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
+      {/* CTA Section */}
+      <section className="py-16 md:py-24 px-4">
+        <div className="max-w-4xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            variants={staggerContainer}
+            className="card-gradient-border p-8 md:p-12 text-center relative overflow-hidden"
           >
-            <motion.h2 
-              variants={fadeInUp}
-              className="font-outfit text-2xl md:text-4xl font-bold mb-4"
-            >
-              Ready to Grow?
-            </motion.h2>
-            <motion.p 
-              variants={fadeInUp}
-              className="text-swave-text-muted mb-6 text-sm md:text-base"
-            >
-              Answer a few questions and get a personalized growth plan with clear pricing.
-            </motion.p>
-            <motion.div variants={fadeInUp}>
+            {/* Background Glow */}
+            <div className="absolute inset-0 bg-gradient-to-br from-swave-primary/10 to-swave-cta/10 pointer-events-none" />
+            
+            <div className="relative z-10">
+              <h2 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
+                Ready to <span className="gradient-text-cta">Grow?</span>
+              </h2>
+              <p className="text-swave-text-body mb-8 max-w-xl mx-auto">
+                Get your personalized growth plan in just 2 minutes. No credit card required.
+              </p>
               <Button 
                 onClick={() => navigate('/assessment')}
-                className="bg-swave-secondary hover:bg-swave-secondary-glow text-white rounded-full px-8 py-6 text-lg font-semibold shadow-glow-orange w-full sm:w-auto"
-                data-testid="final-cta-btn"
+                className="btn-cta text-lg px-8 py-4"
               >
                 Get My Free Growth Plan
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
-            </motion.div>
+            </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Footer - Compact */}
-      <footer className="py-8 border-t border-swave-border px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* Footer */}
+      <footer className="py-8 border-t border-swave-border/30 bg-swave-surface/30">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <img src={SWAVE_LOGO} alt="SWAVE" className="h-7 w-7 object-contain" />
-              <span className="font-outfit font-bold text-lg text-white">SWAVE</span>
-              <span className="text-swave-text-muted text-sm ml-1">Growth Agency</span>
+              <div className="hex-soft w-8 h-8 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center">
+                <img src={SWAVE_LOGO} alt="SWAVE" className="h-5 w-5 object-contain" />
+              </div>
+              <span className="font-outfit font-bold gradient-text-primary">SWAVE</span>
             </div>
-            <div className="flex items-center gap-4 text-sm">
-              {isAuthenticated ? (
-                <Link to="/dashboard" className="text-swave-text-muted hover:text-white">
-                  Dashboard
-                </Link>
-              ) : (
-                <Link to="/login" className="text-swave-text-muted hover:text-white">
-                  Client Login
-                </Link>
-              )}
-            </div>
+            <p className="text-sm text-swave-text-muted">
+              © 2026 SWAVE. Caribbean Growth Operating System.
+            </p>
           </div>
-          <p className="mt-4 text-center text-xs text-swave-text-muted">
-            © {new Date().getFullYear()} SWAVE Online Growth Agency. St. Lucia.
-          </p>
         </div>
       </footer>
     </div>
