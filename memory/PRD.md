@@ -7,47 +7,44 @@ React 19 + FastAPI + MongoDB + GPT-5.2 (Emergent LLM Key)
 
 ## ✅ Latest Implementation (January 2026)
 
-### Revenue Intelligence Part 2 - Billing Intelligence (COMPLETE ✅)
-Auto-invoicing, reconciliation, and under-billed service detection:
+### Scheduled Auto-Invoicing (COMPLETE ✅)
+Background task that automatically generates monthly invoices:
 
-**Auto-Invoicing:**
-- `POST /api/intelligence/billing/auto-invoice` - Generates monthly invoices for all active clients
-- Automatically calculates tier price + extra posts + unbilled services
-- Sends WebSocket notification to clients when invoice is created
-- Skips clients already invoiced this month
+**Features:**
+- Configurable invoice day (1st-28th of month)
+- Enable/disable toggle from admin UI
+- Background task runs hourly to check if it's invoice day
+- Skips clients already invoiced for the month
+- Calculates tier price + extra posts
+- Sends WebSocket notification to clients
+- Logs all runs to `scheduled_tasks` collection
 
-**Reconciliation Report:**
-- `GET /api/intelligence/billing/reconciliation` - Expected vs actual billing comparison
-- Shows total expected, invoiced, paid, outstanding amounts
-- Identifies under-billed and over-billed clients
-- Calculates collection rate
+**Endpoints:**
+- `GET /api/intelligence/billing/schedule/status` - Get schedule status & history
+- `POST /api/intelligence/billing/schedule/configure` - Enable/disable, set invoice day
+- `POST /api/intelligence/billing/schedule/run-now` - Manual trigger for testing
 
-**Under-billed Detection:**
-- `GET /api/intelligence/billing/under-billed` - Finds missing invoices
-- Detects: no monthly invoice, partial billing, extra posts unbilled, unbilled services
-- Per-client breakdown with specific issues
-- One-click invoice generation per client
-
-**Overdue Invoices:**
-- `GET /api/intelligence/billing/overdue` - Aging analysis
-- Buckets: Current, 1-30 days, 31-60 days, 61-90 days, 90+ days
-
-### Admin UI Updates:
-- "Billing Intelligence" section added to Revenue tab
-- Three action cards: Auto-Invoice, Reconciliation, Under-billed
-- Results displayed inline with detailed breakdowns
+**Admin UI:**
+- "Scheduled Auto-Invoicing" card in Revenue tab
+- Active/Disabled status with animated indicator
+- Invoice Day dropdown selector
+- Next scheduled run date display
+- Recent runs history
 
 ---
 
+### Revenue Intelligence Part 2 - Billing Intelligence (COMPLETE ✅)
+- Auto-invoicing (one-click generate all)
+- Reconciliation report (expected vs actual)
+- Under-billed detection with one-click fix
+
 ### Enhanced Content Approval System (COMPLETE ✅)
-- Feed/Grid view toggle for pending content
-- Instagram-style social media cards
-- Engagement icons preview (Heart, Comment, Send, Bookmark)
+- Social media style feed with Feed/Grid toggle
+- Instagram-like post cards
 
 ### Real-time WebSocket Notifications (COMPLETE ✅)  
-- "Live/Offline" connection indicator
-- Toast notifications for new content, invoices
-- Enhanced notification dropdown
+- Live/Offline indicator
+- Toast notifications for content & invoices
 
 ---
 
@@ -63,19 +60,13 @@ Auto-invoicing, reconciliation, and under-billed service detection:
 
 ## Code Architecture
 ```
-/app/backend/routes/
-├── client_intelligence.py  # NEW: Billing Intelligence endpoints
-│   ├── /billing/auto-invoice
-│   ├── /billing/reconciliation  
-│   ├── /billing/under-billed
-│   ├── /billing/overdue
-│   └── /billing/invoice-client/{id}
-├── websocket.py            # notify_invoice_created added
-├── admin.py                # Content creation WebSocket notifications
+/app/backend/
+├── server.py                 # auto_invoice_scheduler_task() background task
+├── routes/
+│   └── client_intelligence.py  # Schedule management endpoints
 
 /app/frontend/src/pages/
-├── AdminDashboard.jsx      # Billing Intelligence UI in Revenue tab
-├── ClientDashboard.jsx     # Growth Cockpit with WebSocket
+├── AdminDashboard.jsx        # Scheduled Auto-Invoicing UI in Revenue tab
 ```
 
 ---
@@ -93,4 +84,4 @@ Auto-invoicing, reconciliation, and under-billed service detection:
 - Client: testclient@swave.com / client123
 
 ## Last Updated
-January 20, 2026 - Revenue Intelligence Part 2 (Billing Intelligence) completed
+January 20, 2026 - Scheduled Auto-Invoicing completed
