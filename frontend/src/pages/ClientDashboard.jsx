@@ -64,6 +64,8 @@ export default function DashboardPage() {
   const [invoices, setInvoices] = useState([]);
   const [aiReports, setAiReports] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [growthPlan, setGrowthPlan] = useState(null);
+  const [allGrowthPlans, setAllGrowthPlans] = useState([]);
   
   // UI states
   const [showNotifications, setShowNotifications] = useState(false);
@@ -74,6 +76,8 @@ export default function DashboardPage() {
   const [selectedReport, setSelectedReport] = useState(null);
   const [expandedPost, setExpandedPost] = useState(null);
   const [viewMode, setViewMode] = useState('feed'); // 'feed' or 'grid'
+  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [loadingPlans, setLoadingPlans] = useState(false);
   
   const notificationsRef = useRef(null);
   
