@@ -319,9 +319,9 @@ export const ContentSection = ({
             {/* Media Preview */}
             {newPost.media_urls?.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
-                {newPost.media_urls.map((url, index) => (
+                {newPost.media_urls.filter(url => url).map((url, index) => (
                   <div key={index} className="relative group">
-                    {url.includes('.mp4') || url.includes('video') ? (
+                    {typeof url === 'string' && (url.includes('.mp4') || url.includes('video')) ? (
                       <video src={url} className="w-20 h-20 object-cover rounded-lg" preload="metadata" />
                     ) : (
                       <img src={url} alt="" className="w-20 h-20 object-cover rounded-lg" />
@@ -598,9 +598,13 @@ export const ContentSection = ({
                 <div>
                   <Label className="text-xs mb-2 block">Media</Label>
                   <div className="flex gap-2 flex-wrap">
-                    {editingPost.media_urls.map((url, idx) => (
+                    {editingPost.media_urls.filter(url => url).map((url, idx) => (
                       <div key={idx} className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg">
-                        <img src={url} alt="" className="w-full h-full object-cover" />
+                        {typeof url === 'string' && (url.includes('.mp4') || url.includes('video')) ? (
+                          <video src={url} className="w-full h-full object-cover" preload="metadata" />
+                        ) : (
+                          <img src={url} alt="" className="w-full h-full object-cover" />
+                        )}
                       </div>
                     ))}
                   </div>
