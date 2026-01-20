@@ -232,12 +232,6 @@ async def calculate_communication_score(client_id: str, days: int = 30) -> Dict[
         "created_at": {"$gte": cutoff}
     }, {"_id": 0}).to_list(50)
     
-    # Content revision requests vs responses
-        "client_id": client_id,
-        "status": "revision_requested",
-        "updated_at": {"$gte": cutoff}
-    })
-    
     if not received and not responses:
         return {"score": 70, "details": {"no_communication": True}, "insights": ["No recent communication"]}
     
