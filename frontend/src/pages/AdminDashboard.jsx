@@ -6025,6 +6025,96 @@ export default function AdminDashboard() {
                       </div>
                     </div>
                   )}
+
+                  {/* View Invoice Modal (Read-Only) */}
+                  {viewingInvoice && (
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setViewingInvoice(null)}>
+                      <div className="bg-swave-surface border border-swave-border rounded-xl p-6 w-full max-w-md m-4" onClick={(e) => e.stopPropagation()} data-testid="view-invoice-modal">
+                        <div className="flex items-center justify-between mb-6">
+                          <h3 className="font-outfit font-semibold text-lg">Invoice Details</h3>
+                          <Button variant="ghost" size="sm" onClick={() => setViewingInvoice(null)}>
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                        
+                        <div className="space-y-4">
+                          {/* Invoice Header */}
+                          <div className="p-4 bg-swave-bg rounded-lg">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-2xl font-bold">{viewingInvoice.invoice_number}</span>
+                              <span className={`text-xs px-3 py-1 rounded-full ${
+                                viewingInvoice.status === 'paid' ? 'bg-green-500/20 text-green-400' :
+                                viewingInvoice.status === 'overdue' ? 'bg-red-500/20 text-red-400' :
+                                viewingInvoice.status === 'sent' ? 'bg-blue-500/20 text-blue-400' :
+                                'bg-yellow-500/20 text-yellow-400'
+                              }`}>
+                                {viewingInvoice.status?.toUpperCase()}
+                              </span>
+                            </div>
+                            <p className="text-3xl font-bold text-swave-primary">EC${viewingInvoice.amount}</p>
+                          </div>
+                          
+                          {/* Invoice Details */}
+                          <div className="space-y-3">
+                            <div className="flex justify-between py-2 border-b border-swave-border">
+                              <span className="text-swave-text-muted">Client</span>
+                              <span className="font-medium">{viewingInvoice.client_name}</span>
+                            </div>
+                            <div className="flex justify-between py-2 border-b border-swave-border">
+                              <span className="text-swave-text-muted">Description</span>
+                              <span className="font-medium text-right max-w-[200px]">{viewingInvoice.description || 'N/A'}</span>
+                            </div>
+                            <div className="flex justify-between py-2 border-b border-swave-border">
+                              <span className="text-swave-text-muted">Type</span>
+                              <span className="font-medium capitalize">{viewingInvoice.type || 'Custom'}</span>
+                            </div>
+                            <div className="flex justify-between py-2 border-b border-swave-border">
+                              <span className="text-swave-text-muted">Due Date</span>
+                              <span className="font-medium">{new Date(viewingInvoice.due_date).toLocaleDateString()}</span>
+                            </div>
+                            <div className="flex justify-between py-2 border-b border-swave-border">
+                              <span className="text-swave-text-muted">Created</span>
+                              <span className="font-medium">{new Date(viewingInvoice.created_at).toLocaleDateString()}</span>
+                            </div>
+                            {viewingInvoice.paid_at && (
+                              <div className="flex justify-between py-2 border-b border-swave-border">
+                                <span className="text-swave-text-muted">Paid On</span>
+                                <span className="font-medium text-green-400">{new Date(viewingInvoice.paid_at).toLocaleDateString()}</span>
+                              </div>
+                            )}
+                            {viewingInvoice.payment_method && (
+                              <div className="flex justify-between py-2 border-b border-swave-border">
+                                <span className="text-swave-text-muted">Payment Method</span>
+                                <span className="font-medium capitalize">{viewingInvoice.payment_method}</span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* Actions */}
+                          <div className="flex gap-2 pt-4">
+                            <Button 
+                              variant="outline" 
+                              className="flex-1 border-swave-border"
+                              onClick={() => {
+                                setEditingInvoice(viewingInvoice);
+                                setViewingInvoice(null);
+                              }}
+                            >
+                              <Edit className="w-4 h-4 mr-2" />
+                              Edit Invoice
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              onClick={() => setViewingInvoice(null)} 
+                              className="border-swave-border"
+                            >
+                              Close
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
