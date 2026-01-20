@@ -960,6 +960,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (activeTab === 'revenue' && !revenueData) {
       loadRevenueData();
+      loadScheduleStatus();
     }
   }, [activeTab]);
 
