@@ -930,3 +930,557 @@ async def get_revenue_by_client(admin: dict = Depends(require_admin)):
         "total_lifetime_revenue": sum(c["lifetime_value"] for c in client_revenue),
         "average_ltv": round(sum(c["lifetime_value"] for c in client_revenue) / len(client_revenue), 2) if client_revenue else 0
     }
+
+
+
+# ============== AUTO-INVOICING & BILLING INTELLIGENCE ==============
+
+@router.get("/billing/reconciliation")
+async def get_billing_reconciliation(admin: dict = Depends(require_admin)):
+    """
+    Reconciliation report comparing expected vs actual billing.
+    Identifies under-billed and over-billed clients.
+    """
+    tier_limits = await get_tier_limits()
+    now = datetime.now(timezone.utc)
+    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    # Get all active clients
+    clients = await db.users.find(
+        {"role": {"$ne": "admin"}, "status": {"$in": ["active", None]}},
+        {"_id": 0, "id": 1, "business_name": 1, "email": 1, "tier": 1, "created_at": 1}
+    ).to_list(500)
+    
+    reconciliation_items = []
+    total_expected = 0
+    total_invoiced = 0
+    total_paid = 0
+    under_billed_count = 0
+    over_billed_count = 0
+    
+    for client in clients:
+        client_id = client["id"]
+        client_tier = client.get("tier", "starter")
+        expected_monthly = tier_limits.get(client_tier, {}).get("monthly_cost", 150)
+        total_expected += expected_monthly
+        
+        # Get invoices for this month
+        month_invoices = await db.invoices.find({
+            "client_id": client_id,
+            "created_at": {"$gte": current_month_start.isoformat()}
+        }, {"_id": 0}).to_list(50)
+        
+        invoiced_amount = sum(inv.get("amount", 0) for inv in month_invoices)
+        paid_amount = sum(inv.get("amount", 0) for inv in month_invoices if inv.get("status") == "paid")
+        total_invoiced += invoiced_amount
+        total_paid += paid_amount
+        
+        # Get additional services (extra content, special requests, etc.)
+        extra_services = await db.extra_services.find({
+            "client_id": client_id,
+            "month": current_month_start.strftime("%Y-%m"),
+            "billed": False
+        }, {"_id": 0}).to_list(20)
+        
+        unbilled_extras = sum(svc.get("amount", 0) for svc in extra_services)
+        
+        # Calculate discrepancy
+        total_owed = expected_monthly + unbilled_extras
+        discrepancy = invoiced_amount - total_owed
+        
+        status = "balanced"
+        if discrepancy < -10:  # Under-billed by more than $10
+            status = "under_billed"
+            under_billed_count += 1
+        elif discrepancy > 10:  # Over-billed by more than $10
+            status = "over_billed"
+            over_billed_count += 1
+        
+        reconciliation_items.append({
+            "client_id": client_id,
+            "client_name": client.get("business_name", client.get("email")),
+            "tier": client_tier,
+            "expected_monthly": expected_monthly,
+            "unbilled_extras": unbilled_extras,
+            "total_owed": total_owed,
+            "invoiced_amount": invoiced_amount,
+            "paid_amount": paid_amount,
+            "discrepancy": discrepancy,
+            "status": status,
+            "invoice_count": len(month_invoices),
+            "extra_services": extra_services
+        })
+    
+    # Sort by discrepancy (most under-billed first)
+    reconciliation_items.sort(key=lambda x: x["discrepancy"])
+    
+    return {
+        "summary": {
+            "total_expected": total_expected,
+            "total_invoiced": total_invoiced,
+            "total_paid": total_paid,
+            "total_outstanding": total_invoiced - total_paid,
+            "net_discrepancy": total_invoiced - total_expected,
+            "under_billed_clients": under_billed_count,
+            "over_billed_clients": over_billed_count,
+            "collection_rate": round((total_paid / total_invoiced * 100) if total_invoiced > 0 else 0, 1)
+        },
+        "items": reconciliation_items,
+        "period": {
+            "month": current_month_start.strftime("%B %Y"),
+            "start": current_month_start.isoformat(),
+            "generated_at": now.isoformat()
+        }
+    }
+
+
+@router.get("/billing/under-billed")
+async def get_under_billed_services(admin: dict = Depends(require_admin)):
+    """
+    Identify clients who have received services but haven't been fully billed.
+    Flags:
+    - Clients with no invoice this month
+    - Clients billed less than their tier price
+    - Unbilled extra services (rush content, additional platforms, etc.)
+    """
+    tier_limits = await get_tier_limits()
+    now = datetime.now(timezone.utc)
+    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    # Get active clients
+    clients = await db.users.find(
+        {"role": {"$ne": "admin"}, "status": {"$in": ["active", None]}},
+        {"_id": 0, "id": 1, "business_name": 1, "email": 1, "tier": 1}
+    ).to_list(500)
+    
+    under_billed = []
+    total_under_billed_amount = 0
+    
+    for client in clients:
+        client_id = client["id"]
+        client_tier = client.get("tier", "starter")
+        expected_monthly = tier_limits.get(client_tier, {}).get("monthly_cost", 150)
+        issues = []
+        under_billed_amount = 0
+        
+        # Check for monthly invoice
+        month_invoices = await db.invoices.find({
+            "client_id": client_id,
+            "created_at": {"$gte": current_month_start.isoformat()},
+            "type": {"$in": ["monthly", "subscription", "recurring"]}
+        }, {"_id": 0}).to_list(10)
+        
+        monthly_invoiced = sum(inv.get("amount", 0) for inv in month_invoices)
+        
+        if not month_invoices:
+            issues.append({
+                "type": "no_monthly_invoice",
+                "description": f"No monthly invoice created for {current_month_start.strftime('%B %Y')}",
+                "amount": expected_monthly
+            })
+            under_billed_amount += expected_monthly
+        elif monthly_invoiced < expected_monthly:
+            diff = expected_monthly - monthly_invoiced
+            issues.append({
+                "type": "partial_billing",
+                "description": f"Invoiced EC${monthly_invoiced} but tier ({client_tier}) costs EC${expected_monthly}",
+                "amount": diff
+            })
+            under_billed_amount += diff
+        
+        # Check for unbilled content above tier limit
+        tier_limit = tier_limits.get(client_tier, {}).get("limits", {}).get("posts_per_month", 12)
+        if tier_limit != -1:  # Not unlimited
+            month_posts = await db.content_posts.count_documents({
+                "client_id": client_id,
+                "created_at": {"$gte": current_month_start.isoformat()}
+            })
+            
+            if month_posts > tier_limit:
+                extra_posts = month_posts - tier_limit
+                extra_post_cost = extra_posts * 15  # EC$15 per extra post
+                
+                # Check if extra posts were billed
+                extra_invoices = await db.invoices.find({
+                    "client_id": client_id,
+                    "created_at": {"$gte": current_month_start.isoformat()},
+                    "type": "extra_content"
+                }, {"_id": 0}).to_list(10)
+                
+                extra_invoiced = sum(inv.get("amount", 0) for inv in extra_invoices)
+                
+                if extra_invoiced < extra_post_cost:
+                    diff = extra_post_cost - extra_invoiced
+                    issues.append({
+                        "type": "unbilled_extra_content",
+                        "description": f"{extra_posts} extra posts created (above {tier_limit} limit), EC${diff} unbilled",
+                        "amount": diff
+                    })
+                    under_billed_amount += diff
+        
+        # Check for unbilled extra services
+        extra_services = await db.extra_services.find({
+            "client_id": client_id,
+            "billed": False
+        }, {"_id": 0}).to_list(20)
+        
+        for svc in extra_services:
+            issues.append({
+                "type": "unbilled_service",
+                "description": svc.get("description", "Extra service"),
+                "amount": svc.get("amount", 0),
+                "service_id": svc.get("id")
+            })
+            under_billed_amount += svc.get("amount", 0)
+        
+        if issues:
+            under_billed.append({
+                "client_id": client_id,
+                "client_name": client.get("business_name", client.get("email")),
+                "tier": client_tier,
+                "expected_monthly": expected_monthly,
+                "under_billed_amount": under_billed_amount,
+                "issues": issues
+            })
+            total_under_billed_amount += under_billed_amount
+    
+    # Sort by under-billed amount (highest first)
+    under_billed.sort(key=lambda x: x["under_billed_amount"], reverse=True)
+    
+    return {
+        "summary": {
+            "total_under_billed": total_under_billed_amount,
+            "clients_affected": len(under_billed),
+            "average_per_client": round(total_under_billed_amount / len(under_billed), 2) if under_billed else 0
+        },
+        "clients": under_billed,
+        "generated_at": now.isoformat()
+    }
+
+
+@router.post("/billing/auto-invoice")
+async def generate_auto_invoices(admin: dict = Depends(require_admin)):
+    """
+    Automatically generate monthly invoices for all active clients
+    who haven't been invoiced this month.
+    """
+    from routes.websocket import notify_invoice_created
+    import uuid
+    
+    tier_limits = await get_tier_limits()
+    now = datetime.now(timezone.utc)
+    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    # Get active clients
+    clients = await db.users.find(
+        {"role": {"$ne": "admin"}, "status": {"$in": ["active", None]}},
+        {"_id": 0, "id": 1, "business_name": 1, "email": 1, "tier": 1}
+    ).to_list(500)
+    
+    generated_invoices = []
+    skipped_clients = []
+    errors = []
+    
+    for client in clients:
+        client_id = client["id"]
+        client_tier = client.get("tier", "starter")
+        tier_config = tier_limits.get(client_tier, {})
+        monthly_cost = tier_config.get("monthly_cost", 150)
+        
+        try:
+            # Check if already invoiced this month
+            existing = await db.invoices.find_one({
+                "client_id": client_id,
+                "created_at": {"$gte": current_month_start.isoformat()},
+                "type": {"$in": ["monthly", "subscription", "recurring"]}
+            })
+            
+            if existing:
+                skipped_clients.append({
+                    "client_id": client_id,
+                    "client_name": client.get("business_name"),
+                    "reason": "Already invoiced this month"
+                })
+                continue
+            
+            # Generate invoice
+            invoice_number = f"SWAVE-{now.strftime('%Y%m')}-{str(uuid.uuid4())[:6].upper()}"
+            due_date = (now + timedelta(days=14)).isoformat()
+            
+            invoice_doc = {
+                "id": str(uuid.uuid4()),
+                "invoice_number": invoice_number,
+                "client_id": client_id,
+                "client_name": client.get("business_name"),
+                "client_email": client.get("email"),
+                "amount": monthly_cost,
+                "currency": "XCD",
+                "description": f"{client_tier.capitalize()} Plan - {now.strftime('%B %Y')}",
+                "type": "monthly",
+                "status": "pending",
+                "due_date": due_date,
+                "line_items": [
+                    {
+                        "description": f"{client_tier.capitalize()} Monthly Subscription",
+                        "quantity": 1,
+                        "unit_price": monthly_cost,
+                        "amount": monthly_cost
+                    }
+                ],
+                "created_at": now.isoformat(),
+                "auto_generated": True
+            }
+            
+            # Check for extra posts beyond limit
+            posts_limit = tier_config.get("limits", {}).get("posts_per_month", 12)
+            if posts_limit != -1:
+                month_posts = await db.content_posts.count_documents({
+                    "client_id": client_id,
+                    "created_at": {"$gte": current_month_start.isoformat()}
+                })
+                
+                if month_posts > posts_limit:
+                    extra_posts = month_posts - posts_limit
+                    extra_cost = extra_posts * 15
+                    invoice_doc["line_items"].append({
+                        "description": f"Extra Content ({extra_posts} posts above {posts_limit} limit)",
+                        "quantity": extra_posts,
+                        "unit_price": 15,
+                        "amount": extra_cost
+                    })
+                    invoice_doc["amount"] += extra_cost
+            
+            # Check for unbilled extra services
+            extra_services = await db.extra_services.find({
+                "client_id": client_id,
+                "billed": False
+            }, {"_id": 0}).to_list(20)
+            
+            for svc in extra_services:
+                invoice_doc["line_items"].append({
+                    "description": svc.get("description", "Additional Service"),
+                    "quantity": 1,
+                    "unit_price": svc.get("amount", 0),
+                    "amount": svc.get("amount", 0)
+                })
+                invoice_doc["amount"] += svc.get("amount", 0)
+                
+                # Mark service as billed
+                await db.extra_services.update_one(
+                    {"id": svc.get("id")},
+                    {"$set": {"billed": True, "invoice_id": invoice_doc["id"]}}
+                )
+            
+            # Insert invoice
+            await db.invoices.insert_one(invoice_doc)
+            invoice_doc.pop("_id", None)
+            
+            generated_invoices.append(invoice_doc)
+            
+            # Send real-time notification to client
+            try:
+                await notify_invoice_created(client_id, {
+                    "amount": invoice_doc["amount"],
+                    "invoice_number": invoice_number
+                })
+            except Exception:
+                pass  # Don't fail if notification fails
+                
+        except Exception as e:
+            errors.append({
+                "client_id": client_id,
+                "client_name": client.get("business_name"),
+                "error": str(e)
+            })
+    
+    return {
+        "success": True,
+        "summary": {
+            "invoices_generated": len(generated_invoices),
+            "clients_skipped": len(skipped_clients),
+            "errors": len(errors),
+            "total_amount": sum(inv["amount"] for inv in generated_invoices)
+        },
+        "generated": generated_invoices,
+        "skipped": skipped_clients,
+        "errors": errors,
+        "generated_at": now.isoformat()
+    }
+
+
+@router.post("/billing/invoice-client/{client_id}")
+async def generate_client_invoice(client_id: str, admin: dict = Depends(require_admin)):
+    """Generate invoice for a specific client"""
+    from routes.websocket import notify_invoice_created
+    import uuid
+    
+    # Get client
+    client = await db.users.find_one(
+        {"id": client_id},
+        {"_id": 0, "id": 1, "business_name": 1, "email": 1, "tier": 1}
+    )
+    
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    tier_limits = await get_tier_limits()
+    client_tier = client.get("tier", "starter")
+    tier_config = tier_limits.get(client_tier, {})
+    monthly_cost = tier_config.get("monthly_cost", 150)
+    
+    now = datetime.now(timezone.utc)
+    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    # Generate invoice
+    invoice_number = f"SWAVE-{now.strftime('%Y%m%d')}-{str(uuid.uuid4())[:6].upper()}"
+    due_date = (now + timedelta(days=14)).isoformat()
+    
+    invoice_doc = {
+        "id": str(uuid.uuid4()),
+        "invoice_number": invoice_number,
+        "client_id": client_id,
+        "client_name": client.get("business_name"),
+        "client_email": client.get("email"),
+        "amount": monthly_cost,
+        "currency": "XCD",
+        "description": f"{client_tier.capitalize()} Plan - {now.strftime('%B %Y')}",
+        "type": "monthly",
+        "status": "pending",
+        "due_date": due_date,
+        "line_items": [
+            {
+                "description": f"{client_tier.capitalize()} Monthly Subscription",
+                "quantity": 1,
+                "unit_price": monthly_cost,
+                "amount": monthly_cost
+            }
+        ],
+        "created_at": now.isoformat(),
+        "auto_generated": False
+    }
+    
+    # Check for extra posts
+    posts_limit = tier_config.get("limits", {}).get("posts_per_month", 12)
+    if posts_limit != -1:
+        month_posts = await db.content_posts.count_documents({
+            "client_id": client_id,
+            "created_at": {"$gte": current_month_start.isoformat()}
+        })
+        
+        if month_posts > posts_limit:
+            extra_posts = month_posts - posts_limit
+            extra_cost = extra_posts * 15
+            invoice_doc["line_items"].append({
+                "description": f"Extra Content ({extra_posts} posts above {posts_limit} limit)",
+                "quantity": extra_posts,
+                "unit_price": 15,
+                "amount": extra_cost
+            })
+            invoice_doc["amount"] += extra_cost
+    
+    # Check for unbilled extra services
+    extra_services = await db.extra_services.find({
+        "client_id": client_id,
+        "billed": False
+    }, {"_id": 0}).to_list(20)
+    
+    for svc in extra_services:
+        invoice_doc["line_items"].append({
+            "description": svc.get("description", "Additional Service"),
+            "quantity": 1,
+            "unit_price": svc.get("amount", 0),
+            "amount": svc.get("amount", 0)
+        })
+        invoice_doc["amount"] += svc.get("amount", 0)
+        
+        # Mark as billed
+        await db.extra_services.update_one(
+            {"id": svc.get("id")},
+            {"$set": {"billed": True, "invoice_id": invoice_doc["id"]}}
+        )
+    
+    await db.invoices.insert_one(invoice_doc)
+    invoice_doc.pop("_id", None)
+    
+    # Send notification
+    try:
+        await notify_invoice_created(client_id, {
+            "amount": invoice_doc["amount"],
+            "invoice_number": invoice_number
+        })
+    except Exception:
+        pass
+    
+    return invoice_doc
+
+
+@router.get("/billing/overdue")
+async def get_overdue_invoices(admin: dict = Depends(require_admin)):
+    """Get all overdue invoices with aging analysis"""
+    now = datetime.now(timezone.utc)
+    
+    # Get all pending/overdue invoices
+    invoices = await db.invoices.find({
+        "status": {"$in": ["pending", "overdue"]}
+    }, {"_id": 0}).to_list(500)
+    
+    overdue_items = []
+    aging_buckets = {
+        "current": {"count": 0, "amount": 0},      # Not yet due
+        "1_30": {"count": 0, "amount": 0},         # 1-30 days overdue
+        "31_60": {"count": 0, "amount": 0},        # 31-60 days overdue
+        "61_90": {"count": 0, "amount": 0},        # 61-90 days overdue
+        "90_plus": {"count": 0, "amount": 0}       # 90+ days overdue
+    }
+    
+    for inv in invoices:
+        try:
+            due_date = datetime.fromisoformat(inv.get("due_date", "").replace("Z", "+00:00"))
+            days_overdue = (now - due_date).days
+            amount = inv.get("amount", 0)
+            
+            # Categorize by aging
+            if days_overdue <= 0:
+                bucket = "current"
+            elif days_overdue <= 30:
+                bucket = "1_30"
+            elif days_overdue <= 60:
+                bucket = "31_60"
+            elif days_overdue <= 90:
+                bucket = "61_90"
+            else:
+                bucket = "90_plus"
+            
+            aging_buckets[bucket]["count"] += 1
+            aging_buckets[bucket]["amount"] += amount
+            
+            if days_overdue > 0:
+                overdue_items.append({
+                    "invoice_id": inv.get("id"),
+                    "invoice_number": inv.get("invoice_number"),
+                    "client_id": inv.get("client_id"),
+                    "client_name": inv.get("client_name"),
+                    "amount": amount,
+                    "due_date": inv.get("due_date"),
+                    "days_overdue": days_overdue,
+                    "aging_bucket": bucket,
+                    "status": inv.get("status")
+                })
+        except Exception:
+            continue
+    
+    # Sort by days overdue (most overdue first)
+    overdue_items.sort(key=lambda x: x["days_overdue"], reverse=True)
+    
+    total_overdue = sum(item["amount"] for item in overdue_items)
+    
+    return {
+        "summary": {
+            "total_overdue_amount": total_overdue,
+            "overdue_invoice_count": len(overdue_items),
+            "average_days_overdue": round(sum(i["days_overdue"] for i in overdue_items) / len(overdue_items), 1) if overdue_items else 0
+        },
+        "aging_analysis": aging_buckets,
+        "overdue_invoices": overdue_items,
+        "generated_at": now.isoformat()
+    }
