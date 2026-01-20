@@ -3983,6 +3983,253 @@ export default function AdminDashboard() {
                       </div>
                     </CardContent>
                   </Card>
+
+                  {/* Billing Intelligence Section */}
+                  <div className="border-t border-swave-border pt-6">
+                    <h3 className="font-outfit text-lg font-semibold mb-4 flex items-center gap-2">
+                      <FileText className="w-5 h-5 text-swave-secondary" />
+                      Billing Intelligence
+                    </h3>
+                    
+                    <div className="grid md:grid-cols-3 gap-4 mb-6">
+                      {/* Auto-Invoice Button */}
+                      <Card className="bg-swave-surface border-swave-border">
+                        <CardContent className="p-4">
+                          <div className="flex items-center gap-3 mb-3">
+                            <div className="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                              <Zap className="w-5 h-5 text-green-500" />
+                            </div>
+                            <div>
+                              <p className="font-medium text-sm">Auto-Invoice</p>
+                              <p className="text-xs text-swave-text-muted">Generate monthly invoices</p>
+                            </div>
+                          </div>
+                          <Button 
+                            onClick={handleAutoInvoice}
+                            disabled={generatingInvoices}
+                            className="w-full bg-green-500 hover:bg-green-600"
+                            size="sm"
+                            data-testid="auto-invoice-btn"
+                          >
+                            {generatingInvoices ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <FileText className="w-4 h-4 mr-2" />
+                            )}
+                            {generatingInvoices ? 'Generating...' : 'Generate All Invoices'}
+                          </Button>
+                        </CardContent>
+                      </Card>
+
+                      {/* Reconciliation Button */}
+                      <Card className="bg-swave-surface border-swave-border">
+                        <CardContent className="p-4">
+                          <div className="flex items-center gap-3 mb-3">
+                            <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                              <RefreshCw className="w-5 h-5 text-blue-500" />
+                            </div>
+                            <div>
+                              <p className="font-medium text-sm">Reconciliation</p>
+                              <p className="text-xs text-swave-text-muted">Expected vs actual billing</p>
+                            </div>
+                          </div>
+                          <Button 
+                            onClick={loadReconciliation}
+                            disabled={loadingReconciliation}
+                            variant="outline"
+                            className="w-full border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+                            size="sm"
+                            data-testid="reconciliation-btn"
+                          >
+                            {loadingReconciliation ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <BarChart3 className="w-4 h-4 mr-2" />
+                            )}
+                            View Report
+                          </Button>
+                        </CardContent>
+                      </Card>
+
+                      {/* Under-billed Button */}
+                      <Card className="bg-swave-surface border-swave-border">
+                        <CardContent className="p-4">
+                          <div className="flex items-center gap-3 mb-3">
+                            <div className="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center">
+                              <AlertTriangle className="w-5 h-5 text-orange-500" />
+                            </div>
+                            <div>
+                              <p className="font-medium text-sm">Under-billed</p>
+                              <p className="text-xs text-swave-text-muted">Missing invoice detection</p>
+                            </div>
+                          </div>
+                          <Button 
+                            onClick={loadUnderBilled}
+                            disabled={loadingUnderBilled}
+                            variant="outline"
+                            className="w-full border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
+                            size="sm"
+                            data-testid="under-billed-btn"
+                          >
+                            {loadingUnderBilled ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <Search className="w-4 h-4 mr-2" />
+                            )}
+                            Find Issues
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {/* Auto-Invoice Results */}
+                    {autoInvoiceResults && (
+                      <Card className="bg-swave-surface border-green-500/30 mb-6">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="font-outfit text-base flex items-center gap-2">
+                            <CheckCircle className="w-5 h-5 text-green-500" />
+                            Auto-Invoice Results
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="grid sm:grid-cols-4 gap-4 mb-4">
+                            <div className="text-center p-3 bg-green-500/10 rounded-lg">
+                              <p className="text-2xl font-bold text-green-400">{autoInvoiceResults.summary?.invoices_generated || 0}</p>
+                              <p className="text-xs text-swave-text-muted">Invoices Created</p>
+                            </div>
+                            <div className="text-center p-3 bg-blue-500/10 rounded-lg">
+                              <p className="text-2xl font-bold text-blue-400">EC${autoInvoiceResults.summary?.total_amount?.toLocaleString() || 0}</p>
+                              <p className="text-xs text-swave-text-muted">Total Amount</p>
+                            </div>
+                            <div className="text-center p-3 bg-yellow-500/10 rounded-lg">
+                              <p className="text-2xl font-bold text-yellow-400">{autoInvoiceResults.summary?.clients_skipped || 0}</p>
+                              <p className="text-xs text-swave-text-muted">Already Invoiced</p>
+                            </div>
+                            <div className="text-center p-3 bg-red-500/10 rounded-lg">
+                              <p className="text-2xl font-bold text-red-400">{autoInvoiceResults.summary?.errors || 0}</p>
+                              <p className="text-xs text-swave-text-muted">Errors</p>
+                            </div>
+                          </div>
+                          {autoInvoiceResults.generated?.length > 0 && (
+                            <div className="space-y-2 max-h-48 overflow-y-auto">
+                              {autoInvoiceResults.generated.map((inv, i) => (
+                                <div key={i} className="flex items-center justify-between p-2 bg-swave-bg rounded-lg text-sm">
+                                  <div>
+                                    <p className="font-medium">{inv.client_name}</p>
+                                    <p className="text-xs text-swave-text-muted">{inv.invoice_number}</p>
+                                  </div>
+                                  <p className="font-medium text-green-400">EC${inv.amount}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {/* Reconciliation Report */}
+                    {reconciliationData && (
+                      <Card className="bg-swave-surface border-blue-500/30 mb-6">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="font-outfit text-base flex items-center gap-2">
+                            <RefreshCw className="w-5 h-5 text-blue-500" />
+                            Reconciliation Report - {reconciliationData.period?.month}
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="grid sm:grid-cols-4 gap-4 mb-4">
+                            <div className="text-center p-3 bg-swave-bg rounded-lg">
+                              <p className="text-2xl font-bold">EC${reconciliationData.summary?.total_expected?.toLocaleString() || 0}</p>
+                              <p className="text-xs text-swave-text-muted">Expected</p>
+                            </div>
+                            <div className="text-center p-3 bg-swave-bg rounded-lg">
+                              <p className="text-2xl font-bold">EC${reconciliationData.summary?.total_invoiced?.toLocaleString() || 0}</p>
+                              <p className="text-xs text-swave-text-muted">Invoiced</p>
+                            </div>
+                            <div className="text-center p-3 bg-swave-bg rounded-lg">
+                              <p className="text-2xl font-bold text-green-400">EC${reconciliationData.summary?.total_paid?.toLocaleString() || 0}</p>
+                              <p className="text-xs text-swave-text-muted">Paid</p>
+                            </div>
+                            <div className="text-center p-3 bg-swave-bg rounded-lg">
+                              <p className={`text-2xl font-bold ${reconciliationData.summary?.net_discrepancy < 0 ? 'text-red-400' : 'text-green-400'}`}>
+                                EC${Math.abs(reconciliationData.summary?.net_discrepancy || 0).toLocaleString()}
+                              </p>
+                              <p className="text-xs text-swave-text-muted">
+                                {reconciliationData.summary?.net_discrepancy < 0 ? 'Under-billed' : 'Over-billed'}
+                              </p>
+                            </div>
+                          </div>
+                          {reconciliationData.summary?.under_billed_clients > 0 && (
+                            <div className="p-3 bg-red-500/10 rounded-lg border border-red-500/20">
+                              <p className="text-sm text-red-400">
+                                ⚠️ {reconciliationData.summary.under_billed_clients} client(s) under-billed • 
+                                Collection Rate: {reconciliationData.summary.collection_rate}%
+                              </p>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {/* Under-billed Report */}
+                    {underBilledData && (
+                      <Card className="bg-swave-surface border-orange-500/30">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="font-outfit text-base flex items-center gap-2">
+                            <AlertTriangle className="w-5 h-5 text-orange-500" />
+                            Under-billed Services ({underBilledData.summary?.clients_affected || 0} clients)
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          {underBilledData.summary?.total_under_billed > 0 ? (
+                            <>
+                              <div className="p-4 bg-orange-500/10 rounded-lg border border-orange-500/20 mb-4">
+                                <p className="text-3xl font-bold text-orange-400 text-center">
+                                  EC${underBilledData.summary.total_under_billed.toLocaleString()}
+                                </p>
+                                <p className="text-sm text-swave-text-muted text-center">Total unbilled revenue</p>
+                              </div>
+                              <div className="space-y-3 max-h-64 overflow-y-auto">
+                                {underBilledData.clients?.map((client, i) => (
+                                  <div key={i} className="p-3 bg-swave-bg rounded-lg">
+                                    <div className="flex items-center justify-between mb-2">
+                                      <p className="font-medium">{client.client_name}</p>
+                                      <p className="font-bold text-orange-400">EC${client.under_billed_amount}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      {client.issues?.map((issue, j) => (
+                                        <div key={j} className="flex items-center gap-2 text-xs">
+                                          <span className={`w-2 h-2 rounded-full ${
+                                            issue.type === 'no_monthly_invoice' ? 'bg-red-500' :
+                                            issue.type === 'unbilled_extra_content' ? 'bg-yellow-500' : 'bg-orange-500'
+                                          }`} />
+                                          <span className="text-swave-text-muted">{issue.description}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <Button 
+                                      size="sm" 
+                                      className="mt-2 bg-orange-500 hover:bg-orange-600"
+                                      onClick={() => handleInvoiceClient(client.client_id)}
+                                    >
+                                      <FileText className="w-3 h-3 mr-1" />
+                                      Generate Invoice
+                                    </Button>
+                                  </div>
+                                ))}
+                              </div>
+                            </>
+                          ) : (
+                            <div className="text-center py-8 text-swave-text-muted">
+                              <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500 opacity-50" />
+                              <p>All services properly billed!</p>
+                              <p className="text-sm">No under-billed clients detected</p>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    )}
+                  </div>
                 </>
               ) : (
                 <div className="text-center py-12 text-swave-text-muted">
