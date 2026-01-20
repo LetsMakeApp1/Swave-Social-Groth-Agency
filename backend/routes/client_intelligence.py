@@ -1484,3 +1484,212 @@ async def get_overdue_invoices(admin: dict = Depends(require_admin)):
         "overdue_invoices": overdue_items,
         "generated_at": now.isoformat()
     }
+
+
+
+# ============== SCHEDULED AUTO-INVOICING ==============
+
+@router.get("/billing/schedule/status")
+async def get_auto_invoice_schedule_status(admin: dict = Depends(require_admin)):
+    """Get the status of scheduled auto-invoicing"""
+    settings = await db.admin_settings.find_one({})
+    billing_settings = settings.get("billing", {}) if settings else {}
+    
+    # Get recent task runs
+    recent_runs = await db.scheduled_tasks.find(
+        {"task": "auto_invoice"},
+        {"_id": 0}
+    ).sort("run_date", -1).limit(10).to_list(10)
+    
+    # Get next scheduled run
+    now = datetime.now(timezone.utc)
+    invoice_day = billing_settings.get("invoice_day", 1)
+    
+    # Calculate next run date
+    if now.day >= invoice_day:
+        # Next month
+        if now.month == 12:
+            next_run = now.replace(year=now.year + 1, month=1, day=invoice_day, hour=0, minute=0, second=0)
+        else:
+            next_run = now.replace(month=now.month + 1, day=invoice_day, hour=0, minute=0, second=0)
+    else:
+        next_run = now.replace(day=invoice_day, hour=0, minute=0, second=0)
+    
+    return {
+        "enabled": billing_settings.get("auto_invoice_enabled", False),
+        "invoice_day": invoice_day,
+        "next_scheduled_run": next_run.isoformat(),
+        "recent_runs": recent_runs,
+        "last_run": recent_runs[0] if recent_runs else None
+    }
+
+
+@router.post("/billing/schedule/configure")
+async def configure_auto_invoice_schedule(
+    enabled: bool = True,
+    invoice_day: int = 1,
+    admin: dict = Depends(require_admin)
+):
+    """Configure scheduled auto-invoicing settings"""
+    if invoice_day < 1 or invoice_day > 28:
+        raise HTTPException(status_code=400, detail="Invoice day must be between 1 and 28")
+    
+    # Update or create billing settings
+    await db.admin_settings.update_one(
+        {},
+        {
+            "$set": {
+                "billing.auto_invoice_enabled": enabled,
+                "billing.invoice_day": invoice_day,
+                "billing.updated_at": datetime.now(timezone.utc).isoformat(),
+                "billing.updated_by": admin["id"]
+            }
+        },
+        upsert=True
+    )
+    
+    return {
+        "success": True,
+        "message": f"Auto-invoicing {'enabled' if enabled else 'disabled'} for day {invoice_day} of each month",
+        "settings": {
+            "enabled": enabled,
+            "invoice_day": invoice_day
+        }
+    }
+
+
+@router.post("/billing/schedule/run-now")
+async def run_auto_invoice_now(admin: dict = Depends(require_admin)):
+    """Manually trigger the auto-invoice task (for testing or catch-up)"""
+    from routes.websocket import notify_invoice_created
+    import uuid as uuid_module
+    
+    tier_limits = await get_tier_limits()
+    now = datetime.now(timezone.utc)
+    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    # Get active clients
+    clients = await db.users.find(
+        {"role": {"$ne": "admin"}, "status": {"$in": ["active", None]}},
+        {"_id": 0, "id": 1, "business_name": 1, "email": 1, "tier": 1}
+    ).to_list(500)
+    
+    generated_invoices = []
+    skipped_clients = []
+    errors = []
+    
+    for client in clients:
+        client_id = client["id"]
+        client_tier = client.get("tier", "starter")
+        tier_config = tier_limits.get(client_tier, {})
+        monthly_cost = tier_config.get("monthly_cost", 150)
+        
+        try:
+            # Check if already invoiced this month
+            existing = await db.invoices.find_one({
+                "client_id": client_id,
+                "created_at": {"$gte": current_month_start.isoformat()},
+                "type": {"$in": ["monthly", "subscription", "recurring"]}
+            })
+            
+            if existing:
+                skipped_clients.append({
+                    "client_id": client_id,
+                    "client_name": client.get("business_name"),
+                    "reason": "Already invoiced this month"
+                })
+                continue
+            
+            # Generate invoice
+            invoice_number = f"SWAVE-{now.strftime('%Y%m')}-{str(uuid_module.uuid4())[:6].upper()}"
+            due_date = (now + timedelta(days=14)).isoformat()
+            
+            invoice_doc = {
+                "id": str(uuid_module.uuid4()),
+                "invoice_number": invoice_number,
+                "client_id": client_id,
+                "client_name": client.get("business_name"),
+                "client_email": client.get("email"),
+                "amount": monthly_cost,
+                "currency": "XCD",
+                "description": f"{client_tier.capitalize()} Plan - {now.strftime('%B %Y')}",
+                "type": "monthly",
+                "status": "pending",
+                "due_date": due_date,
+                "line_items": [
+                    {
+                        "description": f"{client_tier.capitalize()} Monthly Subscription",
+                        "quantity": 1,
+                        "unit_price": monthly_cost,
+                        "amount": monthly_cost
+                    }
+                ],
+                "created_at": now.isoformat(),
+                "auto_generated": True,
+                "manual_trigger": True
+            }
+            
+            # Check for extra posts
+            posts_limit = tier_config.get("limits", {}).get("posts_per_month", 12)
+            if posts_limit != -1:
+                month_posts = await db.content_posts.count_documents({
+                    "client_id": client_id,
+                    "created_at": {"$gte": current_month_start.isoformat()}
+                })
+                
+                if month_posts > posts_limit:
+                    extra_posts = month_posts - posts_limit
+                    extra_cost = extra_posts * 15
+                    invoice_doc["line_items"].append({
+                        "description": f"Extra Content ({extra_posts} posts)",
+                        "quantity": extra_posts,
+                        "unit_price": 15,
+                        "amount": extra_cost
+                    })
+                    invoice_doc["amount"] += extra_cost
+            
+            await db.invoices.insert_one(invoice_doc)
+            invoice_doc.pop("_id", None)
+            generated_invoices.append(invoice_doc)
+            
+            # Send notification
+            try:
+                await notify_invoice_created(client_id, {
+                    "amount": invoice_doc["amount"],
+                    "invoice_number": invoice_number
+                })
+            except Exception:
+                pass
+                
+        except Exception as e:
+            errors.append({
+                "client_id": client_id,
+                "client_name": client.get("business_name"),
+                "error": str(e)
+            })
+    
+    # Log the manual run
+    await db.scheduled_tasks.insert_one({
+        "task": "auto_invoice",
+        "run_date": now.isoformat(),
+        "invoices_generated": len(generated_invoices),
+        "total_amount": sum(inv["amount"] for inv in generated_invoices),
+        "errors": len(errors),
+        "status": "completed",
+        "manual_trigger": True,
+        "triggered_by": admin["id"]
+    })
+    
+    return {
+        "success": True,
+        "summary": {
+            "invoices_generated": len(generated_invoices),
+            "clients_skipped": len(skipped_clients),
+            "errors": len(errors),
+            "total_amount": sum(inv["amount"] for inv in generated_invoices)
+        },
+        "generated": generated_invoices,
+        "skipped": skipped_clients,
+        "errors": errors,
+        "generated_at": now.isoformat()
+    }
