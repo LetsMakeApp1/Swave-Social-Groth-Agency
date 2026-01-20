@@ -325,6 +325,152 @@ async def check_overdue_invoices_task():
         
         await asyncio.sleep(3600)
 
+
+async def auto_invoice_scheduler_task():
+    """
+    Scheduled task to auto-generate monthly invoices on the 1st of each month.
+    Runs every hour and checks if it's the 1st day and hasn't run today.
+    """
+    global cleanup_task_running
+    
+    while cleanup_task_running:
+        try:
+            now = datetime.now(timezone.utc)
+            
+            # Check if auto-invoicing is enabled in settings
+            settings = await db.admin_settings.find_one({})
+            auto_invoice_enabled = settings.get("billing", {}).get("auto_invoice_enabled", False) if settings else False
+            invoice_day = settings.get("billing", {}).get("invoice_day", 1) if settings else 1
+            
+            # Check if today is the invoice day
+            if now.day == invoice_day and auto_invoice_enabled:
+                # Check if we already ran today
+                today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+                last_run = await db.scheduled_tasks.find_one({
+                    "task": "auto_invoice",
+                    "run_date": {"$gte": today_start.isoformat()}
+                })
+                
+                if not last_run:
+                    logger.info("Running scheduled auto-invoicing...")
+                    
+                    # Import tier limits helper
+                    from routes.client_intelligence import get_tier_limits
+                    from routes.websocket import notify_invoice_created
+                    
+                    tier_limits = await get_tier_limits()
+                    current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+                    
+                    # Get active clients
+                    clients = await db.users.find(
+                        {"role": {"$ne": "admin"}, "status": {"$in": ["active", None]}},
+                        {"_id": 0, "id": 1, "business_name": 1, "email": 1, "tier": 1}
+                    ).to_list(500)
+                    
+                    generated_count = 0
+                    total_amount = 0
+                    errors = []
+                    
+                    for client in clients:
+                        client_id = client["id"]
+                        client_tier = client.get("tier", "starter")
+                        tier_config = tier_limits.get(client_tier, {})
+                        monthly_cost = tier_config.get("monthly_cost", 150)
+                        
+                        try:
+                            # Check if already invoiced this month
+                            existing = await db.invoices.find_one({
+                                "client_id": client_id,
+                                "created_at": {"$gte": current_month_start.isoformat()},
+                                "type": {"$in": ["monthly", "subscription", "recurring"]}
+                            })
+                            
+                            if existing:
+                                continue
+                            
+                            # Generate invoice
+                            invoice_number = f"SWAVE-{now.strftime('%Y%m')}-{str(uuid.uuid4())[:6].upper()}"
+                            due_date = (now + timedelta(days=14)).isoformat()
+                            
+                            invoice_doc = {
+                                "id": str(uuid.uuid4()),
+                                "invoice_number": invoice_number,
+                                "client_id": client_id,
+                                "client_name": client.get("business_name"),
+                                "client_email": client.get("email"),
+                                "amount": monthly_cost,
+                                "currency": "XCD",
+                                "description": f"{client_tier.capitalize()} Plan - {now.strftime('%B %Y')}",
+                                "type": "monthly",
+                                "status": "pending",
+                                "due_date": due_date,
+                                "line_items": [
+                                    {
+                                        "description": f"{client_tier.capitalize()} Monthly Subscription",
+                                        "quantity": 1,
+                                        "unit_price": monthly_cost,
+                                        "amount": monthly_cost
+                                    }
+                                ],
+                                "created_at": now.isoformat(),
+                                "auto_generated": True,
+                                "scheduled_task": True
+                            }
+                            
+                            # Check for extra posts
+                            posts_limit = tier_config.get("limits", {}).get("posts_per_month", 12)
+                            if posts_limit != -1:
+                                month_posts = await db.content_posts.count_documents({
+                                    "client_id": client_id,
+                                    "created_at": {"$gte": current_month_start.isoformat()}
+                                })
+                                
+                                if month_posts > posts_limit:
+                                    extra_posts = month_posts - posts_limit
+                                    extra_cost = extra_posts * 15
+                                    invoice_doc["line_items"].append({
+                                        "description": f"Extra Content ({extra_posts} posts)",
+                                        "quantity": extra_posts,
+                                        "unit_price": 15,
+                                        "amount": extra_cost
+                                    })
+                                    invoice_doc["amount"] += extra_cost
+                            
+                            await db.invoices.insert_one(invoice_doc)
+                            generated_count += 1
+                            total_amount += invoice_doc["amount"]
+                            
+                            # Send notification
+                            try:
+                                await notify_invoice_created(client_id, {
+                                    "amount": invoice_doc["amount"],
+                                    "invoice_number": invoice_number
+                                })
+                            except Exception:
+                                pass
+                                
+                        except Exception as e:
+                            errors.append({"client_id": client_id, "error": str(e)})
+                            logger.error(f"Auto-invoice error for {client_id}: {e}")
+                    
+                    # Log the run
+                    await db.scheduled_tasks.insert_one({
+                        "task": "auto_invoice",
+                        "run_date": now.isoformat(),
+                        "invoices_generated": generated_count,
+                        "total_amount": total_amount,
+                        "errors": len(errors),
+                        "status": "completed"
+                    })
+                    
+                    logger.info(f"Auto-invoicing complete: {generated_count} invoices, EC${total_amount} total")
+                    
+        except Exception as e:
+            logger.error(f"Auto-invoice scheduler error: {e}")
+        
+        # Check every hour
+        await asyncio.sleep(3600)
+
 @app.on_event("startup")
 async def startup_tasks():
     logger.info("Starting background tasks...")
