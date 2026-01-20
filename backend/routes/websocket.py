@@ -200,6 +200,30 @@ async def send_notification(user_id: str, notification: dict):
         "timestamp": datetime.now(timezone.utc).isoformat()
     })
 
+async def notify_new_content(client_id: str, content_data: dict):
+    """Notify client that new content is ready for review"""
+    await manager.send_personal(client_id, {
+        "type": "new_content",
+        "data": {
+            "title": content_data.get("title", "New content ready"),
+            "platform": content_data.get("platform"),
+            "message": f"New {content_data.get('platform', 'social')} content is ready for your approval"
+        },
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    })
+
+async def notify_invoice_created(client_id: str, invoice_data: dict):
+    """Notify client that a new invoice is available"""
+    await manager.send_personal(client_id, {
+        "type": "invoice_created",
+        "data": {
+            "amount": invoice_data.get("amount"),
+            "invoice_number": invoice_data.get("invoice_number"),
+            "message": f"Invoice {invoice_data.get('invoice_number', '')} for EC${invoice_data.get('amount', 0)} is ready"
+        },
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    })
+
 # Export manager for use in other routes
 def get_ws_manager():
     return manager
