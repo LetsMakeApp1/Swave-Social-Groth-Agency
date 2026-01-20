@@ -703,96 +703,294 @@ export default function DashboardPage() {
           {/* ============== CONTENT HUB ============== */}
           {activeTab === 'content' && (
             <div className="space-y-6">
+              {/* Header with View Toggle */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-outfit text-xl font-bold">Content Approval</h2>
+                  <p className="text-sm text-swave-text-muted">Review and approve content before it goes live</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant={viewMode === 'feed' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setViewMode('feed')}
+                    className={viewMode === 'feed' ? 'bg-swave-primary' : 'border-swave-border'}
+                  >
+                    <Activity className="w-4 h-4 mr-1" />
+                    Feed
+                  </Button>
+                  <Button
+                    variant={viewMode === 'grid' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setViewMode('grid')}
+                    className={viewMode === 'grid' ? 'bg-swave-primary' : 'border-swave-border'}
+                  >
+                    <PieChart className="w-4 h-4 mr-1" />
+                    Grid
+                  </Button>
+                </div>
+              </div>
+
               {/* Content Stats */}
               <div className="grid sm:grid-cols-4 gap-4">
                 {[
-                  { label: 'Pending Review', value: pendingApprovals.length, color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
-                  { label: 'Approved', value: approvedPosts.length, color: 'text-green-500', bg: 'bg-green-500/10' },
-                  { label: 'Published', value: publishedPosts.length, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-                  { label: 'Total', value: contentPosts.length, color: 'text-blue-500', bg: 'bg-blue-500/10' }
+                  { label: 'Pending Review', value: pendingApprovals.length, color: 'text-yellow-500', bg: 'bg-yellow-500/10', icon: Clock },
+                  { label: 'Approved', value: approvedPosts.length, color: 'text-green-500', bg: 'bg-green-500/10', icon: CheckCircle2 },
+                  { label: 'Published', value: publishedPosts.length, color: 'text-emerald-500', bg: 'bg-emerald-500/10', icon: Globe },
+                  { label: 'Total', value: contentPosts.length, color: 'text-blue-500', bg: 'bg-blue-500/10', icon: FileText }
                 ].map((stat, i) => (
-                  <Card key={i} className="bg-swave-surface border-swave-border">
-                    <CardContent className="p-4 text-center">
-                      <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
-                      <p className="text-sm text-swave-text-muted">{stat.label}</p>
-                    </CardContent>
-                  </Card>
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.1 }}
+                  >
+                    <Card className="bg-swave-surface border-swave-border hover:border-swave-primary/30 transition-all cursor-pointer">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center`}>
+                            <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                          </div>
+                        </div>
+                        <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
+                        <p className="text-sm text-swave-text-muted">{stat.label}</p>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
                 ))}
               </div>
               
-              {/* Pending Approvals */}
+              {/* Pending Approvals Alert */}
               {pendingApprovals.length > 0 && (
-                <Card className="bg-gradient-to-r from-yellow-500/5 to-orange-500/5 border-yellow-500/30">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 rounded-xl p-4 border border-yellow-500/20"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-yellow-500/20 flex items-center justify-center animate-pulse">
+                      <Bell className="w-6 h-6 text-yellow-500" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold text-yellow-400">
+                        {pendingApprovals.length} post{pendingApprovals.length > 1 ? 's' : ''} waiting for your approval
+                      </p>
+                      <p className="text-sm text-swave-text-muted">
+                        Review content below to keep your social media schedule on track
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Social Media Style Feed View */}
+              {viewMode === 'feed' && pendingApprovals.length > 0 && (
+                <div className="max-w-xl mx-auto space-y-6">
+                  {pendingApprovals.map((post, index) => {
+                    const platform = platformConfig[post.platform] || platformConfig.instagram;
+                    const PlatformIcon = platform.icon;
+                    const mediaUrl = post.media_urls?.[0];
+                    const isVideo = mediaUrl && (typeof mediaUrl === 'object' ? mediaUrl.is_video : mediaUrl?.match(/\.(mp4|mov|webm)$/i));
+                    const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
+                    const isExpanded = expandedPost === post.id;
+                    
+                    return (
+                      <motion.div
+                        key={post.id}
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.1 }}
+                        className="bg-swave-surface rounded-2xl border border-swave-border overflow-hidden shadow-lg"
+                        data-testid={`content-post-${post.id}`}
+                      >
+                        {/* Post Header - Social Media Style */}
+                        <div className="flex items-center justify-between p-4 border-b border-swave-border/50">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-12 h-12 rounded-full ${platform.bg} flex items-center justify-center ring-2 ring-offset-2 ring-offset-swave-surface ${platform.color.replace('text-', 'ring-')}`}>
+                              <PlatformIcon className={`w-6 h-6 ${platform.color}`} />
+                            </div>
+                            <div>
+                              <p className="font-semibold">{user?.business_name || 'Your Business'}</p>
+                              <div className="flex items-center gap-2 text-xs text-swave-text-muted">
+                                <span className="capitalize">{post.platform}</span>
+                                <span>•</span>
+                                <span>{post.scheduled_date ? `Scheduled: ${new Date(post.scheduled_date).toLocaleDateString()}` : 'Ready to post'}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30">
+                            <Clock className="w-3 h-3 mr-1" />
+                            Pending
+                          </Badge>
+                        </div>
+                        
+                        {/* Media Preview */}
+                        {imageUrl && (
+                          <div className="relative aspect-square bg-swave-bg">
+                            {isVideo ? (
+                              <div className="relative w-full h-full">
+                                <video 
+                                  src={imageUrl}
+                                  className="w-full h-full object-cover"
+                                  preload="metadata"
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                  <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center">
+                                    <Play className="w-8 h-8 text-swave-bg ml-1" />
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <img 
+                                src={imageUrl}
+                                alt="Post preview"
+                                className="w-full h-full object-cover"
+                              />
+                            )}
+                            {post.media_urls?.length > 1 && (
+                              <div className="absolute top-3 right-3 px-2 py-1 bg-black/60 rounded-full text-xs text-white flex items-center gap-1">
+                                <Image className="w-3 h-3" />
+                                {post.media_urls.length}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        
+                        {/* Engagement Preview (mock) */}
+                        <div className="px-4 py-3 flex items-center gap-4 border-b border-swave-border/50">
+                          <button className="flex items-center gap-1 text-swave-text-muted hover:text-red-500 transition-colors">
+                            <Heart className="w-5 h-5" />
+                          </button>
+                          <button className="flex items-center gap-1 text-swave-text-muted hover:text-blue-500 transition-colors">
+                            <MessageCircle className="w-5 h-5" />
+                          </button>
+                          <button className="flex items-center gap-1 text-swave-text-muted hover:text-swave-primary transition-colors">
+                            <Send className="w-5 h-5" />
+                          </button>
+                          <div className="flex-1" />
+                          <button className="text-swave-text-muted hover:text-swave-secondary transition-colors">
+                            <Bookmark className="w-5 h-5" />
+                          </button>
+                        </div>
+                        
+                        {/* Caption */}
+                        <div className="px-4 py-3">
+                          <p className={`text-sm leading-relaxed ${!isExpanded && 'line-clamp-3'}`}>
+                            <span className="font-semibold mr-1">{user?.business_name?.toLowerCase().replace(/\s/g, '') || 'yourbusiness'}</span>
+                            {post.content}
+                          </p>
+                          {post.content?.length > 150 && (
+                            <button 
+                              onClick={() => setExpandedPost(isExpanded ? null : post.id)}
+                              className="text-swave-text-muted text-sm hover:text-white mt-1"
+                            >
+                              {isExpanded ? 'less' : 'more'}
+                            </button>
+                          )}
+                          
+                          {/* Hashtags */}
+                          {post.hashtags && (
+                            <p className="text-swave-secondary text-sm mt-2">{post.hashtags}</p>
+                          )}
+                          
+                          {/* Post Type Badge */}
+                          {post.post_type && (
+                            <Badge className="mt-2 bg-swave-bg text-swave-text-muted capitalize">
+                              {post.post_type}
+                            </Badge>
+                          )}
+                        </div>
+                        
+                        {/* Approval Actions */}
+                        <div className="p-4 bg-swave-bg/50 border-t border-swave-border/50">
+                          <div className="flex gap-3">
+                            <Button
+                              onClick={() => handleApprovePost(post.id)}
+                              className="flex-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white shadow-lg shadow-green-500/20"
+                              data-testid={`approve-btn-${post.id}`}
+                            >
+                              <ThumbsUp className="w-4 h-4 mr-2" />
+                              Approve & Schedule
+                            </Button>
+                            <Button
+                              onClick={() => setSelectedPost(post)}
+                              variant="outline"
+                              className="flex-1 border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
+                              data-testid={`changes-btn-${post.id}`}
+                            >
+                              <ThumbsDown className="w-4 h-4 mr-2" />
+                              Request Changes
+                            </Button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Grid View for Pending */}
+              {viewMode === 'grid' && pendingApprovals.length > 0 && (
+                <Card className="bg-swave-surface border-swave-border">
                   <CardHeader>
                     <CardTitle className="font-outfit flex items-center gap-2">
                       <Clock className="w-5 h-5 text-yellow-500" />
                       Awaiting Your Approval ({pendingApprovals.length})
                     </CardTitle>
-                    <CardDescription>Review and approve content before it goes live</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid md:grid-cols-2 gap-4">
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {pendingApprovals.map((post) => {
                         const platform = platformConfig[post.platform] || platformConfig.instagram;
                         const PlatformIcon = platform.icon;
+                        const mediaUrl = post.media_urls?.[0];
+                        const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
                         
                         return (
                           <motion.div
                             key={post.id}
                             layout
-                            className="bg-swave-surface rounded-xl border border-swave-border overflow-hidden"
+                            whileHover={{ scale: 1.02 }}
+                            className="bg-swave-bg rounded-xl border border-swave-border overflow-hidden group"
                           >
-                            {/* Media Preview */}
-                            {post.media_urls?.length > 0 && (
-                              <div className="aspect-video bg-swave-bg">
+                            {imageUrl && (
+                              <div className="aspect-square bg-swave-surface relative overflow-hidden">
                                 <img 
-                                  src={typeof post.media_urls[0] === 'string' ? post.media_urls[0] : post.media_urls[0]?.url}
+                                  src={imageUrl}
                                   alt="Post preview"
-                                  className="w-full h-full object-cover"
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                               </div>
                             )}
-                            
-                            <div className="p-4">
-                              {/* Platform & Date */}
-                              <div className="flex items-center justify-between mb-3">
-                                <div className="flex items-center gap-2">
-                                  <div className={`w-8 h-8 rounded-lg ${platform.bg} flex items-center justify-center`}>
-                                    <PlatformIcon className={`w-4 h-4 ${platform.color}`} />
-                                  </div>
-                                  <span className="text-sm font-medium capitalize">{post.platform}</span>
+                            <div className="p-3">
+                              <div className="flex items-center gap-2 mb-2">
+                                <div className={`w-6 h-6 rounded-full ${platform.bg} flex items-center justify-center`}>
+                                  <PlatformIcon className={`w-3 h-3 ${platform.color}`} />
                                 </div>
-                                <span className="text-xs text-swave-text-muted">
+                                <span className="text-xs font-medium capitalize">{post.platform}</span>
+                                <span className="text-xs text-swave-text-muted ml-auto">
                                   {new Date(post.created_at).toLocaleDateString()}
                                 </span>
                               </div>
-                              
-                              {/* Content */}
-                              <p className="text-sm mb-4 line-clamp-3">{post.content}</p>
-                              
-                              {/* Hashtags */}
-                              {post.hashtags && (
-                                <p className="text-xs text-swave-secondary mb-4">{post.hashtags}</p>
-                              )}
-                              
-                              {/* Actions */}
+                              <p className="text-xs text-swave-text-muted line-clamp-2 mb-3">{post.content}</p>
                               <div className="flex gap-2">
                                 <Button
                                   onClick={() => handleApprovePost(post.id)}
-                                  className="flex-1 bg-green-500 hover:bg-green-600"
+                                  className="flex-1 bg-green-500 hover:bg-green-600 h-8 text-xs"
                                   size="sm"
                                 >
-                                  <ThumbsUp className="w-4 h-4 mr-1" />
+                                  <ThumbsUp className="w-3 h-3 mr-1" />
                                   Approve
                                 </Button>
                                 <Button
                                   onClick={() => setSelectedPost(post)}
                                   variant="outline"
-                                  className="flex-1 border-swave-border"
+                                  className="flex-1 border-swave-border h-8 text-xs"
                                   size="sm"
                                 >
-                                  <ThumbsDown className="w-4 h-4 mr-1" />
-                                  Changes
+                                  <ThumbsDown className="w-3 h-3 mr-1" />
+                                  Edit
                                 </Button>
                               </div>
                             </div>
@@ -803,48 +1001,95 @@ export default function DashboardPage() {
                   </CardContent>
                 </Card>
               )}
+
+              {/* Empty State for Pending */}
+              {pendingApprovals.length === 0 && (
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardContent className="py-12 text-center">
+                    <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-4">
+                      <CheckCircle2 className="w-8 h-8 text-green-500" />
+                    </div>
+                    <h3 className="font-outfit text-lg font-semibold mb-2">All caught up!</h3>
+                    <p className="text-swave-text-muted max-w-sm mx-auto">
+                      No content pending approval. Your SWAVE team will notify you when new content is ready.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
               
-              {/* All Content */}
+              {/* All Content History */}
               <Card className="bg-swave-surface border-swave-border">
                 <CardHeader>
-                  <CardTitle className="font-outfit">All Content</CardTitle>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="font-outfit flex items-center gap-2">
+                      <Activity className="w-5 h-5 text-swave-primary" />
+                      Content History
+                    </CardTitle>
+                    <Badge className="bg-swave-bg text-swave-text-muted">
+                      {contentPosts.filter(p => p.status !== 'pending_review').length} posts
+                    </Badge>
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  {contentPosts.length > 0 ? (
+                  {contentPosts.filter(p => p.status !== 'pending_review').length > 0 ? (
                     <div className="space-y-3">
                       {contentPosts.filter(p => p.status !== 'pending_review').map((post) => {
                         const statusConfig = {
-                          approved: { color: 'text-green-500', bg: 'bg-green-500/10', label: 'Approved' },
-                          published: { color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Published' },
-                          scheduled: { color: 'text-blue-500', bg: 'bg-blue-500/10', label: 'Scheduled' },
-                          draft: { color: 'text-gray-400', bg: 'bg-gray-500/10', label: 'Draft' },
-                          revision_requested: { color: 'text-orange-500', bg: 'bg-orange-500/10', label: 'Revising' }
+                          approved: { color: 'text-green-500', bg: 'bg-green-500/10', label: 'Approved', icon: CheckCircle2 },
+                          published: { color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Published', icon: Globe },
+                          scheduled: { color: 'text-blue-500', bg: 'bg-blue-500/10', label: 'Scheduled', icon: Calendar },
+                          draft: { color: 'text-gray-400', bg: 'bg-gray-500/10', label: 'Draft', icon: FileText },
+                          revision_requested: { color: 'text-orange-500', bg: 'bg-orange-500/10', label: 'Revising', icon: RefreshCw }
                         };
                         const status = statusConfig[post.status] || statusConfig.draft;
                         const platform = platformConfig[post.platform] || platformConfig.instagram;
                         const PlatformIcon = platform.icon;
+                        const StatusIcon = status.icon;
+                        const mediaUrl = post.media_urls?.[0];
+                        const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
                         
                         return (
-                          <div key={post.id} className="flex items-center gap-4 p-4 bg-swave-bg rounded-xl">
-                            <div className={`w-12 h-12 rounded-xl ${platform.bg} flex items-center justify-center flex-shrink-0`}>
-                              <PlatformIcon className={`w-6 h-6 ${platform.color}`} />
-                            </div>
+                          <motion.div 
+                            key={post.id} 
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            className="flex items-center gap-4 p-4 bg-swave-bg rounded-xl hover:bg-swave-bg/80 transition-colors"
+                          >
+                            {/* Thumbnail */}
+                            {imageUrl ? (
+                              <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0">
+                                <img src={imageUrl} alt="" className="w-full h-full object-cover" />
+                              </div>
+                            ) : (
+                              <div className={`w-14 h-14 rounded-lg ${platform.bg} flex items-center justify-center flex-shrink-0`}>
+                                <PlatformIcon className={`w-6 h-6 ${platform.color}`} />
+                              </div>
+                            )}
+                            
                             <div className="flex-1 min-w-0">
-                              <p className="font-medium truncate">{post.content?.substring(0, 60)}...</p>
-                              <p className="text-sm text-swave-text-muted">
-                                {new Date(post.created_at).toLocaleDateString()} • {post.platform}
-                              </p>
+                              <p className="font-medium truncate">{post.content?.substring(0, 50)}...</p>
+                              <div className="flex items-center gap-2 text-xs text-swave-text-muted mt-1">
+                                <span className="capitalize">{post.platform}</span>
+                                <span>•</span>
+                                <span>{new Date(post.created_at).toLocaleDateString()}</span>
+                              </div>
                             </div>
-                            <Badge className={`${status.bg} ${status.color}`}>{status.label}</Badge>
-                          </div>
+                            
+                            <div className="flex items-center gap-2">
+                              <Badge className={`${status.bg} ${status.color} flex items-center gap-1`}>
+                                <StatusIcon className="w-3 h-3" />
+                                {status.label}
+                              </Badge>
+                            </div>
+                          </motion.div>
                         );
                       })}
                     </div>
                   ) : (
                     <div className="text-center py-12 text-swave-text-muted">
                       <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                      <p>No content yet</p>
-                      <p className="text-sm">Your SWAVE team will create content for your approval</p>
+                      <p>No content history yet</p>
+                      <p className="text-sm">Your approved content will appear here</p>
                     </div>
                   )}
                 </CardContent>
