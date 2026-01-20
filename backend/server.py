@@ -476,6 +476,7 @@ async def startup_tasks():
     logger.info("Starting background tasks...")
     asyncio.create_task(cleanup_expired_media_task())
     asyncio.create_task(check_overdue_invoices_task())
+    asyncio.create_task(auto_invoice_scheduler_task())
     logger.info("Background tasks started")
 
 @app.on_event("shutdown")
