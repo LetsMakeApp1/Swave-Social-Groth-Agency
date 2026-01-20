@@ -501,6 +501,7 @@ export default function AdminDashboard() {
   const [selectedMessage, setSelectedMessage] = useState(null);
   const [clientDetailTab, setClientDetailTab] = useState('overview');
   const [contentView, setContentView] = useState('list'); // list, calendar
+  const [contentFilter, setContentFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [showNotifications, setShowNotifications] = useState(false);
