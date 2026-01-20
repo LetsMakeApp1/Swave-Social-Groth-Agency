@@ -319,21 +319,42 @@ export const ContentSection = ({
             {/* Media Preview */}
             {newPost.media_urls?.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
-                {newPost.media_urls.filter(url => url).map((url, index) => (
-                  <div key={index} className="relative group">
-                    {typeof url === 'string' && (url.includes('.mp4') || url.includes('video')) ? (
-                      <video src={url} className="w-20 h-20 object-cover rounded-lg" preload="metadata" />
-                    ) : (
-                      <img src={url} alt="" className="w-20 h-20 object-cover rounded-lg" />
-                    )}
-                    <button
-                      onClick={() => setNewPost({...newPost, media_urls: newPost.media_urls.filter((_, i) => i !== index)})}
-                      className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
+                {newPost.media_urls.filter(item => item).map((item, index) => {
+                  // Handle both object format {url, is_video} and string format
+                  const mediaUrl = typeof item === 'object' ? item.url : item;
+                  const isVideo = typeof item === 'object' 
+                    ? item.is_video 
+                    : (typeof mediaUrl === 'string' && (mediaUrl.includes('.mp4') || mediaUrl.includes('video')));
+                  
+                  return (
+                    <div key={index} className="relative group">
+                      {isVideo ? (
+                        <div className="w-20 h-20 rounded-lg bg-swave-bg flex items-center justify-center relative overflow-hidden">
+                          <video 
+                            src={mediaUrl} 
+                            className="w-full h-full object-cover" 
+                            preload="metadata"
+                            muted
+                            playsInline
+                          />
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                            <div className="w-8 h-8 rounded-full bg-white/80 flex items-center justify-center">
+                              <div className="w-0 h-0 border-l-[8px] border-l-swave-bg border-y-[5px] border-y-transparent ml-1" />
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <img src={mediaUrl} alt="" className="w-20 h-20 object-cover rounded-lg" />
+                      )}
+                      <button
+                        onClick={() => setNewPost({...newPost, media_urls: newPost.media_urls.filter((_, i) => i !== index)})}
+                        className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
