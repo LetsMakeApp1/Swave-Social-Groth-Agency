@@ -1453,21 +1453,6 @@ async def get_public_branding():
     
     branding = settings.get("branding", {}) if settings else {}
     return {**default_branding, **branding}
-
-    })
-    
-    account_id = str(uuid.uuid4())
-    now = datetime.now(timezone.utc).isoformat()
-    
-    account_doc = {
-        "id": account_id,
-        "client_id": client_id,
-        "platform": account.platform,
-        "username": account.username,
-        "profile_url": account.profile_url or f"https://{account.platform}.com/{account.username.replace('@', '')}",
-        "connected": True,
-        "connected_at": now,
-        "connected_by": admin["id"]
     }
     
     if existing:
