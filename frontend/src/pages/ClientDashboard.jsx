@@ -823,16 +823,18 @@ export default function DashboardPage() {
         )}
       </AnimatePresence>
 
-      {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-swave-surface border-r border-swave-border transform transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      {/* Sidebar - Glassmorphism with Coral theme */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 glass border-r border-white/5 transform transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="p-4 border-b border-swave-border">
-            <Link to="/" className="flex items-center gap-3">
-              <img src={SWAVE_LOGO} alt="SWAVE" className="w-10 h-10 rounded-lg" />
+          <div className="p-4 border-b border-white/5">
+            <Link to="/" className="flex items-center gap-3 group">
+              <div className="hexagon w-12 h-12 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center transition-transform group-hover:scale-105">
+                <img src={SWAVE_LOGO} alt="SWAVE" className="w-8 h-8 rounded" />
+              </div>
               <div>
-                <span className="font-outfit font-bold text-lg">SWAVE</span>
-                <span className={`ml-2 text-xs px-2 py-0.5 rounded-full ${tier.bg} ${tier.color}`}>
+                <span className="font-outfit font-bold text-lg gradient-text">SWAVE</span>
+                <span className={`ml-2 text-xs px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FF6B6B]/20 to-[#FF8E53]/20 text-[#FF6B6B] border border-[#FF6B6B]/30`}>
                   {tier.name}
                 </span>
               </div>
@@ -848,17 +850,17 @@ export default function DashboardPage() {
                 <button
                   key={item.id}
                   onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${
                     isActive 
-                      ? 'bg-swave-secondary/10 text-swave-secondary' 
-                      : 'text-swave-text-muted hover:bg-swave-bg hover:text-white'
+                      ? 'bg-gradient-to-r from-[#FF6B6B]/20 to-[#FF8E53]/10 text-white border border-[#FF6B6B]/30 shadow-glow-coral' 
+                      : 'text-swave-text-muted hover:bg-white/5 hover:text-white'
                   }`}
                   data-testid={`nav-${item.id}`}
                 >
-                  <Icon className={`w-5 h-5 ${isActive ? 'text-swave-secondary' : item.color}`} />
+                  <Icon className={`w-5 h-5 transition-colors ${isActive ? 'text-[#FF6B6B]' : ''}`} />
                   <span className="font-medium">{item.label}</span>
                   {item.id === 'content' && pendingApprovals.length > 0 && (
-                    <span className="ml-auto bg-yellow-500 text-black text-xs px-2 py-0.5 rounded-full font-bold">
+                    <span className="ml-auto bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white text-xs px-2 py-0.5 rounded-full font-bold shadow-glow-coral">
                       {pendingApprovals.length}
                     </span>
                   )}
@@ -868,9 +870,9 @@ export default function DashboardPage() {
           </nav>
           
           {/* User Info */}
-          <div className="p-4 border-t border-swave-border">
+          <div className="p-4 border-t border-white/5">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-swave-secondary to-orange-500 flex items-center justify-center font-bold">
+              <div className="hexagon w-10 h-10 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center font-bold text-white">
                 {user?.business_name?.charAt(0) || 'U'}
               </div>
               <div className="flex-1 min-w-0">
@@ -880,7 +882,7 @@ export default function DashboardPage() {
             </div>
             <Button 
               variant="outline" 
-              className="w-full border-swave-border text-swave-text-muted hover:text-red-400 hover:border-red-500/50"
+              className="w-full border-white/10 text-swave-text-muted hover:text-swave-error hover:border-swave-error/50 rounded-xl transition-all"
               onClick={handleLogout}
             >
               <LogOut className="w-4 h-4 mr-2" />
@@ -892,11 +894,11 @@ export default function DashboardPage() {
       
       {/* Mobile overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
       
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64">
+      <main className="flex-1 lg:ml-64 hex-grid">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 bg-swave-bg/80 backdrop-blur-xl border-b border-swave-border">
           <div className="flex items-center justify-between px-4 lg:px-8 py-4">
