@@ -1531,7 +1531,7 @@ async def generate_client_invoice(client_id: str, admin: dict = Depends(require_
     await db.invoices.insert_one(invoice_doc)
     invoice_doc.pop("_id", None)
     
-    # Send notification
+    # Send WebSocket notification
     try:
         await notify_invoice_created(client_id, {
             "amount": invoice_doc["amount"],
@@ -1539,6 +1539,16 @@ async def generate_client_invoice(client_id: str, admin: dict = Depends(require_
         })
     except Exception:
         pass
+    
+    # Send email notification
+    try:
+        await send_invoice_email(
+            client.get("email"),
+            client.get("business_name", "Valued Client"),
+            invoice_doc
+        )
+    except Exception as e:
+        logger.warning(f"Failed to send invoice email: {e}")
     
     return invoice_doc
 
