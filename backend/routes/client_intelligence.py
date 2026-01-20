@@ -1914,9 +1914,9 @@ async def generate_growth_plan(client_id: str, admin: dict = Depends(require_adm
             system_message="You are a social media growth strategist for SWAVE, a Caribbean digital marketing agency."
         ).with_model("openai", "gpt-5.2")
         
-        response = await llm.chat([UserMessage(content=prompt)])
+        response = await llm.send_message(UserMessage(text=prompt))
         
-        growth_plan_content = response.content if hasattr(response, 'content') else str(response)
+        growth_plan_content = response if isinstance(response, str) else str(response)
         
         # Store the growth plan
         growth_plan_doc = {
