@@ -25,6 +25,7 @@ import { Progress } from '../components/ui/progress';
 import { DatePicker } from '../components/ui/date-picker';
 import { ContentCalendar } from '../components/admin/ContentCalendar';
 import { AnalyticsDashboard } from '../components/admin/AnalyticsDashboard';
+import { DripCampaignsPanel } from '../components/admin/DripCampaignsPanel';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import axios from 'axios';
