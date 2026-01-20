@@ -1107,7 +1107,7 @@ export default function DashboardPage() {
               )}
               
               {/* Quick Stats */}
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
                 {[
                   { label: 'Posts Published', value: publishedPosts.length, icon: FileText, color: 'text-pink-500', bg: 'bg-pink-500/10' },
                   { label: 'Pending Approval', value: pendingApprovals.length, icon: Clock, color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
@@ -1121,14 +1121,14 @@ export default function DashboardPage() {
                     transition={{ delay: 0.1 + i * 0.05 }}
                   >
                     <Card className="bg-swave-surface border-swave-border hover:border-swave-primary/30 transition-colors">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between mb-3">
-                          <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center`}>
-                            <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                      <CardContent className="p-3 sm:p-4">
+                        <div className="flex items-center justify-between mb-2 sm:mb-3">
+                          <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl ${stat.bg} flex items-center justify-center`}>
+                            <stat.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.color}`} />
                           </div>
                         </div>
-                        <p className="text-2xl font-bold">{stat.value}</p>
-                        <p className="text-sm text-swave-text-muted">{stat.label}</p>
+                        <p className="text-xl sm:text-2xl font-bold">{stat.value}</p>
+                        <p className="text-xs sm:text-sm text-swave-text-muted">{stat.label}</p>
                       </CardContent>
                     </Card>
                   </motion.div>
