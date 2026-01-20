@@ -1,0 +1,1111 @@
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  LayoutDashboard, TrendingUp, TrendingDown, FileText, CreditCard, 
+  MessageSquare, Settings, LogOut, Menu, X, ChevronRight, Loader2,
+  CheckCircle2, Clock, AlertCircle, Bell, Zap, BarChart3, Target,
+  ArrowUpRight, Eye, ThumbsUp, ThumbsDown, Send, Upload, Calendar,
+  DollarSign, Star, Users, Globe, Smartphone, Share2, Instagram,
+  Facebook, Twitter, Music, Plus, ExternalLink, Sparkles, Award,
+  PieChart, Activity, RefreshCw, Download, Filter, Search
+} from 'lucide-react';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
+import { Progress } from '../components/ui/progress';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Badge } from '../components/ui/badge';
+import { useAuth } from '../context/AuthContext';
+import { toast } from 'sonner';
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
+
+// Navigation items for the cockpit
+const navItems = [
+  { id: 'cockpit', icon: LayoutDashboard, label: 'Growth Cockpit', color: 'text-swave-secondary' },
+  { id: 'content', icon: FileText, label: 'Content Hub', color: 'text-pink-500' },
+  { id: 'performance', icon: BarChart3, label: 'Performance', color: 'text-green-500' },
+  { id: 'billing', icon: CreditCard, label: 'Billing', color: 'text-cyan-500' },
+  { id: 'support', icon: MessageSquare, label: 'Support', color: 'text-purple-500' },
+];
+
+// Tier configurations
+const tierConfig = {
+  starter: { name: 'Starter', color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/30', gradient: 'from-blue-500 to-cyan-500' },
+  growth: { name: 'Growth', color: 'text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/30', gradient: 'from-purple-500 to-pink-500' },
+  scale: { name: 'Scale', color: 'text-orange-400', bg: 'bg-orange-500/10', border: 'border-orange-500/30', gradient: 'from-orange-500 to-red-500' }
+};
+
+// Platform icons
+const platformConfig = {
+  instagram: { icon: Instagram, color: 'text-pink-500', bg: 'bg-pink-500/10' },
+  facebook: { icon: Facebook, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+  tiktok: { icon: Music, color: 'text-white', bg: 'bg-black' },
+  twitter: { icon: Twitter, color: 'text-sky-500', bg: 'bg-sky-500/10' }
+};
+
+export default function DashboardPage() {
+  const navigate = useNavigate();
+  const { user, logout, isAuthenticated, loading: authLoading } = useAuth();
+  const [activeTab, setActiveTab] = useState('cockpit');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  
+  // Data states
+  const [profile, setProfile] = useState(null);
+  const [tierUsage, setTierUsage] = useState(null);
+  const [contentPosts, setContentPosts] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [invoices, setInvoices] = useState([]);
+  const [aiReports, setAiReports] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  
+  // UI states
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [selectedPost, setSelectedPost] = useState(null);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [supportForm, setSupportForm] = useState({ subject: '', message: '' });
+  const [sendingMessage, setSendingMessage] = useState(false);
+  const [selectedReport, setSelectedReport] = useState(null);
+  
+  const notificationsRef = useRef(null);
+
+  // Auth redirect
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    if (!authLoading && isAuthenticated && user?.role === 'admin') {
+      navigate('/admin');
+      return;
+    }
+  }, [isAuthenticated, authLoading, navigate, user]);
+
+  // Load data
+  useEffect(() => {
+    if (isAuthenticated && user?.role !== 'admin') {
+      loadAllData();
+    }
+  }, [isAuthenticated, user]);
+
+  // Click outside to close notifications
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (notificationsRef.current && !notificationsRef.current.contains(e.target)) {
+        setShowNotifications(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const loadAllData = async () => {
+    setLoading(true);
+    try {
+      const [profileRes, usageRes, contentRes, invoicesRes, reportsRes] = await Promise.all([
+        axios.get(`${API_URL}/client/profile`).catch(() => ({ data: null })),
+        axios.get(`${API_URL}/client/usage`).catch(() => ({ data: null })),
+        axios.get(`${API_URL}/client/content`).catch(() => ({ data: { posts: [] } })),
+        axios.get(`${API_URL}/client/invoices`).catch(() => ({ data: { invoices: [] } })),
+        axios.get(`${API_URL}/client/monthly-reports`).catch(() => ({ data: { reports: [] } }))
+      ]);
+      
+      setProfile(profileRes.data);
+      setTierUsage(usageRes.data);
+      setContentPosts(contentRes.data?.posts || []);
+      setInvoices(invoicesRes.data?.invoices || []);
+      setAiReports(reportsRes.data?.reports || []);
+      
+      // Generate notifications
+      const newNotifs = [];
+      const pending = (contentRes.data?.posts || []).filter(p => p.status === 'pending_review');
+      if (pending.length > 0) {
+        newNotifs.push({ type: 'approval', count: pending.length, message: `${pending.length} post${pending.length > 1 ? 's' : ''} awaiting your approval` });
+      }
+      const dueInvoices = (invoicesRes.data?.invoices || []).filter(i => i.status === 'pending' || i.status === 'overdue');
+      if (dueInvoices.length > 0) {
+        newNotifs.push({ type: 'invoice', count: dueInvoices.length, message: `${dueInvoices.length} invoice${dueInvoices.length > 1 ? 's' : ''} due` });
+      }
+      setNotifications(newNotifs);
+      
+    } catch (error) {
+      console.error('Failed to load data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleApprovePost = async (postId) => {
+    try {
+      await axios.post(`${API_URL}/client/content/${postId}/approve`);
+      toast.success('Content approved!');
+      setContentPosts(prev => prev.map(p => p.id === postId ? { ...p, status: 'approved' } : p));
+      setSelectedPost(null);
+    } catch (error) {
+      toast.error('Failed to approve content');
+    }
+  };
+
+  const handleRequestChanges = async (postId) => {
+    if (!feedbackText.trim()) {
+      toast.error('Please provide feedback');
+      return;
+    }
+    try {
+      await axios.post(`${API_URL}/client/content/${postId}/feedback`, { feedback: feedbackText });
+      toast.success('Feedback sent!');
+      setContentPosts(prev => prev.map(p => p.id === postId ? { ...p, status: 'revision_requested' } : p));
+      setSelectedPost(null);
+      setFeedbackText('');
+    } catch (error) {
+      toast.error('Failed to send feedback');
+    }
+  };
+
+  const handleSendSupport = async () => {
+    if (!supportForm.subject.trim() || !supportForm.message.trim()) {
+      toast.error('Please fill in all fields');
+      return;
+    }
+    setSendingMessage(true);
+    try {
+      await axios.post(`${API_URL}/support/message`, supportForm);
+      toast.success('Message sent! We\'ll respond within 24 hours.');
+      setSupportForm({ subject: '', message: '' });
+    } catch (error) {
+      toast.error('Failed to send message');
+    } finally {
+      setSendingMessage(false);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  // Computed values
+  const tier = tierConfig[profile?.user?.tier] || tierConfig.growth;
+  const pendingApprovals = contentPosts.filter(p => p.status === 'pending_review');
+  const approvedPosts = contentPosts.filter(p => p.status === 'approved');
+  const publishedPosts = contentPosts.filter(p => p.status === 'published');
+  const pendingInvoices = invoices.filter(i => i.status === 'pending' || i.status === 'overdue');
+
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen bg-swave-bg flex items-center justify-center">
+        <Loader2 className="w-10 h-10 animate-spin text-swave-secondary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-swave-bg flex">
+      {/* Sidebar */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-swave-surface border-r border-swave-border transform transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex flex-col h-full">
+          {/* Logo */}
+          <div className="p-4 border-b border-swave-border">
+            <Link to="/" className="flex items-center gap-3">
+              <img src={SWAVE_LOGO} alt="SWAVE" className="w-10 h-10 rounded-lg" />
+              <div>
+                <span className="font-outfit font-bold text-lg">SWAVE</span>
+                <span className={`ml-2 text-xs px-2 py-0.5 rounded-full ${tier.bg} ${tier.color}`}>
+                  {tier.name}
+                </span>
+              </div>
+            </Link>
+          </div>
+          
+          {/* Navigation */}
+          <nav className="flex-1 p-4 space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                    isActive 
+                      ? 'bg-swave-secondary/10 text-swave-secondary' 
+                      : 'text-swave-text-muted hover:bg-swave-bg hover:text-white'
+                  }`}
+                  data-testid={`nav-${item.id}`}
+                >
+                  <Icon className={`w-5 h-5 ${isActive ? 'text-swave-secondary' : item.color}`} />
+                  <span className="font-medium">{item.label}</span>
+                  {item.id === 'content' && pendingApprovals.length > 0 && (
+                    <span className="ml-auto bg-yellow-500 text-black text-xs px-2 py-0.5 rounded-full font-bold">
+                      {pendingApprovals.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+          
+          {/* User Info */}
+          <div className="p-4 border-t border-swave-border">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-swave-secondary to-orange-500 flex items-center justify-center font-bold">
+                {user?.business_name?.charAt(0) || 'U'}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium truncate">{user?.business_name}</p>
+                <p className="text-xs text-swave-text-muted truncate">{user?.email}</p>
+              </div>
+            </div>
+            <Button 
+              variant="outline" 
+              className="w-full border-swave-border text-swave-text-muted hover:text-red-400 hover:border-red-500/50"
+              onClick={handleLogout}
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
+          </div>
+        </div>
+      </aside>
+      
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+      
+      {/* Main Content */}
+      <main className="flex-1 lg:ml-64">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 bg-swave-bg/80 backdrop-blur-xl border-b border-swave-border">
+          <div className="flex items-center justify-between px-4 lg:px-8 py-4">
+            <div className="flex items-center gap-4">
+              <button 
+                onClick={() => setSidebarOpen(true)} 
+                className="lg:hidden p-2 hover:bg-swave-surface rounded-lg"
+              >
+                <Menu className="w-6 h-6" />
+              </button>
+              <div>
+                <h1 className="font-outfit text-xl font-bold">{navItems.find(n => n.id === activeTab)?.label}</h1>
+                <p className="text-sm text-swave-text-muted hidden sm:block">
+                  {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                </p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              {/* Notifications */}
+              <div className="relative" ref={notificationsRef}>
+                <button 
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className="relative p-2 hover:bg-swave-surface rounded-lg transition-colors"
+                >
+                  <Bell className="w-5 h-5" />
+                  {notifications.length > 0 && (
+                    <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
+                  )}
+                </button>
+                
+                {showNotifications && (
+                  <div className="absolute right-0 mt-2 w-72 bg-swave-surface border border-swave-border rounded-xl shadow-xl">
+                    <div className="p-3 border-b border-swave-border">
+                      <h3 className="font-medium">Notifications</h3>
+                    </div>
+                    <div className="p-2 max-h-64 overflow-y-auto">
+                      {notifications.length > 0 ? notifications.map((n, i) => (
+                        <button
+                          key={i}
+                          onClick={() => {
+                            setActiveTab(n.type === 'approval' ? 'content' : 'billing');
+                            setShowNotifications(false);
+                          }}
+                          className="w-full flex items-center gap-3 p-3 hover:bg-swave-bg rounded-lg text-left"
+                        >
+                          {n.type === 'approval' ? (
+                            <Clock className="w-5 h-5 text-yellow-500" />
+                          ) : (
+                            <CreditCard className="w-5 h-5 text-orange-500" />
+                          )}
+                          <span className="text-sm">{n.message}</span>
+                        </button>
+                      )) : (
+                        <p className="text-sm text-swave-text-muted text-center py-4">No notifications</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              <Button 
+                onClick={loadAllData}
+                variant="outline" 
+                size="sm"
+                className="hidden sm:flex border-swave-border"
+              >
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Refresh
+              </Button>
+            </div>
+          </div>
+        </header>
+        
+        {/* Content Area */}
+        <div className="p-4 lg:p-8">
+          {/* ============== GROWTH COCKPIT ============== */}
+          {activeTab === 'cockpit' && (
+            <div className="space-y-6">
+              {/* Welcome Hero */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={`relative overflow-hidden rounded-2xl p-6 lg:p-8 bg-gradient-to-r ${tier.gradient} bg-opacity-20`}
+              >
+                <div className="absolute inset-0 bg-swave-bg/80" />
+                <div className="relative z-10">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <Sparkles className="w-5 h-5 text-swave-secondary" />
+                        <span className="text-sm text-swave-secondary">Growth Cockpit</span>
+                      </div>
+                      <h2 className="font-outfit text-2xl lg:text-3xl font-bold mb-2" data-testid="welcome-message">
+                        Welcome back, {user?.business_name}!
+                      </h2>
+                      <p className="text-swave-text-muted max-w-lg">
+                        Your growth journey is in full swing. Here's your command center for everything happening with your brand.
+                      </p>
+                    </div>
+                    <div className={`flex items-center gap-3 px-4 py-3 rounded-xl ${tier.bg} ${tier.border} border`}>
+                      <Award className={`w-8 h-8 ${tier.color}`} />
+                      <div>
+                        <p className="text-xs text-swave-text-muted">Your Plan</p>
+                        <p className={`font-bold text-lg ${tier.color}`}>{tier.name}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+              
+              {/* Priority Actions */}
+              {(pendingApprovals.length > 0 || pendingInvoices.length > 0) && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.1 }}
+                >
+                  <Card className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border-yellow-500/30">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center">
+                          <AlertCircle className="w-5 h-5 text-yellow-500" />
+                        </div>
+                        <div>
+                          <h3 className="font-outfit font-semibold">Action Required</h3>
+                          <p className="text-sm text-swave-text-muted">Items that need your attention</p>
+                        </div>
+                      </div>
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        {pendingApprovals.length > 0 && (
+                          <button 
+                            onClick={() => setActiveTab('content')}
+                            className="flex items-center gap-3 p-4 bg-swave-surface/50 rounded-xl border border-yellow-500/30 hover:border-yellow-500 transition-all group"
+                            data-testid="action-pending-approvals"
+                          >
+                            <div className="w-12 h-12 rounded-xl bg-yellow-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                              <Clock className="w-6 h-6 text-yellow-500" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold">{pendingApprovals.length} Content Pending</p>
+                              <p className="text-sm text-swave-text-muted">Review and approve</p>
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-yellow-500 group-hover:translate-x-1 transition-transform" />
+                          </button>
+                        )}
+                        {pendingInvoices.length > 0 && (
+                          <button 
+                            onClick={() => setActiveTab('billing')}
+                            className="flex items-center gap-3 p-4 bg-swave-surface/50 rounded-xl border border-orange-500/30 hover:border-orange-500 transition-all group"
+                            data-testid="action-pending-invoices"
+                          >
+                            <div className="w-12 h-12 rounded-xl bg-orange-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                              <CreditCard className="w-6 h-6 text-orange-500" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold">{pendingInvoices.length} Invoice{pendingInvoices.length > 1 ? 's' : ''} Due</p>
+                              <p className="text-sm text-swave-text-muted">View and pay</p>
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-orange-500 group-hover:translate-x-1 transition-transform" />
+                          </button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              )}
+              
+              {/* Quick Stats */}
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  { label: 'Posts Published', value: publishedPosts.length, icon: FileText, color: 'text-pink-500', bg: 'bg-pink-500/10' },
+                  { label: 'Pending Approval', value: pendingApprovals.length, icon: Clock, color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
+                  { label: 'Approved', value: approvedPosts.length, icon: CheckCircle2, color: 'text-green-500', bg: 'bg-green-500/10' },
+                  { label: 'This Month', value: contentPosts.filter(p => new Date(p.created_at) >= new Date(new Date().setDate(1))).length, icon: Calendar, color: 'text-blue-500', bg: 'bg-blue-500/10' }
+                ].map((stat, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 + i * 0.05 }}
+                  >
+                    <Card className="bg-swave-surface border-swave-border hover:border-swave-primary/30 transition-colors">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center`}>
+                            <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                          </div>
+                        </div>
+                        <p className="text-2xl font-bold">{stat.value}</p>
+                        <p className="text-sm text-swave-text-muted">{stat.label}</p>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                ))}
+              </div>
+              
+              {/* Plan Usage */}
+              {tierUsage && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 }}
+                >
+                  <Card className="bg-swave-surface border-swave-border">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <CardTitle className="font-outfit text-lg flex items-center gap-2">
+                            <Target className="w-5 h-5 text-swave-secondary" />
+                            Plan Usage
+                          </CardTitle>
+                          <CardDescription>Your current usage this month</CardDescription>
+                        </div>
+                        <Badge className={`${tier.bg} ${tier.color}`}>{tier.name}</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {/* Posts */}
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm">Posts Used</span>
+                            <span className="text-sm font-medium">
+                              {tierUsage.posts_used || 0} / {tierUsage.posts_limit === -1 ? '∞' : tierUsage.posts_limit}
+                            </span>
+                          </div>
+                          <Progress 
+                            value={tierUsage.posts_limit === -1 ? 30 : ((tierUsage.posts_used || 0) / tierUsage.posts_limit) * 100} 
+                            className="h-2"
+                          />
+                        </div>
+                        
+                        {/* Features */}
+                        <div className="grid sm:grid-cols-3 gap-3 pt-2">
+                          <div className={`p-3 rounded-lg ${tierUsage.allow_reels ? 'bg-green-500/10 border border-green-500/30' : 'bg-swave-bg border border-swave-border'}`}>
+                            <p className="text-xs text-swave-text-muted mb-1">Reels/Videos</p>
+                            <p className={`font-medium ${tierUsage.allow_reels ? 'text-green-400' : 'text-swave-text-muted'}`}>
+                              {tierUsage.allow_reels ? 'Enabled' : 'Not Included'}
+                            </p>
+                          </div>
+                          <div className={`p-3 rounded-lg ${tierUsage.allow_carousels ? 'bg-green-500/10 border border-green-500/30' : 'bg-swave-bg border border-swave-border'}`}>
+                            <p className="text-xs text-swave-text-muted mb-1">Carousels</p>
+                            <p className={`font-medium ${tierUsage.allow_carousels ? 'text-green-400' : 'text-swave-text-muted'}`}>
+                              {tierUsage.allow_carousels ? 'Enabled' : 'Not Included'}
+                            </p>
+                          </div>
+                          <div className="p-3 rounded-lg bg-swave-secondary/10 border border-swave-secondary/30">
+                            <p className="text-xs text-swave-text-muted mb-1">AI Assistant</p>
+                            <p className="font-medium text-swave-secondary">Active</p>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              )}
+              
+              {/* Recent Activity & Reports */}
+              <div className="grid lg:grid-cols-2 gap-6">
+                {/* Recent Content */}
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="font-outfit text-lg flex items-center gap-2">
+                        <Activity className="w-5 h-5 text-pink-500" />
+                        Recent Content
+                      </CardTitle>
+                      <Button variant="ghost" size="sm" onClick={() => setActiveTab('content')}>
+                        View All
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    {contentPosts.length > 0 ? (
+                      <div className="space-y-3">
+                        {contentPosts.slice(0, 4).map((post) => {
+                          const statusConfig = {
+                            pending_review: { color: 'text-yellow-500', bg: 'bg-yellow-500/10', label: 'Pending' },
+                            approved: { color: 'text-green-500', bg: 'bg-green-500/10', label: 'Approved' },
+                            published: { color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Published' },
+                            draft: { color: 'text-gray-400', bg: 'bg-gray-500/10', label: 'Draft' }
+                          };
+                          const status = statusConfig[post.status] || statusConfig.draft;
+                          const platform = platformConfig[post.platform] || platformConfig.instagram;
+                          const PlatformIcon = platform.icon;
+                          
+                          return (
+                            <div key={post.id} className="flex items-center gap-3 p-3 bg-swave-bg rounded-lg">
+                              <div className={`w-10 h-10 rounded-lg ${platform.bg} flex items-center justify-center`}>
+                                <PlatformIcon className={`w-5 h-5 ${platform.color}`} />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-sm truncate">{post.content?.substring(0, 50)}...</p>
+                                <p className="text-xs text-swave-text-muted">{new Date(post.created_at).toLocaleDateString()}</p>
+                              </div>
+                              <Badge className={`${status.bg} ${status.color}`}>{status.label}</Badge>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-swave-text-muted">
+                        <FileText className="w-10 h-10 mx-auto mb-2 opacity-50" />
+                        <p>No content yet</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+                
+                {/* AI Reports */}
+                <Card className="bg-swave-surface border-swave-border">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="font-outfit text-lg flex items-center gap-2">
+                        <Sparkles className="w-5 h-5 text-swave-secondary" />
+                        AI Reports
+                      </CardTitle>
+                      <Button variant="ghost" size="sm" onClick={() => setActiveTab('performance')}>
+                        View All
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    {aiReports.length > 0 ? (
+                      <div className="space-y-3">
+                        {aiReports.slice(0, 3).map((report) => (
+                          <button
+                            key={report.id}
+                            onClick={() => { setSelectedReport(report); setActiveTab('performance'); }}
+                            className="w-full flex items-center gap-3 p-3 bg-swave-bg rounded-lg hover:bg-swave-bg/80 transition-colors text-left"
+                          >
+                            <div className="w-10 h-10 rounded-lg bg-swave-secondary/10 flex items-center justify-center">
+                              <FileText className="w-5 h-5 text-swave-secondary" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-sm">{report.period_name}</p>
+                              <p className="text-xs text-swave-text-muted">AI-generated summary</p>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-swave-text-muted" />
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-swave-text-muted">
+                        <Sparkles className="w-10 h-10 mx-auto mb-2 opacity-50" />
+                        <p>No reports yet</p>
+                        <p className="text-sm mt-1">Your first AI summary will appear after your first month</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          )}
+          
+          {/* ============== CONTENT HUB ============== */}
+          {activeTab === 'content' && (
+            <div className="space-y-6">
+              {/* Content Stats */}
+              <div className="grid sm:grid-cols-4 gap-4">
+                {[
+                  { label: 'Pending Review', value: pendingApprovals.length, color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
+                  { label: 'Approved', value: approvedPosts.length, color: 'text-green-500', bg: 'bg-green-500/10' },
+                  { label: 'Published', value: publishedPosts.length, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+                  { label: 'Total', value: contentPosts.length, color: 'text-blue-500', bg: 'bg-blue-500/10' }
+                ].map((stat, i) => (
+                  <Card key={i} className="bg-swave-surface border-swave-border">
+                    <CardContent className="p-4 text-center">
+                      <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
+                      <p className="text-sm text-swave-text-muted">{stat.label}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              
+              {/* Pending Approvals */}
+              {pendingApprovals.length > 0 && (
+                <Card className="bg-gradient-to-r from-yellow-500/5 to-orange-500/5 border-yellow-500/30">
+                  <CardHeader>
+                    <CardTitle className="font-outfit flex items-center gap-2">
+                      <Clock className="w-5 h-5 text-yellow-500" />
+                      Awaiting Your Approval ({pendingApprovals.length})
+                    </CardTitle>
+                    <CardDescription>Review and approve content before it goes live</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid md:grid-cols-2 gap-4">
+                      {pendingApprovals.map((post) => {
+                        const platform = platformConfig[post.platform] || platformConfig.instagram;
+                        const PlatformIcon = platform.icon;
+                        
+                        return (
+                          <motion.div
+                            key={post.id}
+                            layout
+                            className="bg-swave-surface rounded-xl border border-swave-border overflow-hidden"
+                          >
+                            {/* Media Preview */}
+                            {post.media_urls?.length > 0 && (
+                              <div className="aspect-video bg-swave-bg">
+                                <img 
+                                  src={typeof post.media_urls[0] === 'string' ? post.media_urls[0] : post.media_urls[0]?.url}
+                                  alt="Post preview"
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                            )}
+                            
+                            <div className="p-4">
+                              {/* Platform & Date */}
+                              <div className="flex items-center justify-between mb-3">
+                                <div className="flex items-center gap-2">
+                                  <div className={`w-8 h-8 rounded-lg ${platform.bg} flex items-center justify-center`}>
+                                    <PlatformIcon className={`w-4 h-4 ${platform.color}`} />
+                                  </div>
+                                  <span className="text-sm font-medium capitalize">{post.platform}</span>
+                                </div>
+                                <span className="text-xs text-swave-text-muted">
+                                  {new Date(post.created_at).toLocaleDateString()}
+                                </span>
+                              </div>
+                              
+                              {/* Content */}
+                              <p className="text-sm mb-4 line-clamp-3">{post.content}</p>
+                              
+                              {/* Hashtags */}
+                              {post.hashtags && (
+                                <p className="text-xs text-swave-secondary mb-4">{post.hashtags}</p>
+                              )}
+                              
+                              {/* Actions */}
+                              <div className="flex gap-2">
+                                <Button
+                                  onClick={() => handleApprovePost(post.id)}
+                                  className="flex-1 bg-green-500 hover:bg-green-600"
+                                  size="sm"
+                                >
+                                  <ThumbsUp className="w-4 h-4 mr-1" />
+                                  Approve
+                                </Button>
+                                <Button
+                                  onClick={() => setSelectedPost(post)}
+                                  variant="outline"
+                                  className="flex-1 border-swave-border"
+                                  size="sm"
+                                >
+                                  <ThumbsDown className="w-4 h-4 mr-1" />
+                                  Changes
+                                </Button>
+                              </div>
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              
+              {/* All Content */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit">All Content</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {contentPosts.length > 0 ? (
+                    <div className="space-y-3">
+                      {contentPosts.filter(p => p.status !== 'pending_review').map((post) => {
+                        const statusConfig = {
+                          approved: { color: 'text-green-500', bg: 'bg-green-500/10', label: 'Approved' },
+                          published: { color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Published' },
+                          scheduled: { color: 'text-blue-500', bg: 'bg-blue-500/10', label: 'Scheduled' },
+                          draft: { color: 'text-gray-400', bg: 'bg-gray-500/10', label: 'Draft' },
+                          revision_requested: { color: 'text-orange-500', bg: 'bg-orange-500/10', label: 'Revising' }
+                        };
+                        const status = statusConfig[post.status] || statusConfig.draft;
+                        const platform = platformConfig[post.platform] || platformConfig.instagram;
+                        const PlatformIcon = platform.icon;
+                        
+                        return (
+                          <div key={post.id} className="flex items-center gap-4 p-4 bg-swave-bg rounded-xl">
+                            <div className={`w-12 h-12 rounded-xl ${platform.bg} flex items-center justify-center flex-shrink-0`}>
+                              <PlatformIcon className={`w-6 h-6 ${platform.color}`} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium truncate">{post.content?.substring(0, 60)}...</p>
+                              <p className="text-sm text-swave-text-muted">
+                                {new Date(post.created_at).toLocaleDateString()} • {post.platform}
+                              </p>
+                            </div>
+                            <Badge className={`${status.bg} ${status.color}`}>{status.label}</Badge>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 text-swave-text-muted">
+                      <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                      <p>No content yet</p>
+                      <p className="text-sm">Your SWAVE team will create content for your approval</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+              
+              {/* Feedback Modal */}
+              <AnimatePresence>
+                {selectedPost && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+                    onClick={() => setSelectedPost(null)}
+                  >
+                    <motion.div
+                      initial={{ scale: 0.95 }}
+                      animate={{ scale: 1 }}
+                      exit={{ scale: 0.95 }}
+                      onClick={(e) => e.stopPropagation()}
+                      className="bg-swave-surface rounded-2xl border border-swave-border max-w-lg w-full p-6"
+                    >
+                      <h3 className="font-outfit text-lg font-bold mb-4">Request Changes</h3>
+                      <p className="text-sm text-swave-text-muted mb-4">
+                        Tell us what changes you'd like made to this content.
+                      </p>
+                      <Textarea
+                        value={feedbackText}
+                        onChange={(e) => setFeedbackText(e.target.value)}
+                        placeholder="E.g., Please change the caption to be more casual..."
+                        className="bg-swave-bg border-swave-border mb-4"
+                        rows={4}
+                      />
+                      <div className="flex gap-3">
+                        <Button
+                          variant="outline"
+                          className="flex-1 border-swave-border"
+                          onClick={() => setSelectedPost(null)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          onClick={() => handleRequestChanges(selectedPost.id)}
+                          className="flex-1 bg-swave-secondary hover:bg-swave-secondary-glow"
+                        >
+                          Send Feedback
+                        </Button>
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+          
+          {/* ============== PERFORMANCE ============== */}
+          {activeTab === 'performance' && (
+            <div className="space-y-6">
+              {/* AI Monthly Reports */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-swave-secondary" />
+                    AI Monthly Summaries
+                  </CardTitle>
+                  <CardDescription>AI-generated performance reports written just for you</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {aiReports.length > 0 ? (
+                    <div className="space-y-4">
+                      {aiReports.map((report) => (
+                        <div 
+                          key={report.id}
+                          className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                            selectedReport?.id === report.id 
+                              ? 'border-swave-secondary bg-swave-secondary/5' 
+                              : 'border-swave-border hover:border-swave-primary/30'
+                          }`}
+                          onClick={() => setSelectedReport(selectedReport?.id === report.id ? null : report)}
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-swave-secondary/10 flex items-center justify-center">
+                                <FileText className="w-5 h-5 text-swave-secondary" />
+                              </div>
+                              <div>
+                                <p className="font-medium">{report.period_name}</p>
+                                <p className="text-xs text-swave-text-muted">
+                                  Generated {new Date(report.created_at).toLocaleDateString()}
+                                </p>
+                              </div>
+                            </div>
+                            <ChevronRight className={`w-5 h-5 text-swave-text-muted transition-transform ${
+                              selectedReport?.id === report.id ? 'rotate-90' : ''
+                            }`} />
+                          </div>
+                          
+                          {selectedReport?.id === report.id && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              className="mt-4 pt-4 border-t border-swave-border"
+                            >
+                              <div className="prose prose-sm prose-invert max-w-none">
+                                <div className="whitespace-pre-wrap text-sm text-swave-text-muted leading-relaxed">
+                                  {report.report_text}
+                                </div>
+                              </div>
+                              
+                              {report.stats && (
+                                <div className="mt-4 pt-4 border-t border-swave-border">
+                                  <p className="text-xs font-medium mb-3">Quick Stats</p>
+                                  <div className="grid grid-cols-3 gap-3">
+                                    <div className="p-3 rounded-lg bg-swave-bg text-center">
+                                      <p className="text-xl font-bold text-swave-primary">
+                                        {report.stats.content?.total_posts || 0}
+                                      </p>
+                                      <p className="text-xs text-swave-text-muted">Posts</p>
+                                    </div>
+                                    <div className="p-3 rounded-lg bg-swave-bg text-center">
+                                      <p className="text-xl font-bold text-swave-secondary">
+                                        {report.stats.engagement?.total || 0}
+                                      </p>
+                                      <p className="text-xs text-swave-text-muted">Engagement</p>
+                                    </div>
+                                    <div className="p-3 rounded-lg bg-swave-bg text-center">
+                                      <p className="text-xl font-bold text-green-500">
+                                        {report.stats.reviews?.count || 0}
+                                      </p>
+                                      <p className="text-xs text-swave-text-muted">Reviews</p>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </motion.div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 text-swave-text-muted">
+                      <Sparkles className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                      <p className="font-medium">No reports available yet</p>
+                      <p className="text-sm mt-1">Your first AI summary will appear after your first month of activity</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+          
+          {/* ============== BILLING ============== */}
+          {activeTab === 'billing' && (
+            <div className="space-y-6">
+              {/* Plan Overview */}
+              <Card className={`bg-gradient-to-r ${tier.gradient} bg-opacity-10 border-2 ${tier.border}`}>
+                <CardContent className="p-6">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                      <p className="text-sm text-swave-text-muted mb-1">Current Plan</p>
+                      <h2 className={`font-outfit text-3xl font-bold ${tier.color}`}>{tier.name}</h2>
+                      <p className="text-swave-text-muted mt-1">
+                        EC${tierUsage?.monthly_cost || 0}/month
+                      </p>
+                    </div>
+                    <Button className="bg-swave-secondary hover:bg-swave-secondary-glow">
+                      Upgrade Plan
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              {/* Pending Invoices */}
+              {pendingInvoices.length > 0 && (
+                <Card className="bg-gradient-to-r from-orange-500/10 to-red-500/10 border-orange-500/30">
+                  <CardHeader>
+                    <CardTitle className="font-outfit flex items-center gap-2">
+                      <AlertCircle className="w-5 h-5 text-orange-500" />
+                      Outstanding Invoices
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {pendingInvoices.map((invoice) => (
+                        <div key={invoice.id} className="flex items-center justify-between p-4 bg-swave-surface rounded-xl">
+                          <div>
+                            <p className="font-medium">{invoice.description || 'Monthly Service'}</p>
+                            <p className="text-sm text-swave-text-muted">
+                              Due: {new Date(invoice.due_date).toLocaleDateString()}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-bold text-lg">EC${invoice.amount}</p>
+                            <Badge className={invoice.status === 'overdue' ? 'bg-red-500/10 text-red-400' : 'bg-yellow-500/10 text-yellow-400'}>
+                              {invoice.status === 'overdue' ? 'Overdue' : 'Pending'}
+                            </Badge>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              
+              {/* Payment History */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit">Payment History</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {invoices.filter(i => i.status === 'paid').length > 0 ? (
+                    <div className="space-y-3">
+                      {invoices.filter(i => i.status === 'paid').map((invoice) => (
+                        <div key={invoice.id} className="flex items-center justify-between p-4 bg-swave-bg rounded-xl">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center">
+                              <CheckCircle2 className="w-5 h-5 text-green-500" />
+                            </div>
+                            <div>
+                              <p className="font-medium">{invoice.description || 'Monthly Service'}</p>
+                              <p className="text-sm text-swave-text-muted">
+                                {new Date(invoice.paid_at || invoice.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </div>
+                          <p className="font-bold">EC${invoice.amount}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-swave-text-muted">
+                      <CreditCard className="w-10 h-10 mx-auto mb-2 opacity-50" />
+                      <p>No payment history yet</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+          
+          {/* ============== SUPPORT ============== */}
+          {activeTab === 'support' && (
+            <div className="space-y-6">
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit flex items-center gap-2">
+                    <MessageSquare className="w-5 h-5 text-purple-500" />
+                    Contact Support
+                  </CardTitle>
+                  <CardDescription>We typically respond within 24 hours</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Subject</label>
+                      <Input
+                        value={supportForm.subject}
+                        onChange={(e) => setSupportForm(prev => ({ ...prev, subject: e.target.value }))}
+                        placeholder="What do you need help with?"
+                        className="bg-swave-bg border-swave-border"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Message</label>
+                      <Textarea
+                        value={supportForm.message}
+                        onChange={(e) => setSupportForm(prev => ({ ...prev, message: e.target.value }))}
+                        placeholder="Describe your question or issue..."
+                        className="bg-swave-bg border-swave-border"
+                        rows={6}
+                      />
+                    </div>
+                    <Button
+                      onClick={handleSendSupport}
+                      disabled={sendingMessage}
+                      className="w-full bg-swave-secondary hover:bg-swave-secondary-glow"
+                    >
+                      {sendingMessage ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4 mr-2" />
+                          Send Message
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              {/* Quick Links */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <CardTitle className="font-outfit">Quick Help</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {[
+                      { icon: FileText, label: 'How approvals work', desc: 'Learn about content approval' },
+                      { icon: CreditCard, label: 'Billing questions', desc: 'Payment and invoice help' },
+                      { icon: Target, label: 'Understanding your plan', desc: 'Features and limits' },
+                      { icon: Zap, label: 'Getting started', desc: 'Tips for new clients' }
+                    ].map((item, i) => (
+                      <button
+                        key={i}
+                        className="flex items-center gap-3 p-4 bg-swave-bg rounded-xl hover:bg-swave-bg/80 transition-colors text-left"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-swave-secondary/10 flex items-center justify-center">
+                          <item.icon className="w-5 h-5 text-swave-secondary" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm">{item.label}</p>
+                          <p className="text-xs text-swave-text-muted">{item.desc}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
