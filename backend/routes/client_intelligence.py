@@ -2550,3 +2550,474 @@ async def run_auto_invoice_now(admin: dict = Depends(require_admin)):
         "errors": errors,
         "generated_at": now.isoformat()
     }
+
+
+# ============== EMAIL DRIP CAMPAIGNS ==============
+
+# Drip campaign email templates
+DRIP_CAMPAIGN_EMAILS = [
+    {
+        "day": 1,
+        "subject": "🎯 Quick Tip: Review Your Content in Seconds",
+        "template": "drip_content_hub"
+    },
+    {
+        "day": 2,
+        "subject": "📊 Did You Know? Track Your Growth in Real-Time",
+        "template": "drip_performance"
+    },
+    {
+        "day": 3,
+        "subject": "🤖 Your AI Growth Strategist is Ready",
+        "template": "drip_ai_growth"
+    },
+    {
+        "day": 4,
+        "subject": "💳 Billing Made Simple - Here's How",
+        "template": "drip_billing"
+    },
+    {
+        "day": 5,
+        "subject": "🎨 Personalize Your Dashboard Experience",
+        "template": "drip_customization"
+    },
+    {
+        "day": 6,
+        "subject": "💬 We're Here to Help - Meet Your Support Team",
+        "template": "drip_support"
+    },
+    {
+        "day": 7,
+        "subject": "🚀 Ready to Maximize Your Growth?",
+        "template": "drip_final"
+    }
+]
+
+
+def get_drip_email_content(template: str, client_name: str, frontend_url: str) -> str:
+    """Generate HTML content for drip campaign emails"""
+    
+    base_style = """
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; background-color: #0a0a0f; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 30px; border-radius: 16px 16px 0 0; text-align: center; }
+        .logo { color: #00d4aa; font-size: 28px; font-weight: bold; margin: 0; }
+        .content { background: #1a1a2e; padding: 30px; border-radius: 0 0 16px 16px; color: #ffffff; }
+        .feature-box { background: #0a0a0f; border: 1px solid #2d2d3d; border-radius: 12px; padding: 20px; margin: 20px 0; }
+        .cta-button { display: inline-block; background: #00d4aa; color: #000000; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: bold; margin: 20px 0; }
+        .tip { background: #00d4aa20; border-left: 4px solid #00d4aa; padding: 15px; margin: 20px 0; border-radius: 0 8px 8px 0; }
+        .footer { text-align: center; padding: 20px; color: #666; font-size: 12px; }
+        h2 { color: #ffffff; margin-top: 0; }
+        p { color: #b0b0b0; line-height: 1.6; }
+        .highlight { color: #00d4aa; }
+    </style>
+    """
+    
+    templates = {
+        "drip_content_hub": f"""
+            {base_style}
+            <div class="container">
+                <div class="header">
+                    <h1 class="logo">SWAVE</h1>
+                    <p style="color: #ffffff; opacity: 0.9;">Day 1 of Your Growth Journey</p>
+                </div>
+                <div class="content">
+                    <h2>Hi {client_name}! 👋</h2>
+                    <p>Welcome to SWAVE! Let's start with the most important feature - your <span class="highlight">Content Hub</span>.</p>
+                    
+                    <div class="feature-box">
+                        <h3 style="color: #ec4899; margin-top: 0;">📱 Your Content Hub</h3>
+                        <p>This is where all your social media content lives. Every post your SWAVE team creates appears here in a beautiful feed - just like scrolling through Instagram!</p>
+                        <ul style="color: #b0b0b0;">
+                            <li>👍 <strong>One-click approve</strong> - Love it? Approve instantly</li>
+                            <li>💬 <strong>Request changes</strong> - Need tweaks? Leave feedback</li>
+                            <li>🔔 <strong>Real-time alerts</strong> - Get notified when new content is ready</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="tip">
+                        <strong>💡 Pro Tip:</strong> Check your Content Hub daily to keep your content calendar flowing smoothly!
+                    </div>
+                    
+                    <center>
+                        <a href="{frontend_url}/dashboard" class="cta-button">View Your Content Hub →</a>
+                    </center>
+                </div>
+                <div class="footer">
+                    <p>Powered by SWAVE • Your Growth Operating System</p>
+                </div>
+            </div>
+        """,
+        
+        "drip_performance": f"""
+            {base_style}
+            <div class="container">
+                <div class="header">
+                    <h1 class="logo">SWAVE</h1>
+                    <p style="color: #ffffff; opacity: 0.9;">Day 2 of Your Growth Journey</p>
+                </div>
+                <div class="content">
+                    <h2>Track Your Success 📊</h2>
+                    <p>Hey {client_name}! Today, let's explore how to measure your social media growth.</p>
+                    
+                    <div class="feature-box">
+                        <h3 style="color: #22c55e; margin-top: 0;">📈 Performance Dashboard</h3>
+                        <p>Your Performance tab shows real-time metrics across all your platforms:</p>
+                        <ul style="color: #b0b0b0;">
+                            <li>📊 <strong>Engagement rates</strong> - See what content resonates</li>
+                            <li>👥 <strong>Follower growth</strong> - Track your audience expansion</li>
+                            <li>🎯 <strong>Reach & impressions</strong> - Know your content's impact</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="tip">
+                        <strong>💡 Pro Tip:</strong> Check your metrics weekly to spot trends and celebrate wins!
+                    </div>
+                    
+                    <center>
+                        <a href="{frontend_url}/dashboard" class="cta-button">Check Your Performance →</a>
+                    </center>
+                </div>
+                <div class="footer">
+                    <p>Powered by SWAVE • Your Growth Operating System</p>
+                </div>
+            </div>
+        """,
+        
+        "drip_ai_growth": f"""
+            {base_style}
+            <div class="container">
+                <div class="header">
+                    <h1 class="logo">SWAVE</h1>
+                    <p style="color: #ffffff; opacity: 0.9;">Day 3 of Your Growth Journey</p>
+                </div>
+                <div class="content">
+                    <h2>Meet Your AI Strategist 🤖</h2>
+                    <p>Hey {client_name}! This is exciting - you have access to AI-powered growth strategies!</p>
+                    
+                    <div class="feature-box">
+                        <h3 style="color: #9b59b6; margin-top: 0;">✨ AI Growth Plans</h3>
+                        <p>Every month, our AI analyzes your performance and creates a personalized growth plan just for you:</p>
+                        <ul style="color: #b0b0b0;">
+                            <li>🎯 <strong>Custom strategies</strong> - Tailored to YOUR business</li>
+                            <li>📅 <strong>Content themes</strong> - Ideas for the month ahead</li>
+                            <li>💡 <strong>Actionable tips</strong> - Clear next steps to grow</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="tip">
+                        <strong>💡 Pro Tip:</strong> Check the Performance tab for your latest AI Growth Plan!
+                    </div>
+                    
+                    <center>
+                        <a href="{frontend_url}/dashboard" class="cta-button">View Your Growth Plan →</a>
+                    </center>
+                </div>
+                <div class="footer">
+                    <p>Powered by SWAVE • Your Growth Operating System</p>
+                </div>
+            </div>
+        """,
+        
+        "drip_billing": f"""
+            {base_style}
+            <div class="container">
+                <div class="header">
+                    <h1 class="logo">SWAVE</h1>
+                    <p style="color: #ffffff; opacity: 0.9;">Day 4 of Your Growth Journey</p>
+                </div>
+                <div class="content">
+                    <h2>Billing Made Easy 💳</h2>
+                    <p>Hi {client_name}! Let's make sure you know how simple billing is with SWAVE.</p>
+                    
+                    <div class="feature-box">
+                        <h3 style="color: #06b6d4; margin-top: 0;">💰 Your Billing Hub</h3>
+                        <p>Everything you need in one place:</p>
+                        <ul style="color: #b0b0b0;">
+                            <li>📄 <strong>View invoices</strong> - All your billing history</li>
+                            <li>💳 <strong>Pay securely</strong> - Stripe or PayPal, your choice</li>
+                            <li>📊 <strong>Track spending</strong> - See your investment at a glance</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="tip">
+                        <strong>💡 Pro Tip:</strong> Invoices are auto-generated monthly - you'll get email reminders!
+                    </div>
+                    
+                    <center>
+                        <a href="{frontend_url}/dashboard" class="cta-button">View Billing →</a>
+                    </center>
+                </div>
+                <div class="footer">
+                    <p>Powered by SWAVE • Your Growth Operating System</p>
+                </div>
+            </div>
+        """,
+        
+        "drip_customization": f"""
+            {base_style}
+            <div class="container">
+                <div class="header">
+                    <h1 class="logo">SWAVE</h1>
+                    <p style="color: #ffffff; opacity: 0.9;">Day 5 of Your Growth Journey</p>
+                </div>
+                <div class="content">
+                    <h2>Make It Yours 🎨</h2>
+                    <p>Hey {client_name}! Did you know your Growth Cockpit adapts to you?</p>
+                    
+                    <div class="feature-box">
+                        <h3 style="color: #f59e0b; margin-top: 0;">✨ Personalization Tips</h3>
+                        <ul style="color: #b0b0b0;">
+                            <li>🔔 <strong>Notifications</strong> - Control what alerts you receive</li>
+                            <li>📱 <strong>Mobile-ready</strong> - Access from any device</li>
+                            <li>⚡ <strong>Quick actions</strong> - Approve content in seconds</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="tip">
+                        <strong>💡 Pro Tip:</strong> Enable browser notifications to never miss new content!
+                    </div>
+                    
+                    <center>
+                        <a href="{frontend_url}/dashboard" class="cta-button">Explore Your Dashboard →</a>
+                    </center>
+                </div>
+                <div class="footer">
+                    <p>Powered by SWAVE • Your Growth Operating System</p>
+                </div>
+            </div>
+        """,
+        
+        "drip_support": f"""
+            {base_style}
+            <div class="container">
+                <div class="header">
+                    <h1 class="logo">SWAVE</h1>
+                    <p style="color: #ffffff; opacity: 0.9;">Day 6 of Your Growth Journey</p>
+                </div>
+                <div class="content">
+                    <h2>We're Here For You 💬</h2>
+                    <p>Hi {client_name}! Just a reminder - you're never alone on your growth journey.</p>
+                    
+                    <div class="feature-box">
+                        <h3 style="color: #a855f7; margin-top: 0;">🤝 Your Support Team</h3>
+                        <ul style="color: #b0b0b0;">
+                            <li>⏰ <strong>Quick response</strong> - We reply within 24 hours</li>
+                            <li>👥 <strong>Dedicated team</strong> - Real humans who care</li>
+                            <li>🚀 <strong>Priority help</strong> - Urgent issues? We've got you</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="tip">
+                        <strong>💡 Pro Tip:</strong> Use the Support tab in your dashboard to reach us anytime!
+                    </div>
+                    
+                    <center>
+                        <a href="{frontend_url}/dashboard" class="cta-button">Contact Support →</a>
+                    </center>
+                </div>
+                <div class="footer">
+                    <p>Powered by SWAVE • Your Growth Operating System</p>
+                </div>
+            </div>
+        """,
+        
+        "drip_final": f"""
+            {base_style}
+            <div class="container">
+                <div class="header">
+                    <h1 class="logo">SWAVE</h1>
+                    <p style="color: #ffffff; opacity: 0.9;">Day 7 - You're Ready! 🎉</p>
+                </div>
+                <div class="content">
+                    <h2>Time to Grow! 🚀</h2>
+                    <p>Hey {client_name}! You've completed your SWAVE orientation - congratulations!</p>
+                    
+                    <div class="feature-box" style="background: linear-gradient(135deg, #00d4aa20, #9b59b620); border-color: #00d4aa;">
+                        <h3 style="color: #00d4aa; margin-top: 0;">🎯 Quick Recap</h3>
+                        <ul style="color: #b0b0b0;">
+                            <li>📱 <strong>Content Hub</strong> - Review & approve posts</li>
+                            <li>📊 <strong>Performance</strong> - Track your growth</li>
+                            <li>🤖 <strong>AI Plans</strong> - Monthly strategies</li>
+                            <li>💳 <strong>Billing</strong> - Simple payments</li>
+                            <li>💬 <strong>Support</strong> - We're here to help</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="tip">
+                        <strong>🌟 You're all set!</strong> Your Growth Cockpit is ready. Let's make this your best growth year yet!
+                    </div>
+                    
+                    <center>
+                        <a href="{frontend_url}/dashboard" class="cta-button">Launch Your Growth Cockpit →</a>
+                    </center>
+                </div>
+                <div class="footer">
+                    <p>Powered by SWAVE • Your Growth Operating System</p>
+                </div>
+            </div>
+        """
+    }
+    
+    return templates.get(template, templates["drip_content_hub"])
+
+
+async def send_drip_email(client_email: str, client_name: str, day: int, template: str, subject: str):
+    """Send a drip campaign email"""
+    if not RESEND_API_KEY:
+        logger.warning("RESEND_API_KEY not configured, skipping drip email")
+        return False
+    
+    try:
+        html_content = get_drip_email_content(template, client_name, FRONTEND_URL)
+        
+        resend.emails.send({
+            "from": f"SWAVE Growth <{SENDER_EMAIL}>",
+            "to": [client_email],
+            "subject": subject,
+            "html": html_content
+        })
+        
+        logger.info(f"Sent drip email day {day} to {client_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send drip email: {e}")
+        return False
+
+
+@router.post("/drip-campaign/start/{client_id}")
+async def start_drip_campaign(client_id: str):
+    """Start a drip campaign for a client who skipped onboarding"""
+    # Get client info
+    client = await db.users.find_one({"id": client_id}, {"_id": 0, "password_hash": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    # Check if campaign already exists
+    existing = await db.drip_campaigns.find_one({"client_id": client_id, "status": {"$in": ["active", "completed"]}})
+    if existing:
+        return {"status": "exists", "message": "Drip campaign already exists for this client"}
+    
+    # Create campaign
+    now = datetime.now(timezone.utc)
+    campaign = {
+        "id": str(uuid.uuid4()),
+        "client_id": client_id,
+        "client_email": client.get("email"),
+        "client_name": client.get("business_name", "there"),
+        "status": "active",
+        "current_day": 0,
+        "emails_sent": [],
+        "started_at": now.isoformat(),
+        "next_email_at": (now + timedelta(hours=2)).isoformat(),  # First email in 2 hours
+        "created_at": now.isoformat()
+    }
+    
+    await db.drip_campaigns.insert_one(campaign)
+    campaign.pop("_id", None)
+    
+    logger.info(f"Started drip campaign for client {client_id}")
+    return {"status": "started", "campaign": campaign}
+
+
+@router.post("/drip-campaign/stop/{client_id}")
+async def stop_drip_campaign(client_id: str):
+    """Stop a drip campaign for a client (e.g., they completed onboarding)"""
+    result = await db.drip_campaigns.update_one(
+        {"client_id": client_id, "status": "active"},
+        {"$set": {"status": "stopped", "stopped_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    if result.modified_count > 0:
+        return {"status": "stopped"}
+    return {"status": "not_found", "message": "No active campaign found"}
+
+
+@router.get("/drip-campaign/status/{client_id}")
+async def get_drip_campaign_status(client_id: str):
+    """Get drip campaign status for a client"""
+    campaign = await db.drip_campaigns.find_one({"client_id": client_id}, {"_id": 0})
+    if not campaign:
+        return {"status": "none", "message": "No campaign found"}
+    return campaign
+
+
+@router.get("/drip-campaigns")
+async def list_drip_campaigns(admin: dict = Depends(require_admin)):
+    """List all drip campaigns (admin only)"""
+    campaigns = await db.drip_campaigns.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    # Get stats
+    active = sum(1 for c in campaigns if c.get("status") == "active")
+    completed = sum(1 for c in campaigns if c.get("status") == "completed")
+    stopped = sum(1 for c in campaigns if c.get("status") == "stopped")
+    
+    return {
+        "campaigns": campaigns,
+        "stats": {
+            "total": len(campaigns),
+            "active": active,
+            "completed": completed,
+            "stopped": stopped
+        }
+    }
+
+
+async def process_drip_campaigns():
+    """Process pending drip campaign emails - called by scheduler"""
+    now = datetime.now(timezone.utc)
+    
+    # Find campaigns that need to send emails
+    campaigns = await db.drip_campaigns.find({
+        "status": "active",
+        "next_email_at": {"$lte": now.isoformat()}
+    }).to_list(100)
+    
+    for campaign in campaigns:
+        client_id = campaign["client_id"]
+        current_day = campaign.get("current_day", 0)
+        next_day = current_day + 1
+        
+        if next_day > 7:
+            # Campaign complete
+            await db.drip_campaigns.update_one(
+                {"id": campaign["id"]},
+                {"$set": {"status": "completed", "completed_at": now.isoformat()}}
+            )
+            logger.info(f"Completed drip campaign for {client_id}")
+            continue
+        
+        # Get email template for this day
+        email_config = DRIP_CAMPAIGN_EMAILS[next_day - 1]
+        
+        # Send email
+        success = await send_drip_email(
+            campaign["client_email"],
+            campaign["client_name"],
+            next_day,
+            email_config["template"],
+            email_config["subject"]
+        )
+        
+        if success:
+            # Update campaign
+            next_email_time = now + timedelta(days=1)
+            await db.drip_campaigns.update_one(
+                {"id": campaign["id"]},
+                {
+                    "$set": {
+                        "current_day": next_day,
+                        "next_email_at": next_email_time.isoformat(),
+                        "last_email_at": now.isoformat()
+                    },
+                    "$push": {
+                        "emails_sent": {
+                            "day": next_day,
+                            "template": email_config["template"],
+                            "sent_at": now.isoformat()
+                        }
+                    }
+                }
+            )
+
