@@ -901,23 +901,23 @@ export default function DashboardPage() {
       <main className="flex-1 lg:ml-64 hex-grid">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 bg-swave-bg/80 backdrop-blur-xl border-b border-swave-border">
-          <div className="flex items-center justify-between px-4 lg:px-8 py-4">
-            <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between px-3 sm:px-4 lg:px-8 py-3 sm:py-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <button 
                 onClick={() => setSidebarOpen(true)} 
-                className="lg:hidden p-2 hover:bg-swave-surface rounded-lg"
+                className="lg:hidden p-1.5 sm:p-2 hover:bg-swave-surface rounded-lg"
               >
-                <Menu className="w-6 h-6" />
+                <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
               <div>
-                <h1 className="font-outfit text-xl font-bold">{navItems.find(n => n.id === activeTab)?.label}</h1>
-                <p className="text-sm text-swave-text-muted hidden sm:block">
+                <h1 className="font-outfit text-base sm:text-xl font-bold">{navItems.find(n => n.id === activeTab)?.label}</h1>
+                <p className="text-xs sm:text-sm text-swave-text-muted hidden sm:block">
                   {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
                 </p>
               </div>
             </div>
             
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {/* WebSocket Connection Status */}
               <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-full bg-swave-surface text-xs">
                 {wsConnected ? (
@@ -937,12 +937,12 @@ export default function DashboardPage() {
               <div className="relative" ref={notificationsRef}>
                 <button 
                   onClick={() => setShowNotifications(!showNotifications)}
-                  className="relative p-2 hover:bg-swave-surface rounded-lg transition-colors"
+                  className="relative p-1.5 sm:p-2 hover:bg-swave-surface rounded-lg transition-colors"
                   data-testid="notifications-btn"
                 >
-                  <Bell className="w-5 h-5" />
+                  <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
                   {notifications.length > 0 && (
-                    <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                    <span className="absolute top-0.5 sm:top-1 right-0.5 sm:right-1 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
                   )}
                 </button>
                 
