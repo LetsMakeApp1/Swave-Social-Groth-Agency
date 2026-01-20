@@ -4686,7 +4686,7 @@ export default function AdminDashboard() {
                   {/* Save Button */}
                   <div className="flex justify-end">
                     <Button
-                      onClick={() => saveSettings()}
+                      onClick={() => updateSettings('pricing', adminSettings?.pricing)}
                       className="bg-swave-primary hover:bg-swave-primary-glow"
                     >
                       <Check className="w-4 h-4 mr-2" />
