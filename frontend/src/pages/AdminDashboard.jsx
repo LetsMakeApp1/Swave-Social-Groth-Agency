@@ -5993,12 +5993,14 @@ export default function AdminDashboard() {
                     </div>
                     <div>
                       <Label className="text-xs">Due Date</Label>
-                      <Input 
-                        type="date"
-                        value={newInvoice.due_date}
-                        onChange={(e) => setNewInvoice({...newInvoice, due_date: e.target.value})}
-                        className="bg-swave-bg border-swave-border mt-1"
-                      />
+                      <div className="mt-1">
+                        <DatePicker
+                          date={newInvoice.due_date ? new Date(newInvoice.due_date) : undefined}
+                          onDateChange={(date) => setNewInvoice({...newInvoice, due_date: date ? date.toISOString().split('T')[0] : ''})}
+                          placeholder="Select due date"
+                          minDate={new Date()}
+                        />
+                      </div>
                     </div>
                   </div>
                   <div>
