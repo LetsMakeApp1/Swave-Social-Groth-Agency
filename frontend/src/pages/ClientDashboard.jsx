@@ -755,9 +755,18 @@ export default function DashboardPage() {
                   <div className="px-6 pb-6 flex items-center justify-between">
                     <Button
                       variant="ghost"
-                      onClick={() => {
+                      onClick={async () => {
                         localStorage.setItem(`swave_onboarding_${user?.id}`, 'skipped');
                         setShowOnboarding(false);
+                        // Start drip campaign for users who skip
+                        try {
+                          await axios.post(`${API_URL}/intelligence/drip-campaign/start/${user?.id}`);
+                          toast.info('We\'ll send you helpful tips over the next week! 📧', {
+                            description: 'Check your email for Growth Cockpit guides.'
+                          });
+                        } catch (err) {
+                          console.log('Could not start drip campaign');
+                        }
                       }}
                       className="text-swave-text-muted hover:text-white"
                     >
@@ -774,13 +783,19 @@ export default function DashboardPage() {
                         </Button>
                       )}
                       <Button
-                        onClick={() => {
+                        onClick={async () => {
                           if (onboardingStep < 5) {
                             setOnboardingStep(prev => prev + 1);
                           } else {
                             localStorage.setItem(`swave_onboarding_${user?.id}`, 'completed');
                             setShowOnboarding(false);
                             setOnboardingComplete(true);
+                            // Stop any drip campaign if they completed onboarding
+                            try {
+                              await axios.post(`${API_URL}/intelligence/drip-campaign/stop/${user?.id}`);
+                            } catch (err) {
+                              // Ignore
+                            }
                             toast.success('Welcome aboard! 🎉', {
                               description: 'Your Growth Cockpit is ready to use.'
                             });
