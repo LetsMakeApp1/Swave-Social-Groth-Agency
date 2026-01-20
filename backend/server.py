@@ -30,6 +30,7 @@ from routes.websocket import router as websocket_router
 from routes.ai_content import router as ai_content_router
 from routes.workflows import router as workflows_router
 from routes.assessment import router as assessment_router
+from routes.client_intelligence import router as intelligence_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
