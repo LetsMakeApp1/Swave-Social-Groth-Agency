@@ -4103,9 +4103,9 @@ export default function AdminDashboard() {
                 <CardContent className="space-y-4">
                   <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                      <Label className="text-xs">Client *</Label>
-                      <Select onValueChange={(value) => setNewPost({...newPost, client_id: value})}>
-                        <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                      <Label className={`text-xs ${postValidation.client_id ? 'text-red-400' : ''}`}>Client *</Label>
+                      <Select onValueChange={(value) => { setNewPost({...newPost, client_id: value}); setPostValidation(v => ({...v, client_id: false})); }}>
+                        <SelectTrigger className={`bg-swave-bg mt-1 ${postValidation.client_id ? 'border-red-500 ring-1 ring-red-500/50' : 'border-swave-border'}`}>
                           <SelectValue placeholder="Select client" />
                         </SelectTrigger>
                         <SelectContent>
@@ -4114,10 +4114,11 @@ export default function AdminDashboard() {
                           ))}
                         </SelectContent>
                       </Select>
+                      {postValidation.client_id && <p className="text-[10px] text-red-400 mt-1">Required</p>}
                     </div>
                     <div className="sm:col-span-2">
-                      <Label className="text-xs mb-2 block">Platforms * (select multiple)</Label>
-                      <div className="flex flex-wrap gap-2">
+                      <Label className={`text-xs mb-2 block ${postValidation.platforms ? 'text-red-400' : ''}`}>Platforms * (select multiple)</Label>
+                      <div className={`flex flex-wrap gap-2 p-2 rounded-lg ${postValidation.platforms ? 'ring-1 ring-red-500/50 bg-red-500/5' : ''}`}>
                         {Object.entries(platformIcons).map(([key, platform]) => {
                           const Icon = platform.icon;
                           const isSelected = newPost.platforms?.includes(key);
@@ -4131,6 +4132,7 @@ export default function AdminDashboard() {
                                   setNewPost({...newPost, platforms: platforms.filter(p => p !== key)});
                                 } else {
                                   setNewPost({...newPost, platforms: [...platforms, key]});
+                                  setPostValidation(v => ({...v, platforms: false}));
                                 }
                               }}
                               className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all ${
@@ -4145,6 +4147,7 @@ export default function AdminDashboard() {
                           );
                         })}
                       </div>
+                      {postValidation.platforms && <p className="text-[10px] text-red-400 mt-1">Select at least one platform</p>}
                       {newPost.platforms?.length > 1 && (
                         <p className="text-xs text-swave-primary mt-2">
                           Will create {newPost.platforms.length} posts (one for each platform)
