@@ -2105,6 +2105,8 @@ export default function AdminDashboard() {
   });
   const [editingReview, setEditingReview] = useState(null);
   const [editingInvoice, setEditingInvoice] = useState(null);
+  const [viewingInvoice, setViewingInvoice] = useState(null); // View-only invoice modal
+  const [editingPost, setEditingPost] = useState(null); // Edit post modal for clickable content
   
   // Settings state
   const [adminSettings, setAdminSettings] = useState(null);
