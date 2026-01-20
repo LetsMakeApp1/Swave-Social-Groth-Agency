@@ -1908,11 +1908,8 @@ async def generate_growth_plan(client_id: str, admin: dict = Depends(require_adm
         if not EMERGENT_API_KEY:
             raise HTTPException(status_code=500, detail="AI service not configured")
         
-        response = await chat(
-            api_key=EMERGENT_API_KEY,
-            model="gpt-5.2",
-            messages=[UserMessage(content=prompt)]
-        )
+        llm = LlmChat(api_key=EMERGENT_API_KEY, model="gpt-5.2")
+        response = await llm.chat([UserMessage(content=prompt)])
         
         growth_plan_content = response.content if hasattr(response, 'content') else str(response)
         
