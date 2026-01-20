@@ -344,7 +344,19 @@ export default function DashboardPage() {
     if (activeTab === 'reports' && !historicalData) {
       loadHistoricalReports();
     }
+    if (activeTab === 'reports' && aiReports.length === 0) {
+      loadAiReports();
+    }
   }, [activeTab]);
+
+  const loadAiReports = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/client/monthly-reports`);
+      setAiReports(res.data.reports || []);
+    } catch (error) {
+      console.log('AI reports not available:', error);
+    }
+  };
 
   // Auto-pay toggle
   const toggleAutoPay = async () => {
