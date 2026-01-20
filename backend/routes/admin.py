@@ -1178,6 +1178,28 @@ async def link_client_social_account(client_id: str, account: SocialAccountLink,
     existing = await db.social_accounts.find_one({
         "client_id": client_id,
         "platform": account.platform
+    })
+    
+    now = datetime.now(timezone.utc).isoformat()
+    account_id = str(uuid.uuid4())
+    account_doc = {
+        "id": account_id,
+        "client_id": client_id,
+        "platform": account.platform,
+        "username": account.username,
+        "profile_url": account.profile_url,
+        "created_at": now
+    }
+    
+    if existing:
+        await db.social_accounts.update_one(
+            {"id": existing["id"]},
+            {"$set": {**account_doc, "id": existing["id"], "updated_at": now}}
+        )
+        return {"status": "updated", "account_id": existing["id"]}
+    else:
+        await db.social_accounts.insert_one(account_doc)
+        return {"status": "linked", "account_id": account_id}
 
 
 # ============== SMART CONTENT CALENDAR ==============
