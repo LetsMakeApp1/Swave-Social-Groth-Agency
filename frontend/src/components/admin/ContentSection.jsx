@@ -619,19 +619,18 @@ export const ContentSection = ({
                       const mediaUrl = typeof item === 'object' ? item.url : item;
                       const isVideo = typeof item === 'object' 
                         ? item.is_video 
-                        : (typeof mediaUrl === 'string' && (mediaUrl.includes('.mp4') || mediaUrl.includes('video')));
+                        : (typeof mediaUrl === 'string' && /\.(mp4|mov|webm|avi|mpeg)$/i.test(mediaUrl));
                       
                       return (
-                        <div key={idx} className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg relative">
+                        <div key={idx} className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg relative border border-swave-border">
                           {isVideo ? (
-                            <>
-                              <video src={mediaUrl} className="w-full h-full object-cover" preload="metadata" muted playsInline />
-                              <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                                <div className="w-6 h-6 rounded-full bg-white/80 flex items-center justify-center">
-                                  <div className="w-0 h-0 border-l-[6px] border-l-swave-bg border-y-[4px] border-y-transparent ml-0.5" />
-                                </div>
+                            <div className="w-full h-full bg-gradient-to-br from-swave-primary/20 to-purple-500/20 flex items-center justify-center">
+                              <Video className="w-5 h-5 text-swave-primary/60 absolute" />
+                              <div className="w-8 h-8 rounded-full bg-swave-primary/90 flex items-center justify-center shadow-lg z-10">
+                                <Play className="w-4 h-4 text-white ml-0.5" fill="currentColor" />
                               </div>
-                            </>
+                              <span className="absolute bottom-1 left-1 text-[8px] bg-black/60 text-white px-1 rounded">VIDEO</span>
+                            </div>
                           ) : (
                             <img src={mediaUrl} alt="" className="w-full h-full object-cover" />
                           )}
