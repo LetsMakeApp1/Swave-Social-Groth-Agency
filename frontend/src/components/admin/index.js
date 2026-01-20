@@ -4,3 +4,4 @@ export { DripCampaignsPanel } from './DripCampaignsPanel';
 export { HexIcon, GlassCard, StatCard, defaultAnimateProps } from './SharedComponents';
 export { InvoicesSection } from './InvoicesSection';
 export { ContentSection } from './ContentSection';
+export { ApprovalsSection, TeamSection } from './TeamAndApprovals';
