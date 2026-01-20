@@ -3743,6 +3743,259 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {/* ============== REVENUE INTELLIGENCE TAB ============== */}
+          {activeTab === 'revenue' && (
+            <div className="space-y-6">
+              {loadingRevenue ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-swave-secondary" />
+                </div>
+              ) : revenueData ? (
+                <>
+                  {/* Revenue Overview Cards */}
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <Card className="bg-gradient-to-br from-green-500/20 to-emerald-500/10 border-green-500/30">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-swave-text-muted">Monthly Revenue</span>
+                          <DollarSign className="w-5 h-5 text-green-500" />
+                        </div>
+                        <p className="text-2xl font-bold">EC${revenueData.recurring_revenue?.mrr?.toLocaleString() || 0}</p>
+                        <p className={`text-xs mt-1 ${revenueData.current_period?.growth_percent >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                          {revenueData.current_period?.growth_percent >= 0 ? '↑' : '↓'} {Math.abs(revenueData.current_period?.growth_percent || 0)}% vs last month
+                        </p>
+                      </CardContent>
+                    </Card>
+                    
+                    <Card className="bg-gradient-to-br from-blue-500/20 to-cyan-500/10 border-blue-500/30">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-swave-text-muted">Annual Revenue</span>
+                          <TrendingUp className="w-5 h-5 text-blue-500" />
+                        </div>
+                        <p className="text-2xl font-bold">EC${revenueData.recurring_revenue?.arr?.toLocaleString() || 0}</p>
+                        <p className="text-xs mt-1 text-swave-text-muted">Projected annual</p>
+                      </CardContent>
+                    </Card>
+                    
+                    <Card className="bg-gradient-to-br from-purple-500/20 to-pink-500/10 border-purple-500/30">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-swave-text-muted">Avg Per Client</span>
+                          <Users className="w-5 h-5 text-purple-500" />
+                        </div>
+                        <p className="text-2xl font-bold">EC${revenueData.recurring_revenue?.arpc?.toLocaleString() || 0}</p>
+                        <p className="text-xs mt-1 text-swave-text-muted">{revenueData.total_clients || 0} active clients</p>
+                      </CardContent>
+                    </Card>
+                    
+                    <Card className="bg-gradient-to-br from-yellow-500/20 to-orange-500/10 border-yellow-500/30">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-swave-text-muted">Outstanding</span>
+                          <AlertTriangle className="w-5 h-5 text-yellow-500" />
+                        </div>
+                        <p className="text-2xl font-bold">EC${revenueData.outstanding?.total?.toLocaleString() || 0}</p>
+                        <p className="text-xs mt-1 text-red-400">
+                          EC${revenueData.outstanding?.overdue?.toLocaleString() || 0} overdue
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Revenue by Tier */}
+                  <div className="grid lg:grid-cols-2 gap-6">
+                    <Card className="bg-swave-surface border-swave-border">
+                      <CardHeader>
+                        <CardTitle className="font-outfit text-base flex items-center gap-2">
+                          <BarChart3 className="w-5 h-5 text-swave-secondary" />
+                          Revenue by Tier
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-4">
+                          {Object.entries(revenueData.clients_by_tier || {}).map(([tier, data]) => {
+                            const tc = tierConfig[tier] || { color: 'text-gray-400', bg: 'bg-gray-500/10', label: tier };
+                            const totalMRR = revenueData.recurring_revenue?.mrr || 1;
+                            const percent = ((data.monthly_revenue || 0) / totalMRR) * 100;
+                            return (
+                              <div key={tier} className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <span className={`text-sm font-medium ${tc.color}`}>{tc.label}</span>
+                                    <span className="text-xs text-swave-text-muted">({data.count} clients)</span>
+                                  </div>
+                                  <span className="font-medium">EC${data.monthly_revenue?.toLocaleString()}/mo</span>
+                                </div>
+                                <div className="h-2 bg-swave-bg rounded-full overflow-hidden">
+                                  <div 
+                                    className={`h-full rounded-full ${tier === 'starter' ? 'bg-blue-500' : tier === 'growth' ? 'bg-purple-500' : 'bg-orange-500'}`}
+                                    style={{ width: `${Math.min(100, percent)}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Monthly Trend */}
+                    <Card className="bg-swave-surface border-swave-border">
+                      <CardHeader>
+                        <CardTitle className="font-outfit text-base flex items-center gap-2">
+                          <TrendingUp className="w-5 h-5 text-green-500" />
+                          Revenue Trend
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex items-end justify-between h-40 gap-2">
+                          {revenueData.monthly_trend?.map((month, i) => {
+                            const maxRevenue = Math.max(...revenueData.monthly_trend.map(m => m.revenue || 0), 1);
+                            const height = ((month.revenue || 0) / maxRevenue) * 100;
+                            return (
+                              <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                                <div className="flex-1 w-full flex items-end">
+                                  <div 
+                                    className="w-full bg-gradient-to-t from-swave-secondary to-swave-primary rounded-t"
+                                    style={{ height: `${Math.max(5, height)}%` }}
+                                  />
+                                </div>
+                                <span className="text-xs text-swave-text-muted">{month.month_short}</span>
+                                <span className="text-xs font-medium">EC${(month.revenue / 1000).toFixed(1)}k</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Risk & Opportunities */}
+                  <div className="grid lg:grid-cols-2 gap-6">
+                    {/* Churn Risk */}
+                    <Card className="bg-swave-surface border-swave-border">
+                      <CardHeader>
+                        <CardTitle className="font-outfit text-base flex items-center gap-2">
+                          <AlertTriangle className="w-5 h-5 text-red-500" />
+                          Revenue at Risk
+                        </CardTitle>
+                        <CardDescription>Monthly revenue from at-risk clients</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex items-center gap-4 p-4 bg-red-500/10 rounded-lg border border-red-500/20">
+                          <div className="text-center flex-1">
+                            <p className="text-3xl font-bold text-red-400">
+                              EC${revenueData.risk_analysis?.at_risk_mrr?.toLocaleString() || 0}
+                            </p>
+                            <p className="text-sm text-swave-text-muted">At-risk MRR</p>
+                          </div>
+                          <div className="h-12 w-px bg-swave-border" />
+                          <div className="text-center flex-1">
+                            <p className="text-3xl font-bold text-red-400">
+                              {revenueData.risk_analysis?.at_risk_percent || 0}%
+                            </p>
+                            <p className="text-sm text-swave-text-muted">of total MRR</p>
+                          </div>
+                        </div>
+                        <Button 
+                          variant="outline" 
+                          className="w-full mt-4 border-swave-border"
+                          onClick={() => setActiveTab('clients')}
+                        >
+                          View At-Risk Clients
+                        </Button>
+                      </CardContent>
+                    </Card>
+
+                    {/* Upsell Opportunities */}
+                    <Card className="bg-swave-surface border-swave-border">
+                      <CardHeader>
+                        <CardTitle className="font-outfit text-base flex items-center gap-2">
+                          <Zap className="w-5 h-5 text-swave-secondary" />
+                          Upsell Opportunities
+                        </CardTitle>
+                        <CardDescription>Clients ready for tier upgrade</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex items-center gap-4 p-4 bg-swave-secondary/10 rounded-lg border border-swave-secondary/20 mb-4">
+                          <div className="text-center flex-1">
+                            <p className="text-3xl font-bold text-swave-secondary">
+                              {upsellOpportunities?.count || 0}
+                            </p>
+                            <p className="text-sm text-swave-text-muted">Ready clients</p>
+                          </div>
+                          <div className="h-12 w-px bg-swave-border" />
+                          <div className="text-center flex-1">
+                            <p className="text-3xl font-bold text-swave-secondary">
+                              +EC${upsellOpportunities?.total_potential_monthly_increase?.toLocaleString() || 0}
+                            </p>
+                            <p className="text-sm text-swave-text-muted">Potential MRR</p>
+                          </div>
+                        </div>
+                        
+                        {upsellOpportunities?.opportunities?.slice(0, 3).map((opp, i) => (
+                          <div key={i} className="flex items-center justify-between py-2 border-b border-swave-border last:border-0">
+                            <div>
+                              <p className="font-medium text-sm">{opp.client_name}</p>
+                              <p className="text-xs text-swave-text-muted">
+                                {opp.current_tier} → {opp.suggested_tier}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm font-medium text-green-400">+EC${opp.price_increase}/mo</p>
+                              <p className="text-xs text-swave-text-muted">Score: {opp.upsell_score}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Forecasts */}
+                  <Card className="bg-gradient-to-r from-swave-secondary/10 to-orange-500/10 border-swave-secondary/30">
+                    <CardHeader>
+                      <CardTitle className="font-outfit text-base flex items-center gap-2">
+                        <TrendingUp className="w-5 h-5 text-swave-secondary" />
+                        Revenue Forecast
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid sm:grid-cols-2 gap-6">
+                        <div className="text-center p-4 bg-swave-bg rounded-lg">
+                          <p className="text-sm text-swave-text-muted mb-1">Next Month Projected</p>
+                          <p className="text-3xl font-bold">
+                            EC${Math.round(revenueData.forecasts?.next_month_projected || 0).toLocaleString()}
+                          </p>
+                          <p className="text-xs text-green-400 mt-1">
+                            Assumes 30% upsell conversion
+                          </p>
+                        </div>
+                        <div className="text-center p-4 bg-swave-bg rounded-lg">
+                          <p className="text-sm text-swave-text-muted mb-1">Next Quarter Projected</p>
+                          <p className="text-3xl font-bold">
+                            EC${Math.round(revenueData.forecasts?.next_quarter_projected || 0).toLocaleString()}
+                          </p>
+                          <p className="text-xs text-green-400 mt-1">
+                            Assumes 50% upsell conversion
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </>
+              ) : (
+                <div className="text-center py-12 text-swave-text-muted">
+                  <BarChart3 className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                  <p>Unable to load revenue data</p>
+                  <Button onClick={loadRevenueData} variant="outline" className="mt-4">
+                    Retry
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* ============== INVOICES TAB ============== */}
           {activeTab === 'invoices' && (
             <div className="space-y-6">
