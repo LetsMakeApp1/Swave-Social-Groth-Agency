@@ -173,6 +173,7 @@ api_router.include_router(websocket_router)
 api_router.include_router(ai_content_router)
 api_router.include_router(workflows_router)
 api_router.include_router(assessment_router)
+api_router.include_router(intelligence_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
