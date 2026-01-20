@@ -734,23 +734,24 @@ export const ContentSection = ({
                         ? item.is_video 
                         : (typeof mediaUrl === 'string' && /\.(mp4|mov|webm|avi|mpeg)$/i.test(mediaUrl));
                       
+                      if (isVideo) {
+                        return (
+                          <VideoThumbnail
+                            key={idx}
+                            src={mediaUrl}
+                            onClick={() => setPreviewMedia({ url: mediaUrl, isVideo: true })}
+                            showRemove={false}
+                          />
+                        );
+                      }
+                      
                       return (
                         <div 
                           key={idx} 
-                          className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg relative border border-swave-border hover:border-swave-primary transition-colors cursor-pointer"
-                          onClick={() => setPreviewMedia({ url: mediaUrl, isVideo })}
+                          className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg border border-swave-border hover:border-swave-primary transition-colors cursor-pointer"
+                          onClick={() => setPreviewMedia({ url: mediaUrl, isVideo: false })}
                         >
-                          {isVideo ? (
-                            <div className="w-full h-full bg-gradient-to-br from-swave-primary/20 to-purple-500/20 flex items-center justify-center">
-                              <Video className="w-5 h-5 text-swave-primary/60 absolute" />
-                              <div className="w-8 h-8 rounded-full bg-swave-primary/90 flex items-center justify-center shadow-lg z-10">
-                                <Play className="w-4 h-4 text-white ml-0.5" fill="currentColor" />
-                              </div>
-                              <span className="absolute bottom-1 left-1 text-[8px] bg-black/60 text-white px-1 rounded">TAP</span>
-                            </div>
-                          ) : (
-                            <img src={mediaUrl} alt="" className="w-full h-full object-cover" />
-                          )}
+                          <img src={mediaUrl} alt="" className="w-full h-full object-cover" />
                         </div>
                       );
                     })}
