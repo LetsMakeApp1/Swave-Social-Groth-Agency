@@ -7,75 +7,72 @@ React 19 + FastAPI + MongoDB + GPT-5.2 (Emergent LLM Key)
 
 ## ✅ Latest Implementation (January 2026)
 
-### Scheduled Auto-Invoicing (COMPLETE ✅)
-Background task that automatically generates monthly invoices:
+### Invoice Email Notifications (COMPLETE ✅)
+- Beautiful HTML email templates for invoices
+- Sent alongside WebSocket notifications
+- Includes: Invoice number, due date, line items, total amount
+- "View Invoice & Pay" button links to client dashboard
 
-**Features:**
-- Configurable invoice day (1st-28th of month)
-- Enable/disable toggle from admin UI
-- Background task runs hourly to check if it's invoice day
-- Skips clients already invoiced for the month
-- Calculates tier price + extra posts
-- Sends WebSocket notification to clients
-- Logs all runs to `scheduled_tasks` collection
+### Auto-Recycle Winning Content (COMPLETE ✅)
+Identifies top-performing content for recycling:
 
 **Endpoints:**
-- `GET /api/intelligence/billing/schedule/status` - Get schedule status & history
-- `POST /api/intelligence/billing/schedule/configure` - Enable/disable, set invoice day
-- `POST /api/intelligence/billing/schedule/run-now` - Manual trigger for testing
+- `GET /api/intelligence/content/top-performers/{client_id}` - Client's best performing posts
+- `POST /api/intelligence/content/recycle/{post_id}` - Create recycled version
+- `GET /api/intelligence/content/recycle-opportunities` - Cross-client opportunities
 
-**Admin UI:**
-- "Scheduled Auto-Invoicing" card in Revenue tab
-- Active/Disabled status with animated indicator
-- Invoice Day dropdown selector
-- Next scheduled run date display
-- Recent runs history
+**Features:**
+- Calculates engagement rate (likes, comments × 2, shares × 3)
+- Recycle score considers age + engagement (older high-performers = better candidates)
+- Filters posts > 30 days old with engagement rate > 2%
+- One-click recycle to create draft copies
 
----
+### AI Growth Strategist (COMPLETE ✅)
+GPT-5.2 powered monthly growth plans:
 
-### Revenue Intelligence Part 2 - Billing Intelligence (COMPLETE ✅)
-- Auto-invoicing (one-click generate all)
-- Reconciliation report (expected vs actual)
-- Under-billed detection with one-click fix
+**Endpoints:**
+- `POST /api/intelligence/growth-plan/generate/{client_id}` - Generate new plan
+- `GET /api/intelligence/growth-plan/{client_id}` - Get client's plans
+- `GET /api/intelligence/growth-plans/all` - All recent plans
 
-### Enhanced Content Approval System (COMPLETE ✅)
-- Social media style feed with Feed/Grid toggle
-- Instagram-like post cards
+**Plan Sections:**
+1. Executive Summary
+2. Key Metrics to Track (3 KPIs with targets)
+3. Content Strategy (platforms, content types, frequency)
+4. Growth Tactics (3 actionable tactics)
+5. Risk Mitigation
+6. Monthly Goals (3 SMART goals)
 
-### Real-time WebSocket Notifications (COMPLETE ✅)  
-- Live/Offline indicator
-- Toast notifications for content & invoices
-
----
-
-## Pricing (Admin-Editable)
-
-| Tier | Monthly | Posts/Mo | Extra Post |
-|------|---------|----------|------------|
-| Starter | EC$150 | 12 | EC$15 |
-| Growth | EC$250 | 20 | EC$15 |
-| Scale | EC$550 | ∞ | - |
+**Data Inputs:**
+- Client tier, health score, content history
+- Platform distribution, engagement averages
+- Activity scores, communication scores
 
 ---
 
-## Code Architecture
-```
-/app/backend/
-├── server.py                 # auto_invoice_scheduler_task() background task
-├── routes/
-│   └── client_intelligence.py  # Schedule management endpoints
-
-/app/frontend/src/pages/
-├── AdminDashboard.jsx        # Scheduled Auto-Invoicing UI in Revenue tab
-```
+### Previous Features (COMPLETE ✅)
+- **Scheduled Auto-Invoicing**: Background task on configurable day
+- **Billing Intelligence**: Reconciliation, under-billed detection
+- **Enhanced Content Approval**: Social media style feed
+- **Real-time WebSocket Notifications**: Live updates
+- **Client Dashboard "Growth Cockpit"**: Premium client interface
 
 ---
 
-## Remaining Tasks
+## API Summary
 
-### P2 (Future)
-- **Auto-Recycle Winning Content** (deferred - needs social API)
-- **AI Growth Strategist**: Monthly "Growth Plan" generation
+| Category | Endpoint | Description |
+|----------|----------|-------------|
+| **Content Recycle** | GET /intelligence/content/top-performers/{id} | Client's best posts |
+| | POST /intelligence/content/recycle/{post_id} | Create recycled version |
+| | GET /intelligence/content/recycle-opportunities | Cross-client opportunities |
+| **Growth Plan** | POST /intelligence/growth-plan/generate/{id} | Generate AI plan |
+| | GET /intelligence/growth-plan/{id} | Get client plans |
+| **Billing** | POST /intelligence/billing/auto-invoice | Generate all invoices |
+| | GET /intelligence/billing/reconciliation | Expected vs actual |
+| | GET /intelligence/billing/under-billed | Missing invoices |
+| **Schedule** | GET /intelligence/billing/schedule/status | Schedule status |
+| | POST /intelligence/billing/schedule/configure | Enable/disable |
 
 ---
 
@@ -84,4 +81,4 @@ Background task that automatically generates monthly invoices:
 - Client: testclient@swave.com / client123
 
 ## Last Updated
-January 20, 2026 - Scheduled Auto-Invoicing completed
+January 20, 2026 - Invoice emails, Auto-Recycle Content, AI Growth Strategist completed
