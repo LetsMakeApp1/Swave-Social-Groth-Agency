@@ -51,7 +51,7 @@ const platformConfig = {
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { user, logout, isAuthenticated, loading: authLoading } = useAuth();
+  const { user, token, logout, isAuthenticated, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('cockpit');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -72,8 +72,71 @@ export default function DashboardPage() {
   const [supportForm, setSupportForm] = useState({ subject: '', message: '' });
   const [sendingMessage, setSendingMessage] = useState(false);
   const [selectedReport, setSelectedReport] = useState(null);
+  const [expandedPost, setExpandedPost] = useState(null);
+  const [viewMode, setViewMode] = useState('feed'); // 'feed' or 'grid'
   
   const notificationsRef = useRef(null);
+  
+  // WebSocket for real-time updates
+  const { isConnected: wsConnected, lastMessage: wsMessage, connectionStatus } = useWebSocket(token);
+  
+  // Handle WebSocket messages for real-time notifications
+  useEffect(() => {
+    if (wsMessage) {
+      switch (wsMessage.type) {
+        case 'connected':
+          console.log('WebSocket connected:', wsMessage.message);
+          break;
+        case 'new_content':
+          // New content ready for approval
+          toast.info('New content ready for your review!', {
+            description: wsMessage.data?.title || 'Your SWAVE team has created new content',
+            action: {
+              label: 'View',
+              onClick: () => setActiveTab('content')
+            }
+          });
+          loadAllData(); // Refresh data
+          break;
+        case 'approval_update':
+          // Content status changed
+          toast.success('Content status updated', {
+            description: wsMessage.data?.message || 'Your content has been updated'
+          });
+          loadAllData();
+          break;
+        case 'invoice_created':
+          // New invoice
+          toast.info('New invoice available', {
+            description: `Invoice for ${wsMessage.data?.amount || 'your services'} is ready`,
+            action: {
+              label: 'View',
+              onClick: () => setActiveTab('billing')
+            }
+          });
+          loadAllData();
+          break;
+        case 'notification':
+          // General notification
+          setNotifications(prev => [
+            {
+              id: Date.now(),
+              type: wsMessage.data?.type || 'system',
+              title: wsMessage.data?.title || 'Notification',
+              message: wsMessage.data?.message || '',
+              timestamp: wsMessage.timestamp
+            },
+            ...prev.slice(0, 19) // Keep last 20 notifications
+          ]);
+          toast.info(wsMessage.data?.title || 'Notification', {
+            description: wsMessage.data?.message
+          });
+          break;
+        default:
+          console.log('Unknown WebSocket message type:', wsMessage.type);
+      }
+    }
+  }, [wsMessage]);
 
   // Auth redirect
   useEffect(() => {
