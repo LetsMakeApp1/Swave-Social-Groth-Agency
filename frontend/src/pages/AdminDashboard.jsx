@@ -5956,6 +5956,7 @@ export default function AdminDashboard() {
                   { id: 'payments', label: 'Payments', icon: CreditCard },
                   { id: 'branding', label: 'Branding', icon: Eye },
                   { id: 'automations', label: 'Automations', icon: Zap },
+                  { id: 'drip', label: 'Drip Campaigns', icon: Mail },
                 ].map((tab) => (
                   <Button
                     key={tab.id}
