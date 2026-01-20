@@ -675,6 +675,55 @@ export const ContentSection = ({
           </div>
         </div>
       )}
+
+      {/* Media Preview Modal */}
+      {previewMedia && (
+        <div 
+          className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[60] p-4" 
+          onClick={() => setPreviewMedia(null)}
+        >
+          <div className="relative max-w-4xl max-h-[90vh] w-full" onClick={(e) => e.stopPropagation()}>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => setPreviewMedia(null)}
+              className="absolute -top-12 right-0 text-white hover:bg-white/20 z-10"
+            >
+              <X className="w-6 h-6" />
+              <span className="ml-2">Close</span>
+            </Button>
+            
+            {previewMedia.isVideo ? (
+              <div className="bg-black rounded-xl overflow-hidden">
+                <video 
+                  src={previewMedia.url} 
+                  controls 
+                  autoPlay
+                  playsInline
+                  className="w-full max-h-[80vh] object-contain"
+                  controlsList="nodownload"
+                >
+                  Your browser does not support the video tag.
+                </video>
+                <div className="p-3 bg-swave-surface border-t border-swave-border">
+                  <p className="text-xs text-swave-text-muted truncate">
+                    <Video className="w-3 h-3 inline mr-1" />
+                    {previewMedia.url.split('/').pop()}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-swave-surface rounded-xl overflow-hidden">
+                <img 
+                  src={previewMedia.url} 
+                  alt="Preview" 
+                  className="w-full max-h-[80vh] object-contain"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
