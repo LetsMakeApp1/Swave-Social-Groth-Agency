@@ -4269,22 +4269,24 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                   <div>
-                    <Label className="text-xs">Title *</Label>
+                    <Label className={`text-xs ${postValidation.title ? 'text-red-400' : ''}`}>Title *</Label>
                     <Input 
                       value={newPost.title}
-                      onChange={(e) => setNewPost({...newPost, title: e.target.value})}
-                      className="bg-swave-bg border-swave-border mt-1"
+                      onChange={(e) => { setNewPost({...newPost, title: e.target.value}); setPostValidation(v => ({...v, title: false})); }}
+                      className={`bg-swave-bg mt-1 ${postValidation.title ? 'border-red-500 ring-1 ring-red-500/50' : 'border-swave-border'}`}
                       placeholder="Post title or hook"
                     />
+                    {postValidation.title && <p className="text-[10px] text-red-400 mt-1">Required</p>}
                   </div>
                   <div>
-                    <Label className="text-xs">Caption *</Label>
+                    <Label className={`text-xs ${postValidation.content ? 'text-red-400' : ''}`}>Caption *</Label>
                     <Textarea 
                       value={newPost.content}
-                      onChange={(e) => setNewPost({...newPost, content: e.target.value})}
-                      className="bg-swave-bg border-swave-border mt-1 min-h-[100px]"
+                      onChange={(e) => { setNewPost({...newPost, content: e.target.value}); setPostValidation(v => ({...v, content: false})); }}
+                      className={`bg-swave-bg mt-1 min-h-[100px] ${postValidation.content ? 'border-red-500 ring-1 ring-red-500/50' : 'border-swave-border'}`}
                       placeholder="Write the caption..."
                     />
+                    {postValidation.content && <p className="text-[10px] text-red-400 mt-1">Required</p>}
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
