@@ -778,6 +778,59 @@ async def get_client_notifications(current_user: dict = Depends(get_current_user
         })
     
     onboarding = await db.onboarding_progress.find_one({"user_id": current_user["id"]})
+
+
+# ============== GROWTH PLANS (CLIENT VIEW) ==============
+
+@router.get("/growth-plans")
+async def get_my_growth_plans(current_user: dict = Depends(get_current_user)):
+    """Get growth plans for the current client"""
+    plans = await db.growth_plans.find(
+        {"client_id": current_user["id"]},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(12)  # Last 12 months
+    
+    return {
+        "plans": plans,
+        "total": len(plans),
+        "client_name": current_user.get("business_name", "")
+    }
+
+
+@router.get("/growth-plans/latest")
+async def get_latest_growth_plan(current_user: dict = Depends(get_current_user)):
+    """Get the most recent growth plan for the current client"""
+    plan = await db.growth_plans.find_one(
+        {"client_id": current_user["id"]},
+        {"_id": 0},
+        sort=[("created_at", -1)]
+    )
+    
+    if not plan:
+        return {
+            "has_plan": False,
+            "message": "No growth plan available yet. Your SWAVE strategist will create one soon!"
+        }
+    
+    return {
+        "has_plan": True,
+        "plan": plan
+    }
+
+
+@router.get("/growth-plans/{plan_id}")
+async def get_growth_plan_detail(plan_id: str, current_user: dict = Depends(get_current_user)):
+    """Get a specific growth plan"""
+    plan = await db.growth_plans.find_one(
+        {"id": plan_id, "client_id": current_user["id"]},
+        {"_id": 0}
+    )
+    
+    if not plan:
+        raise HTTPException(status_code=404, detail="Growth plan not found")
+    
+    return plan
+
     if onboarding and onboarding.get("progress", 0) < 80:
         notifications.append({
             "id": "complete-onboarding",
