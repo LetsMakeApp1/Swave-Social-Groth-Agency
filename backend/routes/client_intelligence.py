@@ -1781,6 +1781,40 @@ async def get_all_recycle_opportunities(admin: dict = Depends(require_admin)):
         for post in content:
             engagement = post.get("engagement", {})
             likes = engagement.get("likes", 0)
+            comments = engagement.get("comments", 0)
+            shares = engagement.get("shares", 0)
+            reach = engagement.get("reach", 100)
+            
+            engagement_rate = ((likes + comments * 2 + shares * 3) / max(reach, 1)) * 100
+            
+            try:
+                created = datetime.fromisoformat(post.get("created_at", "").replace("Z", "+00:00"))
+                days_old = (now - created).days
+            except:
+                days_old = 30
+            
+            # Only suggest posts older than 30 days with decent engagement
+            if days_old >= 30 and engagement_rate > 2:
+                all_opportunities.append({
+                    "post_id": post.get("id"),
+                    "client_id": client["id"],
+                    "client_name": client.get("business_name"),
+                    "content_preview": post.get("content", "")[:100] + "...",
+                    "platform": post.get("platform"),
+                    "media_url": post.get("media_urls", [None])[0] if post.get("media_urls") else None,
+                    "days_old": days_old,
+                    "engagement_rate": round(engagement_rate, 2),
+                    "recycle_score": round(engagement_rate * (1 + days_old / 90), 2)
+                })
+    
+    # Sort by recycle score
+    all_opportunities.sort(key=lambda x: x["recycle_score"], reverse=True)
+    
+    return {
+        "total_opportunities": len(all_opportunities),
+        "opportunities": all_opportunities[:20],  # Top 20
+        "generated_at": now.isoformat()
+    }
 
 
 # ============== AI GROWTH STRATEGIST ==============
