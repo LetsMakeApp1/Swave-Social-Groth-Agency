@@ -401,6 +401,9 @@ async def reply_to_message(message_id: str, reply: str, admin: dict = Depends(re
 async def create_content_post(post: ContentPost, user: dict = Depends(require_permission("content.write"))):
     """Create content post - requires content.write permission, enforces tier limits"""
     
+    # Import websocket helper
+    from routes.websocket import notify_new_content
+    
     # Get client to check tier
     client = await db.users.find_one({"id": post.client_id}, {"_id": 0})
     if not client:
@@ -468,6 +471,18 @@ async def create_content_post(post: ContentPost, user: dict = Depends(require_pe
     }
     await db.content_posts.insert_one(post_doc)
     post_doc.pop("_id", None)
+    
+    # Send real-time notification to client if content is pending review
+    if post.status == "pending_review":
+        try:
+            await notify_new_content(post.client_id, {
+                "title": post.title,
+                "platform": post.platform,
+                "post_id": post_doc["id"]
+            })
+        except Exception as e:
+            logger.warning(f"Failed to send WebSocket notification: {e}")
+    
     return post_doc
 
 @router.get("/admin/content")
