@@ -1,228 +1,167 @@
-<analysis>**original_problem_statement:** The user wants to build SWAVE, a comprehensive growth operating system for service-based businesses in St. Lucia. The primary goal is to create a single, connected platform for client acquisition, onboarding, and management.
+<analysis>**original_problem_statement:** The user's goal is to continue enhancing the SWAVE Growth Operating System. The initial phase focused on implementing four key features: auto-updating paid invoices via webhooks, a view-only invoice modal, clickable content posts, and mobile optimization for the client dashboard.
 
-**PRODUCT REQUIREMENTS:**
-The user has provided a substantial list of new requirements, bug fixes, and usability improvements. The key items are:
-1.  **Dashboard & UI/UX Overhaul:**
-    *   Fix UI discrepancies and routing issues.
-    *   Make admin and client dashboards more interactive and action-oriented.
-    *   Improve the content calendar to be more functional.
-    *   Add real-time updates for multi-user collaboration.
-    *   Implement interactive notifications and ensure pop-ups close on outside clicks.
-    *   Consolidate confusing communication sections (Messages, WhatsApp) into a single hub.
-2.  **User & Auth Features:**
-    *   Implement password reset/retrieval.
-    *   Create a user profile page for editing personal info and avatar.
-3.  **Core Feature Changes:**
-    *   **Post-Quiz Flow:** Remove the payment step after the quiz. Instead, prompt users to schedule a call, which should trigger an email notification to the admin and client.
-    *   **Review System:** Change the flow so only logged-in clients can leave reviews. Admins should only be able to manage and feature existing reviews, not create them.
-    *   **Social Media:** Add the UI for clients and admins to link/view social media accounts.
-    *   **Message Templates:** Allow admins to create and save pre-built message templates.
-4.  **Bug Fixes:**
-    *   Fix the unread messages link on the dashboard, which led to a blank screen.
-    *   Fix the recurring issue of uploaded media images appearing broken.
-    *   Fix crashes related to missing icons and null objects on dashboards.
-5.  **Configuration & Integrations:**
-    *   Configure the WhatsApp integration using the provided Twilio credentials.
-    *   Move the Automations section into the Settings area.
+Following the implementation of these features, the user provided further requests:
+1.  Acknowledge that the recurring video thumbnail bug is fixed.
+2.  Replace standard date inputs with sleek pop out calendars.
+3.  Address a failure encountered when trying to create a new content post.
+4.  Add validation highlighting to the post creation form to make required fields more obvious.
+5.  Initiate a major refactor of the  component, which had become excessively large and difficult to maintain.
+
+**PRODUCT REQUIREMENTS (current focus):**
+1.  **Complete  Refactor:** Continue breaking down the monolithic  file into smaller, modular components.
+2.  **Implement Client-Side Invoice Payment:** Add a Pay Now button to the client dashboard to connect with the recently created Stripe checkout endpoint, completing the automated payment workflow.
+3.  **Verify Post Creation Flow:** Ensure the new validation highlighting has resolved the user's confusion and the post creation feature is working as expected.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application (FastAPI + React + MongoDB) with a client-facing funnel and a comprehensive admin panel. The backend is modular, and integrations with Stripe, PayPal, Resend, and a now-configured Twilio (for WhatsApp) are in place.
+The application is a full-stack AI-powered Growth Operating System. In the current session, several features were added and a major code refactor was started.
 
-Key features implemented in this session include a functional password reset flow, a revised post-quiz schedule call funnel, client-side review submissions, and a user profile page. The admin and client dashboards have been significantly enhanced to be more interactive and actionable. Most notably, the separate Messages, WhatsApp, and Templates sections in the admin panel have been consolidated into a single, intuitive Communications hub to resolve user confusion. The persistent broken media upload issue has been fixed by routing uploads through the API.
-
-However, a critical routing bug was discovered where admin users were incorrectly being directed to the client dashboard, causing confusion and errors. A fix was implemented but requires verification.
+**Completed Implementations:**
+*   **Backend Invoice Payment:** A new backend endpoint () was created to initiate Stripe payments with the necessary metadata to automatically update invoice statuses via webhook.
+*   **Admin UI/UX Enhancements:**
+    *   A View Invoice modal and clickable content posts were added to .
+    *   Sleek, reusable pop-out calendars () replaced all standard date inputs.
+    *   Form validation with clear visual highlighting was added to the Create Post form.
+*   **Mobile Optimization:** The  has been updated with responsive classes for better mobile viewing.
+*   ** Refactor (Partial):** The original 7,690-line file has been significantly reduced by extracting major sections into individual components under .
 
 **Last working item**:
-- **Last item agent was working:** Fixing a critical routing bug where admin users were being incorrectly routed to the client-facing dashboard () instead of the admin panel (). The agent added a redirect in  to push admin users to the correct page.
-- **Status:** USER VERIFICATION PENDING
-- **Agent Testing Done:** N (The agent implemented the code fix, but browser-based testing (screenshot tool) crashed repeatedly, preventing a full end-to-end verification of the login and redirect flow for an admin user.)
-- **Which testing method agent to use?** frontend testing agent. The agent should perform two tests:
-    1. Log in as an admin and verify it redirects to  and that navigating to  manually also redirects back to .
-    2. Log in as a client and verify it redirects to .
-- **User Testing Done:** N
+*   **Last item agent was working:** Continuing the major refactor of . The agent had just successfully extracted the Approvals and Team sections into a new  component and was preparing to extract the next section.
+*   **Status:** IN PROGRESS
+*   **Agent Testing Done:** N (Agent only verified file size reduction and compilation, no functional testing.)
+*   **Which testing method agent to use?** frontend testing agent
+*   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-*   Issue 1: Verify Admin/Client role-based routing fix (P0 - HIGHEST)
-*   Issue 2: Implement Real-time Updates (Websockets) (P2)
-*   Issue 3: Move Automations to Settings (P2)
-*   Issue 4: Dynamic Payment Currency (USD vs EC$) (P2)
+*   Issue 1: Complete the refactor of . (P0)
+*   Issue 2: Implement the client-side invoice payment flow. (P1)
+*   Issue 3: Post creation validation needs user verification. (P2)
 
 **Issues Detail:**
-*   **Issue 1: Verify Admin/Client role-based routing fix**
-    *   **Attempted fixes:** The agent added a  hook in  to check if  is 'admin' and, if so, navigate to .
+*   **Issue 1: Refactor **
+    *   **Attempted fixes:** Extracted , , , , , , and various shared components. The file size has been reduced from 7,690 to 5,252 lines.
     *   **Next debug checklist:**
-        1.  Use the  to simulate an admin login.
-        2.  Assert that the final URL is .
-        3.  Manually navigate to  while logged in as admin and assert it redirects back to .
-        4.  If it fails, review the logic in  and  to ensure the  object is available and correct at the time of the check.
-    *   **Why fix this issue and what will be achieved with the fix?** This is a critical bug that breaks the user experience for admins, showing them the wrong interface and causing errors.
-    *   **Status:** USER VERIFICATION PENDING
+        1.  Identify the next largest logical section in  to extract (e.g., the 'Settings' tab).
+        2.  Create a new component file for this section (e.g., ).
+        3.  Move the relevant JSX and logic, passing necessary props from .
+        4.  Update the barrel file  to export the new component.
+        5.  Replace the extracted code in  with the new component.
+        6.  Repeat until the  primarily serves as a layout and state management container.
+    *   **Why fix this issue and what will be achieved with the fix?** To improve maintainability, readability, and performance. A smaller, component-based structure will make future development and debugging significantly easier.
+    *   **Status:** IN PROGRESS
     *   **Is recurring issue?** N
     *   **Should Test frontend/backend/both after fix?** frontend
     *   **Blocked on other issue:** None
 
-*   **Issue 2: Implement Real-time Updates (Websockets)**
-    *   **Attempted fixes:** None.
+*   **Issue 2: Implement Client-Side Invoice Payment Flow**
+    *   **Attempted fixes:** None (this is the missing frontend piece).
     *   **Next debug checklist:**
-        1.  Choose a WebSocket library (e.g., ).
-        2.  Implement a WebSocket endpoint in the backend.
-        3.  Update frontend components (e.g., ) to connect to the WebSocket and update state (e.g., new messages, notifications) in real-time.
-    *   **Why fix this issue and what will be achieved with the fix?** Will enable multi-user collaboration and provide a more dynamic user experience.
+        1.  Navigate to .
+        2.  In the invoice list, add a Pay Now button to each unpaid invoice.
+        3.  Implement an  handler for the button.
+        4.  This handler should call the  endpoint, passing the .
+        5.  On a successful API response, redirect the user to the  provided by Stripe.
+    *   **Why fix this issue and what will be achieved with the fix?** This will complete the end-to-end automated billing feature, allowing clients to pay invoices and have their status automatically updated to 'Paid'.
     *   **Status:** NOT STARTED
     *   **Is recurring issue?** N
     *   **Should Test frontend/backend/both after fix?** both
     *   **Blocked on other issue:** None
 
-*   **Issue 3: Move Automations to Settings**
-    *   **Attempted fixes:** None.
-    *   **Next debug checklist:**
-        1.  Locate the Automations tab/component in .
-        2.  Create a Settings tab if it doesn't exist.
-        3.  Move the Automations content into a sub-section within the Settings tab.
-        4.  Update sidebar navigation.
-    *   **Why fix this issue and what will be achieved with the fix?** To improve the information architecture of the admin panel as requested by the user.
-    *   **Status:** NOT STARTED
+*   **Issue 3: Post Creation Validation**
+    *   **Attempted fixes:** Implemented validation state and UI highlighting on the Create Post form to show which fields are required.
+    *   **Next debug checklist:** The next agent should confirm with the user that this fix is sufficient and the creation process is now clear. No code changes are needed unless the user reports further issues.
+    *   **Why fix this issue and what will be achieved with the fix?** To resolve user confusion and prevent failed API calls by ensuring all required data is provided before submitting the form.
+    *   **Status:** USER VERIFICATION PENDING
     *   **Is recurring issue?** N
     *   **Should Test frontend/backend/both after fix?** frontend
     *   **Blocked on other issue:** None
 
-*   **Issue 4: Dynamic Payment Currency (USD vs EC$)**
-    *   **Attempted fixes:** None.
-    *   **Next debug checklist:**
-        1.  Review payment creation endpoints in .
-        2.  Ensure they fetch the default currency from admin settings instead of using a hardcoded value.
-        3.  Implement a setting in the admin panel to manage this currency.
-    *   **Why fix this issue and what will be achieved with the fix?** Allows the business to correctly charge clients in their local or preferred currency.
-    *   **Status:** NOT STARTED
-    *   **Is recurring issue?** N
-    *   **Should Test frontend/backend/both after fix?** backend
-    *   **Blocked on other issue:** None
-
 **In progress Task List**:
-None.
+*   **Task 1: Complete the refactor of **
+    *   **Where to resume:** Continue extracting large, self-contained tabs from  into their own component files within . The Settings tab is the next logical candidate.
+    *   **What will be achieved with this?** A significantly more modular, maintainable, and performant admin dashboard.
+    *   **Status:** IN PROGRESS
+    *   **Should Test frontend/backend/both after fix?** frontend
+    *   **Blocked on something:** None
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   P2: Implement Real-time Updates (Websockets)
-    *   P2: Move Automations to Settings
+    *   **(P1) Implement Pay Now button:** Add payment functionality to the client dashboard as detailed in Issue 2.
 *   **Future Tasks:**
-    *   P3: Social Media API Integration (Deferred): Integrate with Meta, TikTok, and other platform APIs for direct content posting.
+    *   **Social Media API Integration:** Connect to platforms like Instagram, Facebook, etc., for data fetching and auto-posting (user deferred).
 
 **Completed work in this session**
-- **P0 Fixes & Features:**
-  - **WhatsApp Configured:** Added user-provided Twilio credentials to  and verified the connection.
-  - **Password Reset:** Implemented full-stack password reset functionality via email ().
-  - **Post-Quiz Funnel Changed:** Removed payment gate and implemented a Schedule a Call flow that emails the admin.
-  - **Client-Side Reviews:** Corrected the flow to allow clients to submit reviews from their dashboard, and for admins to approve/manage them.
-  - **Unread Messages Link Fixed:** Created a Messages tab in the admin dashboard, fixing the broken link. This was later merged into the Communications hub.
-- **P1 Features:**
-  - **User Profile Page:** Created a page for clients to edit their profile information and avatar.
-  - **Interactive Dashboards:** Enhanced both admin and client dashboards with actionable cards, better stats, and improved UI.
-  - **Message Template Management:** Admins can now create, view, and delete message templates.
-  - **Interactive Content Calendar:** Added functionality to click on calendar days to open a post-scheduling modal.
-  - **Social Media Linking UI:** Created UI for both clients and admins to manage social media account connections.
-  - **Auto-Closing Notifications:** Implemented a click-outside-to-close feature for notification pop-ups.
-- **Critical Bug Fixes:**
-  - **Broken Media Uploads (Recurring):** **FIXED**. Changed the static file serving path from  to  to ensure correct routing in the Kubernetes environment. Updated all upload endpoints to return the new URL structure.
-  - **Dashboard Crashes:** Fixed a  error on the client dashboard and a missing  icon import crash on the admin dashboard.
-- **Major UI Refactoring:**
-  - **Communications Hub:** Consolidated the separate and confusing Messages, WhatsApp, and Templates tabs into a single, intuitive Communications hub in the admin dashboard with sub-tabs for each function.
-
-**Earlier issues found/mentioned but not fixed**
-*   **Issue 1: Dynamic Payment Currency (USD vs EC$)**
-    *   **Debug checklist:** The payment creation endpoints in  need to be checked to ensure they dynamically pull the default currency from the admin settings rather than using a hardcoded value.
-    *   **Why to solve this issue and what will be achieved with this?** To allow the business to correctly charge clients in either USD or XCD.
-    *   **Should Test frontend/backend/both after fix:** backend
-    *   **Is recurring issue?** N
+- **Refactored  (Partially):** Extracted , , , , , , and , reducing the file by ~2,400 lines.
+- **Implemented Sleek Date Pickers:** Created a  component and integrated it across the admin dashboard.
+- **Added Post Creation Validation:** Implemented validation logic and UI highlighting for the create post form.
+- **Completed Initial Feature Requests:**
+    - Implemented backend logic for Stripe webhook invoice updates.
+    - Added a view-only invoice modal for admins.
+    - Made content posts clickable to open an edit modal.
+    - Optimized the client dashboard for mobile devices.
 
 **Known issue recurrence from previous fork**
-*   **Issue:** Broken Media Images.
-*   **Recurrence count:** 1
-*   **Status:** RESOLVED. The issue was traced to Kubernetes ingress routing. Serving uploads from  instead of  has fixed the problem.
+*   **Issue:** Broken Media Images/Videos (specifically video thumbnails).
+*   **Recurrence count:** 5+
+*   **Status:** RESOLVED (User confirmed in chat: video thumbnail works as expected).
 
 **Code Architecture**
 
 
-**Key Technical Concepts**
-*   **Backend:** FastAPI, MongoDB, JWT. Key focus on API endpoint creation and modification.
-*   **Frontend:** React, React Router, Axios, TailwindCSS, Shadcn UI. Heavy focus on state management (, ), component refactoring, and fixing UI/UX issues.
-*   **Architecture:** A critical change was made to serve static uploads via an API-prefixed route () to solve an ingress routing issue. Role-based routing was a key focus for fixing UI discrepancies.
-
-**key DB schema**
-*   :  and  fields added for password reset.  array added.
-*   :  field added (, , ).
-*   : New collection to store admin-created templates.
-*   : New collection to link users to social media platforms.
-
-**changes in tech stack**
-None.
-
 **All files of reference**
-*   : The most heavily modified file. Contains the new Communications hub, enhanced dashboard UI, interactive content calendar, and fixes for multiple crashes.
-*   : The second most modified file. Contains the admin role-check redirect, enhanced client UI, social accounts tab, and profile page link.
-*   : Modified to serve uploads from .
-*   , , , : All updated with new endpoints and logic.
-*   , , : New pages created for core features.
-*   : Updated with progress on all completed tasks.
+*   **/app/frontend/src/pages/AdminDashboard.jsx**: The main file being refactored. Still contains several large sections to be extracted.
+*   **/app/frontend/src/components/admin/**: The directory containing all newly extracted components.
+*   **/app/frontend/src/pages/ClientDashboard.jsx**: The file where the Pay Now button needs to be added.
+*   **/app/backend/routes/payments.py**: Contains the backend logic for invoice payments.
 
 **Areas that need refactoring**:
-*   The Automations feature needs to be moved into a Settings section in the admin panel.
+*   **/app/frontend/src/pages/AdminDashboard.jsx**: The refactor is in progress but incomplete. The file is still over 5,000 lines long and needs further component extraction, particularly the 'Settings' section.
 
 **key api endpoints**
-*   **Password Reset:** , 
-*   **Schedule Call:** 
-*   **Client Reviews:** 
-*   **Admin Reviews:** , 
-*   **User Profile:** , 
-*   **Message Templates:** , , 
-*   **Social Accounts:** , , 
-*   **Media Uploads:**  (URL path in response is now )
+*   ****: (New) Creates a Stripe checkout session for a specific invoice. Needs to be called from the frontend.
 
 **Critical Info for New Agent**
-*   **Verify Routing Fix First:** The top priority is to verify the fix for the admin/client routing bug. The user cannot properly use the admin panel until this is confirmed to be working. Use the frontend testing agent.
-*   **Communications Hub is New:** The admin Communications hub is a major new UI consolidation. Be aware that what were once three separate tabs are now sub-tabs within this single component.
-*   **Media Uploads Path Changed:** The fix for broken images involved changing the serving path to . Any new code that handles uploaded file URLs must use this path prefix.
-*   **User is Perceptive:** The user has a keen eye for UI/UX inconsistencies and logical flaws in the application flow. Pay close attention to their feedback as it is usually accurate and points to real issues.
+*   Your immediate priority is to continue the refactor of . The user has repeatedly approved continuing this task.
+*   After the refactor is complete, implementing the Pay Now button in  is the most critical pending feature to complete the payment workflow.
+*   A full frontend regression test using the  is mandatory after the refactor is finished, as the changes are extensive.
 
 **documents and test reports created in this job**
-*    (Updated)
 *   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User (Msg 367):** Pointed out confusion between Messages, WhatsApp, and Notifications sections.
-2.  **Agent (Msg 368):** Acknowledged the valid point and proposed solutions to consolidate the sections.
-3.  **User (Msg 369):** Chose Option A (consolidated Communications hub), and reported two more bugs: media still not showing up and the social accounts tab crashing.
-4.  **Agent (Msg 370-446):** Fixed the social accounts crash, consolidated the communications UI, and fixed the media upload issue by changing the serving path to . Verified all three fixes with screenshots.
-5.  **User (Msg 450):** Reported a critical bug: the admin account is being shown the client dashboard.
-6.  **Agent (Msg 451-464):** Identified the routing issue and implemented a fix in  to redirect admins.
-7.  **Agent (Msg 465-468):** Attempted to verify the fix with a screenshot, but the browser crashed. Confirmed the frontend code compiled successfully and summarized the fix. The final verification is still pending.
+1.  **User: Continue** (Approving refactor of Approvals/Team sections)
+2.  **User: Continue** (Approving refactor of Content Section)
+3.  **User: Continue** (Approving refactor of Invoice Section)
+4.  **User: Continue** (Approving refactor after Shared Components)
+5.  **User: Continue** (Approving refactor after Drip Campaigns)
+6.  **User: Continue with refactor** (Approving refactor of Analytics Dashboard)
+7.  **User:** Requests to start the refactor after validation highlighting was added.
+8.  **User:** Requests validation highlighting for the create post form.
+9.  **User:** Provides feedback: video thumbnail works, wants pop-out calendars, post creation failed.
+10. **Agent:** Asks user if they want to continue with the refactor now that memory is high.
 
 **Project Health Check:**
-*   **Broken:**
-    *   **Admin/Client Routing:** A fix has been implemented to prevent admins from seeing the client dashboard, but it has not been successfully tested due to environment instability (browser crashes). **This is the highest priority issue to verify.**
-*   **Mocked:**
-    *   The Automations section is a placeholder.
-    *   Real-time updates are not implemented.
+*   **Broken:** The automated invoice payment workflow is incomplete. Clients cannot pay invoices from their dashboard to trigger the webhook.
+*   **Mocked:** None.
 
 **3rd Party Integrations**
-*   **Stripe (Payments):** Active.
+*   **Stripe (Payments):** Active (Test Mode). Webhook logic updated.
+*   **PayPal (Payments):** Active (Sandbox Mode).
 *   **Resend (Email):** Active.
-*   **PayPal (Payments):** Active.
-*   **Twilio (WhatsApp):** **Configured and Active.**
+*   **Twilio (WhatsApp):** Active.
+*   **OpenAI GPT-5.2 (Text Generation):** Active, uses **Emergent LLM Key**.
+*   **APScheduler (Background Tasks):** Active.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES. Used for the initial batch of P0 fixes ().
-- **Troubleshoot agent used after agent stuck in loop:** NO
-- **Test files created:** None permanent.
-- **Known regressions:** The media upload issue was a regression that is now fixed. The admin routing issue can be considered a newly discovered bug. The agent experienced multiple browser crashes with the screenshot tool towards the end of the session, which hindered testing.
+*   **Testing agent used after significant changes:** NO
+*   **Troubleshoot agent used after agent stuck in loop:** NO
+*   **Test files created:** None
+*   **Known regressions:** None, but a full frontend regression test is required post-refactor.
 
 **Credentials to test flow:**
-*   **Admin User:**  (password was set during creation; if unknown, create a new admin or use password reset).
-*   **Client User:** Register a new user through the UI (e.g., ).
-*   **Stripe:** Use standard test card numbers.
-*   **Twilio (WhatsApp):** Credentials are in  and are functional.
+*   **Admin User:**  / 
+*   **Client User:**  / 
 
 **What agent forgot to execute**
-The agent was actively addressing user-reported issues. No planned tasks were forgotten, but the final verification of the last critical bug fix could not be completed due to tooling issues (browser crashes).</analysis>
+*   The agent did not implement the frontend Pay Now button in  to complete the invoice payment flow. The user explicitly asked about this (do we need to add a pay now button...), but the agent moved on to other user requests (calendars, validation) and then the large refactor, leaving this critical piece of functionality unimplemented.</analysis>
