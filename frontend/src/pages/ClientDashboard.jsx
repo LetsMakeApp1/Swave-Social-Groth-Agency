@@ -9,7 +9,8 @@ import {
   DollarSign, Star, Users, Globe, Smartphone, Share2, Instagram,
   Facebook, Twitter, Music, Plus, ExternalLink, Sparkles, Award,
   PieChart, Activity, RefreshCw, Download, Filter, Search, Heart,
-  MessageCircle, Bookmark, Play, Image, MoreHorizontal, Wifi, WifiOff
+  MessageCircle, Bookmark, Play, Image, MoreHorizontal, Wifi, WifiOff,
+  Hexagon
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
@@ -25,9 +26,9 @@ import axios from 'axios';
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
-// Navigation items for the cockpit
+// Navigation items for the cockpit - Updated with coral theme
 const navItems = [
-  { id: 'cockpit', icon: LayoutDashboard, label: 'Growth Cockpit', color: 'text-swave-secondary' },
+  { id: 'cockpit', icon: LayoutDashboard, label: 'Growth Cockpit', color: 'text-[#FF6B6B]' },
   { id: 'content', icon: FileText, label: 'Content Hub', color: 'text-pink-500' },
   { id: 'performance', icon: BarChart3, label: 'Performance', color: 'text-green-500' },
   { id: 'billing', icon: CreditCard, label: 'Billing', color: 'text-cyan-500' },
