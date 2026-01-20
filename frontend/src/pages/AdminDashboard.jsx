@@ -7045,6 +7045,11 @@ export default function AdminDashboard() {
                 </Card>
               )}
 
+              {/* Drip Campaigns Section */}
+              {settingsTab === 'drip' && (
+                <DripCampaignsPanel />
+              )}
+
               {/* Danger Zone */}
               <Card className="bg-red-500/5 border-red-500/20">
                 <CardHeader>
