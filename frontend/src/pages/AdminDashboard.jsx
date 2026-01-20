@@ -4346,6 +4346,114 @@ export default function AdminDashboard() {
                         </CardContent>
                       </Card>
                     )}
+
+                    {/* Scheduled Auto-Invoicing */}
+                    <Card className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 border-purple-500/30">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="font-outfit text-base flex items-center gap-2">
+                          <Calendar className="w-5 h-5 text-purple-500" />
+                          Scheduled Auto-Invoicing
+                        </CardTitle>
+                        <CardDescription>
+                          Automatically generate monthly invoices on a specific day
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        {loadingSchedule ? (
+                          <div className="flex items-center justify-center py-4">
+                            <Loader2 className="w-6 h-6 animate-spin text-purple-500" />
+                          </div>
+                        ) : scheduleStatus ? (
+                          <div className="space-y-4">
+                            {/* Status Toggle */}
+                            <div className="flex items-center justify-between p-4 bg-swave-bg rounded-lg">
+                              <div className="flex items-center gap-3">
+                                <div className={`w-3 h-3 rounded-full ${scheduleStatus.enabled ? 'bg-green-500 animate-pulse' : 'bg-gray-500'}`} />
+                                <div>
+                                  <p className="font-medium">
+                                    {scheduleStatus.enabled ? 'Auto-Invoicing Active' : 'Auto-Invoicing Disabled'}
+                                  </p>
+                                  <p className="text-xs text-swave-text-muted">
+                                    {scheduleStatus.enabled 
+                                      ? `Runs on day ${scheduleStatus.invoice_day} of each month`
+                                      : 'Enable to auto-generate monthly invoices'}
+                                  </p>
+                                </div>
+                              </div>
+                              <Button
+                                onClick={() => handleToggleSchedule(!scheduleStatus.enabled)}
+                                disabled={savingSchedule}
+                                variant={scheduleStatus.enabled ? "outline" : "default"}
+                                size="sm"
+                                className={scheduleStatus.enabled ? "border-red-500/30 text-red-400 hover:bg-red-500/10" : "bg-green-500 hover:bg-green-600"}
+                              >
+                                {savingSchedule ? <Loader2 className="w-4 h-4 animate-spin" /> : scheduleStatus.enabled ? 'Disable' : 'Enable'}
+                              </Button>
+                            </div>
+
+                            {/* Invoice Day Selector */}
+                            <div className="flex items-center gap-4 p-4 bg-swave-bg rounded-lg">
+                              <div className="flex-1">
+                                <p className="font-medium text-sm">Invoice Day</p>
+                                <p className="text-xs text-swave-text-muted">Day of month to generate invoices</p>
+                              </div>
+                              <Select 
+                                value={String(scheduleStatus.invoice_day)} 
+                                onValueChange={(val) => handleUpdateInvoiceDay(parseInt(val))}
+                                disabled={savingSchedule}
+                              >
+                                <SelectTrigger className="w-24 bg-swave-surface border-swave-border">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {[1, 5, 10, 15, 20, 25, 28].map(d => (
+                                    <SelectItem key={d} value={String(d)}>{d}{d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            {/* Next Run Info */}
+                            {scheduleStatus.enabled && (
+                              <div className="p-3 bg-purple-500/10 rounded-lg border border-purple-500/20">
+                                <p className="text-sm">
+                                  <span className="text-purple-400">Next scheduled run:</span>{' '}
+                                  <span className="font-medium">
+                                    {new Date(scheduleStatus.next_scheduled_run).toLocaleDateString('en-US', {
+                                      weekday: 'long',
+                                      year: 'numeric',
+                                      month: 'long',
+                                      day: 'numeric'
+                                    })}
+                                  </span>
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Recent Runs */}
+                            {scheduleStatus.recent_runs?.length > 0 && (
+                              <div className="space-y-2">
+                                <p className="text-sm font-medium text-swave-text-muted">Recent Runs</p>
+                                <div className="space-y-2 max-h-32 overflow-y-auto">
+                                  {scheduleStatus.recent_runs.slice(0, 5).map((run, i) => (
+                                    <div key={i} className="flex items-center justify-between p-2 bg-swave-bg rounded text-xs">
+                                      <span>{new Date(run.run_date).toLocaleDateString()}</span>
+                                      <span className="text-green-400">{run.invoices_generated} invoices • EC${run.total_amount}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-center py-4">
+                            <Button onClick={loadScheduleStatus} variant="outline" size="sm">
+                              Load Schedule Status
+                            </Button>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
                   </div>
                 </>
               ) : (
