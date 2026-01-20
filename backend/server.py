@@ -482,12 +482,35 @@ async def auto_invoice_scheduler_task():
         # Check every hour
         await asyncio.sleep(3600)
 
+
+async def drip_campaign_scheduler_task():
+    """
+    Scheduled task to process drip campaign emails.
+    Runs every 30 minutes to check for pending emails.
+    """
+    global cleanup_task_running
+    
+    # Wait 2 minutes before starting to let server fully initialize
+    await asyncio.sleep(120)
+    
+    while cleanup_task_running:
+        try:
+            from routes.client_intelligence import process_drip_campaigns
+            await process_drip_campaigns()
+        except Exception as e:
+            logger.error(f"Drip campaign scheduler error: {e}")
+        
+        # Check every 30 minutes
+        await asyncio.sleep(1800)
+
+
 @app.on_event("startup")
 async def startup_tasks():
     logger.info("Starting background tasks...")
     asyncio.create_task(cleanup_expired_media_task())
     asyncio.create_task(check_overdue_invoices_task())
     asyncio.create_task(auto_invoice_scheduler_task())
+    asyncio.create_task(drip_campaign_scheduler_task())
     logger.info("Background tasks started")
 
 @app.on_event("shutdown")
