@@ -3075,18 +3075,18 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-swave-bg flex hex-grid" data-testid="admin-dashboard">
+    <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep flex" data-testid="admin-dashboard">
       {/* Sidebar - Desktop - Glassmorphism */}
-      <aside className="hidden lg:flex flex-col w-64 fixed h-screen glass border-r border-white/5 z-50">
-        <div className="p-5 border-b border-white/5">
+      <aside className="hidden lg:flex flex-col w-64 fixed h-screen glass-card rounded-none border-r border-swave-border/50 z-50">
+        <div className="p-5 border-b border-swave-border/50">
           <Link to="/" className="flex items-center gap-3 group">
             <div className="relative">
-              <div className="hexagon w-12 h-12 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center transition-transform group-hover:scale-105">
-                <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain rounded" />
+              <div className="hex-soft w-12 h-12 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple group-hover:scale-105">
+                <img src={SWAVE_LOGO} alt="SWAVE" className="h-7 w-7 object-contain rounded" />
               </div>
             </div>
             <div>
-              <span className="font-outfit font-bold text-xl gradient-text">SWAVE</span>
+              <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>
               <p className="text-xs text-swave-text-muted font-medium">Growth OS</p>
             </div>
           </Link>
@@ -3099,26 +3099,22 @@ export default function AdminDashboard() {
                 <button
                   onClick={() => { setActiveTab(item.id); setSearchTerm(''); setFilterStatus('all'); }}
                   data-testid={`admin-nav-${item.id}`}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 ${
-                    activeTab === item.id 
-                      ? 'bg-gradient-to-r from-[#FF6B6B]/20 to-[#FF8E53]/10 text-white border border-[#FF6B6B]/30 shadow-glow-coral' 
-                      : 'text-swave-text-muted hover:bg-white/5 hover:text-white'
-                  }`}
+                  className={`sidebar-nav-item w-full ${activeTab === item.id ? 'active' : ''}`}
                 >
-                  <item.icon className={`w-5 h-5 transition-colors ${activeTab === item.id ? 'text-[#FF6B6B]' : ''}`} strokeWidth={1.5} />
+                  <item.icon className={`w-5 h-5 transition-colors ${activeTab === item.id ? 'text-swave-primary' : ''}`} strokeWidth={1.5} />
                   <span className="font-medium text-sm">{item.label}</span>
                   {item.id === 'approvals' && pendingApprovals.length > 0 && (
-                    <span className="ml-auto bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-glow-coral" title="Pending approvals">
+                    <span className="ml-auto badge-gradient">
                       {pendingApprovals.length}
                     </span>
                   )}
                   {item.id === 'communications' && messages.filter(m => m.status === 'open').length > 0 && (
-                    <span className="ml-auto bg-swave-success text-black text-xs font-bold px-2 py-0.5 rounded-full" title="Unread messages">
+                    <span className="ml-auto bg-swave-success/20 text-swave-success text-xs font-bold px-2 py-0.5 rounded-full border border-swave-success/30">
                       {messages.filter(m => m.status === 'open').length}
                     </span>
                   )}
                   {item.id === 'content' && scheduledPosts.length > 0 && (
-                    <span className="ml-auto bg-swave-accent/20 text-swave-accent text-xs font-bold px-2 py-0.5 rounded-full" title="Scheduled posts">
+                    <span className="ml-auto badge-primary">
                       {scheduledPosts.length}
                     </span>
                   )}
@@ -3128,15 +3124,15 @@ export default function AdminDashboard() {
           </ul>
         </nav>
 
-        <div className="p-3 border-t border-white/5">
-          <div className="px-3 py-2 mb-2 rounded-xl bg-white/5">
+        <div className="p-3 border-t border-swave-border/50">
+          <div className="px-3 py-2 mb-2 rounded-xl bg-swave-surface/50">
             <p className="text-xs text-swave-text-muted truncate">{user?.email}</p>
-            <p className="text-xs font-semibold gradient-text">Administrator</p>
+            <p className="text-xs font-semibold gradient-text-primary">Administrator</p>
           </div>
           <Button
             variant="ghost"
             onClick={handleLogout}
-            className="w-full justify-start text-swave-text-muted hover:text-white hover:bg-swave-error/10 rounded-xl transition-all"
+            className="w-full justify-start text-swave-text-muted hover:text-swave-error hover:bg-swave-error/10 rounded-xl transition-all"
             data-testid="admin-logout-btn"
           >
             <LogOut className="w-4 h-4 mr-3" />
