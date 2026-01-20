@@ -5819,120 +5819,336 @@ export default function AdminDashboard() {
                 </Card>
               )}
 
-              {/* Branding Section */}
+              {/* Client Portal Branding Section */}
               {settingsTab === 'branding' && adminSettings?.branding && (
-                <Card className="bg-swave-surface border-swave-border">
-                  <CardHeader>
-                    <CardTitle className="font-outfit text-base">Branding</CardTitle>
-                    <CardDescription>Customize colors and visual identity</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid sm:grid-cols-3 gap-4">
-                      <div>
-                        <Label className="text-xs">Primary Color</Label>
-                        <div className="flex items-center gap-2 mt-1">
-                          <input
-                            type="color"
-                            value={adminSettings.branding.primary_color || '#00d4aa'}
-                            onChange={(e) => updateBrandingSettings('primary_color', e.target.value)}
-                            className="w-10 h-10 rounded cursor-pointer"
-                          />
+                <div className="space-y-6">
+                  {/* Company Identity */}
+                  <Card className="bg-swave-surface border-swave-border">
+                    <CardHeader>
+                      <CardTitle className="font-outfit text-base flex items-center gap-2">
+                        <Globe className="w-5 h-5 text-swave-primary" />
+                        Company Identity
+                      </CardTitle>
+                      <CardDescription>Customize your brand presence in the client portal</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="text-xs">Company Name</Label>
                           <Input
-                            value={adminSettings.branding.primary_color || '#00d4aa'}
-                            onChange={(e) => updateBrandingSettings('primary_color', e.target.value)}
-                            className="bg-swave-bg border-swave-border flex-1"
+                            data-testid="branding-company-name"
+                            value={adminSettings.branding.company_name || 'SWAVE'}
+                            onChange={(e) => updateBrandingSettings('company_name', e.target.value)}
+                            placeholder="Your Company Name"
+                            className="bg-swave-bg border-swave-border mt-1"
                           />
                         </div>
-                      </div>
-                      <div>
-                        <Label className="text-xs">Secondary Color</Label>
-                        <div className="flex items-center gap-2 mt-1">
-                          <input
-                            type="color"
-                            value={adminSettings.branding.secondary_color || '#9B59B6'}
-                            onChange={(e) => updateBrandingSettings('secondary_color', e.target.value)}
-                            className="w-10 h-10 rounded cursor-pointer"
-                          />
+                        <div>
+                          <Label className="text-xs">Tagline</Label>
                           <Input
-                            value={adminSettings.branding.secondary_color || '#9B59B6'}
-                            onChange={(e) => updateBrandingSettings('secondary_color', e.target.value)}
-                            className="bg-swave-bg border-swave-border flex-1"
+                            data-testid="branding-tagline"
+                            value={adminSettings.branding.tagline || 'Growth Operating System'}
+                            onChange={(e) => updateBrandingSettings('tagline', e.target.value)}
+                            placeholder="Your company tagline"
+                            className="bg-swave-bg border-swave-border mt-1"
                           />
                         </div>
                       </div>
-                      <div>
-                        <Label className="text-xs">Accent Color</Label>
-                        <div className="flex items-center gap-2 mt-1">
-                          <input
-                            type="color"
-                            value={adminSettings.branding.accent_color || '#ff6b6b'}
-                            onChange={(e) => updateBrandingSettings('accent_color', e.target.value)}
-                            className="w-10 h-10 rounded cursor-pointer"
-                          />
+                      
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="text-xs">Logo URL</Label>
                           <Input
-                            value={adminSettings.branding.accent_color || '#ff6b6b'}
-                            onChange={(e) => updateBrandingSettings('accent_color', e.target.value)}
-                            className="bg-swave-bg border-swave-border flex-1"
+                            data-testid="branding-logo-url"
+                            value={adminSettings.branding.logo_url || ''}
+                            onChange={(e) => updateBrandingSettings('logo_url', e.target.value)}
+                            placeholder="https://example.com/logo.png"
+                            className="bg-swave-bg border-swave-border mt-1"
+                          />
+                          {adminSettings.branding.logo_url && (
+                            <div className="mt-2 p-2 bg-swave-bg rounded border border-swave-border">
+                              <img 
+                                src={adminSettings.branding.logo_url} 
+                                alt="Logo preview" 
+                                className="h-10 object-contain"
+                                onError={(e) => e.target.style.display = 'none'}
+                              />
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <Label className="text-xs">Favicon URL</Label>
+                          <Input
+                            data-testid="branding-favicon-url"
+                            value={adminSettings.branding.favicon_url || ''}
+                            onChange={(e) => updateBrandingSettings('favicon_url', e.target.value)}
+                            placeholder="https://example.com/favicon.ico"
+                            className="bg-swave-bg border-swave-border mt-1"
                           />
                         </div>
                       </div>
-                    </div>
-
-                    <div className="p-4 bg-swave-bg rounded-lg mt-4">
-                      <Label className="text-sm font-medium mb-2 block">Color Preview</Label>
-                      <div className="flex gap-2">
-                        <div 
-                          className="w-20 h-20 rounded-lg flex items-center justify-center text-white text-xs font-medium"
-                          style={{ backgroundColor: adminSettings.branding.primary_color }}
-                        >
-                          Primary
+                      
+                      {/* White Label Toggle */}
+                      <div className="flex items-center justify-between p-4 bg-swave-bg rounded-lg border border-swave-border">
+                        <div>
+                          <Label className="text-sm font-medium">White Label Mode</Label>
+                          <p className="text-xs text-swave-text-muted mt-1">
+                            Hide "Powered by Swave" branding in client portal
+                          </p>
                         </div>
-                        <div 
-                          className="w-20 h-20 rounded-lg flex items-center justify-center text-white text-xs font-medium"
-                          style={{ backgroundColor: adminSettings.branding.secondary_color }}
+                        <button
+                          data-testid="branding-white-label-toggle"
+                          onClick={() => updateBrandingSettings('white_label', !adminSettings.branding.white_label)}
+                          className={`relative w-12 h-6 rounded-full transition-colors ${
+                            adminSettings.branding.white_label ? 'bg-swave-primary' : 'bg-swave-border'
+                          }`}
                         >
-                          Secondary
+                          <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                            adminSettings.branding.white_label ? 'translate-x-7' : 'translate-x-1'
+                          }`} />
+                        </button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  {/* Color Theme */}
+                  <Card className="bg-swave-surface border-swave-border">
+                    <CardHeader>
+                      <CardTitle className="font-outfit text-base flex items-center gap-2">
+                        <Eye className="w-5 h-5 text-purple-500" />
+                        Color Theme
+                      </CardTitle>
+                      <CardDescription>Customize the visual appearance of your client portal</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid sm:grid-cols-3 gap-4">
+                        <div>
+                          <Label className="text-xs">Primary Color</Label>
+                          <div className="flex items-center gap-2 mt-1">
+                            <input
+                              type="color"
+                              data-testid="branding-primary-color"
+                              value={adminSettings.branding.primary_color || '#00d4aa'}
+                              onChange={(e) => updateBrandingSettings('primary_color', e.target.value)}
+                              className="w-10 h-10 rounded cursor-pointer border-0"
+                            />
+                            <Input
+                              value={adminSettings.branding.primary_color || '#00d4aa'}
+                              onChange={(e) => updateBrandingSettings('primary_color', e.target.value)}
+                              className="bg-swave-bg border-swave-border flex-1"
+                            />
+                          </div>
                         </div>
-                        <div 
-                          className="w-20 h-20 rounded-lg flex items-center justify-center text-white text-xs font-medium"
-                          style={{ backgroundColor: adminSettings.branding.accent_color }}
-                        >
-                          Accent
+                        <div>
+                          <Label className="text-xs">Secondary Color</Label>
+                          <div className="flex items-center gap-2 mt-1">
+                            <input
+                              type="color"
+                              data-testid="branding-secondary-color"
+                              value={adminSettings.branding.secondary_color || '#9B59B6'}
+                              onChange={(e) => updateBrandingSettings('secondary_color', e.target.value)}
+                              className="w-10 h-10 rounded cursor-pointer border-0"
+                            />
+                            <Input
+                              value={adminSettings.branding.secondary_color || '#9B59B6'}
+                              onChange={(e) => updateBrandingSettings('secondary_color', e.target.value)}
+                              className="bg-swave-bg border-swave-border flex-1"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <Label className="text-xs">Accent Color</Label>
+                          <div className="flex items-center gap-2 mt-1">
+                            <input
+                              type="color"
+                              data-testid="branding-accent-color"
+                              value={adminSettings.branding.accent_color || '#ff6b6b'}
+                              onChange={(e) => updateBrandingSettings('accent_color', e.target.value)}
+                              className="w-10 h-10 rounded cursor-pointer border-0"
+                            />
+                            <Input
+                              value={adminSettings.branding.accent_color || '#ff6b6b'}
+                              onChange={(e) => updateBrandingSettings('accent_color', e.target.value)}
+                              className="bg-swave-bg border-swave-border flex-1"
+                            />
+                          </div>
                         </div>
                       </div>
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 gap-4 mt-4">
-                      <div>
-                        <Label className="text-xs">Logo URL</Label>
-                        <Input
-                          value={adminSettings.branding.logo_url || ''}
-                          onChange={(e) => updateBrandingSettings('logo_url', e.target.value)}
-                          placeholder="https://example.com/logo.png"
-                          className="bg-swave-bg border-swave-border mt-1"
-                        />
+                      
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="text-xs">Background Color</Label>
+                          <div className="flex items-center gap-2 mt-1">
+                            <input
+                              type="color"
+                              data-testid="branding-background-color"
+                              value={adminSettings.branding.background_color || '#0a0a0f'}
+                              onChange={(e) => updateBrandingSettings('background_color', e.target.value)}
+                              className="w-10 h-10 rounded cursor-pointer border-0"
+                            />
+                            <Input
+                              value={adminSettings.branding.background_color || '#0a0a0f'}
+                              onChange={(e) => updateBrandingSettings('background_color', e.target.value)}
+                              className="bg-swave-bg border-swave-border flex-1"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <Label className="text-xs">Text Color</Label>
+                          <div className="flex items-center gap-2 mt-1">
+                            <input
+                              type="color"
+                              data-testid="branding-text-color"
+                              value={adminSettings.branding.text_color || '#ffffff'}
+                              onChange={(e) => updateBrandingSettings('text_color', e.target.value)}
+                              className="w-10 h-10 rounded cursor-pointer border-0"
+                            />
+                            <Input
+                              value={adminSettings.branding.text_color || '#ffffff'}
+                              onChange={(e) => updateBrandingSettings('text_color', e.target.value)}
+                              className="bg-swave-bg border-swave-border flex-1"
+                            />
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <Label className="text-xs">Favicon URL</Label>
-                        <Input
-                          value={adminSettings.branding.favicon_url || ''}
-                          onChange={(e) => updateBrandingSettings('favicon_url', e.target.value)}
-                          placeholder="https://example.com/favicon.ico"
-                          className="bg-swave-bg border-swave-border mt-1"
-                        />
+                    </CardContent>
+                  </Card>
+                  
+                  {/* Live Preview */}
+                  <Card className="bg-swave-surface border-swave-border">
+                    <CardHeader>
+                      <CardTitle className="font-outfit text-base flex items-center gap-2">
+                        <Smartphone className="w-5 h-5 text-blue-500" />
+                        Client Portal Preview
+                      </CardTitle>
+                      <CardDescription>See how your branding will look to clients</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div 
+                        className="rounded-xl overflow-hidden border-2 border-swave-border"
+                        style={{ backgroundColor: adminSettings.branding.background_color || '#0a0a0f' }}
+                      >
+                        {/* Mock Header */}
+                        <div 
+                          className="p-4 border-b flex items-center justify-between"
+                          style={{ 
+                            borderColor: adminSettings.branding.primary_color + '40',
+                            backgroundColor: (adminSettings.branding.background_color || '#0a0a0f') + 'ee'
+                          }}
+                        >
+                          <div className="flex items-center gap-3">
+                            {adminSettings.branding.logo_url ? (
+                              <img 
+                                src={adminSettings.branding.logo_url} 
+                                alt="Logo" 
+                                className="h-8 object-contain"
+                                onError={(e) => e.target.style.display = 'none'}
+                              />
+                            ) : (
+                              <div 
+                                className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white"
+                                style={{ backgroundColor: adminSettings.branding.primary_color }}
+                              >
+                                {(adminSettings.branding.company_name || 'S')[0]}
+                              </div>
+                            )}
+                            <div>
+                              <div 
+                                className="font-bold text-sm"
+                                style={{ color: adminSettings.branding.text_color || '#ffffff' }}
+                              >
+                                {adminSettings.branding.company_name || 'SWAVE'}
+                              </div>
+                              <div 
+                                className="text-xs opacity-60"
+                                style={{ color: adminSettings.branding.text_color || '#ffffff' }}
+                              >
+                                {adminSettings.branding.tagline || 'Growth Operating System'}
+                              </div>
+                            </div>
+                          </div>
+                          <div 
+                            className="px-3 py-1.5 rounded-full text-xs font-medium"
+                            style={{ 
+                              backgroundColor: adminSettings.branding.primary_color + '20',
+                              color: adminSettings.branding.primary_color
+                            }}
+                          >
+                            Client Portal
+                          </div>
+                        </div>
+                        
+                        {/* Mock Content */}
+                        <div className="p-6 space-y-4">
+                          <div 
+                            className="text-lg font-bold"
+                            style={{ color: adminSettings.branding.text_color || '#ffffff' }}
+                          >
+                            Welcome back, Client!
+                          </div>
+                          <div className="grid grid-cols-3 gap-3">
+                            {[
+                              { label: 'Posts', value: '24', color: adminSettings.branding.primary_color },
+                              { label: 'Engagement', value: '2.4K', color: adminSettings.branding.secondary_color },
+                              { label: 'Growth', value: '+12%', color: adminSettings.branding.accent_color }
+                            ].map((stat, i) => (
+                              <div 
+                                key={i}
+                                className="p-3 rounded-lg"
+                                style={{ backgroundColor: stat.color + '15' }}
+                              >
+                                <div 
+                                  className="text-xl font-bold"
+                                  style={{ color: stat.color }}
+                                >
+                                  {stat.value}
+                                </div>
+                                <div 
+                                  className="text-xs opacity-60"
+                                  style={{ color: adminSettings.branding.text_color || '#ffffff' }}
+                                >
+                                  {stat.label}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <button
+                            className="w-full py-2.5 rounded-lg text-sm font-medium text-white"
+                            style={{ backgroundColor: adminSettings.branding.primary_color }}
+                          >
+                            View Dashboard
+                          </button>
+                        </div>
+                        
+                        {/* Footer with "Powered by" */}
+                        {!adminSettings.branding.white_label && (
+                          <div 
+                            className="p-3 border-t text-center text-xs opacity-50"
+                            style={{ 
+                              borderColor: adminSettings.branding.primary_color + '20',
+                              color: adminSettings.branding.text_color || '#ffffff'
+                            }}
+                          >
+                            Powered by <span style={{ color: adminSettings.branding.primary_color }}>Swave</span>
+                          </div>
+                        )}
                       </div>
-                    </div>
-
+                    </CardContent>
+                  </Card>
+                  
+                  {/* Save Button */}
+                  <div className="flex justify-end">
                     <Button 
+                      data-testid="save-branding-btn"
                       onClick={() => updateSettings('branding', adminSettings.branding)}
                       disabled={savingSettings}
                       className="bg-swave-primary hover:bg-swave-primary-glow"
                     >
                       {savingSettings ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-                      Save Branding
+                      Save Branding Settings
                     </Button>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               )}
 
               {/* Automations Section */}
