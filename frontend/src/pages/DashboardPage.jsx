@@ -2208,6 +2208,91 @@ export default function DashboardPage() {
                   </CardContent>
                 </Card>
               )}
+
+              {/* AI Monthly Reports Section */}
+              <Card className="bg-swave-surface border-swave-border">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="font-outfit flex items-center gap-2">
+                        <Zap className="w-5 h-5 text-swave-secondary" />
+                        AI Monthly Summaries
+                      </CardTitle>
+                      <CardDescription>AI-generated performance reports written just for you</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {aiReports.length > 0 ? (
+                    <div className="space-y-4">
+                      {aiReports.map((aiReport) => (
+                        <div 
+                          key={aiReport.id} 
+                          className={`p-4 rounded-lg border cursor-pointer transition-all ${
+                            selectedAiReport?.id === aiReport.id 
+                              ? 'border-swave-secondary bg-swave-secondary/5' 
+                              : 'border-swave-border hover:border-swave-primary/30'
+                          }`}
+                          onClick={() => setSelectedAiReport(selectedAiReport?.id === aiReport.id ? null : aiReport)}
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-2">
+                              <FileText className="w-4 h-4 text-swave-secondary" />
+                              <span className="font-medium">{aiReport.period_name}</span>
+                            </div>
+                            <span className="text-xs text-swave-text-muted">
+                              {new Date(aiReport.created_at).toLocaleDateString()}
+                            </span>
+                          </div>
+                          
+                          {selectedAiReport?.id === aiReport.id && (
+                            <div className="mt-4 pt-4 border-t border-swave-border">
+                              <div className="prose prose-sm prose-invert max-w-none">
+                                <div className="whitespace-pre-wrap text-sm text-swave-text-muted leading-relaxed">
+                                  {aiReport.report_text}
+                                </div>
+                              </div>
+                              
+                              {/* Quick Stats from Report */}
+                              {aiReport.stats && (
+                                <div className="mt-4 pt-4 border-t border-swave-border">
+                                  <p className="text-xs font-medium mb-2">Quick Stats</p>
+                                  <div className="grid grid-cols-3 gap-2 text-center">
+                                    <div className="p-2 rounded bg-swave-bg">
+                                      <p className="text-lg font-bold text-swave-primary">
+                                        {aiReport.stats.content?.total_posts || 0}
+                                      </p>
+                                      <p className="text-xs text-swave-text-muted">Posts</p>
+                                    </div>
+                                    <div className="p-2 rounded bg-swave-bg">
+                                      <p className="text-lg font-bold text-swave-secondary">
+                                        {aiReport.stats.engagement?.total || 0}
+                                      </p>
+                                      <p className="text-xs text-swave-text-muted">Engagement</p>
+                                    </div>
+                                    <div className="p-2 rounded bg-swave-bg">
+                                      <p className="text-lg font-bold text-swave-success">
+                                        {aiReport.stats.reviews?.count || 0}
+                                      </p>
+                                      <p className="text-xs text-swave-text-muted">Reviews</p>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-swave-text-muted">
+                      <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                      <p>No monthly reports available yet.</p>
+                      <p className="text-sm mt-1">Your first AI summary will appear after your first month of activity.</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
           )}
 
