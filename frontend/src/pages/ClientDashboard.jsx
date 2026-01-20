@@ -181,7 +181,7 @@ export default function DashboardPage() {
         axios.get(`${API_URL}/client/content`).catch(() => ({ data: { posts: [] } })),
         axios.get(`${API_URL}/client/invoices`).catch(() => ({ data: { invoices: [] } })),
         axios.get(`${API_URL}/client/monthly-reports`).catch(() => ({ data: { reports: [] } })),
-        axios.get(`${API_URL}/client/growth-plans/latest`).catch(() => ({ data: { has_plan: false } }))
+        axios.get(`${API_URL}/growth-plans/latest`).catch(() => ({ data: { has_plan: false } }))
       ]);
       
       setProfile(profileRes.data);
@@ -217,7 +217,7 @@ export default function DashboardPage() {
   const loadAllGrowthPlans = async () => {
     setLoadingPlans(true);
     try {
-      const res = await axios.get(`${API_URL}/client/growth-plans`);
+      const res = await axios.get(`${API_URL}/growth-plans`);
       setAllGrowthPlans(res.data?.plans || []);
     } catch (error) {
       console.error('Failed to load growth plans:', error);
