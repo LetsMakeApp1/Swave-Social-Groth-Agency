@@ -619,15 +619,30 @@ export const ContentSection = ({
                 <div>
                   <Label className="text-xs mb-2 block">Media</Label>
                   <div className="flex gap-2 flex-wrap">
-                    {editingPost.media_urls.filter(url => url).map((url, idx) => (
-                      <div key={idx} className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg">
-                        {typeof url === 'string' && (url.includes('.mp4') || url.includes('video')) ? (
-                          <video src={url} className="w-full h-full object-cover" preload="metadata" />
-                        ) : (
-                          <img src={url} alt="" className="w-full h-full object-cover" />
-                        )}
-                      </div>
-                    ))}
+                    {editingPost.media_urls.filter(item => item).map((item, idx) => {
+                      // Handle both object format {url, is_video} and string format
+                      const mediaUrl = typeof item === 'object' ? item.url : item;
+                      const isVideo = typeof item === 'object' 
+                        ? item.is_video 
+                        : (typeof mediaUrl === 'string' && (mediaUrl.includes('.mp4') || mediaUrl.includes('video')));
+                      
+                      return (
+                        <div key={idx} className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg relative">
+                          {isVideo ? (
+                            <>
+                              <video src={mediaUrl} className="w-full h-full object-cover" preload="metadata" muted playsInline />
+                              <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                                <div className="w-6 h-6 rounded-full bg-white/80 flex items-center justify-center">
+                                  <div className="w-0 h-0 border-l-[6px] border-l-swave-bg border-y-[4px] border-y-transparent ml-0.5" />
+                                </div>
+                              </div>
+                            </>
+                          ) : (
+                            <img src={mediaUrl} alt="" className="w-full h-full object-cover" />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
