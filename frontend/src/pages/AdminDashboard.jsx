@@ -2236,6 +2236,47 @@ export default function AdminDashboard() {
           {/* ============== CLIENTS TAB ============== */}
           {activeTab === 'clients' && !selectedClient && (
             <div className="space-y-4">
+              {/* At-Risk Clients Alert */}
+              {healthSummary && healthSummary.count > 0 && (
+                <Card className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border-yellow-500/30">
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-yellow-500/20 flex items-center justify-center flex-shrink-0">
+                        <AlertTriangle className="w-5 h-5 text-yellow-500" />
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-sm flex items-center gap-2">
+                          {healthSummary.count} Client{healthSummary.count > 1 ? 's' : ''} Need Attention
+                          <span className="text-xs font-normal text-swave-text-muted">Health Score &lt; 70</span>
+                        </h4>
+                        <div className="mt-2 space-y-1">
+                          {healthSummary.at_risk_clients?.slice(0, 3).map((c, i) => (
+                            <div key={i} className="flex items-center justify-between text-sm">
+                              <span className="text-swave-text-muted">{c.client_name}</span>
+                              <div className="flex items-center gap-2">
+                                <span className={`text-xs px-1.5 py-0.5 rounded ${
+                                  c.risk_level === 'critical' ? 'bg-red-500/20 text-red-400' : 'bg-yellow-500/20 text-yellow-400'
+                                }`}>
+                                  {c.health_score}/100
+                                </span>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="h-6 text-xs"
+                                  onClick={() => loadClientDetails(c.client_id)}
+                                >
+                                  View
+                                </Button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Search & Filter Bar */}
               <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
