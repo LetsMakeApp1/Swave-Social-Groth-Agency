@@ -4511,6 +4511,162 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
               )}
+
+              {/* Edit Post Modal */}
+              {editingPost && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setEditingPost(null)}>
+                  <div className="bg-swave-surface border border-swave-border rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()} data-testid="edit-post-modal">
+                    <div className="flex items-center justify-between mb-6">
+                      <h3 className="font-outfit font-semibold text-lg">Edit Content Post</h3>
+                      <Button variant="ghost" size="sm" onClick={() => setEditingPost(null)}>
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="text-xs">Client</Label>
+                          <Select 
+                            value={editingPost.client_id} 
+                            onValueChange={(v) => setEditingPost({...editingPost, client_id: v})}
+                          >
+                            <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                              <SelectValue placeholder="Select client" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {clients.map(c => (
+                                <SelectItem key={c.id} value={c.id}>{c.business_name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label className="text-xs">Platform</Label>
+                          <Select 
+                            value={editingPost.platform} 
+                            onValueChange={(v) => setEditingPost({...editingPost, platform: v})}
+                          >
+                            <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="instagram">Instagram</SelectItem>
+                              <SelectItem value="facebook">Facebook</SelectItem>
+                              <SelectItem value="tiktok">TikTok</SelectItem>
+                              <SelectItem value="twitter">Twitter/X</SelectItem>
+                              <SelectItem value="linkedin">LinkedIn</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <Label className="text-xs">Title</Label>
+                        <Input 
+                          value={editingPost.title || ''}
+                          onChange={(e) => setEditingPost({...editingPost, title: e.target.value})}
+                          className="bg-swave-bg border-swave-border mt-1"
+                          placeholder="Post title"
+                        />
+                      </div>
+                      
+                      <div>
+                        <Label className="text-xs">Content</Label>
+                        <Textarea 
+                          value={editingPost.content || ''}
+                          onChange={(e) => setEditingPost({...editingPost, content: e.target.value})}
+                          className="bg-swave-bg border-swave-border mt-1"
+                          rows={5}
+                          placeholder="Post content/caption"
+                        />
+                      </div>
+                      
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="text-xs">Status</Label>
+                          <Select 
+                            value={editingPost.status} 
+                            onValueChange={(v) => setEditingPost({...editingPost, status: v})}
+                          >
+                            <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="draft">Draft</SelectItem>
+                              <SelectItem value="pending_review">Pending Review</SelectItem>
+                              <SelectItem value="approved">Approved</SelectItem>
+                              <SelectItem value="scheduled">Scheduled</SelectItem>
+                              <SelectItem value="published">Published</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label className="text-xs">Scheduled Date</Label>
+                          <Input 
+                            type="date"
+                            value={editingPost.scheduled_date?.split('T')[0] || ''}
+                            onChange={(e) => setEditingPost({...editingPost, scheduled_date: e.target.value})}
+                            className="bg-swave-bg border-swave-border mt-1"
+                          />
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <Label className="text-xs">Hashtags</Label>
+                        <Input 
+                          value={editingPost.hashtags || ''}
+                          onChange={(e) => setEditingPost({...editingPost, hashtags: e.target.value})}
+                          className="bg-swave-bg border-swave-border mt-1"
+                          placeholder="#hashtag1 #hashtag2"
+                        />
+                      </div>
+                      
+                      {editingPost.client_feedback && (
+                        <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+                          <p className="text-xs text-yellow-500 font-medium mb-1">Client Feedback:</p>
+                          <p className="text-sm">{editingPost.client_feedback}</p>
+                        </div>
+                      )}
+                      
+                      {/* Media Preview */}
+                      {editingPost.media_urls?.length > 0 && (
+                        <div>
+                          <Label className="text-xs mb-2 block">Media</Label>
+                          <div className="flex gap-2 flex-wrap">
+                            {editingPost.media_urls.map((url, idx) => (
+                              <div key={idx} className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg">
+                                <img src={url} alt="" className="w-full h-full object-cover" />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      <div className="flex gap-2 pt-4">
+                        <Button 
+                          onClick={async () => {
+                            try {
+                              await axios.put(`${API_URL}/admin/content/${editingPost.id}`, editingPost);
+                              toast.success('Post updated!');
+                              loadAllData();
+                              setEditingPost(null);
+                            } catch (err) {
+                              toast.error('Failed to update post');
+                            }
+                          }} 
+                          className="flex-1 bg-swave-primary hover:bg-swave-primary-glow"
+                        >
+                          Save Changes
+                        </Button>
+                        <Button variant="outline" onClick={() => setEditingPost(null)} className="border-swave-border">
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
