@@ -723,6 +723,14 @@ export default function AdminDashboard() {
   const [upsellOpportunities, setUpsellOpportunities] = useState(null);
   const [loadingRevenue, setLoadingRevenue] = useState(false);
   
+  // Billing Intelligence state
+  const [generatingInvoices, setGeneratingInvoices] = useState(false);
+  const [autoInvoiceResults, setAutoInvoiceResults] = useState(null);
+  const [reconciliationData, setReconciliationData] = useState(null);
+  const [loadingReconciliation, setLoadingReconciliation] = useState(false);
+  const [underBilledData, setUnderBilledData] = useState(null);
+  const [loadingUnderBilled, setLoadingUnderBilled] = useState(false);
+  
   // Refs for click-outside handling
   const notificationsRef = useRef(null);
   
