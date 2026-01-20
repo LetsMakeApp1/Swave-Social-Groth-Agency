@@ -2302,13 +2302,6 @@ async def get_analytics_dashboard_summary(admin: dict = Depends(require_admin)):
         "generated_at": now.isoformat()
     }
 
-            "growth_plan": growth_plan_doc
-        }
-        
-    except Exception as e:
-        logger.error(f"Growth plan generation error: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to generate growth plan: {str(e)}")
-
 
 @router.get("/growth-plan/{client_id}")
 async def get_growth_plans(client_id: str, admin: dict = Depends(require_admin)):
