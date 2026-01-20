@@ -2556,13 +2556,27 @@ export default function AdminDashboard() {
   };
 
   // Content actions
+  const [postValidation, setPostValidation] = useState({ client_id: false, title: false, content: false, platforms: false });
+  
+  const validatePostForm = () => {
+    const errors = {
+      client_id: !newPost.client_id,
+      title: !newPost.title?.trim(),
+      content: !newPost.content?.trim(),
+      platforms: !newPost.platforms || newPost.platforms.length === 0
+    };
+    setPostValidation(errors);
+    return !Object.values(errors).some(Boolean);
+  };
+  
   const createPost = async () => {
-    if (!newPost.client_id || !newPost.title || !newPost.content) {
-      toast.error('Please fill all required fields');
-      return;
-    }
-    if (!newPost.platforms || newPost.platforms.length === 0) {
-      toast.error('Please select at least one platform');
+    if (!validatePostForm()) {
+      const missing = [];
+      if (!newPost.client_id) missing.push('Client');
+      if (!newPost.title?.trim()) missing.push('Title');
+      if (!newPost.content?.trim()) missing.push('Caption');
+      if (!newPost.platforms?.length) missing.push('Platform');
+      toast.error(`Please fill required fields: ${missing.join(', ')}`);
       return;
     }
     try {
@@ -2575,6 +2589,7 @@ export default function AdminDashboard() {
       }
       toast.success(`Post created for ${newPost.platforms.length} platform(s)`);
       setNewPost({ client_id: '', title: '', content: '', platforms: ['instagram'], status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
+      setPostValidation({ client_id: false, title: false, content: false, platforms: false });
       loadAllData();
     } catch (error) {
       toast.error('Failed to create post');
