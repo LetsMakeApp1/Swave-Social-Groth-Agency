@@ -5907,7 +5907,7 @@ export default function AdminDashboard() {
                       {invoices.map((invoice) => {
                         const status = statusConfig[invoice.status] || statusConfig.pending;
                         return (
-                          <div key={invoice.id} className="p-4 bg-swave-bg rounded-lg">
+                          <div key={invoice.id} className="p-4 bg-swave-bg rounded-lg" data-testid={`invoice-${invoice.id}`}>
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div>
                                 <div className="flex items-center gap-2">
@@ -5935,10 +5935,13 @@ export default function AdminDashboard() {
                                     <SelectItem value="cancelled">Cancel</SelectItem>
                                   </SelectContent>
                                 </Select>
-                                <Button variant="ghost" size="sm" onClick={() => setEditingInvoice(invoice)}>
+                                <Button variant="ghost" size="sm" onClick={() => setViewingInvoice(invoice)} data-testid={`view-invoice-${invoice.id}`}>
+                                  <Eye className="w-4 h-4 text-swave-primary" />
+                                </Button>
+                                <Button variant="ghost" size="sm" onClick={() => setEditingInvoice(invoice)} data-testid={`edit-invoice-${invoice.id}`}>
                                   <Edit className="w-4 h-4 text-blue-500" />
                                 </Button>
-                                <Button variant="ghost" size="sm" onClick={() => deleteInvoice(invoice.id)}>
+                                <Button variant="ghost" size="sm" onClick={() => deleteInvoice(invoice.id)} data-testid={`delete-invoice-${invoice.id}`}>
                                   <Trash2 className="w-4 h-4 text-red-500" />
                                 </Button>
                               </div>
