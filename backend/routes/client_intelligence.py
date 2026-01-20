@@ -1597,6 +1597,33 @@ async def get_overdue_invoices(admin: dict = Depends(require_admin)):
             if days_overdue > 0:
                 overdue_items.append({
                     "invoice_id": inv.get("id"),
+                    "invoice_number": inv.get("invoice_number"),
+                    "client_id": inv.get("client_id"),
+                    "client_name": inv.get("client_name"),
+                    "amount": amount,
+                    "due_date": inv.get("due_date"),
+                    "days_overdue": days_overdue,
+                    "aging_bucket": bucket,
+                    "status": inv.get("status")
+                })
+        except Exception:
+            continue
+    
+    # Sort by days overdue (most overdue first)
+    overdue_items.sort(key=lambda x: x["days_overdue"], reverse=True)
+    
+    total_overdue = sum(item["amount"] for item in overdue_items)
+    
+    return {
+        "summary": {
+            "total_overdue_amount": total_overdue,
+            "overdue_invoice_count": len(overdue_items),
+            "average_days_overdue": round(sum(i["days_overdue"] for i in overdue_items) / len(overdue_items), 1) if overdue_items else 0
+        },
+        "aging_analysis": aging_buckets,
+        "overdue_invoices": overdue_items,
+        "generated_at": now.isoformat()
+    }
 
 
 # ============== AUTO-RECYCLE WINNING CONTENT ==============
