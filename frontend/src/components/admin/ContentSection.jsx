@@ -69,6 +69,8 @@ export const ContentSection = ({
   handleMediaUpload,
   uploadingMedia,
 }) => {
+  const [previewMedia, setPreviewMedia] = useState(null);
+  
   return (
     <div className="space-y-6">
       {/* Create Post Form */}
