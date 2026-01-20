@@ -822,6 +822,14 @@ export default function AdminDashboard() {
         console.log('Templates not loaded:', e);
       }
       
+      // Load client health summary
+      try {
+        const healthRes = await axios.get(`${API_URL}/intelligence/at-risk-clients`);
+        setHealthSummary(healthRes.data);
+      } catch (e) {
+        console.log('Health data not loaded:', e);
+      }
+      
       // Generate actionable notifications from loaded data
       const actionableNotifs = generateNotifications({
         content: contentRes.data.posts || [],
