@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Badge } from '../components/ui/badge';
 import { Progress } from '../components/ui/progress';
 import { DatePicker } from '../components/ui/date-picker';
+import { ContentCalendar } from '../components/admin/ContentCalendar';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import axios from 'axios';
