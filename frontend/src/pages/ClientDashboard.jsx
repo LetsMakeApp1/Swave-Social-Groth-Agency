@@ -200,6 +200,12 @@ export default function DashboardPage() {
         setGrowthPlan(growthPlanRes.data.plan);
       }
       
+      // Check if client needs onboarding (new user or hasn't completed)
+      const hasCompletedOnboarding = localStorage.getItem(`swave_onboarding_${user?.id}`);
+      if (!hasCompletedOnboarding && profileRes.data) {
+        setShowOnboarding(true);
+      }
+      
       // Generate notifications
       const newNotifs = [];
       const pending = (contentRes.data?.posts || []).filter(p => p.status === 'pending_review');
