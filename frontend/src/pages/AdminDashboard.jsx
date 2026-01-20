@@ -4848,7 +4848,7 @@ export default function AdminDashboard() {
                         <div>
                           <Label className="text-sm font-medium">White Label Mode</Label>
                           <p className="text-xs text-swave-text-muted mt-1">
-                            Hide "Powered by Swave" branding in client portal
+                            Hide &quot;Powered by Swave&quot; branding in client portal
                           </p>
                         </div>
                         <button
