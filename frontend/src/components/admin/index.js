@@ -2,3 +2,4 @@ export { ContentCalendar } from './ContentCalendar';
 export { AnalyticsDashboard } from './AnalyticsDashboard';
 export { DripCampaignsPanel } from './DripCampaignsPanel';
 export { HexIcon, GlassCard, StatCard, defaultAnimateProps } from './SharedComponents';
+export { InvoicesSection } from './InvoicesSection';
