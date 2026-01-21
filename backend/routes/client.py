@@ -172,14 +172,25 @@ async def update_onboarding_item(item_id: str, status: str, current_user: dict =
 
 @router.get("/client/invoices")
 async def get_client_invoices(current_user: dict = Depends(get_current_user)):
-    """Get client payment history and upcoming charges"""
+    """Get client payment history, outstanding invoices, and upcoming charges"""
+    user_id = current_user.get("user_id") or current_user.get("id")
+    user_email = current_user.get("email")
+    
+    # Get payment transactions
     payments = await db.payment_transactions.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    # Get invoices created for this client
+    invoices = await db.invoices.find(
+        {"$or": [{"client_id": user_id}, {"client_email": user_email}]},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
     
     tier = current_user.get("tier", "growth")
     tier_info = PRICING_TIERS.get(tier, PRICING_TIERS["growth"])
     
     return {
         "payments": payments,
+        "invoices": invoices,
         "upcoming": {
             "monthly_charge": tier_info["monthly_cost"],
             "next_charge_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
