@@ -274,6 +274,69 @@ async def stripe_webhook(request: Request):
         logger.error(f"Webhook error: {e}")
         return {"status": "error", "message": str(e)}
 
+@router.post("/payments/verify-payment")
+async def verify_payment(request: Request, current_user: dict = Depends(get_current_user)):
+    """Verify payment status and update invoice if paid - called after Stripe redirect"""
+    try:
+        body = await request.json()
+        invoice_id = body.get("invoice_id")
+        
+        if not invoice_id:
+            raise HTTPException(status_code=400, detail="Invoice ID required")
+        
+        # Find the transaction for this invoice
+        transaction = await db.payment_transactions.find_one({
+            "invoice_id": invoice_id,
+            "type": "invoice_payment"
+        }, sort=[("created_at", -1)])
+        
+        if not transaction:
+            return {"status": "not_found", "message": "No payment transaction found"}
+        
+        session_id = transaction.get("session_id")
+        if not session_id:
+            return {"status": "error", "message": "No session ID found"}
+        
+        # Verify with Stripe
+        host_url = os.environ.get("REACT_APP_BACKEND_URL", str(request.base_url).rstrip('/'))
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        
+        # Get session status from Stripe
+        session_status = await stripe_checkout.get_session_status(session_id)
+        
+        if session_status and session_status.payment_status == "paid":
+            # Update the invoice
+            await db.invoices.update_one(
+                {"id": invoice_id},
+                {"$set": {
+                    "status": "paid",
+                    "paid_at": datetime.now(timezone.utc).isoformat(),
+                    "payment_method": "stripe",
+                    "payment_session_id": session_id,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            # Update transaction
+            await db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {"$set": {
+                    "status": "completed",
+                    "payment_status": "paid",
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            logger.info(f"Verified and updated invoice {invoice_id} to paid status")
+            return {"status": "paid", "invoice_id": invoice_id}
+        else:
+            return {"status": session_status.payment_status if session_status else "unknown"}
+            
+    except Exception as e:
+        logger.error(f"Payment verification error: {e}")
+        return {"status": "error", "message": str(e)}
+
 # ============== PRICING ROUTES ==============
 
 @router.get("/pricing/tiers")
