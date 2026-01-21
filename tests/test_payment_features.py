@@ -23,7 +23,8 @@ class TestPaymentEndpoints:
             "password": "demoadmin"
         })
         if login_response.status_code == 200:
-            self.admin_token = login_response.json().get("token")
+            data = login_response.json()
+            self.admin_token = data.get("access_token") or data.get("token")
             self.admin_headers = {"Authorization": f"Bearer {self.admin_token}"}
         else:
             self.admin_token = None
@@ -35,7 +36,8 @@ class TestPaymentEndpoints:
             "password": "democlient"
         })
         if client_login.status_code == 200:
-            self.client_token = client_login.json().get("token")
+            data = client_login.json()
+            self.client_token = data.get("access_token") or data.get("token")
             self.client_headers = {"Authorization": f"Bearer {self.client_token}"}
         else:
             self.client_token = None
