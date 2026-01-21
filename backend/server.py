@@ -504,6 +504,155 @@ async def drip_campaign_scheduler_task():
         await asyncio.sleep(1800)
 
 
+async def payment_reminder_scheduler_task():
+    """Send automated payment reminder emails for upcoming and overdue invoices"""
+    while True:
+        try:
+            # Get notification settings
+            settings = await db.admin_settings.find_one({}, {"_id": 0})
+            notifications = settings.get("notifications", {}) if settings else {}
+            
+            if not notifications.get("payment_reminders_enabled"):
+                await asyncio.sleep(3600)  # Check every hour if disabled
+                continue
+            
+            reminder_days_before = notifications.get("reminder_days_before", 3)
+            overdue_reminder_days = notifications.get("overdue_reminder_days", 3)
+            send_on_due_date = notifications.get("reminder_on_due_date", True)
+            include_payment_link = notifications.get("include_payment_link", True)
+            
+            today = datetime.now(timezone.utc).date()
+            
+            # Find invoices needing reminders
+            invoices = await db.invoices.find({
+                "status": {"$in": ["pending", "unpaid", "overdue"]}
+            }, {"_id": 0}).to_list(500)
+            
+            for invoice in invoices:
+                due_date_str = invoice.get("due_date")
+                if not due_date_str:
+                    continue
+                    
+                try:
+                    due_date = datetime.fromisoformat(due_date_str.replace('Z', '+00:00')).date()
+                except:
+                    continue
+                
+                client_email = invoice.get("client_email")
+                if not client_email:
+                    # Try to get from client record
+                    client = await db.users.find_one({"id": invoice.get("client_id")}, {"email": 1})
+                    if client:
+                        client_email = client.get("email")
+                
+                if not client_email:
+                    continue
+                
+                days_until_due = (due_date - today).days
+                last_reminder = invoice.get("last_reminder_sent")
+                
+                should_send = False
+                reminder_type = None
+                
+                # Check if we should send a reminder
+                if days_until_due == reminder_days_before and not invoice.get("pre_due_reminder_sent"):
+                    should_send = True
+                    reminder_type = "upcoming"
+                elif days_until_due == 0 and send_on_due_date and not invoice.get("due_date_reminder_sent"):
+                    should_send = True
+                    reminder_type = "due_today"
+                elif days_until_due < 0:  # Overdue
+                    if last_reminder:
+                        try:
+                            last_date = datetime.fromisoformat(last_reminder.replace('Z', '+00:00')).date()
+                            days_since_last = (today - last_date).days
+                            if days_since_last >= overdue_reminder_days:
+                                should_send = True
+                                reminder_type = "overdue"
+                        except:
+                            should_send = True
+                            reminder_type = "overdue"
+                    else:
+                        should_send = True
+                        reminder_type = "overdue"
+                
+                if should_send and RESEND_API_KEY:
+                    try:
+                        # Build payment link
+                        payment_link = ""
+                        if include_payment_link:
+                            payment_link = f"{FRONTEND_URL}/client?tab=billing&pay={invoice.get('id')}"
+                        
+                        # Determine email subject and content
+                        if reminder_type == "upcoming":
+                            subject = f"Payment Reminder: Invoice #{invoice.get('invoice_number')} due in {days_until_due} days"
+                            message = f"This is a friendly reminder that your invoice #{invoice.get('invoice_number')} for EC${invoice.get('amount')} is due on {due_date.strftime('%B %d, %Y')}."
+                        elif reminder_type == "due_today":
+                            subject = f"Payment Due Today: Invoice #{invoice.get('invoice_number')}"
+                            message = f"Your invoice #{invoice.get('invoice_number')} for EC${invoice.get('amount')} is due today."
+                        else:  # overdue
+                            days_overdue = abs(days_until_due)
+                            subject = f"Overdue Payment: Invoice #{invoice.get('invoice_number')} ({days_overdue} days overdue)"
+                            message = f"Your invoice #{invoice.get('invoice_number')} for EC${invoice.get('amount')} is now {days_overdue} days overdue. Please pay as soon as possible to avoid service interruption."
+                        
+                        # Send email
+                        resend.api_key = RESEND_API_KEY
+                        html_content = f"""
+                        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                            <div style="background: linear-gradient(135deg, #00d4aa 0%, #7B61FF 100%); padding: 20px; text-align: center;">
+                                <h1 style="color: white; margin: 0;">SWAVE</h1>
+                            </div>
+                            <div style="padding: 30px; background: #0a0a0f; color: white;">
+                                <h2 style="color: #00d4aa;">Payment {reminder_type.replace('_', ' ').title()}</h2>
+                                <p style="font-size: 16px; line-height: 1.6;">{message}</p>
+                                <div style="background: #1a1a2e; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                                    <p style="margin: 5px 0;"><strong>Invoice:</strong> #{invoice.get('invoice_number')}</p>
+                                    <p style="margin: 5px 0;"><strong>Amount:</strong> EC${invoice.get('amount')}</p>
+                                    <p style="margin: 5px 0;"><strong>Due Date:</strong> {due_date.strftime('%B %d, %Y')}</p>
+                                    <p style="margin: 5px 0;"><strong>Description:</strong> {invoice.get('description', 'Monthly Service')}</p>
+                                </div>
+                                {f'<a href="{payment_link}" style="display: inline-block; background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%); color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; margin-top: 10px;">Pay Now →</a>' if payment_link else ''}
+                            </div>
+                            <div style="padding: 20px; text-align: center; color: #666; font-size: 12px;">
+                                <p>Questions? Reply to this email or contact support.</p>
+                            </div>
+                        </div>
+                        """
+                        
+                        resend.Emails.send({
+                            "from": SENDER_EMAIL,
+                            "to": client_email,
+                            "subject": subject,
+                            "html": html_content
+                        })
+                        
+                        # Update invoice with reminder info
+                        update_data = {
+                            "last_reminder_sent": datetime.now(timezone.utc).isoformat(),
+                            "last_reminder_type": reminder_type
+                        }
+                        if reminder_type == "upcoming":
+                            update_data["pre_due_reminder_sent"] = True
+                        elif reminder_type == "due_today":
+                            update_data["due_date_reminder_sent"] = True
+                        
+                        await db.invoices.update_one(
+                            {"id": invoice.get("id")},
+                            {"$set": update_data}
+                        )
+                        
+                        logger.info(f"Payment reminder sent for invoice {invoice.get('invoice_number')} to {client_email}")
+                        
+                    except Exception as e:
+                        logger.error(f"Failed to send payment reminder: {e}")
+            
+        except Exception as e:
+            logger.error(f"Payment reminder scheduler error: {e}")
+        
+        # Check every hour
+        await asyncio.sleep(3600)
+
+
 @app.on_event("startup")
 async def startup_tasks():
     logger.info("Starting background tasks...")
