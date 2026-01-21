@@ -7,3 +7,4 @@ export { ContentSection } from './ContentSection';
 export { ApprovalsSection, TeamSection } from './TeamAndApprovals';
 export { SettingsSection } from './SettingsSection';
 export { RevenueSection } from './RevenueSection';
+export { CommunicationsSection } from './CommunicationsSection';
