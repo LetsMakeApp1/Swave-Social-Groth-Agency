@@ -288,6 +288,30 @@ export default function DashboardPage() {
     navigate('/login');
   };
 
+  // Handle one-click invoice payment
+  const handlePayInvoice = async (invoice) => {
+    setPayingInvoiceId(invoice.id);
+    try {
+      const response = await axios.post(`${API_URL}/payments/invoice-checkout`, {
+        invoice_id: invoice.id,
+        origin_url: window.location.origin
+      });
+      
+      if (response.data?.url) {
+        // Redirect to Stripe checkout
+        window.location.href = response.data.url;
+      } else {
+        throw new Error('No checkout URL received');
+      }
+    } catch (error) {
+      console.error('Payment error:', error);
+      toast.error('Payment failed', {
+        description: error.response?.data?.detail || 'Unable to process payment. Please try again.'
+      });
+      setPayingInvoiceId(null);
+    }
+  };
+
   // Computed values
   const tier = tierConfig[profile?.user?.tier] || tierConfig.growth;
   const pendingApprovals = contentPosts.filter(p => p.status === 'pending_review');
