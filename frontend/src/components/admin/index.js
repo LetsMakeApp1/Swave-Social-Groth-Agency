@@ -6,3 +6,4 @@ export { InvoicesSection } from './InvoicesSection';
 export { ContentSection } from './ContentSection';
 export { ApprovalsSection, TeamSection } from './TeamAndApprovals';
 export { SettingsSection } from './SettingsSection';
+export { RevenueSection } from './RevenueSection';
