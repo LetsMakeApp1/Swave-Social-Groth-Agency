@@ -5,3 +5,4 @@ export { HexIcon, GlassCard, StatCard, defaultAnimateProps } from './SharedCompo
 export { InvoicesSection } from './InvoicesSection';
 export { ContentSection } from './ContentSection';
 export { ApprovalsSection, TeamSection } from './TeamAndApprovals';
+export { SettingsSection } from './SettingsSection';
