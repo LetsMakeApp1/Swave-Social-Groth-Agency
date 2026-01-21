@@ -453,9 +453,6 @@ export default function HomePage() {
                         <step.icon className="w-8 h-8 md:w-10 md:h-10 text-swave-primary" />
                       </div>
                     </div>
-                    <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-gradient-to-br from-swave-cta to-swave-cta-pink flex items-center justify-center text-xs font-bold text-white">
-                      {i + 1}
-                    </div>
                   </div>
                   <h3 className="font-outfit font-bold text-lg mb-1">{step.title}</h3>
                   <p className="text-sm text-swave-text-muted">{step.desc}</p>
