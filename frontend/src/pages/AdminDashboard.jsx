@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Badge } from '../components/ui/badge';
 import { Progress } from '../components/ui/progress';
 import { DatePicker } from '../components/ui/date-picker';
-import { ContentCalendar, AnalyticsDashboard, DripCampaignsPanel, HexIcon, GlassCard, StatCard, defaultAnimateProps, InvoicesSection, ContentSection, ApprovalsSection, TeamSection, SettingsSection, RevenueSection, CommunicationsSection } from '../components/admin';
+import { ContentCalendar, AnalyticsDashboard, DripCampaignsPanel, HexIcon, GlassCard, StatCard, defaultAnimateProps, InvoicesSection, ContentSection, ApprovalsSection, TeamSection, SettingsSection, RevenueSection, CommunicationsSection, ReviewsSection } from '../components/admin';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import axios from 'axios';
