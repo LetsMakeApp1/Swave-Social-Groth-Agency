@@ -652,6 +652,102 @@ export const SettingsSection = ({
               )}
             </div>
 
+            {/* Payment Reminder Settings */}
+            <div className="p-4 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-lg border border-blue-500/20 mt-4">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="font-medium text-sm flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-blue-500" />
+                    Automated Payment Reminders
+                  </p>
+                  <p className="text-xs text-swave-text-muted">Send email reminders for upcoming and overdue invoices</p>
+                </div>
+                <button
+                  onClick={() => updateNotificationSettings('payment_reminders_enabled', !adminSettings.notifications.payment_reminders_enabled)}
+                  className={`w-12 h-6 rounded-full transition-colors ${
+                    adminSettings.notifications.payment_reminders_enabled ? 'bg-swave-primary' : 'bg-swave-border'
+                  }`}
+                >
+                  <div className={`w-5 h-5 rounded-full bg-white transition-transform transform ${
+                    adminSettings.notifications.payment_reminders_enabled ? 'translate-x-6' : 'translate-x-0.5'
+                  }`} />
+                </button>
+              </div>
+              
+              {adminSettings.notifications.payment_reminders_enabled && (
+                <div className="space-y-3">
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs">First Reminder (days before due)</Label>
+                      <Select
+                        value={String(adminSettings.notifications.reminder_days_before || 3)}
+                        onValueChange={(v) => updateNotificationSettings('reminder_days_before', parseInt(v))}
+                      >
+                        <SelectTrigger className="bg-swave-surface border-swave-border mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">1 day before</SelectItem>
+                          <SelectItem value="2">2 days before</SelectItem>
+                          <SelectItem value="3">3 days before</SelectItem>
+                          <SelectItem value="5">5 days before</SelectItem>
+                          <SelectItem value="7">7 days before</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Overdue Reminder Frequency</Label>
+                      <Select
+                        value={String(adminSettings.notifications.overdue_reminder_days || 3)}
+                        onValueChange={(v) => updateNotificationSettings('overdue_reminder_days', parseInt(v))}
+                      >
+                        <SelectTrigger className="bg-swave-surface border-swave-border mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">Every day</SelectItem>
+                          <SelectItem value="3">Every 3 days</SelectItem>
+                          <SelectItem value="7">Every week</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-2 bg-swave-surface rounded">
+                    <div>
+                      <p className="text-xs font-medium">Send on due date</p>
+                    </div>
+                    <button
+                      onClick={() => updateNotificationSettings('reminder_on_due_date', !adminSettings.notifications.reminder_on_due_date)}
+                      className={`w-10 h-5 rounded-full transition-colors ${
+                        adminSettings.notifications.reminder_on_due_date !== false ? 'bg-swave-primary' : 'bg-swave-border'
+                      }`}
+                    >
+                      <div className={`w-4 h-4 rounded-full bg-white transition-transform transform ${
+                        adminSettings.notifications.reminder_on_due_date !== false ? 'translate-x-5' : 'translate-x-0.5'
+                      }`} />
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-2 bg-swave-surface rounded">
+                    <div>
+                      <p className="text-xs font-medium">Include direct payment link</p>
+                    </div>
+                    <button
+                      onClick={() => updateNotificationSettings('include_payment_link', !adminSettings.notifications.include_payment_link)}
+                      className={`w-10 h-5 rounded-full transition-colors ${
+                        adminSettings.notifications.include_payment_link !== false ? 'bg-swave-primary' : 'bg-swave-border'
+                      }`}
+                    >
+                      <div className={`w-4 h-4 rounded-full bg-white transition-transform transform ${
+                        adminSettings.notifications.include_payment_link !== false ? 'translate-x-5' : 'translate-x-0.5'
+                      }`} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <Button 
               onClick={() => updateSettings('notifications', adminSettings.notifications)}
               disabled={savingSettings}
