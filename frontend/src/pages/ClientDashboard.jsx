@@ -84,6 +84,7 @@ export default function DashboardPage() {
   const [viewMode, setViewMode] = useState('feed'); // 'feed' or 'grid'
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [loadingPlans, setLoadingPlans] = useState(false);
+  const [payingInvoiceId, setPayingInvoiceId] = useState(null); // Track which invoice is being paid
   
   const notificationsRef = useRef(null);
   
