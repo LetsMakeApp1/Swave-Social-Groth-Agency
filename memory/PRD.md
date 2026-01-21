@@ -51,10 +51,9 @@ Components extracted:
 ### P0 (Critical)
 - [x] Complete AdminDashboard refactor ✓
 - [x] Fix video upload crash ✓
-- [ ] **Implement "Pay Now" button on Client Dashboard** - Connect to `/api/payments/create-invoice-checkout-session`
+- [x] **Implement "Pay Now" button on Client Dashboard** ✓ - One-click payment with Stripe checkout
 
 ### P1 (High Priority)
-- [ ] Run full regression testing after refactor
 - [ ] Social Media API Integration (user deferred)
 
 ### P2 (Medium Priority)
