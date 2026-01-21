@@ -296,13 +296,6 @@ export default function HomePage() {
                   Get My Free Growth Plan
                   <ChevronRight className="ml-2 h-5 w-5" />
                 </Button>
-                <Button 
-                  variant="outline"
-                  onClick={() => navigate('/login')}
-                  className="btn-secondary text-base"
-                >
-                  Book a Demo
-                </Button>
               </motion.div>
               
               <motion.p variants={fadeInUp} className="mt-4 text-sm text-swave-text-muted">
