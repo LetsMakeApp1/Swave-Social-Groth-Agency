@@ -2021,18 +2021,38 @@ export default function DashboardPage() {
                   <CardContent>
                     <div className="space-y-3">
                       {pendingInvoices.map((invoice) => (
-                        <div key={invoice.id} className="flex items-center justify-between p-4 bg-swave-surface rounded-xl">
-                          <div>
-                            <p className="font-medium">{invoice.description || 'Monthly Service'}</p>
+                        <div key={invoice.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-swave-surface rounded-xl">
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate">{invoice.description || 'Monthly Service'}</p>
                             <p className="text-sm text-swave-text-muted">
                               Due: {new Date(invoice.due_date).toLocaleDateString()}
                             </p>
                           </div>
-                          <div className="text-right">
-                            <p className="font-bold text-lg">EC${invoice.amount}</p>
-                            <Badge className={invoice.status === 'overdue' ? 'bg-red-500/10 text-red-400' : 'bg-yellow-500/10 text-yellow-400'}>
-                              {invoice.status === 'overdue' ? 'Overdue' : 'Pending'}
-                            </Badge>
+                          <div className="flex items-center gap-3 sm:gap-4">
+                            <div className="text-right">
+                              <p className="font-bold text-lg">EC${invoice.amount}</p>
+                              <Badge className={invoice.status === 'overdue' ? 'bg-red-500/10 text-red-400' : 'bg-yellow-500/10 text-yellow-400'}>
+                                {invoice.status === 'overdue' ? 'Overdue' : 'Pending'}
+                              </Badge>
+                            </div>
+                            <Button
+                              onClick={() => handlePayInvoice(invoice)}
+                              disabled={payingInvoiceId === invoice.id}
+                              className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold px-4 py-2 shadow-lg hover:shadow-green-500/25 transition-all"
+                              data-testid={`pay-invoice-${invoice.id}`}
+                            >
+                              {payingInvoiceId === invoice.id ? (
+                                <>
+                                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                  Processing...
+                                </>
+                              ) : (
+                                <>
+                                  <CreditCard className="w-4 h-4 mr-2" />
+                                  Pay Now
+                                </>
+                              )}
+                            </Button>
                           </div>
                         </div>
                       ))}
