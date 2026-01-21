@@ -167,17 +167,30 @@ export default function DashboardPage() {
     const payment = params.get('payment');
     const invoiceId = params.get('invoice');
     
-    if (payment === 'success') {
-      toast.success('Payment Successful! 🎉', {
-        description: 'Thank you for your payment. Your invoice has been marked as paid.',
-        duration: 5000
-      });
-      // Refresh invoices data
-      loadAllData();
-      // Clear the URL params
-      window.history.replaceState({}, '', window.location.pathname);
-      // Switch to billing tab
-      setActiveTab('billing');
+    if (payment === 'success' && invoiceId) {
+      // Verify payment with backend and update invoice status
+      const verifyPayment = async () => {
+        try {
+          await axios.post(`${API_URL}/payments/verify-payment`, { invoice_id: invoiceId });
+          toast.success('Payment Successful! 🎉', {
+            description: 'Thank you for your payment. Your invoice has been marked as paid.',
+            duration: 5000
+          });
+        } catch (error) {
+          console.error('Payment verification error:', error);
+          toast.success('Payment Received!', {
+            description: 'Your payment is being processed.',
+            duration: 5000
+          });
+        }
+        // Refresh invoices data
+        loadAllData();
+        // Clear the URL params
+        window.history.replaceState({}, '', window.location.pathname);
+        // Switch to billing tab
+        setActiveTab('billing');
+      };
+      verifyPayment();
     } else if (payment === 'cancelled') {
       toast.info('Payment Cancelled', {
         description: 'Your payment was cancelled. You can try again anytime.',
