@@ -161,6 +161,33 @@ export default function DashboardPage() {
     }
   }, [isAuthenticated, authLoading, navigate, user]);
 
+  // Handle payment success/cancelled from URL params
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get('payment');
+    const invoiceId = params.get('invoice');
+    
+    if (payment === 'success') {
+      toast.success('Payment Successful! 🎉', {
+        description: 'Thank you for your payment. Your invoice has been marked as paid.',
+        duration: 5000
+      });
+      // Refresh invoices data
+      loadAllData();
+      // Clear the URL params
+      window.history.replaceState({}, '', window.location.pathname);
+      // Switch to billing tab
+      setActiveTab('billing');
+    } else if (payment === 'cancelled') {
+      toast.info('Payment Cancelled', {
+        description: 'Your payment was cancelled. You can try again anytime.',
+        duration: 4000
+      });
+      window.history.replaceState({}, '', window.location.pathname);
+      setActiveTab('billing');
+    }
+  }, []);
+
   // Load data
   useEffect(() => {
     if (isAuthenticated && user?.role !== 'admin') {
