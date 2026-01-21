@@ -10,3 +10,4 @@ export { RevenueSection } from './RevenueSection';
 export { CommunicationsSection } from './CommunicationsSection';
 export { ReviewsSection } from './ReviewsSection';
 export { DashboardSection } from './DashboardSection';
+export { ClientsSection } from './ClientsSection';
