@@ -97,25 +97,32 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 │   └── server.py                 # Background tasks (4hr scraper)
 ├── frontend/
 │   ├── src/
+│   │   ├── config/
+│   │   │   └── adminConfig.js    # Admin configuration (sidebar, status, tiers)
 │   │   ├── components/
 │   │   │   ├── admin/
-│   │   │   │   └── SocialListeningSection.jsx
+│   │   │   │   ├── AdminLayout.jsx          # DesktopSidebar, MobileSidebar, AdminHeader
+│   │   │   │   ├── WhatsAppPanel.jsx        # Extracted WhatsApp panel
+│   │   │   │   ├── SocialListeningSection.jsx
+│   │   │   │   ├── index.js                 # All admin exports
+│   │   │   │   └── ... (15 section components)
 │   │   │   └── client/           # 8 EXTRACTED COMPONENTS
 │   │   │       ├── BillingSection.jsx
 │   │   │       ├── CockpitSection.jsx
 │   │   │       ├── ContentCalendar.jsx
 │   │   │       ├── ContentSection.jsx
-│   │   │       ├── OnboardingWizard.jsx  # NEW
+│   │   │       ├── OnboardingWizard.jsx
 │   │   │       ├── PostPreviewModal.jsx
 │   │   │       ├── ProfileSettings.jsx
 │   │   │       ├── SupportSection.jsx
 │   │   │       ├── constants.js
 │   │   │       └── index.js
 │   │   └── pages/
-│   │       ├── AdminDashboard.jsx
-│   │       └── ClientDashboard.jsx  # 720 lines (70% reduction)
+│   │       ├── AdminDashboard.jsx   # ~1050 lines (50% reduction)
+│   │       └── ClientDashboard.jsx  # ~720 lines (70% reduction)
 └── test_reports/
-    └── iteration_29.json
+    ├── iteration_29.json
+    └── iteration_30.json
 ```
 
 ---
