@@ -60,6 +60,7 @@ export const SettingsSection = ({
       {/* Settings Navigation */}
       <div className="flex flex-wrap gap-2">
         {[
+          { id: 'appearance', label: 'Appearance', icon: Palette },
           { id: 'pricing', label: 'Pricing', icon: DollarSign },
           { id: 'posting', label: 'Posting Limits', icon: FileText },
           { id: 'system', label: 'System Rules', icon: Settings },
@@ -82,6 +83,133 @@ export const SettingsSection = ({
           </Button>
         ))}
       </div>
+
+      {/* Appearance Section */}
+      {settingsTab === 'appearance' && (
+        <div className="space-y-6">
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle className="font-outfit text-base flex items-center gap-2">
+                <Palette className="w-5 h-5 text-swave-secondary" />
+                Theme Settings
+              </CardTitle>
+              <CardDescription>Customize how the dashboard looks</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Theme Toggle */}
+              <div className="space-y-4">
+                <Label className="text-sm font-medium">Color Theme</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Dark Theme Option */}
+                  <button
+                    onClick={() => !isDark && toggleTheme()}
+                    className={`relative p-4 rounded-xl border-2 transition-all ${
+                      isDark 
+                        ? 'border-swave-primary bg-swave-primary/10' 
+                        : 'border-swave-border hover:border-swave-border/80'
+                    }`}
+                    data-testid="theme-dark-btn"
+                  >
+                    <div className="flex flex-col items-center gap-3">
+                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                        isDark ? 'bg-swave-primary/20' : 'bg-gray-800/20'
+                      }`}>
+                        <Moon className={`w-6 h-6 ${isDark ? 'text-swave-primary' : 'text-gray-500'}`} />
+                      </div>
+                      <div className="text-center">
+                        <p className={`font-medium ${isDark ? 'text-swave-primary' : 'text-swave-text-muted'}`}>Dark</p>
+                        <p className="text-xs text-swave-text-muted">Easier on the eyes</p>
+                      </div>
+                      {isDark && (
+                        <div className="absolute top-2 right-2">
+                          <CheckCircle2 className="w-5 h-5 text-swave-primary" />
+                        </div>
+                      )}
+                    </div>
+                    {/* Theme Preview */}
+                    <div className="mt-4 p-3 rounded-lg bg-[#0A0B10] border border-[#2A2B3D]">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-3 h-3 rounded-full bg-[#7B61FF]"></div>
+                        <div className="h-2 w-16 rounded bg-[#2A2B3D]"></div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="h-2 w-full rounded bg-[#14151F]"></div>
+                        <div className="h-2 w-3/4 rounded bg-[#14151F]"></div>
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Light Theme Option */}
+                  <button
+                    onClick={() => isDark && toggleTheme()}
+                    className={`relative p-4 rounded-xl border-2 transition-all ${
+                      !isDark 
+                        ? 'border-swave-primary bg-swave-primary/10' 
+                        : 'border-swave-border hover:border-swave-border/80'
+                    }`}
+                    data-testid="theme-light-btn"
+                  >
+                    <div className="flex flex-col items-center gap-3">
+                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                        !isDark ? 'bg-swave-primary/20' : 'bg-yellow-500/10'
+                      }`}>
+                        <Sun className={`w-6 h-6 ${!isDark ? 'text-swave-primary' : 'text-yellow-500'}`} />
+                      </div>
+                      <div className="text-center">
+                        <p className={`font-medium ${!isDark ? 'text-swave-primary' : 'text-swave-text-muted'}`}>Light</p>
+                        <p className="text-xs text-swave-text-muted">Classic bright look</p>
+                      </div>
+                      {!isDark && (
+                        <div className="absolute top-2 right-2">
+                          <CheckCircle2 className="w-5 h-5 text-swave-primary" />
+                        </div>
+                      )}
+                    </div>
+                    {/* Theme Preview */}
+                    <div className="mt-4 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-3 h-3 rounded-full bg-[#6B51E8]"></div>
+                        <div className="h-2 w-16 rounded bg-[#E2E8F0]"></div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="h-2 w-full rounded bg-[#F1F5F9]"></div>
+                        <div className="h-2 w-3/4 rounded bg-[#F1F5F9]"></div>
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* Current Theme Info */}
+              <div className="p-4 rounded-lg bg-swave-bg border border-swave-border">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {isDark ? (
+                      <Moon className="w-5 h-5 text-swave-secondary" />
+                    ) : (
+                      <Sun className="w-5 h-5 text-yellow-500" />
+                    )}
+                    <div>
+                      <p className="font-medium">Currently using {isDark ? 'Dark' : 'Light'} theme</p>
+                      <p className="text-xs text-swave-text-muted">Your preference is saved automatically</p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={toggleTheme}
+                    className="border-swave-border"
+                    data-testid="theme-toggle-btn"
+                  >
+                    {isDark ? <Sun className="w-4 h-4 mr-2" /> : <Moon className="w-4 h-4 mr-2" />}
+                    Switch to {isDark ? 'Light' : 'Dark'}
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Pricing Section */}
       {settingsTab === 'pricing' && (
