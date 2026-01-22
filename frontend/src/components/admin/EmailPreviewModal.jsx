@@ -1,9 +1,14 @@
 // Email Preview Modal Component for Admin Settings
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Mail, Send, Eye, Clock, AlertCircle, CheckCircle2, CreditCard, FileText, Smartphone } from 'lucide-react';
+import { X, Mail, Send, Eye, Clock, AlertCircle, CheckCircle2, CreditCard, FileText, Smartphone, Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
+import { Input } from '../ui/input';
+import { toast } from 'sonner';
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
 // Sample data for preview
 const sampleClient = {
