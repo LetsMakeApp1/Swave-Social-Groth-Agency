@@ -7,113 +7,92 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ## What's Been Implemented (January 22, 2025)
 
-### Latest Session - Analytics & Social Listening ✅
+### Latest Session - Social Listening Automation + Refactoring ✅
 
-**1. Admin Social Listening Section**
-- New "Social Listening" tab in admin navigation
-- Overview dashboard with summary stats
-- Per-client configuration for:
-  - Keywords to track
-  - Hashtags to monitor
-  - Competitors to watch
-  - Platforms to target
-- Insights capture and display
-- AI-generated strategies based on insights
-- Backend endpoints:
-  - `GET/PUT /api/social-listening/config/{client_id}`
-  - `GET/POST /api/social-listening/insights/{client_id}`
-  - `GET /api/social-listening/strategies/{client_id}`
-  - `GET /api/social-listening/overview`
+**1. Automated Social Listening Scraper**
+- Background task runs every **4 hours**
+- Captures simulated data based on client configs:
+  - **Mentions**: Keyword-based brand mentions
+  - **Trends**: Hashtag trending detection
+  - **Competitor Activity**: Competitor content monitoring
+  - **Sentiment Analysis**: Weekly sentiment summaries
+- Manual trigger: `POST /api/admin/trigger-social-listening`
 
-**2. Client Performance Summary (Growth Cockpit)**
-- Performance Summary card added to Growth Cockpit
-- Shows:
-  - Content Output with publish rate
-  - Platforms Active count
-  - Platform Distribution breakdown with progress bars
-- Info note about Monthly Insights via Email
-- Replaced old "AI Reports" section that linked to removed Performance tab
+**2. ClientDashboard.jsx Refactoring**
+- Extracted **CockpitSection.jsx** (~315 lines)
+- File reduced from **2370 → 2066 lines** (~13% reduction)
+- CockpitSection includes: Welcome Hero, Action Required, Quick Stats, Plan Usage, Recent Content, Performance Summary
 
-**3. Resend Email Fix**
-- Fixed sender email format for performance emails
-- Note: SENDER_EMAIL in .env (`noreply@swaveservices.com`) domain not verified
-- Fallback to `onboarding@resend.dev` works for testing
-
-### Previous Session Features ✅
-
-**Mobile UI Optimization**
-- Reduced button/icon sizes on mobile
-- Responsive Tailwind classes (sm:, text-xs, etc.)
-
-**Client Avatar Management**
-- ProfileSettings modal with upload/link options
-- Backend profile endpoints with avatar_url support
-
-**Content Section Enhancements**
-- Client avatar on post cards
-- Media thumbnails on posts
-
-**Performance Tab Removed**
-- Insights now sent via email after invoice payment
-- `POST /api/admin/send-performance-email` endpoint
+**3. Social Listening Admin UI**
+- **Overview Tab**: Summary stats (clients, keywords, hashtags, insights)
+- **Configure Tab**: Manage keywords, hashtags, competitors, platforms per client
+- **Insights Tab**: View captured insights with type/platform/sentiment/engagement
+- **AI Strategies Tab**: Generated strategies based on insights
 
 ---
 
-## Test Reports
+## Test Results - Iteration 27
 
-| Iteration | Feature | Tests |
-|-----------|---------|-------|
-| 26 | UI & Profile Enhancements | 23 passed |
-| **27** | **Social Listening + Performance Summary** | Pending |
+| Category | Status |
+|----------|--------|
+| Backend Tests | **18/18 PASSED** |
+| Frontend Tests | **12/12 PASSED** |
+| Social Listening API | ✅ All 6 endpoints working |
+| CockpitSection Component | ✅ All sections rendering |
+| Admin Social Listening UI | ✅ All 4 tabs functional |
 
 ---
 
-## Code Architecture
+## Code Architecture (Updated)
 
 ```
 /app
 ├── backend/
 │   ├── routes/
-│   │   ├── social_listening.py   # NEW - Social listening endpoints
-│   │   ├── admin.py              # send-performance-email
-│   │   └── client.py             # profile endpoints
-│   └── server.py
+│   │   ├── social_listening.py   # 6 endpoints
+│   │   ├── admin.py              # +trigger-social-listening
+│   │   └── ...
+│   ├── server.py                 # +social_listening_scraper_task
+│   └── tests/
+│       └── test_social_listening.py  # NEW
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── admin/
-│   │   │   │   ├── SocialListeningSection.jsx  # NEW
-│   │   │   │   └── index.js                    # MODIFIED
+│   │   │   │   └── SocialListeningSection.jsx
 │   │   │   └── client/
-│   │   │       └── ProfileSettings.jsx
+│   │   │       ├── CockpitSection.jsx       # NEW (extracted)
+│   │   │       ├── ProfileSettings.jsx
+│   │   │       └── ...
 │   │   └── pages/
-│   │       ├── AdminDashboard.jsx              # Added Social Listening nav + section
-│   │       └── ClientDashboard.jsx             # Performance Summary in Cockpit
-└── memory/
-    └── PRD.md
+│   │       ├── AdminDashboard.jsx           # +Social Listening nav
+│   │       └── ClientDashboard.jsx          # Refactored (2066 lines)
+└── test_reports/
+    └── iteration_27.json
 ```
 
 ---
 
-## Admin Navigation (Updated)
+## Social Listening API Endpoints
 
-```javascript
-// AdminDashboard.jsx - 12 sections now
-sidebarItems = [
-  'dashboard', 'clients', 'content', 'approvals', 
-  'communications', 'reviews', 'social-listening',  // NEW
-  'analytics', 'revenue', 'invoices', 'team', 'settings'
-];
-```
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/social-listening/overview` | GET | All clients overview |
+| `/api/social-listening/config/{id}` | GET | Get client config |
+| `/api/social-listening/config/{id}` | PUT | Update client config |
+| `/api/social-listening/insights/{id}` | GET | Get client insights |
+| `/api/social-listening/insights/{id}` | POST | Add insight manually |
+| `/api/social-listening/strategies/{id}` | GET | Get AI strategies |
+| `/api/admin/trigger-social-listening` | POST | Manual scraper trigger |
 
-## Client Navigation (Updated)
+---
 
-```javascript
-// constants.js - Performance REMOVED
-navItems = [
-  'cockpit', 'content', 'billing', 'support'
-];
-```
+## Background Tasks
+
+| Task | Schedule | Description |
+|------|----------|-------------|
+| `payment_reminder_scheduler_task` | Every 1 hour | Send payment reminders |
+| `social_listening_scraper_task` | Every 4 hours | Capture social insights |
 
 ---
 
@@ -138,31 +117,38 @@ navItems = [
 
 ---
 
-## Key API Endpoints
+## Components Extracted (Refactoring Progress)
 
-### Social Listening (Admin)
-- `GET /api/social-listening/overview` - All clients overview
-- `GET /api/social-listening/config/{client_id}` - Get client config
-- `PUT /api/social-listening/config/{client_id}` - Update config
-- `GET /api/social-listening/insights/{client_id}` - Get insights
-- `POST /api/social-listening/insights/{client_id}` - Add insight
-- `GET /api/social-listening/strategies/{client_id}` - AI strategies
+| Component | Source | Lines | Status |
+|-----------|--------|-------|--------|
+| BillingSection | ClientDashboard | ~200 | ✅ Done |
+| SupportSection | ClientDashboard | ~150 | ✅ Done |
+| PostPreviewModal | ClientDashboard | ~100 | ✅ Done |
+| ContentCalendar | ClientDashboard | ~250 | ✅ Done |
+| ProfileSettings | ClientDashboard | ~350 | ✅ Done |
+| CockpitSection | ClientDashboard | ~315 | ✅ Done |
+| ContentSection | ClientDashboard | ~400 | 🔜 Next |
 
-### Performance Email
-- `POST /api/admin/send-performance-email` - Send performance report email
+---
+
+## Mocked/Simulated Data
+
+- **Social Listening Insights**: Simulated data (mentions, trends, competitor activity)
+- **Performance Email Stats**: Mocked engagement/growth metrics
+- **Note**: Real data requires social media API integration
 
 ---
 
 ## Upcoming Tasks
 
-1. **Verify Resend Domain** - swaveservices.com needs verification for production emails
-2. **Social Media API Integration** (Deferred by user)
-3. **Continue ClientDashboard.jsx Refactor** - Extract remaining sections
+1. **Continue Refactoring**: Extract ContentSection from ClientDashboard
+2. **Verify Resend Domain**: swaveservices.com needs verification
+3. **Social Media API Integration** (Deferred by user)
 
 ---
 
 ## Known Limitations
 
-1. SENDER_EMAIL domain (swaveservices.com) not verified - falls back to test domain
-2. Performance email stats are mocked
-3. Social listening insights need external data source integration
+1. Social listening generates simulated data (not connected to real social media APIs)
+2. SENDER_EMAIL domain not verified for Resend
+3. Performance insights use mock engagement data
