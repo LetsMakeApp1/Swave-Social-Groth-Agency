@@ -223,7 +223,6 @@ export default function DashboardPage() {
       setTierUsage(usageRes.data);
       setContentPosts(contentRes.data?.posts || []);
       setInvoices(invoicesRes.data?.invoices || []);
-      setAiReports(reportsRes.data?.reports || []);
       
       // Set growth plan
       if (growthPlanRes.data?.has_plan) {
