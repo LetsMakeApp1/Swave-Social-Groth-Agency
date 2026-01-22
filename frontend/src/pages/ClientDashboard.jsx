@@ -271,7 +271,6 @@ export default function DashboardPage() {
       await axios.post(`${API_URL}/client/content/${postId}/approve`);
       toast.success('Content approved!');
       setContentPosts(prev => prev.map(p => p.id === postId ? { ...p, status: 'approved' } : p));
-      setSelectedPost(null);
       setPreviewPost(null);
       // Remove from selected if it was selected
       setSelectedPostIds(prev => prev.filter(id => id !== postId));
