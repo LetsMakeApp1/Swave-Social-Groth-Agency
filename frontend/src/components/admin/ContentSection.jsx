@@ -126,6 +126,7 @@ const platformIcons = {
   tiktok: { icon: Music, color: 'text-white', bg: 'bg-black', label: 'TikTok' },
   twitter: { icon: Twitter, color: 'text-sky-500', bg: 'bg-sky-500/10', label: 'Twitter/X' },
   linkedin: { icon: Linkedin, color: 'text-blue-600', bg: 'bg-blue-600/10', label: 'LinkedIn' },
+  youtube: { icon: Youtube, color: 'text-red-500', bg: 'bg-red-500/10', label: 'YouTube' },
 };
 
 // Status configuration
