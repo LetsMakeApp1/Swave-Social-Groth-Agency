@@ -4,7 +4,11 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* ============================================
+   DARK THEME (Default)
+   ============================================ */
+:root,
+.dark-theme {
     /* Base backgrounds */
     --swave-bg: #0A0B10;
     --swave-bg-deep: #0F1118;
@@ -33,6 +37,86 @@
     --swave-success: #00E676;
     --swave-warning: #FFC400;
     --swave-error: #FF1744;
+    
+    /* Cards and overlays */
+    --swave-card-bg: rgba(20, 21, 31, 0.8);
+    --swave-overlay: rgba(0, 0, 0, 0.6);
+}
+
+/* ============================================
+   LIGHT THEME
+   ============================================ */
+.light-theme {
+    /* Base backgrounds */
+    --swave-bg: #F8FAFC;
+    --swave-bg-deep: #F1F5F9;
+    --swave-surface: #FFFFFF;
+    --swave-surface-highlight: #F8FAFC;
+    
+    /* Primary - Purple/Blue (slightly adjusted for light) */
+    --swave-primary: #6B51E8;
+    --swave-primary-blue: #2563EB;
+    
+    /* CTA - Orange/Pink */
+    --swave-cta: #EA6910;
+    --swave-cta-pink: #E62E70;
+    
+    /* Secondary - Cyan/Purple */
+    --swave-secondary: #0891B2;
+    --swave-secondary-purple: #7C3AED;
+    
+    /* Text */
+    --swave-text: #0F172A;
+    --swave-text-body: #475569;
+    --swave-text-muted: #94A3B8;
+    
+    /* Functional */
+    --swave-border: #E2E8F0;
+    --swave-success: #059669;
+    --swave-warning: #D97706;
+    --swave-error: #DC2626;
+    
+    /* Cards and overlays */
+    --swave-card-bg: rgba(255, 255, 255, 0.9);
+    --swave-overlay: rgba(0, 0, 0, 0.3);
+}
+
+/* Light theme specific overrides */
+.light-theme body {
+    background: linear-gradient(180deg, var(--swave-bg) 0%, var(--swave-bg-deep) 100%);
+}
+
+.light-theme .glass-card {
+    background: rgba(255, 255, 255, 0.85);
+    border-color: var(--swave-border);
+}
+
+.light-theme .sidebar-nav-item {
+    color: var(--swave-text-body);
+}
+
+.light-theme .sidebar-nav-item:hover {
+    background: rgba(107, 81, 232, 0.08);
+}
+
+.light-theme .sidebar-nav-item.active {
+    background: rgba(107, 81, 232, 0.12);
+    color: var(--swave-primary);
+}
+
+.light-theme .input-swave {
+    background: var(--swave-surface);
+    border-color: var(--swave-border);
+    color: var(--swave-text);
+}
+
+.light-theme .input-swave:focus {
+    border-color: var(--swave-primary);
+}
+
+/* Theme transition */
+* {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease;
 }
 
 * {
