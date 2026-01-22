@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, FileText, Zap, Hash, Clock, Grid, List, Edit, Trash2, X,
-  Instagram, Facebook, Twitter, Linkedin, Music, Loader2, Image, Upload, Play, Video
+  Instagram, Facebook, Twitter, Linkedin, Music, Loader2, Image, Upload, Play, Video,
+  Youtube, Calendar as CalendarIcon
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
