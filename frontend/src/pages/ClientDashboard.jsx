@@ -1551,6 +1551,14 @@ export default function DashboardPage() {
                 </motion.div>
               )}
 
+              {/* Calendar View - Shows ALL content on a monthly calendar */}
+              {viewMode === 'calendar' && (
+                <ContentCalendar 
+                  posts={contentPosts}
+                  onPostClick={(post) => setPreviewPost(post)}
+                />
+              )}
+
               {/* Social Media Style Feed View */}
               {viewMode === 'feed' && pendingApprovals.length > 0 && (
                 <div className="max-w-xl mx-auto space-y-6">
