@@ -1790,7 +1790,9 @@ export default function DashboardPage() {
                             key={post.id} 
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            className="flex items-center gap-4 p-4 bg-swave-bg rounded-xl hover:bg-swave-bg/80 transition-colors"
+                            className="flex items-center gap-4 p-4 bg-swave-bg rounded-xl hover:bg-swave-bg/80 transition-colors cursor-pointer"
+                            onClick={() => setPreviewPost(post)}
+                            data-testid={`history-post-${post.id}`}
                           >
                             {/* Thumbnail */}
                             {imageUrl ? (
@@ -1812,11 +1814,12 @@ export default function DashboardPage() {
                               </div>
                             </div>
                             
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-3">
                               <Badge className={`${status.bg} ${status.color} flex items-center gap-1`}>
                                 <StatusIcon className="w-3 h-3" />
                                 {status.label}
                               </Badge>
+                              <Eye className="w-4 h-4 text-swave-text-muted" />
                             </div>
                           </motion.div>
                         );
