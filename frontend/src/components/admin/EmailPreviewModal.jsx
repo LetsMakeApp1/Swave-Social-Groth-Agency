@@ -59,6 +59,40 @@ const emailTemplates = {
 
 export function EmailPreviewModal({ isOpen, onClose, type, businessInfo, settings }) {
   const [deviceView, setDeviceView] = useState('desktop'); // 'desktop' or 'mobile'
+  const [testEmail, setTestEmail] = useState('');
+  const [sendingTest, setSendingTest] = useState(false);
+  const [showEmailInput, setShowEmailInput] = useState(false);
+  
+  const handleSendTestEmail = async () => {
+    if (!testEmail || !testEmail.includes('@')) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+    
+    setSendingTest(true);
+    try {
+      const response = await axios.post(`${API_URL}/admin/send-test-email`, {
+        email_type: type,
+        recipient_email: testEmail
+      });
+      
+      if (response.data?.status === 'sent') {
+        toast.success('Test email sent!', {
+          description: `Check ${testEmail} for the test email`,
+          duration: 5000
+        });
+        setShowEmailInput(false);
+        setTestEmail('');
+      }
+    } catch (error) {
+      console.error('Failed to send test email:', error);
+      toast.error('Failed to send test email', {
+        description: error.response?.data?.detail || 'Please try again'
+      });
+    } finally {
+      setSendingTest(false);
+    }
+  };
   
   if (!isOpen) return null;
   
