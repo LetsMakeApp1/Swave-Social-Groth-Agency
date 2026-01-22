@@ -1,475 +1,47 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import useWebSocket from '../hooks/useWebSocket';
+import { useNavigate } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
 import { 
-  LayoutDashboard, Users, Calendar, FileText, MessageSquare, LogOut, Menu, X, 
-  TrendingUp, Loader2, Clock, Mail, ChevronRight, ChevronLeft, Plus, Eye, Edit, Trash2, 
-  Send, Instagram, Facebook, Settings, CreditCard, BarChart3, Zap, Share2,
-  AlertTriangle, CheckCircle2, CheckCircle, XCircle, Bell, Search, Filter, Download,
-  PlayCircle, PauseCircle, MoreVertical, ArrowUpRight, ArrowDownRight,
-  DollarSign, Image, Video, Hash, CalendarDays, RefreshCw, UserCheck, Check,
-  ChevronDown, ExternalLink, Copy, Globe, Star, Quote, GripVertical, MessageCircle,
-  Phone, Smartphone, Twitter, Linkedin, Music, Inbox, Target, PieChart, ThumbsUp, Lightbulb, Sparkles,
-  Hexagon
+  Loader2, MessageSquare, CheckCircle2, Users, CreditCard, Star, DollarSign 
 } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { Input } from '../components/ui/input';
-import { Textarea } from '../components/ui/textarea';
-import { Label } from '../components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { Badge } from '../components/ui/badge';
-import { Progress } from '../components/ui/progress';
-import { DatePicker } from '../components/ui/date-picker';
-import { ContentCalendar, AnalyticsDashboard, DripCampaignsPanel, HexIcon, GlassCard, StatCard, defaultAnimateProps, InvoicesSection, ContentSection, ApprovalsSection, TeamSection, SettingsSection, RevenueSection, CommunicationsSection, ReviewsSection, DashboardSection, ClientsSection, SocialListeningSection } from '../components/admin';
-import { useAuth } from '../context/AuthContext';
-import { toast } from 'sonner';
 import axios from 'axios';
+import { toast } from 'sonner';
+
+// Hooks
+import useWebSocket from '../hooks/useWebSocket';
+import { useAuth } from '../context/AuthContext';
+
+// Config
+import { sidebarItems, tierConfig } from '../config/adminConfig';
+
+// Layout Components
+import { 
+  DesktopSidebar, 
+  MobileSidebar, 
+  AdminHeader, 
+  MediaPreviewModal 
+} from '../components/admin/AdminLayout';
+
+// Section Components
+import { 
+  ContentCalendar, 
+  AnalyticsDashboard, 
+  DripCampaignsPanel, 
+  InvoicesSection, 
+  ContentSection, 
+  ApprovalsSection, 
+  TeamSection, 
+  SettingsSection, 
+  RevenueSection, 
+  CommunicationsSection, 
+  ReviewsSection, 
+  DashboardSection, 
+  ClientsSection, 
+  SocialListeningSection,
+  WhatsAppPanel
+} from '../components/admin';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
-
-// Shared components moved to ../components/admin/SharedComponents.jsx
-// Content Calendar Component moved to ../components/admin/ContentCalendar.jsx
-// Analytics Dashboard Component moved to ../components/admin/AnalyticsDashboard.jsx
-// Drip Campaigns Panel Component moved to ../components/admin/DripCampaignsPanel.jsx
-
-// Navigation Structure - All 10 Sections
-const sidebarItems = [
-  { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard', color: 'text-swave-secondary' },
-  { id: 'clients', icon: Users, label: 'Clients', color: 'text-swave-primary' },
-  { id: 'content', icon: FileText, label: 'Content', color: 'text-pink-500' },
-  { id: 'approvals', icon: CheckCircle2, label: 'Approvals', color: 'text-yellow-500' },
-  { id: 'communications', icon: MessageCircle, label: 'Communications', color: 'text-green-500' },
-  { id: 'reviews', icon: Star, label: 'Reviews', color: 'text-amber-500' },
-  { id: 'social-listening', icon: Search, label: 'Social Listening', color: 'text-purple-500' },
-  { id: 'analytics', icon: BarChart3, label: 'Analytics', color: 'text-green-500' },
-  { id: 'revenue', icon: DollarSign, label: 'Revenue', color: 'text-emerald-500' },
-  { id: 'invoices', icon: CreditCard, label: 'Invoices & Payments', color: 'text-cyan-500' },
-  { id: 'team', icon: UserCheck, label: 'Team', color: 'text-indigo-500' },
-  { id: 'settings', icon: Settings, label: 'Settings', color: 'text-gray-400' },
-];
-
-// Status Configuration
-const statusConfig = {
-  // Client statuses
-  onboarding: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Onboarding', dot: 'bg-yellow-500' },
-  building: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Building', dot: 'bg-blue-500' },
-  live: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Live', dot: 'bg-green-500' },
-  new: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'New', dot: 'bg-gray-400' },
-  // Content statuses
-  draft: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Draft', dot: 'bg-gray-400' },
-  pending_review: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending Review', dot: 'bg-yellow-500' },
-  approved: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Approved', dot: 'bg-green-500' },
-  scheduled: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Scheduled', dot: 'bg-blue-500' },
-  published: { bg: 'bg-emerald-500/10', text: 'text-emerald-500', label: 'Published', dot: 'bg-emerald-500' },
-  failed: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Failed', dot: 'bg-red-500' },
-  // Message statuses
-  open: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Open', dot: 'bg-yellow-500' },
-  replied: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Replied', dot: 'bg-green-500' },
-  // Payment statuses
-  paid: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Paid', dot: 'bg-green-500' },
-  pending: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending', dot: 'bg-yellow-500' },
-  overdue: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Overdue', dot: 'bg-red-500' },
-};
-
-// Tier Configuration
-const tierConfig = {
-  starter: { label: 'Starter', color: 'text-blue-400', bg: 'bg-blue-500/10', posts: '8-12/mo' },
-  growth: { label: 'Growth', color: 'text-swave-primary', bg: 'bg-swave-primary/10', posts: '15-30/mo' },
-  scale: { label: 'Scale', color: 'text-swave-secondary', bg: 'bg-swave-secondary/10', posts: '30+/mo' },
-};
-
-// Platform icons
-const platformIcons = {
-  instagram: { icon: Instagram, color: 'text-pink-500', bg: 'bg-pink-500/10', label: 'Instagram' },
-  facebook: { icon: Facebook, color: 'text-blue-500', bg: 'bg-blue-500/10', label: 'Facebook' },
-  tiktok: { icon: PlayCircle, color: 'text-white', bg: 'bg-black', label: 'TikTok' },
-  linkedin: { icon: Globe, color: 'text-blue-600', bg: 'bg-blue-600/10', label: 'LinkedIn' },
-  twitter: { icon: Hash, color: 'text-sky-500', bg: 'bg-sky-500/10', label: 'X (Twitter)' },
-  snapchat: { icon: Eye, color: 'text-yellow-400', bg: 'bg-yellow-400/10', label: 'Snapchat' },
-  pinterest: { icon: Image, color: 'text-red-500', bg: 'bg-red-500/10', label: 'Pinterest' },
-  twitch: { icon: Video, color: 'text-purple-500', bg: 'bg-purple-500/10', label: 'Twitch' },
-  threads: { icon: MessageSquare, color: 'text-white', bg: 'bg-gray-800', label: 'Threads' },
-};
-
-// WhatsApp Admin Panel Component
-const WhatsAppPanel = () => {
-  const [whatsappStatus, setWhatsappStatus] = useState(null);
-  const [templates, setTemplates] = useState([]);
-  const [logs, setLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [sendForm, setSendForm] = useState({ phone: '', message: '', template: '' });
-  const [sending, setSending] = useState(false);
-  const [clients, setClients] = useState([]);
-  const [selectedClient, setSelectedClient] = useState('');
-  const [notificationType, setNotificationType] = useState('welcome');
-
-  useEffect(() => {
-    loadWhatsAppData();
-  }, []);
-
-  const loadWhatsAppData = async () => {
-    try {
-      setLoading(true);
-      const [statusRes, templatesRes, logsRes, clientsRes] = await Promise.all([
-        axios.get(`${API_URL}/whatsapp/status`),
-        axios.get(`${API_URL}/whatsapp/templates`),
-        axios.get(`${API_URL}/whatsapp/logs?limit=20`),
-        axios.get(`${API_URL}/admin/clients`)
-      ]);
-      
-      setWhatsappStatus(statusRes.data);
-      setTemplates(templatesRes.data.templates || []);
-      setLogs(logsRes.data.logs || []);
-      setClients(clientsRes.data.clients || []);
-    } catch (error) {
-      console.error('Failed to load WhatsApp data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const sendMessage = async () => {
-    if (!sendForm.phone || !sendForm.message) {
-      toast.error('Please enter phone number and message');
-      return;
-    }
-    
-    setSending(true);
-    try {
-      const res = await axios.post(`${API_URL}/whatsapp/send`, {
-        to_phone: sendForm.phone,
-        message: sendForm.message
-      });
-      
-      if (res.data.success) {
-        toast.success('Message sent successfully!');
-        setSendForm({ phone: '', message: '', template: '' });
-        loadWhatsAppData(); // Refresh logs
-      } else if (res.data.mocked) {
-        toast.info('Message logged (WhatsApp not configured)');
-        setSendForm({ phone: '', message: '', template: '' });
-      } else {
-        toast.error(res.data.error || 'Failed to send');
-      }
-    } catch (error) {
-      toast.error('Failed to send message');
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const sendNotification = async () => {
-    if (!selectedClient) {
-      toast.error('Please select a client');
-      return;
-    }
-    
-    setSending(true);
-    try {
-      const res = await axios.post(`${API_URL}/whatsapp/notify`, {
-        client_id: selectedClient,
-        notification_type: notificationType
-      });
-      
-      if (res.data.success) {
-        toast.success('Notification sent!');
-        setSelectedClient('');
-        loadWhatsAppData();
-      } else if (res.data.mocked) {
-        toast.info('Notification logged (WhatsApp not configured)');
-      } else {
-        toast.error(res.data.error || 'Failed to send');
-      }
-    } catch (error) {
-      toast.error('Failed to send notification');
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const applyTemplate = (templateName) => {
-    const template = templates.find(t => t.name === templateName);
-    if (template) {
-      setSendForm(prev => ({ ...prev, template: templateName, message: template.preview }));
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-swave-primary" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      {/* Status Banner */}
-      <Card className={`border ${whatsappStatus?.configured ? 'bg-green-500/5 border-green-500/20' : 'bg-yellow-500/5 border-yellow-500/20'}`}>
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${whatsappStatus?.configured ? 'bg-green-500/20' : 'bg-yellow-500/20'}`}>
-                <MessageCircle className={`w-5 h-5 ${whatsappStatus?.configured ? 'text-green-500' : 'text-yellow-500'}`} />
-              </div>
-              <div>
-                <p className={`font-medium ${whatsappStatus?.configured ? 'text-green-500' : 'text-yellow-500'}`}>
-                  {whatsappStatus?.configured ? 'WhatsApp Connected' : 'WhatsApp Not Configured'}
-                </p>
-                <p className="text-sm text-swave-text-muted">
-                  {whatsappStatus?.configured 
-                    ? `Using ${whatsappStatus.whatsapp_number}` 
-                    : 'Add Twilio credentials to activate'}
-                </p>
-              </div>
-            </div>
-            {!whatsappStatus?.configured && (
-              <Badge variant="outline" className="border-yellow-500/50 text-yellow-500">
-                Messages will be logged only
-              </Badge>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Send Message Form */}
-        <Card className="bg-swave-surface border-swave-border">
-          <CardHeader>
-            <CardTitle className="font-outfit text-base flex items-center gap-2">
-              <Send className="w-4 h-4 text-swave-primary" />
-              Send Message
-            </CardTitle>
-            <CardDescription>Send a direct WhatsApp message</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Label>Phone Number</Label>
-              <Input
-                value={sendForm.phone}
-                onChange={(e) => setSendForm(prev => ({ ...prev, phone: e.target.value }))}
-                placeholder="+1758XXXXXXX"
-                className="input-swave mt-1"
-              />
-              <p className="text-xs text-swave-text-muted mt-1">Include country code (St. Lucia: +1758)</p>
-            </div>
-            
-            <div>
-              <Label>Template (Optional)</Label>
-              <Select value={sendForm.template} onValueChange={applyTemplate}>
-                <SelectTrigger className="input-swave mt-1">
-                  <SelectValue placeholder="Select a template..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {templates.map((t) => (
-                    <SelectItem key={t.name} value={t.name}>
-                      {t.name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <div>
-              <Label>Message</Label>
-              <Textarea
-                value={sendForm.message}
-                onChange={(e) => setSendForm(prev => ({ ...prev, message: e.target.value }))}
-                placeholder="Type your message..."
-                className="input-swave mt-1 min-h-[120px]"
-              />
-            </div>
-            
-            <Button 
-              onClick={sendMessage}
-              disabled={sending || !sendForm.phone || !sendForm.message}
-              className="w-full bg-green-600 hover:bg-green-700"
-            >
-              {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
-              Send WhatsApp Message
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Send Notification to Client */}
-        <Card className="bg-swave-surface border-swave-border">
-          <CardHeader>
-            <CardTitle className="font-outfit text-base flex items-center gap-2">
-              <Bell className="w-4 h-4 text-swave-secondary" />
-              Send Client Notification
-            </CardTitle>
-            <CardDescription>Send templated notification to a client</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Label>Select Client</Label>
-              <Select value={selectedClient} onValueChange={setSelectedClient}>
-                <SelectTrigger className="input-swave mt-1">
-                  <SelectValue placeholder="Choose a client..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {clients.filter(c => c.phone).map((client) => (
-                    <SelectItem key={client.id} value={client.id}>
-                      {client.business_name || client.email} ({client.phone})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {clients.filter(c => c.phone).length === 0 && (
-                <p className="text-xs text-yellow-500 mt-1">No clients with phone numbers found</p>
-              )}
-            </div>
-            
-            <div>
-              <Label>Notification Type</Label>
-              <Select value={notificationType} onValueChange={setNotificationType}>
-                <SelectTrigger className="input-swave mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="welcome">Welcome Message</SelectItem>
-                  <SelectItem value="booking_confirmation">Booking Confirmation</SelectItem>
-                  <SelectItem value="payment_reminder">Payment Reminder</SelectItem>
-                  <SelectItem value="content_approval">Content Ready for Approval</SelectItem>
-                  <SelectItem value="system_live">System is Live</SelectItem>
-                  <SelectItem value="monthly_report">Monthly Report</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <Button 
-              onClick={sendNotification}
-              disabled={sending || !selectedClient}
-              className="w-full bg-swave-secondary hover:bg-swave-secondary/90"
-            >
-              {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Bell className="w-4 h-4 mr-2" />}
-              Send Notification
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Message Templates */}
-      <Card className="bg-swave-surface border-swave-border">
-        <CardHeader>
-          <CardTitle className="font-outfit text-base">Available Templates</CardTitle>
-          <CardDescription>{templates.length} pre-built message templates</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {templates.map((template) => (
-              <div 
-                key={template.name}
-                className="p-3 rounded-lg bg-swave-bg border border-swave-border hover:border-swave-primary/50 transition-colors cursor-pointer"
-                onClick={() => applyTemplate(template.name)}
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <MessageCircle className="w-4 h-4 text-green-500" />
-                  <span className="font-medium text-sm">
-                    {template.name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                  </span>
-                </div>
-                <p className="text-xs text-swave-text-muted line-clamp-2">{template.preview}</p>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Message Logs */}
-      <Card className="bg-swave-surface border-swave-border">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="font-outfit text-base">Message Logs</CardTitle>
-              <CardDescription>Recent WhatsApp messages</CardDescription>
-            </div>
-            <Button variant="outline" size="sm" onClick={loadWhatsAppData} className="border-swave-border">
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Refresh
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {logs.length > 0 ? (
-            <div className="space-y-2">
-              {logs.map((log) => (
-                <div 
-                  key={log.id}
-                  className="flex items-center justify-between p-3 rounded-lg bg-swave-bg border border-swave-border"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                      log.status === 'sent' ? 'bg-green-500/20' :
-                      log.status === 'failed' ? 'bg-red-500/20' :
-                      'bg-yellow-500/20'
-                    }`}>
-                      {log.status === 'sent' ? (
-                        <CheckCircle2 className="w-4 h-4 text-green-500" />
-                      ) : log.status === 'failed' ? (
-                        <XCircle className="w-4 h-4 text-red-500" />
-                      ) : (
-                        <Clock className="w-4 h-4 text-yellow-500" />
-                      )}
-                    </div>
-                    <div>
-                      <p className="font-medium text-sm">{log.to_phone}</p>
-                      <p className="text-xs text-swave-text-muted line-clamp-1">{log.message}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <Badge variant="outline" className={`text-xs ${
-                      log.status === 'sent' ? 'border-green-500/50 text-green-500' :
-                      log.status === 'failed' ? 'border-red-500/50 text-red-500' :
-                      'border-yellow-500/50 text-yellow-500'
-                    }`}>
-                      {log.status}
-                    </Badge>
-                    <p className="text-xs text-swave-text-muted mt-1">
-                      {new Date(log.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8 text-swave-text-muted">
-              <MessageCircle className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p>No messages sent yet</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Setup Instructions if not configured */}
-      {!whatsappStatus?.configured && (
-        <Card className="bg-swave-surface border-swave-border">
-          <CardHeader>
-            <CardTitle className="font-outfit text-base flex items-center gap-2">
-              <Settings className="w-4 h-4" />
-              Setup Instructions
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3 text-sm">
-              <p className="text-swave-text-muted">To enable WhatsApp messaging, add these to your backend <code className="bg-swave-bg px-1.5 py-0.5 rounded">.env</code> file:</p>
-              <div className="bg-swave-bg p-4 rounded-lg font-mono text-xs space-y-1">
-                <p><span className="text-swave-primary">TWILIO_ACCOUNT_SID</span>=your_account_sid</p>
-                <p><span className="text-swave-primary">TWILIO_AUTH_TOKEN</span>=your_auth_token</p>
-                <p><span className="text-swave-primary">TWILIO_WHATSAPP_NUMBER</span>=whatsapp:+14155238886</p>
-              </div>
-              <p className="text-swave-text-muted">Get credentials from <a href="https://www.twilio.com/console" target="_blank" rel="noopener noreferrer" className="text-swave-primary hover:underline">Twilio Console</a></p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-    </div>
-  );
-};
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -480,7 +52,7 @@ export default function AdminDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   
   // WebSocket for real-time updates
-  const { isConnected: wsConnected, lastMessage: wsMessage, connectionStatus } = useWebSocket(token);
+  const { isConnected: wsConnected, lastMessage: wsMessage } = useWebSocket(token);
   
   // Data states
   const [stats, setStats] = useState(null);
@@ -501,7 +73,7 @@ export default function AdminDashboard() {
   const [selectedClient, setSelectedClient] = useState(null);
   const [selectedMessage, setSelectedMessage] = useState(null);
   const [clientDetailTab, setClientDetailTab] = useState('overview');
-  const [contentView, setContentView] = useState('list'); // list, calendar
+  const [contentView, setContentView] = useState('list');
   const [contentFilter, setContentFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -511,12 +83,12 @@ export default function AdminDashboard() {
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [calendarSelectedDate, setCalendarSelectedDate] = useState(null);
   const [showQuickScheduleModal, setShowQuickScheduleModal] = useState(false);
-  const [mediaPreview, setMediaPreview] = useState(null); // For media preview modal
+  const [mediaPreview, setMediaPreview] = useState(null);
   
   // AI Content Assistant state
   const [aiGenerating, setAiGenerating] = useState(false);
-  const [aiOptimizeFor, setAiOptimizeFor] = useState('engagement'); // engagement, leads, bookings
-  const [aiTone, setAiTone] = useState('professional'); // professional, casual, playful, urgent
+  const [aiOptimizeFor, setAiOptimizeFor] = useState('engagement');
+  const [aiTone, setAiTone] = useState('professional');
   const [aiTopic, setAiTopic] = useState('');
   
   // Client Health state
@@ -562,8 +134,8 @@ export default function AdminDashboard() {
   });
   const [editingReview, setEditingReview] = useState(null);
   const [editingInvoice, setEditingInvoice] = useState(null);
-  const [viewingInvoice, setViewingInvoice] = useState(null); // View-only invoice modal
-  const [editingPost, setEditingPost] = useState(null); // Edit post modal for clickable content
+  const [viewingInvoice, setViewingInvoice] = useState(null);
+  const [editingPost, setEditingPost] = useState(null);
   
   // Settings state
   const [adminSettings, setAdminSettings] = useState(null);
@@ -607,74 +179,6 @@ export default function AdminDashboard() {
     };
   }, [showNotifications]);
 
-  const loadAllData = async () => {
-    setLoading(true);
-    try {
-      const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes, notifsRes, teamRes, invoicesRes, settingsRes, reviewsRes] = await Promise.all([
-        axios.get(`${API_URL}/admin/stats`).catch(() => ({ data: {} })),
-        axios.get(`${API_URL}/admin/clients`).catch(() => ({ data: { clients: [] } })),
-        axios.get(`${API_URL}/admin/leads`).catch(() => ({ data: { leads: [] } })),
-        axios.get(`${API_URL}/admin/bookings`).catch(() => ({ data: { bookings: [] } })),
-        axios.get(`${API_URL}/admin/messages`).catch(() => ({ data: { messages: [] } })),
-        axios.get(`${API_URL}/admin/content`).catch(() => ({ data: { posts: [] } })),
-        axios.get(`${API_URL}/admin/quiz-results`).catch(() => ({ data: { results: [] } })),
-        axios.get(`${API_URL}/admin/notifications`).catch(() => ({ data: { notifications: [] } })),
-        axios.get(`${API_URL}/admin/team`).catch(() => ({ data: { team: [], pending_invites: [] } })),
-        axios.get(`${API_URL}/admin/invoices`).catch(() => ({ data: { invoices: [] } })),
-        axios.get(`${API_URL}/admin/settings`).catch(() => ({ data: null })),
-        axios.get(`${API_URL}/admin/reviews`).catch(() => ({ data: { reviews: [] } })),
-      ]);
-      
-      setStats(statsRes.data);
-      setClients(clientsRes.data.clients || []);
-      setLeads(leadsRes.data.leads || []);
-      setBookings(bookingsRes.data.bookings || []);
-      setMessages(messagesRes.data.messages || []);
-      setContent(contentRes.data.posts || []);
-      setQuizResults(quizRes.data.results || []);
-      setTeam(teamRes.data.team || []);
-      setPendingInvites(teamRes.data.pending_invites || []);
-      setInvoices(invoicesRes.data.invoices || []);
-      setAdminSettings(settingsRes.data);
-      setReviews(reviewsRes.data.reviews || []);
-      
-      // Load templates separately to not break if endpoint doesn't exist
-      try {
-        const templatesRes = await axios.get(`${API_URL}/admin/templates`);
-        setTemplates(templatesRes.data.templates || []);
-      } catch (e) {
-        console.log('Templates not loaded:', e);
-      }
-      
-      // Load client health summary
-      try {
-        const healthRes = await axios.get(`${API_URL}/intelligence/at-risk-clients`);
-        setHealthSummary(healthRes.data);
-      } catch (e) {
-        console.log('Health data not loaded:', e);
-      }
-      
-      // Generate actionable notifications from loaded data
-      const actionableNotifs = generateNotifications({
-        content: contentRes.data.posts || [],
-        messages: messagesRes.data.messages || [],
-        invoices: invoicesRes.data.invoices || [],
-        leads: leadsRes.data.leads || [],
-        reviews: reviewsRes.data.reviews || []
-      });
-      setNotifications(actionableNotifs);
-      
-    } catch (error) {
-      console.error('Error loading admin data:', error);
-      if (error.response?.status === 403) {
-        toast.error('Admin access required');
-        navigate('/dashboard');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-  
   // Generate actionable notifications from data
   const generateNotifications = useCallback((data) => {
     const newNotifications = [];
@@ -755,6 +259,74 @@ export default function AdminDashboard() {
     
     return newNotifications;
   }, []);
+
+  const loadAllData = async () => {
+    setLoading(true);
+    try {
+      const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes, notifsRes, teamRes, invoicesRes, settingsRes, reviewsRes] = await Promise.all([
+        axios.get(`${API_URL}/admin/stats`).catch(() => ({ data: {} })),
+        axios.get(`${API_URL}/admin/clients`).catch(() => ({ data: { clients: [] } })),
+        axios.get(`${API_URL}/admin/leads`).catch(() => ({ data: { leads: [] } })),
+        axios.get(`${API_URL}/admin/bookings`).catch(() => ({ data: { bookings: [] } })),
+        axios.get(`${API_URL}/admin/messages`).catch(() => ({ data: { messages: [] } })),
+        axios.get(`${API_URL}/admin/content`).catch(() => ({ data: { posts: [] } })),
+        axios.get(`${API_URL}/admin/quiz-results`).catch(() => ({ data: { results: [] } })),
+        axios.get(`${API_URL}/admin/notifications`).catch(() => ({ data: { notifications: [] } })),
+        axios.get(`${API_URL}/admin/team`).catch(() => ({ data: { team: [], pending_invites: [] } })),
+        axios.get(`${API_URL}/admin/invoices`).catch(() => ({ data: { invoices: [] } })),
+        axios.get(`${API_URL}/admin/settings`).catch(() => ({ data: null })),
+        axios.get(`${API_URL}/admin/reviews`).catch(() => ({ data: { reviews: [] } })),
+      ]);
+      
+      setStats(statsRes.data);
+      setClients(clientsRes.data.clients || []);
+      setLeads(leadsRes.data.leads || []);
+      setBookings(bookingsRes.data.bookings || []);
+      setMessages(messagesRes.data.messages || []);
+      setContent(contentRes.data.posts || []);
+      setQuizResults(quizRes.data.results || []);
+      setTeam(teamRes.data.team || []);
+      setPendingInvites(teamRes.data.pending_invites || []);
+      setInvoices(invoicesRes.data.invoices || []);
+      setAdminSettings(settingsRes.data);
+      setReviews(reviewsRes.data.reviews || []);
+      
+      // Load templates separately
+      try {
+        const templatesRes = await axios.get(`${API_URL}/admin/templates`);
+        setTemplates(templatesRes.data.templates || []);
+      } catch (e) {
+        console.log('Templates not loaded:', e);
+      }
+      
+      // Load client health summary
+      try {
+        const healthRes = await axios.get(`${API_URL}/intelligence/at-risk-clients`);
+        setHealthSummary(healthRes.data);
+      } catch (e) {
+        console.log('Health data not loaded:', e);
+      }
+      
+      // Generate actionable notifications from loaded data
+      const actionableNotifs = generateNotifications({
+        content: contentRes.data.posts || [],
+        messages: messagesRes.data.messages || [],
+        invoices: invoicesRes.data.invoices || [],
+        leads: leadsRes.data.leads || [],
+        reviews: reviewsRes.data.reviews || []
+      });
+      setNotifications(actionableNotifs);
+      
+    } catch (error) {
+      console.error('Error loading admin data:', error);
+      if (error.response?.status === 403) {
+        toast.error('Admin access required');
+        navigate('/dashboard');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const refreshData = async () => {
     setRefreshing(true);
@@ -902,7 +474,6 @@ export default function AdminDashboard() {
         break;
         
       case 'new_message':
-        // Add actionable notification for new message
         setNotifications(prev => [{
           id: Date.now(),
           type: 'info',
@@ -910,10 +481,7 @@ export default function AdminDashboard() {
           title: 'New Message',
           message: wsMessage.data?.preview || 'You have a new message',
           time: 'Just now',
-          action: {
-            tab: 'communications',
-            label: 'View message'
-          }
+          action: { tab: 'communications', label: 'View message' }
         }, ...prev]);
         toast.info('New message received');
         loadAllData();
@@ -927,10 +495,7 @@ export default function AdminDashboard() {
           title: 'Approval Needed',
           message: wsMessage.data?.title || 'New content needs approval',
           time: 'Just now',
-          action: {
-            tab: 'approvals',
-            label: 'Review content'
-          }
+          action: { tab: 'approvals', label: 'Review content' }
         }, ...prev]);
         toast.info('New content awaiting approval');
         loadAllData();
@@ -944,10 +509,7 @@ export default function AdminDashboard() {
           title: 'Payment Received',
           message: `$${wsMessage.data?.amount || '0'} from ${wsMessage.data?.client || 'client'}`,
           time: 'Just now',
-          action: {
-            tab: 'invoices',
-            label: 'View payment'
-          }
+          action: { tab: 'invoices', label: 'View payment' }
         }, ...prev]);
         toast.success('New payment received!');
         loadAllData();
@@ -1036,7 +598,6 @@ export default function AdminDashboard() {
       return;
     }
     try {
-      // Create a post for each selected platform
       for (const platform of newPost.platforms) {
         await axios.post(`${API_URL}/admin/content`, {
           ...newPost,
@@ -1105,7 +666,6 @@ export default function AdminDashboard() {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
         
-        // Store both URL and video flag
         uploadedMedia.push({
           url: res.data.url,
           is_video: res.data.is_video || false
@@ -1118,7 +678,7 @@ export default function AdminDashboard() {
     
     setNewPost(prev => ({ ...prev, media_urls: uploadedMedia }));
     setUploadingMedia(false);
-    e.target.value = ''; // Reset input
+    e.target.value = '';
   };
 
   const removeMedia = (index) => {
@@ -1141,7 +701,7 @@ export default function AdminDashboard() {
     
     setAiGenerating(true);
     try {
-      const platform = newPost.platforms[0]; // Use first selected platform
+      const platform = newPost.platforms[0];
       const res = await axios.post(`${API_URL}/ai/generate-content`, {
         client_id: newPost.client_id,
         platform: platform,
@@ -1162,7 +722,6 @@ export default function AdminDashboard() {
           content_type: generated.content_type || prev.content_type
         }));
         
-        // Show tips
         if (generated.tips?.length > 0) {
           toast.success(`AI Tips: ${generated.tips[0]}`);
         } else {
@@ -1339,7 +898,6 @@ export default function AdminDashboard() {
     try {
       await axios.put(`${API_URL}/admin/settings/${section}`, data);
       toast.success('Settings saved');
-      // Update local state
       setAdminSettings(prev => ({
         ...prev,
         [section]: data
@@ -1550,293 +1108,55 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep flex" data-testid="admin-dashboard">
-      {/* Sidebar - Desktop - Glassmorphism */}
-      <aside className="hidden lg:flex flex-col w-64 fixed h-screen glass-card rounded-none border-r border-swave-border/50 z-50">
-        <div className="p-5 border-b border-swave-border/50">
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="relative">
-              <div className="hex-soft w-12 h-12 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple group-hover:scale-105">
-                <img src={SWAVE_LOGO} alt="SWAVE" className="h-7 w-7 object-contain rounded" />
-              </div>
-            </div>
-            <div>
-              <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>
-              <p className="text-xs text-swave-text-muted font-medium">Growth OS</p>
-            </div>
-          </Link>
-        </div>
-
-        <nav className="flex-1 px-3 py-4 overflow-y-auto">
-          <ul className="space-y-1">
-            {sidebarItems.map((item) => (
-              <li key={item.id}>
-                <button
-                  onClick={() => { setActiveTab(item.id); setSearchTerm(''); setFilterStatus('all'); }}
-                  data-testid={`admin-nav-${item.id}`}
-                  className={`sidebar-nav-item w-full ${activeTab === item.id ? 'active' : ''}`}
-                >
-                  <item.icon className={`w-5 h-5 transition-colors ${activeTab === item.id ? 'text-swave-primary' : ''}`} strokeWidth={1.5} />
-                  <span className="font-medium text-sm">{item.label}</span>
-                  {item.id === 'approvals' && pendingApprovals.length > 0 && (
-                    <span className="ml-auto badge-gradient">
-                      {pendingApprovals.length}
-                    </span>
-                  )}
-                  {item.id === 'communications' && messages.filter(m => m.status === 'open').length > 0 && (
-                    <span className="ml-auto bg-swave-success/20 text-swave-success text-xs font-bold px-2 py-0.5 rounded-full border border-swave-success/30">
-                      {messages.filter(m => m.status === 'open').length}
-                    </span>
-                  )}
-                  {item.id === 'content' && scheduledPosts.length > 0 && (
-                    <span className="ml-auto badge-primary">
-                      {scheduledPosts.length}
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="p-3 border-t border-swave-border/50">
-          <div className="px-3 py-2 mb-2 rounded-xl bg-swave-surface/50">
-            <p className="text-xs text-swave-text-muted truncate">{user?.email}</p>
-            <p className="text-xs font-semibold gradient-text-primary">Administrator</p>
-          </div>
-          <Button
-            variant="ghost"
-            onClick={handleLogout}
-            className="w-full justify-start text-swave-text-muted hover:text-swave-error hover:bg-swave-error/10 rounded-xl transition-all"
-            data-testid="admin-logout-btn"
-          >
-            <LogOut className="w-4 h-4 mr-3" />
-            Sign Out
-          </Button>
-        </div>
-      </aside>
+      {/* Desktop Sidebar */}
+      <DesktopSidebar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        user={user}
+        handleLogout={handleLogout}
+        pendingApprovals={pendingApprovals}
+        messages={messages}
+        scheduledPosts={scheduledPosts}
+        setSearchTerm={setSearchTerm}
+        setFilterStatus={setFilterStatus}
+      />
 
       {/* Mobile Sidebar */}
-      <AnimatePresence>
-        {sidebarOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="lg:hidden fixed inset-0 z-50"
-          >
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
-            <motion.aside 
-              initial={{ x: -280 }}
-              animate={{ x: 0 }}
-              exit={{ x: -280 }}
-              className="absolute left-0 top-0 bottom-0 w-72 bg-swave-surface border-r border-swave-border overflow-y-auto"
-            >
-              <div className="p-4 flex items-center justify-between border-b border-swave-border">
-                <div className="flex items-center gap-2">
-                  <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain rounded" />
-                  <span className="font-outfit font-bold text-swave-secondary">Admin</span>
-                </div>
-                <button onClick={() => setSidebarOpen(false)} className="p-2 hover:bg-swave-bg rounded-lg">
-                  <X className="w-5 h-5 text-swave-text-muted" />
-                </button>
-              </div>
-              <nav className="px-3 py-4">
-                <ul className="space-y-1">
-                  {sidebarItems.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        onClick={() => { setActiveTab(item.id); setSidebarOpen(false); setSearchTerm(''); setFilterStatus('all'); }}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg ${
-                          activeTab === item.id ? 'bg-swave-secondary/10 text-swave-secondary' : 'text-swave-text-muted'
-                        }`}
-                      >
-                        <item.icon className={`w-5 h-5 ${item.color}`} />
-                        <span className="text-sm">{item.label}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            </motion.aside>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <MobileSidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        setSearchTerm={setSearchTerm}
+        setFilterStatus={setFilterStatus}
+      />
 
       {/* Main Content */}
       <main className="flex-1 lg:ml-64">
         {/* Top Bar */}
-        <header className="sticky top-0 z-40 bg-swave-bg/80 backdrop-blur-md border-b border-swave-border">
-          <div className="px-4 lg:px-6 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button className="lg:hidden p-2 hover:bg-swave-surface rounded-lg" onClick={() => setSidebarOpen(true)}>
-                <Menu className="w-5 h-5 text-white" />
-              </button>
-              <div>
-                <h1 className="font-outfit text-lg lg:text-xl font-bold flex items-center gap-2">
-                  {sidebarItems.find(i => i.id === activeTab)?.label || 'Admin'}
-                </h1>
-                <p className="text-xs text-swave-text-muted hidden sm:block">
-                  {activeTab === 'dashboard' && "What needs your attention today?"}
-                  {activeTab === 'clients' && `${clients.length} total clients`}
-                  {activeTab === 'content' && `${content.length} posts total`}
-                  {activeTab === 'approvals' && `${pendingApprovals.length} pending approval`}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {/* WebSocket Connection Status */}
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-swave-surface border border-swave-border">
-                <div className={`w-2 h-2 rounded-full ${
-                  wsConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'
-                }`} />
-                <span className="text-xs text-swave-text-muted hidden sm:inline">
-                  {wsConnected ? 'Live' : 'Offline'}
-                </span>
-              </div>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={refreshData}
-                disabled={refreshing}
-                className="text-swave-text-muted hover:text-white"
-              >
-                <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-              </Button>
-              <div className="relative" ref={notificationsRef}>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="relative text-swave-text-muted hover:text-white"
-                  onClick={() => setShowNotifications(!showNotifications)}
-                  data-testid="notifications-btn"
-                >
-                  <Bell className="w-4 h-4" />
-                  {notifications.length > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                      {notifications.length}
-                    </span>
-                  )}
-                </Button>
-                
-                {/* Notifications Dropdown */}
-                <AnimatePresence>
-                  {showNotifications && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="absolute right-0 top-full mt-2 w-96 bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
-                      data-testid="notifications-dropdown"
-                    >
-                      <div className="p-3 border-b border-swave-border flex items-center justify-between">
-                        <h4 className="font-semibold text-sm">Notifications</h4>
-                        <div className="flex items-center gap-2">
-                          {notifications.length > 0 && (
-                            <button 
-                              onClick={() => setNotifications([])}
-                              className="text-xs text-swave-text-muted hover:text-white"
-                            >
-                              Clear all
-                            </button>
-                          )}
-                          <button 
-                            onClick={() => setShowNotifications(false)}
-                            className="text-swave-text-muted hover:text-white"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="max-h-96 overflow-y-auto">
-                        {notifications.length > 0 ? (
-                          notifications.map((notif) => (
-                            <div 
-                              key={notif.id}
-                              className="p-3 border-b border-swave-border/50 last:border-0 hover:bg-swave-bg/50 cursor-pointer transition-colors group"
-                              onClick={() => {
-                                // Navigate to the relevant section based on notification type
-                                if (notif.action) {
-                                  if (notif.action.tab) setActiveTab(notif.action.tab);
-                                  if (notif.action.clientId) {
-                                    setActiveTab('clients');
-                                    // Load client details after tab switch
-                                    setTimeout(() => loadClientDetails(notif.action.clientId), 100);
-                                  }
-                                }
-                                dismissNotification(notif.id);
-                                setShowNotifications(false);
-                              }}
-                            >
-                              <div className="flex items-start gap-3">
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                                  notif.type === 'error' ? 'bg-red-500/10' :
-                                  notif.type === 'warning' ? 'bg-yellow-500/10' :
-                                  notif.type === 'success' ? 'bg-green-500/10' : 'bg-blue-500/10'
-                                }`}>
-                                  {notif.type === 'error' ? <XCircle className="w-4 h-4 text-red-500" /> :
-                                   notif.type === 'warning' ? <AlertTriangle className="w-4 h-4 text-yellow-500" /> :
-                                   notif.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-green-500" /> :
-                                   notif.icon ? <notif.icon className="w-4 h-4 text-blue-500" /> :
-                                   <Bell className="w-4 h-4 text-blue-500" />}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center justify-between">
-                                    <p className="text-sm font-medium">{notif.title}</p>
-                                    <span className="text-[10px] text-swave-text-muted">
-                                      {notif.time || 'Just now'}
-                                    </span>
-                                  </div>
-                                  <p className="text-xs text-swave-text-muted mt-0.5">{notif.message}</p>
-                                  {notif.action && (
-                                    <div className="flex items-center gap-1 mt-1.5 text-xs text-swave-primary group-hover:underline">
-                                      <span>{notif.action.label || 'View details'}</span>
-                                      <ChevronRight className="w-3 h-3" />
-                                    </div>
-                                  )}
-                                </div>
-                                <button 
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    dismissNotification(notif.id);
-                                  }}
-                                  className="text-swave-text-muted hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="p-8 text-center">
-                            <Bell className="w-8 h-8 mx-auto mb-2 text-swave-text-muted opacity-50" />
-                            <p className="text-sm text-swave-text-muted">No new notifications</p>
-                            <p className="text-xs text-swave-text-muted mt-1">You&apos;re all caught up!</p>
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-              
-              {/* Admin Profile Avatar */}
-              <div className="flex items-center gap-2 ml-2 pl-2 border-l border-swave-border">
-                <div className="w-8 h-8 rounded-full bg-swave-primary/20 flex items-center justify-center">
-                  <span className="text-sm font-semibold text-swave-primary">
-                    {user?.email?.charAt(0).toUpperCase() || 'A'}
-                  </span>
-                </div>
-                <div className="hidden sm:block">
-                  <p className="text-sm font-medium leading-none">{user?.email?.split('@')[0] || 'Admin'}</p>
-                  <p className="text-xs text-swave-text-muted">Administrator</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
+        <AdminHeader
+          activeTab={activeTab}
+          sidebarOpen={sidebarOpen}
+          setSidebarOpen={setSidebarOpen}
+          wsConnected={wsConnected}
+          refreshData={refreshData}
+          refreshing={refreshing}
+          notifications={notifications}
+          setNotifications={setNotifications}
+          showNotifications={showNotifications}
+          setShowNotifications={setShowNotifications}
+          notificationsRef={notificationsRef}
+          dismissNotification={dismissNotification}
+          setActiveTab={setActiveTab}
+          loadClientDetails={loadClientDetails}
+          user={user}
+          clients={clients}
+          content={content}
+          pendingApprovals={pendingApprovals}
+        />
 
         <div className="p-4 lg:p-6">
-          {/* ============== DASHBOARD TAB ============== */}
+          {/* Dashboard Tab */}
           {activeTab === 'dashboard' && (
             <DashboardSection
               stats={stats}
@@ -1853,7 +1173,7 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ============== CLIENTS TAB ============== */}
+          {/* Clients Tab */}
           {activeTab === 'clients' && (
             <ClientsSection
               clients={clients}
@@ -1872,7 +1192,7 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ============== CONTENT TAB ============== */}
+          {/* Content Tab */}
           {activeTab === 'content' && (
             <ContentSection
               clients={clients}
@@ -1907,7 +1227,7 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ============== APPROVALS TAB ============== */}
+          {/* Approvals Tab */}
           {activeTab === 'approvals' && (
             <ApprovalsSection
               pendingApprovals={pendingApprovals}
@@ -1916,7 +1236,7 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ======={/* ============== COMMUNICATIONS TAB ============== */}
+          {/* Communications Tab */}
           {activeTab === 'communications' && (
             <CommunicationsSection
               messages={messages}
@@ -1938,7 +1258,7 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ============== REVIEWS TAB ============== */}
+          {/* Reviews Tab */}
           {activeTab === 'reviews' && (
             <ReviewsSection
               reviews={reviews}
@@ -1951,12 +1271,12 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ============== SOCIAL LISTENING TAB ============== */}
+          {/* Social Listening Tab */}
           {activeTab === 'social-listening' && (
             <SocialListeningSection clients={clients} />
           )}
 
-          {/* ============== ANALYTICS TAB ============== */}
+          {/* Analytics Tab */}
           {activeTab === 'analytics' && (
             <AnalyticsDashboard 
               leads={leads} 
@@ -1967,7 +1287,7 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ============== REVENUE TAB ============== */}
+          {/* Revenue Tab */}
           {activeTab === 'revenue' && (
             <RevenueSection
               revenueData={revenueData}
@@ -1994,7 +1314,7 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ============== INVOICES TAB ============== */}
+          {/* Invoices Tab */}
           {activeTab === 'invoices' && (
             <InvoicesSection
               clients={clients}
@@ -2012,7 +1332,7 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ============== TEAM TAB ============== */}
+          {/* Team Tab */}
           {activeTab === 'team' && (
             <TeamSection
               user={user}
@@ -2027,7 +1347,7 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* ============== SETTINGS TAB ============== */}
+          {/* Settings Tab */}
           {activeTab === 'settings' && (
             <SettingsSection
               settingsTab={settingsTab}
@@ -2044,82 +1364,14 @@ export default function AdminDashboard() {
               updateBrandingSettings={updateBrandingSettings}
             />
           )}
-
         </div>
       </main>
       
       {/* Media Preview Modal */}
-      <AnimatePresence>
-        {mediaPreview && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
-            onClick={() => setMediaPreview(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="relative max-w-5xl max-h-[90vh] w-full"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Close button */}
-              <button
-                onClick={() => setMediaPreview(null)}
-                className="absolute -top-10 right-0 text-white hover:text-swave-primary transition-colors"
-              >
-                <X className="w-8 h-8" />
-              </button>
-              
-              {/* Media content */}
-              <div className="bg-swave-surface rounded-xl overflow-hidden border border-swave-border">
-                {mediaPreview.isVideo ? (
-                  <video 
-                    src={mediaPreview.url} 
-                    controls 
-                    autoPlay
-                    className="w-full max-h-[80vh] object-contain"
-                  >
-                    Your browser does not support the video tag.
-                  </video>
-                ) : (
-                  <img 
-                    src={mediaPreview.url} 
-                    alt="Media preview" 
-                    className="w-full max-h-[80vh] object-contain"
-                  />
-                )}
-                
-                {/* Info bar */}
-                <div className="p-4 border-t border-swave-border flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {mediaPreview.isVideo ? (
-                      <Video className="w-5 h-5 text-swave-primary" />
-                    ) : (
-                      <Image className="w-5 h-5 text-swave-primary" />
-                    )}
-                    <span className="text-sm text-swave-text-muted">
-                      {mediaPreview.isVideo ? 'Video Preview' : 'Image Preview'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <a 
-                      href={mediaPreview.url} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-sm text-swave-primary hover:underline flex items-center gap-1"
-                    >
-                      Open in new tab <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <MediaPreviewModal 
+        mediaPreview={mediaPreview} 
+        onClose={() => setMediaPreview(null)} 
+      />
     </div>
   );
 }
