@@ -1701,32 +1701,32 @@ export default function DashboardPage() {
                         )}
                         
                         {/* Engagement Preview (mock) */}
-                        <div className="px-4 py-3 flex items-center gap-4 border-b border-swave-border/50">
+                        <div className="px-3 sm:px-4 py-2 sm:py-3 flex items-center gap-3 sm:gap-4 border-b border-swave-border/50">
                           <button className="flex items-center gap-1 text-swave-text-muted hover:text-red-500 transition-colors">
-                            <Heart className="w-5 h-5" />
+                            <Heart className="w-4 h-4 sm:w-5 sm:h-5" />
                           </button>
                           <button className="flex items-center gap-1 text-swave-text-muted hover:text-blue-500 transition-colors">
-                            <MessageCircle className="w-5 h-5" />
+                            <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
                           </button>
                           <button className="flex items-center gap-1 text-swave-text-muted hover:text-swave-primary transition-colors">
-                            <Send className="w-5 h-5" />
+                            <Send className="w-4 h-4 sm:w-5 sm:h-5" />
                           </button>
                           <div className="flex-1" />
                           <button className="text-swave-text-muted hover:text-swave-secondary transition-colors">
-                            <Bookmark className="w-5 h-5" />
+                            <Bookmark className="w-4 h-4 sm:w-5 sm:h-5" />
                           </button>
                         </div>
                         
                         {/* Caption */}
-                        <div className="px-4 py-3">
-                          <p className={`text-sm leading-relaxed ${!isExpanded && 'line-clamp-3'}`}>
+                        <div className="px-3 sm:px-4 py-2 sm:py-3">
+                          <p className={`text-xs sm:text-sm leading-relaxed ${!isExpanded && 'line-clamp-3'}`}>
                             <span className="font-semibold mr-1">{user?.business_name?.toLowerCase().replace(/\s/g, '') || 'yourbusiness'}</span>
                             {post.content}
                           </p>
                           {post.content?.length > 150 && (
                             <button 
                               onClick={() => setExpandedPost(isExpanded ? null : post.id)}
-                              className="text-swave-text-muted text-sm hover:text-white mt-1"
+                              className="text-swave-text-muted text-xs sm:text-sm hover:text-white mt-1"
                             >
                               {isExpanded ? 'less' : 'more'}
                             </button>
@@ -1734,36 +1734,40 @@ export default function DashboardPage() {
                           
                           {/* Hashtags */}
                           {post.hashtags && (
-                            <p className="text-swave-secondary text-sm mt-2">{post.hashtags}</p>
+                            <p className="text-swave-secondary text-xs sm:text-sm mt-2">{post.hashtags}</p>
                           )}
                           
                           {/* Post Type Badge */}
                           {post.post_type && (
-                            <Badge className="mt-2 bg-swave-bg text-swave-text-muted capitalize">
+                            <Badge className="mt-2 bg-swave-bg text-swave-text-muted capitalize text-[10px] sm:text-xs">
                               {post.post_type}
                             </Badge>
                           )}
                         </div>
                         
                         {/* Approval Actions */}
-                        <div className="p-4 bg-swave-bg/50 border-t border-swave-border/50">
-                          <div className="flex gap-3">
+                        <div className="p-3 sm:p-4 bg-swave-bg/50 border-t border-swave-border/50">
+                          <div className="flex gap-2 sm:gap-3">
                             <Button
                               onClick={() => handleApprovePost(post.id)}
-                              className="flex-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white shadow-lg shadow-green-500/20"
+                              size="sm"
+                              className="flex-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white shadow-lg shadow-green-500/20 text-xs sm:text-sm h-9 sm:h-10"
                               data-testid={`approve-btn-${post.id}`}
                             >
-                              <ThumbsUp className="w-4 h-4 mr-2" />
-                              Approve & Schedule
+                              <ThumbsUp className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                              <span className="hidden sm:inline">Approve & Schedule</span>
+                              <span className="sm:hidden">Approve</span>
                             </Button>
                             <Button
                               onClick={() => setSelectedPost(post)}
                               variant="outline"
-                              className="flex-1 border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
+                              size="sm"
+                              className="flex-1 border-orange-500/30 text-orange-400 hover:bg-orange-500/10 text-xs sm:text-sm h-9 sm:h-10"
                               data-testid={`changes-btn-${post.id}`}
                             >
-                              <ThumbsDown className="w-4 h-4 mr-2" />
-                              Request Changes
+                              <ThumbsDown className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                              <span className="hidden sm:inline">Request Changes</span>
+                              <span className="sm:hidden">Changes</span>
                             </Button>
                           </div>
                         </div>
