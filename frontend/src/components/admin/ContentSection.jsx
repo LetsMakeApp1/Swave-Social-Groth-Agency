@@ -534,7 +534,7 @@ export const ContentSection = ({
               <Card 
                 key={post.id} 
                 id={`post-${post.id}`}
-                className="bg-swave-surface border-swave-border cursor-pointer hover:border-swave-primary/50 transition-all"
+                className={`bg-swave-surface border-swave-border cursor-pointer hover:bg-swave-surface-highlight transition-all ${status.border}`}
                 onClick={() => setEditingPost(post)}
                 data-testid={`content-post-${post.id}`}
               >
@@ -549,7 +549,7 @@ export const ContentSection = ({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
                           <h4 className="font-semibold text-sm">{post.title}</h4>
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${status.bg} ${status.text}`}>
+                          <span className={`text-xs px-2 py-0.5 rounded-full ${status.bg} ${status.text} font-medium`}>
                             {status.label}
                           </span>
                         </div>
