@@ -912,6 +912,87 @@ async def send_test_email(request: TestEmailRequest, admin: dict = Depends(requi
         raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
 
 
+@router.post("/admin/trigger-payment-reminders")
+async def trigger_payment_reminders(admin: dict = Depends(require_admin)):
+    """Manually trigger payment reminder check - useful for testing"""
+    from datetime import date
+    
+    # Get notification settings
+    settings = await db.admin_settings.find_one({}, {"_id": 0})
+    notifications = settings.get("notifications", {}) if settings else {}
+    
+    if not notifications.get("payment_reminders_enabled"):
+        return {"status": "disabled", "message": "Payment reminders are not enabled in settings"}
+    
+    # Get settings
+    days_before_due = notifications.get("days_before_due", 3)
+    send_on_due_date = notifications.get("reminder_on_due_date", True)
+    include_payment_link = notifications.get("include_payment_link", True)
+    
+    # Find pending/overdue invoices
+    invoices = await db.invoices.find(
+        {"status": {"$in": ["pending", "overdue", "sent"]}}
+    ).to_list(length=100)
+    
+    results = {
+        "checked": len(invoices),
+        "reminders_sent": 0,
+        "skipped": 0,
+        "errors": 0,
+        "details": []
+    }
+    
+    today = date.today()
+    
+    for invoice in invoices:
+        try:
+            due_date_str = invoice.get("due_date")
+            if not due_date_str:
+                results["skipped"] += 1
+                continue
+            
+            due_date = datetime.fromisoformat(due_date_str.replace('Z', '+00:00')).date()
+            days_until_due = (due_date - today).days
+            
+            # Determine if we should send
+            should_send = False
+            reminder_type = None
+            
+            if days_until_due == days_before_due and not invoice.get("pre_due_reminder_sent"):
+                should_send = True
+                reminder_type = "upcoming"
+            elif days_until_due == 0 and send_on_due_date and not invoice.get("due_date_reminder_sent"):
+                should_send = True
+                reminder_type = "due_today"
+            elif days_until_due < 0:
+                should_send = True
+                reminder_type = "overdue"
+            
+            if should_send:
+                # Get client email
+                client = await db.users.find_one({"id": invoice.get("client_id")}, {"email": 1, "name": 1, "_id": 0})
+                if client:
+                    results["details"].append({
+                        "invoice": invoice.get("invoice_number"),
+                        "client": client.get("email"),
+                        "type": reminder_type,
+                        "days_until_due": days_until_due
+                    })
+                    results["reminders_sent"] += 1
+            else:
+                results["skipped"] += 1
+                
+        except Exception as e:
+            results["errors"] += 1
+            logger.error(f"Error checking invoice {invoice.get('id')}: {e}")
+    
+    return {
+        "status": "completed",
+        "message": f"Checked {results['checked']} invoices, {results['reminders_sent']} would receive reminders",
+        "results": results
+    }
+
+
 def generate_email_html(email_type, business_name, business_logo, primary_color, accent_color, business_address, client_name, invoice_id, amount, description, due_date):
     """Generate branded HTML email based on template type"""
     
