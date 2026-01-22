@@ -54,10 +54,11 @@ Components extracted:
 - [x] **Implement "Pay Now" button on Client Dashboard** ✓ - One-click payment with Stripe checkout
 - [x] **Fix invoice status update after payment** ✓ - Added verify-payment endpoint
 - [x] **Automated Payment Reminder Emails** ✓ - Configurable in Admin Settings
+- [x] **Fix Grid View in Client Dashboard** ✓ - Content History now supports both Feed and Grid views
+- [x] **Homepage Cleanup** ✓ - Removed Book a Demo button and number badges from icons
 
 ### P1 (High Priority)
 - [ ] Social Media API Integration (user deferred)
-- [ ] Improve client UX for reviewing/approving content
 
 ### P2 (Medium Priority)
 - [ ] Post creation validation verification with user
