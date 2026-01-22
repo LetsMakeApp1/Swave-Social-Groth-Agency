@@ -342,7 +342,6 @@ export default function DashboardPage() {
       await axios.post(`${API_URL}/client/content/${postId}/feedback`, { feedback: feedbackText });
       toast.success('Feedback sent!');
       setContentPosts(prev => prev.map(p => p.id === postId ? { ...p, status: 'revision_requested' } : p));
-      setSelectedPost(null);
       setFeedbackText('');
     } catch (error) {
       toast.error('Failed to send feedback');
