@@ -733,11 +733,13 @@ export const ContentSection = ({
                 </div>
               )}
               
-              {/* Media Preview */}
-              {editingPost.media_urls?.length > 0 && (
-                <div>
-                  <Label className="text-xs mb-2 block">Media (tap to preview)</Label>
-                  <div className="flex gap-2 flex-wrap">
+              {/* Media Upload & Preview */}
+              <div>
+                <Label className="text-xs mb-2 block">Media</Label>
+                
+                {/* Current Media */}
+                {editingPost.media_urls?.length > 0 && (
+                  <div className="flex gap-2 flex-wrap mb-3">
                     {editingPost.media_urls.filter(item => item).map((item, idx) => {
                       // Handle both object format {url, is_video} and string format
                       const mediaUrl = typeof item === 'object' ? item.url : item;
@@ -745,36 +747,108 @@ export const ContentSection = ({
                         ? item.is_video 
                         : (typeof mediaUrl === 'string' && /\.(mp4|mov|webm|avi|mpeg)$/i.test(mediaUrl));
                       
-                      if (isVideo) {
-                        return (
-                          <VideoThumbnail
-                            key={idx}
-                            src={mediaUrl}
-                            onClick={() => setPreviewMedia({ url: mediaUrl, isVideo: true })}
-                            showRemove={false}
-                          />
-                        );
-                      }
-                      
                       return (
-                        <div 
-                          key={idx} 
-                          className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg border border-swave-border hover:border-swave-primary transition-colors cursor-pointer"
-                          onClick={() => setPreviewMedia({ url: mediaUrl, isVideo: false })}
-                        >
-                          <img src={mediaUrl} alt="" className="w-full h-full object-cover" />
+                        <div key={idx} className="relative group">
+                          {isVideo ? (
+                            <VideoThumbnail
+                              src={mediaUrl}
+                              onClick={() => setPreviewMedia({ url: mediaUrl, isVideo: true })}
+                              showRemove={false}
+                            />
+                          ) : (
+                            <div 
+                              className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg border border-swave-border hover:border-swave-primary transition-colors cursor-pointer"
+                              onClick={() => setPreviewMedia({ url: mediaUrl, isVideo: false })}
+                            >
+                              <img src={mediaUrl} alt="" className="w-full h-full object-cover" />
+                            </div>
+                          )}
+                          {/* Remove button */}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const newMediaUrls = editingPost.media_urls.filter((_, i) => i !== idx);
+                              setEditingPost({...editingPost, media_urls: newMediaUrls});
+                            }}
+                            className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center text-white text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
                         </div>
                       );
                     })}
                   </div>
+                )}
+                
+                {/* Add Media Button */}
+                <div className="flex gap-2">
+                  <input 
+                    type="file" 
+                    accept="image/*,video/*" 
+                    multiple 
+                    id="edit-media-upload" 
+                    className="hidden"
+                    onChange={async (e) => {
+                      const files = e.target.files;
+                      if (!files || files.length === 0) return;
+                      
+                      const currentMedia = [...(editingPost.media_urls || [])];
+                      
+                      for (const file of files) {
+                        try {
+                          const formData = new FormData();
+                          formData.append('file', file);
+                          
+                          const res = await axios.post(`${API_URL}/upload/media`, formData, {
+                            headers: { 'Content-Type': 'multipart/form-data' }
+                          });
+                          
+                          currentMedia.push(res.data.url);
+                          toast.success(`Uploaded: ${file.name}`);
+                        } catch (error) {
+                          toast.error(`Failed to upload: ${file.name}`);
+                        }
+                      }
+                      
+                      setEditingPost({...editingPost, media_urls: currentMedia});
+                      e.target.value = '';
+                    }}
+                  />
+                  <label 
+                    htmlFor="edit-media-upload" 
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg border border-dashed border-swave-border hover:border-swave-primary hover:bg-swave-primary/5 cursor-pointer transition-all"
+                  >
+                    <Upload className="w-4 h-4 text-swave-text-muted" />
+                    <span className="text-sm text-swave-text-muted">Add Media</span>
+                  </label>
+                  
+                  {editingPost.media_urls?.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditingPost({...editingPost, media_urls: []})}
+                      className="text-red-500 hover:text-red-400 hover:bg-red-500/10"
+                    >
+                      <Trash2 className="w-4 h-4 mr-1" />
+                      Clear All
+                    </Button>
+                  )}
                 </div>
-              )}
+              </div>
               
               <div className="flex gap-2 pt-4">
                 <Button 
                   onClick={async () => {
                     try {
-                      await axios.put(`${API_URL}/admin/content/${editingPost.id}`, editingPost);
+                      // Convert media_urls to strings if they're objects
+                      const mediaUrls = (editingPost.media_urls || []).map(m => 
+                        typeof m === 'string' ? m : m.url
+                      ).filter(Boolean);
+                      
+                      await axios.put(`${API_URL}/admin/content/${editingPost.id}`, {
+                        ...editingPost,
+                        media_urls: mediaUrls
+                      });
                       toast.success('Post updated!');
                       loadAllData();
                       setEditingPost(null);
