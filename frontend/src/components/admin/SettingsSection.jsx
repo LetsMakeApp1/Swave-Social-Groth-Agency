@@ -764,6 +764,43 @@ export const SettingsSection = ({
                       }`} />
                     </button>
                   </div>
+                  
+                  {/* Email Preview Buttons */}
+                  <div className="pt-3 mt-3 border-t border-swave-border/50">
+                    <p className="text-xs font-medium text-swave-text-muted mb-2">Preview Email Templates</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openEmailPreview('payment_reminder')}
+                        className="border-swave-border text-xs"
+                        data-testid="preview-reminder-email"
+                      >
+                        <Eye className="w-3 h-3 mr-1" />
+                        Reminder
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openEmailPreview('payment_due_today')}
+                        className="border-swave-border text-xs"
+                        data-testid="preview-due-today-email"
+                      >
+                        <Eye className="w-3 h-3 mr-1" />
+                        Due Today
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openEmailPreview('payment_overdue')}
+                        className="border-swave-border text-xs"
+                        data-testid="preview-overdue-email"
+                      >
+                        <Eye className="w-3 h-3 mr-1" />
+                        Overdue
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
