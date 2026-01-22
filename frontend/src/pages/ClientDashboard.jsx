@@ -1523,55 +1523,58 @@ export default function DashboardPage() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 rounded-xl p-4 border border-yellow-500/20"
+                  className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 rounded-xl p-3 sm:p-4 border border-yellow-500/20"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <div className="flex items-center gap-3 flex-1">
-                      <div className="w-12 h-12 rounded-full bg-yellow-500/20 flex items-center justify-center animate-pulse">
-                        <Bell className="w-6 h-6 text-yellow-500" />
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                    <div className="flex items-center gap-2 sm:gap-3 flex-1">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-yellow-500/20 flex items-center justify-center animate-pulse flex-shrink-0">
+                        <Bell className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-500" />
                       </div>
                       <div>
-                        <p className="font-semibold text-yellow-400">
-                          {pendingApprovals.length} post{pendingApprovals.length > 1 ? 's' : ''} waiting for your approval
+                        <p className="font-semibold text-yellow-400 text-sm sm:text-base">
+                          {pendingApprovals.length} post{pendingApprovals.length > 1 ? 's' : ''} waiting
                         </p>
-                        <p className="text-sm text-swave-text-muted">
-                          Review content below or use bulk actions
+                        <p className="text-xs sm:text-sm text-swave-text-muted">
+                          Review or bulk approve
                         </p>
                       </div>
                     </div>
                     
                     {/* Bulk Actions */}
                     {pendingApprovals.length > 1 && (
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2 sm:gap-3">
                         <button
                           onClick={toggleSelectAll}
-                          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-swave-surface border border-swave-border hover:border-swave-primary/50 transition-colors text-sm"
+                          className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-swave-surface border border-swave-border hover:border-swave-primary/50 transition-colors text-xs sm:text-sm"
                           data-testid="select-all-btn"
                         >
-                          <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${
+                          <div className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded border-2 flex items-center justify-center transition-colors ${
                             selectedPostIds.length === pendingApprovals.length 
                               ? 'bg-swave-primary border-swave-primary' 
                               : 'border-swave-text-muted'
                           }`}>
                             {selectedPostIds.length === pendingApprovals.length && (
-                              <CheckCircle2 className="w-3 h-3 text-white" />
+                              <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" />
                             )}
                           </div>
-                          <span>{selectedPostIds.length === pendingApprovals.length ? 'Deselect All' : 'Select All'}</span>
+                          <span className="hidden sm:inline">{selectedPostIds.length === pendingApprovals.length ? 'Deselect All' : 'Select All'}</span>
+                          <span className="sm:hidden">All</span>
                         </button>
                         
                         <Button
                           onClick={handleBulkApprove}
                           disabled={selectedPostIds.length === 0 || bulkApproving}
-                          className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white disabled:opacity-50"
+                          size="sm"
+                          className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white disabled:opacity-50 text-xs sm:text-sm h-8 sm:h-9"
                           data-testid="bulk-approve-btn"
                         >
                           {bulkApproving ? (
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 animate-spin" />
                           ) : (
-                            <Zap className="w-4 h-4 mr-2" />
+                            <Zap className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
                           )}
-                          Approve {selectedPostIds.length > 0 ? `(${selectedPostIds.length})` : 'Selected'}
+                          <span className="hidden sm:inline">Approve {selectedPostIds.length > 0 ? `(${selectedPostIds.length})` : 'Selected'}</span>
+                          <span className="sm:hidden">{selectedPostIds.length > 0 ? selectedPostIds.length : '0'}</span>
                         </Button>
                       </div>
                     )}
@@ -1579,9 +1582,9 @@ export default function DashboardPage() {
                   
                   {/* Selection indicator */}
                   {selectedPostIds.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-yellow-500/20 flex items-center gap-2 text-sm text-swave-text-muted">
-                      <CheckCircle2 className="w-4 h-4 text-green-500" />
-                      <span>{selectedPostIds.length} of {pendingApprovals.length} posts selected for bulk approval</span>
+                    <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-yellow-500/20 flex items-center gap-2 text-xs sm:text-sm text-swave-text-muted">
+                      <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4 text-green-500" />
+                      <span>{selectedPostIds.length} of {pendingApprovals.length} selected</span>
                     </div>
                   )}
                 </motion.div>
