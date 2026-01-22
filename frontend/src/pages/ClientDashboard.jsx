@@ -556,6 +556,16 @@ export default function DashboardPage() {
             </div>
             
             <div className="flex items-center gap-2 sm:gap-3">
+              {/* Theme Toggle */}
+              <button
+                onClick={toggleTheme}
+                className="p-1.5 sm:p-2 hover:bg-swave-surface rounded-lg transition-colors"
+                title={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+                data-testid="client-theme-toggle"
+              >
+                {isDark ? <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500" /> : <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-swave-secondary" />}
+              </button>
+              
               {/* WebSocket Connection Status */}
               <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-full bg-swave-surface text-xs">
                 {wsConnected ? (
