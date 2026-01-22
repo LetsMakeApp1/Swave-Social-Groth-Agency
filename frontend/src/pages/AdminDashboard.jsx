@@ -44,6 +44,7 @@ const sidebarItems = [
   { id: 'approvals', icon: CheckCircle2, label: 'Approvals', color: 'text-yellow-500' },
   { id: 'communications', icon: MessageCircle, label: 'Communications', color: 'text-green-500' },
   { id: 'reviews', icon: Star, label: 'Reviews', color: 'text-amber-500' },
+  { id: 'social-listening', icon: Search, label: 'Social Listening', color: 'text-purple-500' },
   { id: 'analytics', icon: BarChart3, label: 'Analytics', color: 'text-green-500' },
   { id: 'revenue', icon: DollarSign, label: 'Revenue', color: 'text-emerald-500' },
   { id: 'invoices', icon: CreditCard, label: 'Invoices & Payments', color: 'text-cyan-500' },
