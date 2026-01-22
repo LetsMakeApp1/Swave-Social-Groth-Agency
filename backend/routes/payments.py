@@ -274,16 +274,19 @@ async def stripe_webhook(request: Request):
         logger.error(f"Webhook error: {e}")
         return {"status": "error", "message": str(e)}
 
+class VerifyPaymentRequest(BaseModel):
+    invoice_id: str
+
 @router.post("/payments/verify-payment")
-async def verify_payment(request: Request, current_user: dict = Depends(get_current_user)):
+async def verify_payment(request: Request, payment_data: VerifyPaymentRequest, current_user: dict = Depends(get_current_user)):
     """Verify payment status and update invoice if paid - called after Stripe redirect"""
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    invoice_id = payment_data.invoice_id
+    logger.info(f"Verifying payment for invoice: {invoice_id}, user: {current_user.get('id')}")
+    
     try:
-        body = await request.json()
-        invoice_id = body.get("invoice_id")
-        
-        if not invoice_id:
-            raise HTTPException(status_code=400, detail="Invoice ID required")
-        
         # Find the transaction for this invoice
         transaction = await db.payment_transactions.find_one({
             "invoice_id": invoice_id,
@@ -291,23 +294,29 @@ async def verify_payment(request: Request, current_user: dict = Depends(get_curr
         }, sort=[("created_at", -1)])
         
         if not transaction:
+            logger.warning(f"No transaction found for invoice {invoice_id}")
             return {"status": "not_found", "message": "No payment transaction found"}
         
         session_id = transaction.get("session_id")
         if not session_id:
+            logger.warning(f"No session_id in transaction for invoice {invoice_id}")
             return {"status": "error", "message": "No session ID found"}
         
-        # Verify with Stripe
-        host_url = os.environ.get("REACT_APP_BACKEND_URL", str(request.base_url).rstrip('/'))
+        logger.info(f"Found transaction with session_id: {session_id}")
+        
+        # Verify with Stripe using the correct method
+        host_url = str(request.base_url).rstrip('/')
         webhook_url = f"{host_url}/api/webhook/stripe"
         stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
         
-        # Get session status from Stripe
-        session_status = await stripe_checkout.get_session_status(session_id)
+        # Get session status from Stripe - using get_checkout_status (correct method)
+        session_status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
+        
+        logger.info(f"Stripe session status: {session_status.status}, payment_status: {session_status.payment_status}")
         
         if session_status and session_status.payment_status == "paid":
             # Update the invoice
-            await db.invoices.update_one(
+            result = await db.invoices.update_one(
                 {"id": invoice_id},
                 {"$set": {
                     "status": "paid",
@@ -317,6 +326,7 @@ async def verify_payment(request: Request, current_user: dict = Depends(get_curr
                     "updated_at": datetime.now(timezone.utc).isoformat()
                 }}
             )
+            logger.info(f"Invoice update result: matched={result.matched_count}, modified={result.modified_count}")
             
             # Update transaction
             await db.payment_transactions.update_one(
@@ -328,13 +338,17 @@ async def verify_payment(request: Request, current_user: dict = Depends(get_curr
                 }}
             )
             
-            logger.info(f"Verified and updated invoice {invoice_id} to paid status")
+            logger.info(f"Successfully verified and updated invoice {invoice_id} to paid status")
             return {"status": "paid", "invoice_id": invoice_id}
         else:
-            return {"status": session_status.payment_status if session_status else "unknown"}
+            status = session_status.payment_status if session_status else "unknown"
+            logger.info(f"Payment not completed yet, status: {status}")
+            return {"status": status}
             
     except Exception as e:
-        logger.error(f"Payment verification error: {e}")
+        logger.error(f"Payment verification error for invoice {invoice_id}: {str(e)}")
+        import traceback
+        logger.error(traceback.format_exc())
         return {"status": "error", "message": str(e)}
 
 # ============== PRICING ROUTES ==============
