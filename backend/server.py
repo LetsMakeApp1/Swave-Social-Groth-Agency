@@ -504,6 +504,125 @@ async def drip_campaign_scheduler_task():
         await asyncio.sleep(1800)
 
 
+def generate_reminder_email_html(reminder_type, client_name, invoice_number, amount, due_date, description, payment_link, days_overdue=0):
+    """Generate branded HTML email for payment reminders matching preview templates"""
+    
+    # Colors
+    primary_color = "#FF6B6B"
+    accent_color = "#E91E63"
+    logo_url = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg"
+    
+    # Header
+    header = f'''
+    <div style="background: linear-gradient(135deg, {primary_color}, {accent_color}); padding: 32px; text-align: center;">
+        <img src="{logo_url}" alt="SWAVE" style="width: 80px; height: 80px; border-radius: 50%; margin-bottom: 16px; border: 3px solid rgba(255,255,255,0.3);" />
+        <h1 style="margin: 0; color: white; font-size: 24px; font-weight: 700;">SWAVE</h1>
+    </div>
+    '''
+    
+    # Footer
+    footer = '''
+    <div style="border-top: 1px solid #E5E7EB; margin-top: 32px; padding-top: 24px; text-align: center;">
+        <p style="margin: 0 0 8px; color: #9CA3AF; font-size: 12px;">This email was sent by SWAVE</p>
+        <p style="margin: 0 0 16px; color: #9CA3AF; font-size: 12px;">
+            <a href="#" style="color: #6B7280; text-decoration: none;">Unsubscribe</a> · 
+            <a href="#" style="color: #6B7280; text-decoration: none;">Contact Support</a>
+        </p>
+    </div>
+    '''
+    
+    # Content based on reminder type
+    if reminder_type == "upcoming":
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">This is a friendly reminder that your invoice <strong>#{invoice_number}</strong> is due soon.</p>
+        <div style="background: #FEF3C7; border-radius: 12px; padding: 20px; margin: 24px 0; border: 1px solid #FCD34D;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                <div style="width: 40px; height: 40px; background: #F59E0B; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px;">⏰</div>
+                <div><p style="margin: 0; font-weight: 600; color: #92400E;">Payment Due Soon</p><p style="margin: 0; font-size: 14px; color: #A16207;">Due: {due_date.strftime('%B %d, %Y')}</p></div>
+            </div>
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #FCD34D;">
+                <p style="margin: 5px 0; color: #92400E;"><strong>Invoice:</strong> #{invoice_number}</p>
+                <p style="margin: 5px 0; color: #92400E;"><strong>Description:</strong> {description}</p>
+                <p style="margin: 5px 0; font-weight: 700; font-size: 18px; color: #92400E;">Amount Due: EC${amount}</p>
+            </div>
+        </div>
+        '''
+        
+    elif reminder_type == "due_today":
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Your invoice <strong>#{invoice_number}</strong> is <strong style="color: #F59E0B;">due today</strong>.</p>
+        <div style="background: #FEF3C7; border-radius: 12px; padding: 20px; margin: 24px 0; border: 1px solid #FCD34D;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                <div style="width: 40px; height: 40px; background: #F59E0B; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; font-weight: bold;">!</div>
+                <div><p style="margin: 0; font-weight: 600; color: #92400E;">Payment Due Today</p><p style="margin: 0; font-size: 14px; color: #A16207;">{due_date.strftime('%B %d, %Y')}</p></div>
+            </div>
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #FCD34D;">
+                <p style="margin: 5px 0; color: #92400E;"><strong>Invoice:</strong> #{invoice_number}</p>
+                <p style="margin: 5px 0; color: #92400E;"><strong>Description:</strong> {description}</p>
+                <p style="margin: 5px 0; font-weight: 700; font-size: 18px; color: #92400E;">Amount Due: EC${amount}</p>
+            </div>
+        </div>
+        '''
+        
+    else:  # overdue
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Your invoice <strong>#{invoice_number}</strong> is now <strong style="color: #DC2626;">{days_overdue} days overdue</strong>. Please make your payment as soon as possible to avoid any service interruptions.</p>
+        <div style="background: #FEE2E2; border-radius: 12px; padding: 20px; margin: 24px 0; border: 1px solid #FCA5A5;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                <div style="width: 40px; height: 40px; background: #DC2626; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; font-weight: bold;">!</div>
+                <div><p style="margin: 0; font-weight: 600; color: #991B1B;">Payment Overdue</p><p style="margin: 0; font-size: 14px; color: #B91C1C;">Was due: {due_date.strftime('%B %d, %Y')}</p></div>
+            </div>
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #FCA5A5;">
+                <p style="margin: 5px 0; color: #991B1B;"><strong>Invoice:</strong> #{invoice_number}</p>
+                <p style="margin: 5px 0; color: #991B1B;"><strong>Description:</strong> {description}</p>
+                <p style="margin: 5px 0; font-weight: 700; font-size: 18px; color: #DC2626;">Amount Overdue: EC${amount}</p>
+            </div>
+        </div>
+        '''
+    
+    # Add payment button if link provided
+    button_html = ""
+    if payment_link:
+        if reminder_type == "overdue":
+            button_html = f'''
+            <div style="text-align: center; margin: 24px 0;">
+                <a href="{payment_link}" style="display: inline-block; background: #DC2626; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">Pay Now - Overdue</a>
+            </div>
+            '''
+        else:
+            button_html = f'''
+            <div style="text-align: center; margin: 24px 0;">
+                <a href="{payment_link}" style="display: inline-block; background: linear-gradient(135deg, {primary_color}, {accent_color}); color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">Pay Now</a>
+            </div>
+            '''
+    
+    # Combine all parts
+    html = f'''
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #F3F4F6;">
+        <div style="max-width: 600px; margin: 0 auto; background: white;">
+            {header}
+            <div style="padding: 32px;">
+                {content}
+                {button_html}
+                {footer}
+            </div>
+        </div>
+    </body>
+    </html>
+    '''
+    
+    return html
+
+
 async def payment_reminder_scheduler_task():
     """Send automated payment reminder emails for upcoming and overdue invoices"""
     while True:
