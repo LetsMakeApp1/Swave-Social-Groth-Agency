@@ -19,6 +19,24 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ## What's Been Implemented
 
+### January 22, 2025 - Bulk Approve & Refactor
+
+**One-Click Bulk Approve Feature** ✅ IMPLEMENTED
+- Added "Select All" / "Deselect All" button in Content Hub (only shows with 2+ pending posts)
+- Added individual post selection checkboxes in both Feed and Grid views
+- Added "Approve Selected" button with count indicator
+- Posts get visual selection state (green border and ring)
+- Selection counter shows "X of Y posts selected for bulk approval"
+
+**ClientDashboard.jsx Refactor** ✅ COMPLETED
+- Reduced from 2,624 lines to 2,221 lines (~15% reduction)
+- Extracted components to `/app/frontend/src/components/client/`:
+  - `PostPreviewModal.jsx` - Full post preview with actions
+  - `BillingSection.jsx` - Plan overview, invoices, payment history
+  - `SupportSection.jsx` - Contact form and quick help
+  - `constants.js` - Shared config (navItems, tierConfig, platformConfig)
+  - `index.js` - Barrel file for exports
+
 ### January 22, 2025 - P0 Bug Fixes (Critical)
 
 **Bug #1: Invoice Payment Status Not Updating** ✅ FIXED
@@ -38,7 +56,7 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 **AdminDashboard.jsx reduced from 5,037 lines to 2,119 lines (~58% reduction)**
 
-Components extracted:
+Components extracted to `/app/frontend/src/components/admin/`:
 1. `DashboardSection.jsx` - Stats, Quick Actions, Today's Schedule, Recent Clients, Client Pipeline
 2. `ClientsSection.jsx` - Client list, search/filter, detail view with 6 tabs
 3. `ContentSection.jsx` - Post creation, AI assistant, media upload with video thumbnails
@@ -67,17 +85,16 @@ Components extracted:
 - [x] Complete AdminDashboard refactor
 - [x] Fix video upload crash
 - [x] Implement "Pay Now" button on Client Dashboard
-- [x] **Fix invoice status update after payment** ✅ (Jan 22, 2025)
-- [x] **Implement Post Preview Modal for efficient content review** ✅ (Jan 22, 2025)
-- [x] Automated Payment Reminder Emails (backend scheduler implemented)
-- [x] Fix Grid View in Client Dashboard
+- [x] Fix invoice status update after payment
+- [x] Implement Post Preview Modal for efficient content review
+- [x] **Add one-click bulk approve feature** ✅ (Jan 22, 2025)
+- [x] **ClientDashboard.jsx refactor** ✅ (Jan 22, 2025)
 
 ### P1 (High Priority)
 - [ ] Social Media API Integration (deferred by user)
-- [ ] ClientDashboard.jsx refactor (2,200+ lines)
+- [ ] Automated Payment Reminder Emails (backend scheduler placeholder exists)
 
 ### P2 (Medium Priority)
-- [ ] Post creation validation verification with user
 - [ ] Performance optimization for large data sets
 - [ ] Email notification preview in admin settings
 - [ ] Content scheduling calendar for clients
@@ -93,7 +110,7 @@ Components extracted:
 │   │   ├── admin.py          # Admin API endpoints
 │   │   ├── auth.py           # Authentication
 │   │   ├── clients.py        # Client management
-│   │   ├── payments.py       # Stripe/PayPal integration (verify-payment fixed)
+│   │   ├── payments.py       # Stripe/PayPal integration
 │   │   └── ...
 │   ├── tests/
 │   │   └── test_p0_bugs_iteration20.py  # P0 bug tests
@@ -101,22 +118,22 @@ Components extracted:
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── admin/        # Refactored admin components
-│   │   │   │   ├── index.js  # Barrel file
+│   │   │   ├── admin/        # Admin components (10 files)
+│   │   │   │   ├── index.js
 │   │   │   │   ├── DashboardSection.jsx
 │   │   │   │   ├── ClientsSection.jsx
 │   │   │   │   ├── ContentSection.jsx
-│   │   │   │   ├── CommunicationsSection.jsx
-│   │   │   │   ├── ReviewsSection.jsx
-│   │   │   │   ├── RevenueSection.jsx
-│   │   │   │   ├── SettingsSection.jsx
-│   │   │   │   ├── InvoicesSection.jsx
-│   │   │   │   ├── TeamAndApprovals.jsx
 │   │   │   │   └── ...
+│   │   │   ├── client/       # Client components (5 files) [NEW]
+│   │   │   │   ├── index.js
+│   │   │   │   ├── constants.js
+│   │   │   │   ├── PostPreviewModal.jsx
+│   │   │   │   ├── BillingSection.jsx
+│   │   │   │   └── SupportSection.jsx
 │   │   │   └── ui/           # Shadcn components
 │   │   └── pages/
-│   │       ├── AdminDashboard.jsx   # Main container (2,119 lines)
-│   │       └── ClientDashboard.jsx  # Client portal (Post Preview Modal added)
+│   │       ├── AdminDashboard.jsx   # Admin container (2,119 lines)
+│   │       └── ClientDashboard.jsx  # Client container (2,221 lines)
 └── memory/
     └── PRD.md
 ```
@@ -150,14 +167,21 @@ Components extracted:
 | `/api/payments/verify-payment` | POST | Verify Stripe payment and update invoice status |
 | `/api/payments/invoice-checkout` | POST | Create Stripe checkout session for invoice |
 | `/api/client/content` | GET | Get client's content posts |
-| `/api/client/invoices` | GET | Get client's invoices |
 | `/api/client/content/{id}/approve` | POST | Approve content for posting |
 | `/api/client/content/{id}/feedback` | POST | Submit feedback for content revision |
+| `/api/client/invoices` | GET | Get client's invoices |
+
+---
+
+## Test Reports
+
+- `/app/test_reports/iteration_20.json` - P0 bug fixes (100% pass)
+- `/app/test_reports/iteration_21.json` - Bulk approve & refactor (100% pass)
 
 ---
 
 ## Next Steps
 
-1. Consider refactoring ClientDashboard.jsx (2,200+ lines)
-2. Social media API integration when user is ready
-3. Email notification preview for admin settings
+1. Social media API integration when user is ready
+2. Implement payment reminder email automation (backend scheduler exists)
+3. Add email notification preview for admin settings
