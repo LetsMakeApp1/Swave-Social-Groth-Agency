@@ -19,6 +19,21 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ## What's Been Implemented
 
+### January 22, 2025 - P0 Bug Fixes (Critical)
+
+**Bug #1: Invoice Payment Status Not Updating** ✅ FIXED
+- Fixed `verify-payment` endpoint using wrong Stripe method (`get_session_status` → `get_checkout_status`)
+- Fixed frontend calling verify-payment before auth was ready
+- Added proper Pydantic model for request body validation
+- Added detailed logging for debugging
+
+**Bug #2: Client Post Viewing UX** ✅ FIXED
+- Implemented **Post Preview Modal** in Client Dashboard
+- Posts in Content History are now clickable (both grid and feed views)
+- Modal shows: platform icon, business name, status badge, full media preview, caption, hashtags, post details
+- For pending posts: "Approve & Schedule" and "Request Changes" buttons
+- For approved/published posts: Close button with status message
+
 ### January 20-21, 2025 - Major AdminDashboard Refactor
 
 **AdminDashboard.jsx reduced from 5,037 lines to 2,119 lines (~58% reduction)**
@@ -48,21 +63,24 @@ Components extracted:
 
 ## Prioritized Backlog
 
-### P0 (Critical)
-- [x] Complete AdminDashboard refactor ✓
-- [x] Fix video upload crash ✓
-- [x] **Implement "Pay Now" button on Client Dashboard** ✓ - One-click payment with Stripe checkout
-- [x] **Fix invoice status update after payment** ✓ - Added verify-payment endpoint
-- [x] **Automated Payment Reminder Emails** ✓ - Configurable in Admin Settings
-- [x] **Fix Grid View in Client Dashboard** ✓ - Content History now supports both Feed and Grid views
-- [x] **Homepage Cleanup** ✓ - Removed Book a Demo button and number badges from icons
+### P0 (Critical) - All Complete ✅
+- [x] Complete AdminDashboard refactor
+- [x] Fix video upload crash
+- [x] Implement "Pay Now" button on Client Dashboard
+- [x] **Fix invoice status update after payment** ✅ (Jan 22, 2025)
+- [x] **Implement Post Preview Modal for efficient content review** ✅ (Jan 22, 2025)
+- [x] Automated Payment Reminder Emails (backend scheduler implemented)
+- [x] Fix Grid View in Client Dashboard
 
 ### P1 (High Priority)
-- [ ] Social Media API Integration (user deferred)
+- [ ] Social Media API Integration (deferred by user)
+- [ ] ClientDashboard.jsx refactor (2,200+ lines)
 
 ### P2 (Medium Priority)
 - [ ] Post creation validation verification with user
 - [ ] Performance optimization for large data sets
+- [ ] Email notification preview in admin settings
+- [ ] Content scheduling calendar for clients
 
 ---
 
@@ -75,8 +93,10 @@ Components extracted:
 │   │   ├── admin.py          # Admin API endpoints
 │   │   ├── auth.py           # Authentication
 │   │   ├── clients.py        # Client management
-│   │   ├── payments.py       # Stripe/PayPal integration
+│   │   ├── payments.py       # Stripe/PayPal integration (verify-payment fixed)
 │   │   └── ...
+│   ├── tests/
+│   │   └── test_p0_bugs_iteration20.py  # P0 bug tests
 │   └── server.py             # FastAPI server
 ├── frontend/
 │   ├── src/
@@ -96,7 +116,7 @@ Components extracted:
 │   │   │   └── ui/           # Shadcn components
 │   │   └── pages/
 │   │       ├── AdminDashboard.jsx   # Main container (2,119 lines)
-│   │       └── ClientDashboard.jsx  # Client portal
+│   │       └── ClientDashboard.jsx  # Client portal (Post Preview Modal added)
 └── memory/
     └── PRD.md
 ```
@@ -107,7 +127,7 @@ Components extracted:
 
 | Service | Status | Notes |
 |---------|--------|-------|
-| Stripe | ✅ Active (Test Mode) | Webhook for auto-update invoices |
+| Stripe | ✅ Active (Test Mode) | verify-payment endpoint fixed |
 | PayPal | ✅ Active (Sandbox) | Payment processing |
 | Resend | ✅ Active | Email notifications |
 | Twilio | ✅ Active | WhatsApp messaging |
@@ -123,8 +143,21 @@ Components extracted:
 
 ---
 
+## Key API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/payments/verify-payment` | POST | Verify Stripe payment and update invoice status |
+| `/api/payments/invoice-checkout` | POST | Create Stripe checkout session for invoice |
+| `/api/client/content` | GET | Get client's content posts |
+| `/api/client/invoices` | GET | Get client's invoices |
+| `/api/client/content/{id}/approve` | POST | Approve content for posting |
+| `/api/client/content/{id}/feedback` | POST | Submit feedback for content revision |
+
+---
+
 ## Next Steps
 
-1. **Implement "Pay Now" button** - Critical missing feature for invoice payment flow
-2. Consider extracting remaining modals from AdminDashboard
-3. Social media API integration when user is ready
+1. Consider refactoring ClientDashboard.jsx (2,200+ lines)
+2. Social media API integration when user is ready
+3. Email notification preview for admin settings
