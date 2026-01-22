@@ -993,6 +993,93 @@ async def trigger_payment_reminders(admin: dict = Depends(require_admin)):
     }
 
 
+class SendPerformanceEmailRequest(BaseModel):
+    client_id: str
+    test_email: Optional[str] = None  # Override recipient for testing
+
+
+@router.post("/admin/send-performance-email")
+async def send_performance_email_test(request: SendPerformanceEmailRequest, admin: dict = Depends(require_admin)):
+    """Send a test performance insights email to a client or test address"""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from server import generate_performance_insights_email_html
+    
+    try:
+        # Get client info
+        client = await db.users.find_one({"id": request.client_id}, {"_id": 0})
+        if not client:
+            raise HTTPException(status_code=404, detail="Client not found")
+        
+        # Get performance stats
+        now = datetime.now(timezone.utc)
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        
+        posts = await db.content.find({
+            "client_id": request.client_id,
+            "created_at": {"$gte": month_start.isoformat()}
+        }).to_list(1000)
+        
+        total_posts = len(posts)
+        published_posts = len([p for p in posts if p.get("status") == "published"])
+        
+        # Calculate stats (with mock engagement data)
+        total_engagement = total_posts * 150
+        avg_engagement = round(total_engagement / max(total_posts, 1))
+        
+        platform_counts = {}
+        for p in posts:
+            platform = p.get("platform", "instagram")
+            platform_counts[platform] = platform_counts.get(platform, 0) + 1
+        top_platform = max(platform_counts, key=platform_counts.get) if platform_counts else "Instagram"
+        
+        stats = {
+            "total_posts": total_posts,
+            "published_posts": published_posts,
+            "total_engagement": total_engagement,
+            "avg_engagement": avg_engagement,
+            "top_platform": top_platform.capitalize(),
+            "growth_rate": "+12%"
+        }
+        
+        period = now.strftime("%B %Y")
+        
+        html_content = generate_performance_insights_email_html(
+            client_name=client.get("business_name", client.get("email", "Valued Client")),
+            period=period,
+            stats=stats
+        )
+        
+        # Send email
+        import resend
+        resend_key = os.environ.get("RESEND_API_KEY")
+        sender_email = os.environ.get("SENDER_EMAIL", "noreply@swaveservices.com")
+        
+        if not resend_key:
+            raise HTTPException(status_code=500, detail="RESEND_API_KEY not configured")
+        
+        resend.api_key = resend_key
+        recipient = request.test_email or client.get("email")
+        
+        result = resend.Emails.send({
+            "from": f"SWAVE <{sender_email}>",
+            "to": [recipient],
+            "subject": f"📊 Your SWAVE Performance Report - {period}",
+            "html": html_content
+        })
+        
+        return {
+            "status": "sent",
+            "recipient": recipient,
+            "stats": stats,
+            "period": period
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to send performance email: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
+
+
 def generate_email_html(email_type, business_name, business_logo, primary_color, accent_color, business_address, client_name, invoice_id, amount, description, due_date):
     """Generate branded HTML email based on template type"""
     
