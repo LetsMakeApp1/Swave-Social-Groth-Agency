@@ -1425,6 +1425,7 @@ export default function DashboardPage() {
                     size="sm"
                     onClick={() => setViewMode('feed')}
                     className={viewMode === 'feed' ? 'bg-swave-primary' : 'border-swave-border'}
+                    data-testid="view-mode-feed"
                   >
                     <Activity className="w-4 h-4 mr-1" />
                     Feed
@@ -1434,9 +1435,20 @@ export default function DashboardPage() {
                     size="sm"
                     onClick={() => setViewMode('grid')}
                     className={viewMode === 'grid' ? 'bg-swave-primary' : 'border-swave-border'}
+                    data-testid="view-mode-grid"
                   >
                     <PieChart className="w-4 h-4 mr-1" />
                     Grid
+                  </Button>
+                  <Button
+                    variant={viewMode === 'calendar' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setViewMode('calendar')}
+                    className={viewMode === 'calendar' ? 'bg-swave-primary' : 'border-swave-border'}
+                    data-testid="view-mode-calendar"
+                  >
+                    <Calendar className="w-4 h-4 mr-1" />
+                    Calendar
                   </Button>
                 </div>
               </div>
