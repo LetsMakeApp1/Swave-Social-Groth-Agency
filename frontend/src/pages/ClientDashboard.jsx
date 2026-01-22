@@ -1448,51 +1448,51 @@ export default function DashboardPage() {
           
           {/* ============== CONTENT HUB ============== */}
           {activeTab === 'content' && (
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {/* Header with View Toggle */}
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-outfit text-xl font-bold">Content Approval</h2>
-                  <p className="text-sm text-swave-text-muted">Review and approve content before it goes live</p>
+                  <h2 className="font-outfit text-lg sm:text-xl font-bold">Content Approval</h2>
+                  <p className="text-xs sm:text-sm text-swave-text-muted">Review and approve content</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <Button
                     variant={viewMode === 'feed' ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setViewMode('feed')}
-                    className={viewMode === 'feed' ? 'bg-swave-primary' : 'border-swave-border'}
+                    className={`text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3 ${viewMode === 'feed' ? 'bg-swave-primary' : 'border-swave-border'}`}
                     data-testid="view-mode-feed"
                   >
-                    <Activity className="w-4 h-4 mr-1" />
-                    Feed
+                    <Activity className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                    <span className="hidden sm:inline">Feed</span>
                   </Button>
                   <Button
                     variant={viewMode === 'grid' ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setViewMode('grid')}
-                    className={viewMode === 'grid' ? 'bg-swave-primary' : 'border-swave-border'}
+                    className={`text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3 ${viewMode === 'grid' ? 'bg-swave-primary' : 'border-swave-border'}`}
                     data-testid="view-mode-grid"
                   >
-                    <PieChart className="w-4 h-4 mr-1" />
-                    Grid
+                    <PieChart className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                    <span className="hidden sm:inline">Grid</span>
                   </Button>
                   <Button
                     variant={viewMode === 'calendar' ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setViewMode('calendar')}
-                    className={viewMode === 'calendar' ? 'bg-swave-primary' : 'border-swave-border'}
+                    className={`text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3 ${viewMode === 'calendar' ? 'bg-swave-primary' : 'border-swave-border'}`}
                     data-testid="view-mode-calendar"
                   >
-                    <Calendar className="w-4 h-4 mr-1" />
-                    Calendar
+                    <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                    <span className="hidden sm:inline">Calendar</span>
                   </Button>
                 </div>
               </div>
 
               {/* Content Stats */}
-              <div className="grid sm:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
                 {[
-                  { label: 'Pending Review', value: pendingApprovals.length, color: 'text-yellow-500', bg: 'bg-yellow-500/10', icon: Clock },
+                  { label: 'Pending', value: pendingApprovals.length, color: 'text-yellow-500', bg: 'bg-yellow-500/10', icon: Clock },
                   { label: 'Approved', value: approvedPosts.length, color: 'text-green-500', bg: 'bg-green-500/10', icon: CheckCircle2 },
                   { label: 'Published', value: publishedPosts.length, color: 'text-emerald-500', bg: 'bg-emerald-500/10', icon: Globe },
                   { label: 'Total', value: contentPosts.length, color: 'text-blue-500', bg: 'bg-blue-500/10', icon: FileText }
@@ -1504,14 +1504,14 @@ export default function DashboardPage() {
                     transition={{ delay: i * 0.1 }}
                   >
                     <Card className="bg-swave-surface border-swave-border hover:border-swave-primary/30 transition-all cursor-pointer">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center`}>
-                            <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                      <CardContent className="p-3 sm:p-4">
+                        <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+                          <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl ${stat.bg} flex items-center justify-center`}>
+                            <stat.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.color}`} />
                           </div>
                         </div>
-                        <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
-                        <p className="text-sm text-swave-text-muted">{stat.label}</p>
+                        <p className={`text-xl sm:text-2xl font-bold ${stat.color}`}>{stat.value}</p>
+                        <p className="text-xs sm:text-sm text-swave-text-muted">{stat.label}</p>
                       </CardContent>
                     </Card>
                   </motion.div>
