@@ -598,10 +598,14 @@ export default function AdminDashboard() {
       return;
     }
     try {
+      // Extract just the URLs from media_urls (which may be objects or strings)
+      const mediaUrls = newPost.media_urls.map(m => typeof m === 'string' ? m : m.url).filter(Boolean);
+      
       for (const platform of newPost.platforms) {
         await axios.post(`${API_URL}/admin/content`, {
           ...newPost,
-          platform: platform
+          platform: platform,
+          media_urls: mediaUrls
         });
       }
       toast.success(`Post created for ${newPost.platforms.length} platform(s)`);
