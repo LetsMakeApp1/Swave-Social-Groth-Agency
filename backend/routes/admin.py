@@ -894,7 +894,7 @@ async def send_test_email(request: TestEmailRequest, admin: dict = Depends(requi
     )
     
     try:
-        result = resend.emails.send({
+        result = resend.Emails.send({
             "from": SENDER_EMAIL,
             "to": request.recipient_email,
             "subject": f"[TEST] {subject}",
