@@ -38,6 +38,9 @@ export const SettingsSection = ({
   const [emailPreviewOpen, setEmailPreviewOpen] = useState(false);
   const [emailPreviewType, setEmailPreviewType] = useState('invoice_created');
   
+  // Theme context
+  const { theme, toggleTheme, isDark } = useTheme();
+  
   const openEmailPreview = (type) => {
     setEmailPreviewType(type);
     setEmailPreviewOpen(true);
