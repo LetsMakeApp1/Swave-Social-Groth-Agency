@@ -638,7 +638,7 @@ export default function DashboardPage() {
                         <div className="text-center py-8 text-swave-text-muted">
                           <Bell className="w-8 h-8 mx-auto mb-2 opacity-50" />
                           <p className="text-sm">No notifications</p>
-                          <p className="text-xs mt-1">You're all caught up!</p>
+                          <p className="text-xs mt-1">You&apos;re all caught up!</p>
                         </div>
                       )}
                     </div>
