@@ -31,6 +31,7 @@ from routes.ai_content import router as ai_content_router
 from routes.workflows import router as workflows_router
 from routes.assessment import router as assessment_router
 from routes.client_intelligence import router as intelligence_router
+from routes.social_listening import router as social_listening_router, init_social_listening
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
