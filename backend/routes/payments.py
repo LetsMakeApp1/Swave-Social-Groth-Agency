@@ -4,12 +4,16 @@ from pydantic import BaseModel
 from typing import Optional
 import uuid
 import os
+import logging
 from datetime import datetime, timezone
 
 import paypalrestsdk
 from emergentintegrations.payments.stripe.checkout import (
     StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 )
+
+# Configure logging
+logger = logging.getLogger(__name__)
 
 # Shared imports
 import sys
