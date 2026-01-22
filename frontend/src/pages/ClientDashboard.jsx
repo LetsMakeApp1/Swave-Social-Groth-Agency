@@ -24,7 +24,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 
 // Import extracted components
-import { PostPreviewModal, SupportSection, BillingSection } from '../components/client';
+import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar } from '../components/client';
 import { API_URL, SWAVE_LOGO, navItems, tierConfig, platformConfig } from '../components/client/constants';
 
 export default function DashboardPage() {
