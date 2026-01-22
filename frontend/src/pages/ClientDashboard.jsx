@@ -1572,6 +1572,7 @@ export default function DashboardPage() {
                     const isVideo = mediaUrl && (typeof mediaUrl === 'object' ? mediaUrl.is_video : mediaUrl?.match(/\.(mp4|mov|webm)$/i));
                     const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
                     const isExpanded = expandedPost === post.id;
+                    const isSelected = selectedPostIds.includes(post.id);
                     
                     return (
                       <motion.div
@@ -1579,12 +1580,28 @@ export default function DashboardPage() {
                         initial={{ opacity: 0, y: 30 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.1 }}
-                        className="bg-swave-surface rounded-2xl border border-swave-border overflow-hidden shadow-lg"
+                        className={`bg-swave-surface rounded-2xl border overflow-hidden shadow-lg transition-all ${
+                          isSelected ? 'border-green-500 ring-2 ring-green-500/30' : 'border-swave-border'
+                        }`}
                         data-testid={`content-post-${post.id}`}
                       >
                         {/* Post Header - Social Media Style */}
                         <div className="flex items-center justify-between p-4 border-b border-swave-border/50">
                           <div className="flex items-center gap-3">
+                            {/* Selection Checkbox */}
+                            {pendingApprovals.length > 1 && (
+                              <button
+                                onClick={() => togglePostSelection(post.id)}
+                                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                                  isSelected 
+                                    ? 'bg-green-500 border-green-500' 
+                                    : 'border-swave-text-muted hover:border-green-500'
+                                }`}
+                                data-testid={`select-post-${post.id}`}
+                              >
+                                {isSelected && <CheckCircle2 className="w-4 h-4 text-white" />}
+                              </button>
+                            )}
                             <div className={`w-12 h-12 rounded-full ${platform.bg} flex items-center justify-center ring-2 ring-offset-2 ring-offset-swave-surface ${platform.color.replace('text-', 'ring-')}`}>
                               <PlatformIcon className={`w-6 h-6 ${platform.color}`} />
                             </div>
