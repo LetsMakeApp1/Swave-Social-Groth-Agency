@@ -331,6 +331,3 @@ export default function OnboardingWizard({
     </motion.div>
   );
 }
-
-// Need to import useState
-import { useState } from 'react';
