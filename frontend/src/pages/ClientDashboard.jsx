@@ -52,6 +52,7 @@ export default function DashboardPage() {
   
   // UI states
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfileSettings, setShowProfileSettings] = useState(false); // Profile settings modal
   const [selectedPost, setSelectedPost] = useState(null);
   const [previewPost, setPreviewPost] = useState(null); // For post preview modal
   const [showFeedbackForm, setShowFeedbackForm] = useState(false); // Toggle feedback form in preview modal
