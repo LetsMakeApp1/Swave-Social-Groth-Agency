@@ -222,8 +222,10 @@ class TestSocialListeningAPI:
         
         if data["status"] == "completed":
             assert "clients_processed" in data
-            assert "total_insights_generated" in data
-            print(f"✓ Trigger scraper: {data['clients_processed']} clients, {data['total_insights_generated']} insights generated")
+            assert "results" in data
+            # Calculate total insights from results
+            total_insights = sum(r.get("insights_generated", 0) for r in data.get("results", []))
+            print(f"✓ Trigger scraper: {data['clients_processed']} clients, {total_insights} insights generated")
         else:
             print("✓ Trigger scraper: No configs found (expected if no clients configured)")
     
