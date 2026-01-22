@@ -1741,14 +1741,31 @@ export default function DashboardPage() {
                         const PlatformIcon = platform.icon;
                         const mediaUrl = post.media_urls?.[0];
                         const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
+                        const isSelected = selectedPostIds.includes(post.id);
                         
                         return (
                           <motion.div
                             key={post.id}
                             layout
                             whileHover={{ scale: 1.02 }}
-                            className="bg-swave-bg rounded-xl border border-swave-border overflow-hidden group"
+                            className={`bg-swave-bg rounded-xl border overflow-hidden group relative ${
+                              isSelected ? 'border-green-500 ring-2 ring-green-500/30' : 'border-swave-border'
+                            }`}
                           >
+                            {/* Selection Checkbox - Grid */}
+                            {pendingApprovals.length > 1 && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); togglePostSelection(post.id); }}
+                                className={`absolute top-2 left-2 z-10 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                                  isSelected 
+                                    ? 'bg-green-500 border-green-500' 
+                                    : 'bg-black/50 border-white/50 hover:border-green-500'
+                                }`}
+                                data-testid={`select-post-grid-${post.id}`}
+                              >
+                                {isSelected && <CheckCircle2 className="w-4 h-4 text-white" />}
+                              </button>
+                            )}
                             {imageUrl && (
                               <div className="aspect-square bg-swave-surface relative overflow-hidden">
                                 <img 
