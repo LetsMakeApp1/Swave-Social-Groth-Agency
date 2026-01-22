@@ -919,10 +919,12 @@ async def trigger_payment_reminders(admin: dict = Depends(require_admin)):
     
     # Get notification settings
     settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
+    logger.info(f"Settings found: {settings is not None}")
     notifications = settings.get("notifications", {}) if settings else {}
+    logger.info(f"Payment reminders enabled: {notifications.get('payment_reminders_enabled')}")
     
     if not notifications.get("payment_reminders_enabled"):
-        return {"status": "disabled", "message": "Payment reminders are not enabled in settings"}
+        return {"status": "disabled", "message": "Payment reminders are not enabled in settings", "debug": {"settings_found": settings is not None, "notifications": notifications}}
     
     # Get settings
     days_before_due = notifications.get("days_before_due", 3)
