@@ -87,6 +87,8 @@ export default function DashboardPage() {
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [loadingPlans, setLoadingPlans] = useState(false);
   const [payingInvoiceId, setPayingInvoiceId] = useState(null); // Track which invoice is being paid
+  const [selectedPostIds, setSelectedPostIds] = useState([]); // For bulk approve
+  const [bulkApproving, setBulkApproving] = useState(false); // Bulk approve loading state
   
   const notificationsRef = useRef(null);
   
