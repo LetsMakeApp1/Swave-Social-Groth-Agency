@@ -1729,7 +1729,8 @@ export default function DashboardPage() {
                               initial={{ opacity: 0, scale: 0.95 }}
                               animate={{ opacity: 1, scale: 1 }}
                               className="bg-swave-bg rounded-xl overflow-hidden hover:ring-2 hover:ring-swave-primary/50 transition-all cursor-pointer group"
-                              onClick={() => setExpandedPost(post)}
+                              onClick={() => setPreviewPost(post)}
+                              data-testid={`history-post-${post.id}`}
                             >
                               {/* Image/Platform Icon */}
                               <div className="aspect-square relative">
