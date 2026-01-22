@@ -161,8 +161,11 @@ export default function DashboardPage() {
     }
   }, [isAuthenticated, authLoading, navigate, user]);
 
-  // Handle payment success/cancelled from URL params
+  // Handle payment success/cancelled from URL params - wait for auth to be ready
   useEffect(() => {
+    // Only run when auth is ready (not loading and authenticated)
+    if (authLoading || !isAuthenticated || !token) return;
+    
     const params = new URLSearchParams(window.location.search);
     const payment = params.get('payment');
     const invoiceId = params.get('invoice');
@@ -171,11 +174,21 @@ export default function DashboardPage() {
       // Verify payment with backend and update invoice status
       const verifyPayment = async () => {
         try {
-          await axios.post(`${API_URL}/payments/verify-payment`, { invoice_id: invoiceId });
-          toast.success('Payment Successful! 🎉', {
-            description: 'Thank you for your payment. Your invoice has been marked as paid.',
-            duration: 5000
-          });
+          console.log('Verifying payment for invoice:', invoiceId);
+          const response = await axios.post(`${API_URL}/payments/verify-payment`, { invoice_id: invoiceId });
+          console.log('Payment verification response:', response.data);
+          
+          if (response.data?.status === 'paid') {
+            toast.success('Payment Successful! 🎉', {
+              description: 'Thank you for your payment. Your invoice has been marked as paid.',
+              duration: 5000
+            });
+          } else {
+            toast.success('Payment Received!', {
+              description: 'Your payment is being processed.',
+              duration: 5000
+            });
+          }
         } catch (error) {
           console.error('Payment verification error:', error);
           toast.success('Payment Received!', {
@@ -199,7 +212,7 @@ export default function DashboardPage() {
       window.history.replaceState({}, '', window.location.pathname);
       setActiveTab('billing');
     }
-  }, []);
+  }, [authLoading, isAuthenticated, token]);
 
   // Load data
   useEffect(() => {
