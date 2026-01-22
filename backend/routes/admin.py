@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 # Configure Resend
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
-SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'SWAVE <onboarding@resend.dev>')  # Use Resend's test domain
 
 if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
