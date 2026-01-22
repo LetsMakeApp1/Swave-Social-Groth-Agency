@@ -31,6 +31,7 @@ import { API_URL, SWAVE_LOGO, navItems, tierConfig, platformConfig } from '../co
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { user, token, logout, isAuthenticated, loading: authLoading } = useAuth();
+  const { theme, toggleTheme, isDark } = useTheme();
   const [activeTab, setActiveTab] = useState('cockpit');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
