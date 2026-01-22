@@ -7,60 +7,55 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ## What's Been Implemented (January 22, 2025)
 
-### Latest Session - UI & Profile Enhancements ✅
+### Latest Session - Analytics & Social Listening ✅
 
-**1. Mobile UI Optimization**
-- Reduced button and icon sizes on mobile viewport
-- Responsive Tailwind classes (sm:, text-xs, w-4 h-4, etc.)
-- Optimized Content Hub, sidebar, and navigation for mobile
-- Hamburger menu for mobile sidebar access
-
-**2. Client Avatar Management ✅**
-- New ProfileSettings modal component
-- Avatar upload (JPEG, PNG, GIF, WebP - max 5MB)
-- Link avatar from social media URL
+**1. Admin Social Listening Section**
+- New "Social Listening" tab in admin navigation
+- Overview dashboard with summary stats
+- Per-client configuration for:
+  - Keywords to track
+  - Hashtags to monitor
+  - Competitors to watch
+  - Platforms to target
+- Insights capture and display
+- AI-generated strategies based on insights
 - Backend endpoints:
-  - `GET /api/profile` - returns avatar_url
-  - `PUT /api/profile` - update avatar_url
-  - `POST /api/profile/avatar` - file upload
+  - `GET/PUT /api/social-listening/config/{client_id}`
+  - `GET/POST /api/social-listening/insights/{client_id}`
+  - `GET /api/social-listening/strategies/{client_id}`
+  - `GET /api/social-listening/overview`
 
-**3. Content Section Enhancements ✅**
-- Client avatar displayed on post cards
-- Platform badge overlay on avatar
-- Media thumbnails shown directly on posts
-- Click-to-preview functionality
+**2. Client Performance Summary (Growth Cockpit)**
+- Performance Summary card added to Growth Cockpit
+- Shows:
+  - Content Output with publish rate
+  - Platforms Active count
+  - Platform Distribution breakdown with progress bars
+- Info note about Monthly Insights via Email
+- Replaced old "AI Reports" section that linked to removed Performance tab
 
-**4. Performance Insights → Email ✅**
-- Removed Performance tab from navigation
-- Performance insights now sent via email after invoice payment
-- New admin endpoint: `POST /api/admin/send-performance-email`
-- Branded HTML email template with stats grid
-- Auto-trigger on payment verification
+**3. Resend Email Fix**
+- Fixed sender email format for performance emails
+- Note: SENDER_EMAIL in .env (`noreply@swaveservices.com`) domain not verified
+- Fallback to `onboarding@resend.dev` works for testing
 
 ### Previous Session Features ✅
 
-**Payment Reminder Automation**
-- Background scheduler runs every hour
-- Reminder types: Upcoming, Due Today, Overdue
-- Branded HTML email templates
-- `POST /api/admin/trigger-payment-reminders` endpoint
+**Mobile UI Optimization**
+- Reduced button/icon sizes on mobile
+- Responsive Tailwind classes (sm:, text-xs, etc.)
 
-**Email Preview System**
-- EmailPreviewModal with 7 templates
-- Desktop/Mobile view toggle
-- Send Test Email functionality
+**Client Avatar Management**
+- ProfileSettings modal with upload/link options
+- Backend profile endpoints with avatar_url support
 
-**Content Calendar View**
-- Monthly calendar in Content Hub
-- Click days to see posts
+**Content Section Enhancements**
+- Client avatar on post cards
+- Media thumbnails on posts
 
-**Bulk Approve Feature**
-- Select All / individual checkboxes
-- Approve Selected with count
-
-**P0 Bug Fixes**
-- Invoice payment status fixed
-- Post Preview Modal implemented
+**Performance Tab Removed**
+- Insights now sent via email after invoice payment
+- `POST /api/admin/send-performance-email` endpoint
 
 ---
 
@@ -68,13 +63,8 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 | Iteration | Feature | Tests |
 |-----------|---------|-------|
-| 20 | P0 Bug Fixes | 27 passed |
-| 21 | Bulk Approve | 27 passed |
-| 22 | Content Calendar | 25 passed |
-| 23 | Email Preview | 23 passed |
-| 24 | Send Test Email | 15 passed |
-| 25 | Payment Reminders | 22 passed |
-| **26** | **UI & Profile Enhancements** | **23 passed** |
+| 26 | UI & Profile Enhancements | 23 passed |
+| **27** | **Social Listening + Performance Summary** | Pending |
 
 ---
 
@@ -84,27 +74,45 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 /app
 ├── backend/
 │   ├── routes/
-│   │   ├── admin.py       # send-performance-email, trigger-payment-reminders
-│   │   ├── client.py      # profile endpoints with avatar
-│   │   └── payments.py    # verify-payment triggers performance email
-│   └── server.py          # generate_performance_insights_email_html
+│   │   ├── social_listening.py   # NEW - Social listening endpoints
+│   │   ├── admin.py              # send-performance-email
+│   │   └── client.py             # profile endpoints
+│   └── server.py
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── admin/
-│   │   │   │   └── EmailPreviewModal.jsx
+│   │   │   │   ├── SocialListeningSection.jsx  # NEW
+│   │   │   │   └── index.js                    # MODIFIED
 │   │   │   └── client/
-│   │   │       ├── BillingSection.jsx
-│   │   │       ├── ContentCalendar.jsx
-│   │   │       ├── PostPreviewModal.jsx
-│   │   │       ├── ProfileSettings.jsx      # NEW
-│   │   │       ├── SupportSection.jsx
-│   │   │       ├── constants.js             # MODIFIED (removed Performance)
-│   │   │       └── index.js
+│   │   │       └── ProfileSettings.jsx
 │   │   └── pages/
-│   │       └── ClientDashboard.jsx          # Mobile optimization, avatar display
+│   │       ├── AdminDashboard.jsx              # Added Social Listening nav + section
+│   │       └── ClientDashboard.jsx             # Performance Summary in Cockpit
 └── memory/
     └── PRD.md
+```
+
+---
+
+## Admin Navigation (Updated)
+
+```javascript
+// AdminDashboard.jsx - 12 sections now
+sidebarItems = [
+  'dashboard', 'clients', 'content', 'approvals', 
+  'communications', 'reviews', 'social-listening',  // NEW
+  'analytics', 'revenue', 'invoices', 'team', 'settings'
+];
+```
+
+## Client Navigation (Updated)
+
+```javascript
+// constants.js - Performance REMOVED
+navItems = [
+  'cockpit', 'content', 'billing', 'support'
+];
 ```
 
 ---
@@ -115,24 +123,10 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 |---------|--------|
 | Stripe | ✅ Active (Test) |
 | PayPal | ✅ Active (Sandbox) |
-| Resend | ✅ Active (Domain not verified) |
+| Resend | ⚠️ Active (Domain needs verification) |
 | Twilio | ✅ Active |
 | OpenAI GPT-5.2 | ✅ Active |
 | APScheduler | ✅ Active |
-
----
-
-## Navigation Items (Updated)
-
-```javascript
-// constants.js - Performance tab REMOVED
-navItems = [
-  { id: 'cockpit', label: 'Growth Cockpit' },
-  { id: 'content', label: 'Content Hub' },
-  { id: 'billing', label: 'Billing' },
-  { id: 'support', label: 'Support' },
-];
-```
 
 ---
 
@@ -146,44 +140,29 @@ navItems = [
 
 ## Key API Endpoints
 
-### Profile Management
-- `GET /api/profile` - Get user profile with avatar_url
-- `PUT /api/profile` - Update profile fields including avatar_url
-- `POST /api/profile/avatar` - Upload avatar image file
+### Social Listening (Admin)
+- `GET /api/social-listening/overview` - All clients overview
+- `GET /api/social-listening/config/{client_id}` - Get client config
+- `PUT /api/social-listening/config/{client_id}` - Update config
+- `GET /api/social-listening/insights/{client_id}` - Get insights
+- `POST /api/social-listening/insights/{client_id}` - Add insight
+- `GET /api/social-listening/strategies/{client_id}` - AI strategies
 
-### Performance Email (Admin)
-- `POST /api/admin/send-performance-email` - Send performance insights email
-  - Request: `{ client_id, test_email? }`
-  - Response: `{ status, recipient, stats, period }`
-
-### Payment Reminders (Admin)
-- `POST /api/admin/trigger-payment-reminders` - Test payment reminder logic
+### Performance Email
+- `POST /api/admin/send-performance-email` - Send performance report email
 
 ---
 
-## Upcoming Tasks (P1)
+## Upcoming Tasks
 
-1. **Social Listening Feature** - Admin-configurable per-client social monitoring
-   - Track relevant client data for insights
-   - Admin settings to tweak per client
-   - Generate strategies based on captured data
-
+1. **Verify Resend Domain** - swaveservices.com needs verification for production emails
 2. **Social Media API Integration** (Deferred by user)
-
-3. **Verify Resend Domain** - Enable actual email delivery
-
----
-
-## Mocked Data
-
-- Performance email stats (engagement counts, growth rates) use mock data
-- Social media engagement metrics are simulated
-- Real data requires social media API integration
+3. **Continue ClientDashboard.jsx Refactor** - Extract remaining sections
 
 ---
 
 ## Known Limitations
 
-1. Resend domain (swaveservices.com) not verified - emails fail in production
-2. Performance stats are mocked - need social media API integration
-3. Avatar from social media requires direct image URL (not profile URL scraping)
+1. SENDER_EMAIL domain (swaveservices.com) not verified - falls back to test domain
+2. Performance email stats are mocked
+3. Social listening insights need external data source integration
