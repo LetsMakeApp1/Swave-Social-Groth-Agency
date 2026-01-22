@@ -1080,6 +1080,121 @@ async def send_performance_email_test(request: SendPerformanceEmailRequest, admi
         raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
 
 
+@router.post("/admin/trigger-social-listening")
+async def trigger_social_listening(admin: dict = Depends(require_admin)):
+    """Manually trigger social listening scraper for testing"""
+    import random
+    
+    try:
+        # Get all clients with social listening configured
+        configs = await db.social_listening_configs.find({}).to_list(100)
+        
+        if not configs:
+            return {"status": "no_configs", "message": "No clients have social listening configured"}
+        
+        results = []
+        now = datetime.now(timezone.utc)
+        
+        trending_topics = [
+            "digital marketing trends", "social media growth", "content strategy",
+            "brand awareness", "influencer marketing", "video content"
+        ]
+        sentiment_options = ["positive", "negative", "neutral"]
+        
+        for config in configs:
+            client_id = config.get("client_id")
+            keywords = config.get("keywords", [])
+            hashtags = config.get("hashtags", [])
+            competitors = config.get("competitors", [])
+            active_platforms = config.get("platforms", ["instagram", "facebook"])
+            
+            if not keywords and not hashtags and not competitors:
+                continue
+            
+            client = await db.users.find_one({"id": client_id}, {"_id": 0, "business_name": 1})
+            client_name = client.get("business_name", "Unknown") if client else "Unknown"
+            
+            insights_generated = 0
+            
+            # Generate at least one insight of each type for testing
+            # Keyword mention
+            if keywords:
+                keyword = keywords[0]
+                platform = random.choice(active_platforms)
+                sentiment = random.choice(sentiment_options)
+                
+                insight = {
+                    "id": str(uuid.uuid4()),
+                    "client_id": client_id,
+                    "type": "mention",
+                    "platform": platform,
+                    "content": f"[Test] Mention found for '{keyword}' on {platform.capitalize()}. Discussion about {random.choice(trending_topics)}.",
+                    "sentiment": sentiment,
+                    "engagement": random.randint(50, 300),
+                    "source_url": f"https://{platform}.com/post/{uuid.uuid4().hex[:8]}",
+                    "captured_at": now.isoformat(),
+                    "created_at": now.isoformat()
+                }
+                await db.social_insights.insert_one(insight)
+                insights_generated += 1
+            
+            # Hashtag trend
+            if hashtags:
+                hashtag = hashtags[0]
+                platform = random.choice(active_platforms)
+                
+                insight = {
+                    "id": str(uuid.uuid4()),
+                    "client_id": client_id,
+                    "type": "trend",
+                    "platform": platform,
+                    "content": f"[Test] {hashtag} is gaining traction on {platform.capitalize()}! {random.randint(500, 5000):,} recent posts detected.",
+                    "sentiment": "positive",
+                    "engagement": random.randint(500, 5000),
+                    "source_url": f"https://{platform}.com/explore/tags/{hashtag.replace('#', '')}",
+                    "captured_at": now.isoformat(),
+                    "created_at": now.isoformat()
+                }
+                await db.social_insights.insert_one(insight)
+                insights_generated += 1
+            
+            # Competitor activity
+            if competitors:
+                competitor = competitors[0]
+                platform = random.choice(active_platforms)
+                
+                insight = {
+                    "id": str(uuid.uuid4()),
+                    "client_id": client_id,
+                    "type": "competitor",
+                    "platform": platform,
+                    "content": f"[Test] {competitor} posted new content about {random.choice(trending_topics)} on {platform.capitalize()}.",
+                    "sentiment": "neutral",
+                    "engagement": random.randint(100, 1000),
+                    "source_url": f"https://{platform}.com/{competitor.replace('@', '')}",
+                    "captured_at": now.isoformat(),
+                    "created_at": now.isoformat()
+                }
+                await db.social_insights.insert_one(insight)
+                insights_generated += 1
+            
+            results.append({
+                "client_id": client_id,
+                "client_name": client_name,
+                "insights_generated": insights_generated
+            })
+        
+        return {
+            "status": "completed",
+            "clients_processed": len(results),
+            "results": results
+        }
+        
+    except Exception as e:
+        logger.error(f"Manual social listening trigger failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 def generate_email_html(email_type, business_name, business_logo, primary_color, accent_color, business_address, client_name, invoice_id, amount, description, due_date):
     """Generate branded HTML email based on template type"""
     
