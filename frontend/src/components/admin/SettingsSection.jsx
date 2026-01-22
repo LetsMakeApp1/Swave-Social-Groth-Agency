@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { 
   DollarSign, FileText, Settings, Globe, Bell, CreditCard, Eye, Zap, Mail,
   Check, CheckCircle2, Loader2, AlertTriangle, Smartphone, PauseCircle, PlayCircle
@@ -8,6 +9,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { DripCampaignsPanel } from './DripCampaignsPanel';
+import { EmailPreviewModal } from './EmailPreviewModal';
 
 // Tier Configuration
 const tierConfig = {
