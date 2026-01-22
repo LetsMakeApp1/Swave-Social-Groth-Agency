@@ -2,24 +2,46 @@
 Social Listening Routes - Monitor client-related data for insights and strategies
 """
 from fastapi import APIRouter, HTTPException, Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
-from typing import Optional, List, Dict
+from typing import Optional, List
 from datetime import datetime, timezone
+from motor.motor_asyncio import AsyncIOMotorClient
 import uuid
 import os
+import jwt
 
 router = APIRouter()
 
-# Database and auth will be imported from main app
-db = None
-require_admin = None
+# Database setup
+MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
+DB_NAME = os.environ.get("DB_NAME", "swave_db")
+client = AsyncIOMotorClient(MONGO_URL)
+db = client[DB_NAME]
+
+# Auth setup
+security = HTTPBearer(auto_error=False)
+JWT_SECRET = os.environ.get("JWT_SECRET", "swave-jwt-secret-key-2024")
+JWT_ALGORITHM = "HS256"
 
 
-def init_social_listening(database, admin_dep):
-    """Initialize module with database and dependencies"""
-    global db, require_admin
-    db = database
-    require_admin = admin_dep
+async def require_admin(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Require admin authentication"""
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user = await db.users.find_one({"id": payload["user_id"]}, {"_id": 0, "password_hash": 0})
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+        if user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Admin access required")
+        return user
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
 
 
 # ============== MODELS ==============
@@ -34,11 +56,6 @@ class SocialListeningConfig(BaseModel):
     trend_analysis: bool = True
 
 
-class UpdateClientListeningConfig(BaseModel):
-    client_id: str
-    config: SocialListeningConfig
-
-
 class SocialInsight(BaseModel):
     type: str  # "mention", "trend", "competitor", "sentiment"
     platform: str
@@ -46,13 +63,13 @@ class SocialInsight(BaseModel):
     sentiment: Optional[str] = None  # "positive", "negative", "neutral"
     engagement: Optional[int] = None
     source_url: Optional[str] = None
-    captured_at: str
+    captured_at: Optional[str] = None
 
 
 # ============== ENDPOINTS ==============
 
 @router.get("/social-listening/config/{client_id}")
-async def get_client_listening_config(client_id: str, admin: dict = Depends(lambda: require_admin)):
+async def get_client_listening_config(client_id: str, admin: dict = Depends(require_admin)):
     """Get social listening configuration for a client"""
     config = await db.social_listening_configs.find_one(
         {"client_id": client_id},
@@ -78,7 +95,7 @@ async def get_client_listening_config(client_id: str, admin: dict = Depends(lamb
 
 
 @router.put("/social-listening/config/{client_id}")
-async def update_client_listening_config(client_id: str, config: SocialListeningConfig, admin: dict = Depends(lambda: require_admin)):
+async def update_client_listening_config(client_id: str, config: SocialListeningConfig, admin: dict = Depends(require_admin)):
     """Update social listening configuration for a client"""
     now = datetime.now(timezone.utc).isoformat()
     
@@ -88,7 +105,7 @@ async def update_client_listening_config(client_id: str, config: SocialListening
         "updated_at": now
     }
     
-    result = await db.social_listening_configs.update_one(
+    await db.social_listening_configs.update_one(
         {"client_id": client_id},
         {"$set": update_data, "$setOnInsert": {"created_at": now}},
         upsert=True
@@ -98,7 +115,7 @@ async def update_client_listening_config(client_id: str, config: SocialListening
 
 
 @router.get("/social-listening/insights/{client_id}")
-async def get_client_insights(client_id: str, limit: int = 50, admin: dict = Depends(lambda: require_admin)):
+async def get_client_insights(client_id: str, limit: int = 50, admin: dict = Depends(require_admin)):
     """Get captured social insights for a client"""
     insights = await db.social_insights.find(
         {"client_id": client_id},
@@ -127,7 +144,7 @@ async def get_client_insights(client_id: str, limit: int = 50, admin: dict = Dep
 
 
 @router.post("/social-listening/insights/{client_id}")
-async def add_social_insight(client_id: str, insight: SocialInsight, admin: dict = Depends(lambda: require_admin)):
+async def add_social_insight(client_id: str, insight: SocialInsight, admin: dict = Depends(require_admin)):
     """Manually add a social insight for a client"""
     now = datetime.now(timezone.utc).isoformat()
     
@@ -145,7 +162,7 @@ async def add_social_insight(client_id: str, insight: SocialInsight, admin: dict
 
 
 @router.get("/social-listening/strategies/{client_id}")
-async def get_ai_strategies(client_id: str, admin: dict = Depends(lambda: require_admin)):
+async def get_ai_strategies(client_id: str, admin: dict = Depends(require_admin)):
     """Generate AI-powered strategies based on captured insights"""
     # Get client info
     client = await db.users.find_one({"id": client_id}, {"_id": 0, "business_name": 1, "tier": 1})
@@ -157,9 +174,6 @@ async def get_ai_strategies(client_id: str, admin: dict = Depends(lambda: requir
         {"client_id": client_id},
         {"_id": 0}
     ).sort("captured_at", -1).limit(20).to_list(20)
-    
-    # Get listening config
-    config = await db.social_listening_configs.find_one({"client_id": client_id}, {"_id": 0})
     
     # Generate strategies based on insights
     strategies = []
@@ -247,7 +261,7 @@ async def get_ai_strategies(client_id: str, admin: dict = Depends(lambda: requir
 
 
 @router.get("/social-listening/overview")
-async def get_social_listening_overview(admin: dict = Depends(lambda: require_admin)):
+async def get_social_listening_overview(admin: dict = Depends(require_admin)):
     """Get overview of all clients' social listening data"""
     # Get all configs
     configs = await db.social_listening_configs.find({}, {"_id": 0}).to_list(100)
