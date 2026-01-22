@@ -1597,7 +1597,7 @@ export default function DashboardPage() {
 
               {/* Social Media Style Feed View */}
               {viewMode === 'feed' && pendingApprovals.length > 0 && (
-                <div className="max-w-xl mx-auto space-y-6">
+                <div className="max-w-xl mx-auto space-y-4 sm:space-y-6">
                   {pendingApprovals.map((post, index) => {
                     const platform = platformConfig[post.platform] || platformConfig.instagram;
                     const PlatformIcon = platform.icon;
@@ -1606,6 +1606,7 @@ export default function DashboardPage() {
                     const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
                     const isExpanded = expandedPost === post.id;
                     const isSelected = selectedPostIds.includes(post.id);
+                    const clientAvatar = profile?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.business_name || 'U')}&background=7B61FF&color=fff&size=80`;
                     
                     return (
                       <motion.div
@@ -1613,49 +1614,63 @@ export default function DashboardPage() {
                         initial={{ opacity: 0, y: 30 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.1 }}
-                        className={`bg-swave-surface rounded-2xl border overflow-hidden shadow-lg transition-all ${
+                        className={`bg-swave-surface rounded-xl sm:rounded-2xl border overflow-hidden shadow-lg transition-all ${
                           isSelected ? 'border-green-500 ring-2 ring-green-500/30' : 'border-swave-border'
                         }`}
                         data-testid={`content-post-${post.id}`}
                       >
-                        {/* Post Header - Social Media Style */}
-                        <div className="flex items-center justify-between p-4 border-b border-swave-border/50">
-                          <div className="flex items-center gap-3">
+                        {/* Post Header - Social Media Style with Client Avatar */}
+                        <div className="flex items-center justify-between p-3 sm:p-4 border-b border-swave-border/50">
+                          <div className="flex items-center gap-2 sm:gap-3">
                             {/* Selection Checkbox */}
                             {pendingApprovals.length > 1 && (
                               <button
                                 onClick={() => togglePostSelection(post.id)}
-                                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                                className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 flex items-center justify-center transition-all flex-shrink-0 ${
                                   isSelected 
                                     ? 'bg-green-500 border-green-500' 
                                     : 'border-swave-text-muted hover:border-green-500'
                                 }`}
                                 data-testid={`select-post-${post.id}`}
                               >
-                                {isSelected && <CheckCircle2 className="w-4 h-4 text-white" />}
+                                {isSelected && <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4 text-white" />}
                               </button>
                             )}
-                            <div className={`w-12 h-12 rounded-full ${platform.bg} flex items-center justify-center ring-2 ring-offset-2 ring-offset-swave-surface ${platform.color.replace('text-', 'ring-')}`}>
-                              <PlatformIcon className={`w-6 h-6 ${platform.color}`} />
+                            {/* Client Avatar with Platform Badge */}
+                            <div className="relative flex-shrink-0">
+                              <img
+                                src={clientAvatar}
+                                alt={user?.business_name}
+                                className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-swave-primary/30"
+                                onError={(e) => {
+                                  e.target.onerror = null;
+                                  e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.business_name || 'U')}&background=7B61FF&color=fff&size=80`;
+                                }}
+                                data-testid={`post-avatar-${post.id}`}
+                              />
+                              {/* Platform Badge */}
+                              <div className={`absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full ${platform.bg} flex items-center justify-center border-2 border-swave-surface`}>
+                                <PlatformIcon className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${platform.color}`} />
+                              </div>
                             </div>
-                            <div>
-                              <p className="font-semibold">{user?.business_name || 'Your Business'}</p>
-                              <div className="flex items-center gap-2 text-xs text-swave-text-muted">
+                            <div className="min-w-0">
+                              <p className="font-semibold text-sm sm:text-base truncate">{user?.business_name || 'Your Business'}</p>
+                              <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs text-swave-text-muted">
                                 <span className="capitalize">{post.platform}</span>
                                 <span>•</span>
-                                <span>{post.scheduled_date ? `Scheduled: ${new Date(post.scheduled_date).toLocaleDateString()}` : 'Ready to post'}</span>
+                                <span className="truncate">{post.scheduled_date ? `${new Date(post.scheduled_date).toLocaleDateString()}` : 'Ready'}</span>
                               </div>
                             </div>
                           </div>
-                          <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30">
-                            <Clock className="w-3 h-3 mr-1" />
+                          <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-[10px] sm:text-xs px-1.5 sm:px-2">
+                            <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
                             Pending
                           </Badge>
                         </div>
                         
-                        {/* Media Preview */}
+                        {/* Media Preview - Always show if available */}
                         {imageUrl && (
-                          <div className="relative aspect-square bg-swave-bg">
+                          <div className="relative aspect-square bg-swave-bg cursor-pointer" onClick={() => setPreviewPost(post)}>
                             {isVideo ? (
                               <div className="relative w-full h-full">
                                 <video 
@@ -1664,8 +1679,8 @@ export default function DashboardPage() {
                                   preload="metadata"
                                 />
                                 <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                                  <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center">
-                                    <Play className="w-8 h-8 text-swave-bg ml-1" />
+                                  <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-white/90 flex items-center justify-center">
+                                    <Play className="w-6 h-6 sm:w-8 sm:h-8 text-swave-bg ml-1" />
                                   </div>
                                 </div>
                               </div>
@@ -1677,8 +1692,8 @@ export default function DashboardPage() {
                               />
                             )}
                             {post.media_urls?.length > 1 && (
-                              <div className="absolute top-3 right-3 px-2 py-1 bg-black/60 rounded-full text-xs text-white flex items-center gap-1">
-                                <Image className="w-3 h-3" />
+                              <div className="absolute top-2 sm:top-3 right-2 sm:right-3 px-1.5 sm:px-2 py-0.5 sm:py-1 bg-black/60 rounded-full text-[10px] sm:text-xs text-white flex items-center gap-1">
+                                <Image className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                                 {post.media_urls.length}
                               </div>
                             )}
