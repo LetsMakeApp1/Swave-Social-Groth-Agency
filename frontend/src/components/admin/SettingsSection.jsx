@@ -905,6 +905,37 @@ export const SettingsSection = ({
                 }`} />
               </button>
             </div>
+            
+            {/* Email Preview - Invoices & Payments */}
+            <div className="p-4 bg-gradient-to-r from-green-500/10 to-emerald-500/10 rounded-lg border border-green-500/20 mt-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Mail className="w-4 h-4 text-green-500" />
+                <p className="font-medium text-sm">Invoice Email Templates</p>
+              </div>
+              <p className="text-xs text-swave-text-muted mb-3">Preview how invoice emails appear to your clients</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openEmailPreview('invoice_created')}
+                  className="border-green-500/30 text-green-400 hover:bg-green-500/10 text-xs"
+                  data-testid="preview-invoice-email"
+                >
+                  <Eye className="w-3 h-3 mr-1" />
+                  New Invoice
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openEmailPreview('payment_received')}
+                  className="border-green-500/30 text-green-400 hover:bg-green-500/10 text-xs"
+                  data-testid="preview-receipt-email"
+                >
+                  <Eye className="w-3 h-3 mr-1" />
+                  Payment Receipt
+                </Button>
+              </div>
+            </div>
 
             <Button 
               onClick={() => updateSettings('payment_settings', adminSettings.payment_settings)}
