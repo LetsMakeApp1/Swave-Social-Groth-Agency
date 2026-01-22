@@ -1,4 +1,5 @@
 // OnboardingWizard.jsx - Client onboarding tour
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Sparkles, FileText, BarChart3, Target, ThumbsUp, MessageSquare,
