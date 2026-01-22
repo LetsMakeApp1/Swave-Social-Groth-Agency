@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { 
   DollarSign, FileText, Settings, Globe, Bell, CreditCard, Eye, Zap, Mail,
-  Check, CheckCircle2, Loader2, AlertTriangle, Smartphone, PauseCircle, PlayCircle
+  Check, CheckCircle2, Loader2, AlertTriangle, Smartphone, PauseCircle, PlayCircle,
+  Sun, Moon, Palette
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
@@ -10,6 +11,7 @@ import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { DripCampaignsPanel } from './DripCampaignsPanel';
 import { EmailPreviewModal } from './EmailPreviewModal';
+import { useTheme } from '../../context/ThemeContext';
 
 // Tier Configuration
 const tierConfig = {
