@@ -1400,46 +1400,85 @@ export default function DashboardPage() {
                   </CardContent>
                 </Card>
                 
-                {/* AI Reports */}
+                {/* Performance Summary */}
                 <Card className="bg-swave-surface border-swave-border">
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <CardTitle className="font-outfit text-lg flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-swave-secondary" />
-                        AI Reports
+                        <BarChart3 className="w-5 h-5 text-green-500" />
+                        Performance Summary
                       </CardTitle>
-                      <Button variant="ghost" size="sm" onClick={() => setActiveTab('performance')}>
-                        View All
-                      </Button>
+                      <Badge className="bg-green-500/10 text-green-400 text-xs">This Month</Badge>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    {aiReports.length > 0 ? (
-                      <div className="space-y-3">
-                        {aiReports.slice(0, 3).map((report) => (
-                          <button
-                            key={report.id}
-                            onClick={() => { setSelectedReport(report); setActiveTab('performance'); }}
-                            className="w-full flex items-center gap-3 p-3 bg-swave-bg rounded-lg hover:bg-swave-bg/80 transition-colors text-left"
-                          >
-                            <div className="w-10 h-10 rounded-lg bg-swave-secondary/10 flex items-center justify-center">
-                              <FileText className="w-5 h-5 text-swave-secondary" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="font-medium text-sm">{report.period_name}</p>
-                              <p className="text-xs text-swave-text-muted">AI-generated summary</p>
-                            </div>
-                            <ChevronRight className="w-4 h-4 text-swave-text-muted" />
-                          </button>
-                        ))}
+                    <div className="space-y-4">
+                      {/* Key Metrics */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="p-3 bg-swave-bg rounded-lg">
+                          <div className="flex items-center gap-2 mb-1">
+                            <TrendingUp className="w-4 h-4 text-green-500" />
+                            <span className="text-xs text-swave-text-muted">Content Output</span>
+                          </div>
+                          <p className="text-lg font-bold">{publishedPosts.length + approvedPosts.length}</p>
+                          <p className="text-xs text-green-400">+{Math.round((publishedPosts.length / Math.max(contentPosts.length, 1)) * 100)}% published</p>
+                        </div>
+                        <div className="p-3 bg-swave-bg rounded-lg">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Globe className="w-4 h-4 text-blue-500" />
+                            <span className="text-xs text-swave-text-muted">Platforms Active</span>
+                          </div>
+                          <p className="text-lg font-bold">
+                            {[...new Set(contentPosts.map(p => p.platform))].length}
+                          </p>
+                          <p className="text-xs text-blue-400">
+                            {[...new Set(contentPosts.map(p => p.platform))].slice(0, 2).join(', ')}
+                          </p>
+                        </div>
                       </div>
-                    ) : (
-                      <div className="text-center py-8 text-swave-text-muted">
-                        <Sparkles className="w-10 h-10 mx-auto mb-2 opacity-50" />
-                        <p>No reports yet</p>
-                        <p className="text-sm mt-1">Your first AI summary will appear after your first month</p>
+                      
+                      {/* Platform Breakdown */}
+                      <div className="space-y-2">
+                        <p className="text-xs text-swave-text-muted font-medium">Platform Distribution</p>
+                        {(() => {
+                          const platformCounts = contentPosts.reduce((acc, post) => {
+                            acc[post.platform] = (acc[post.platform] || 0) + 1;
+                            return acc;
+                          }, {});
+                          const total = contentPosts.length || 1;
+                          return Object.entries(platformCounts).slice(0, 3).map(([platform, count]) => {
+                            const config = platformConfig[platform] || platformConfig.instagram;
+                            const PlatformIcon = config.icon;
+                            const percentage = Math.round((count / total) * 100);
+                            return (
+                              <div key={platform} className="flex items-center gap-3">
+                                <PlatformIcon className={`w-4 h-4 ${config.color}`} />
+                                <div className="flex-1">
+                                  <div className="flex items-center justify-between text-xs mb-1">
+                                    <span className="capitalize">{platform}</span>
+                                    <span>{count} posts ({percentage}%)</span>
+                                  </div>
+                                  <Progress value={percentage} className="h-1.5" />
+                                </div>
+                              </div>
+                            );
+                          });
+                        })()}
                       </div>
-                    )}
+                      
+                      {/* Info Note */}
+                      <div className="p-3 bg-swave-secondary/10 rounded-lg border border-swave-secondary/30">
+                        <div className="flex items-start gap-2">
+                          <Sparkles className="w-4 h-4 text-swave-secondary mt-0.5" />
+                          <div>
+                            <p className="text-xs font-medium text-swave-secondary">Monthly Insights via Email</p>
+                            <p className="text-xs text-swave-text-muted mt-0.5">
+                              Detailed performance reports are sent to your email after each billing cycle.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
               </div>
