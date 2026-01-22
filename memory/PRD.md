@@ -7,7 +7,28 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ## What's Been Implemented (January 22, 2025)
 
-### AdminDashboard.jsx Refactoring - COMPLETE ✅ (Latest)
+### Dark/Light Theme Toggle - COMPLETE ✅ (Latest)
+
+**Features:**
+- **ThemeContext** - Global theme state management with localStorage persistence
+- **Appearance Tab** in Admin Settings - Visual theme selector with preview cards
+- **Header Toggle** - Quick sun/moon button in Admin header
+- **Client Dashboard Toggle** - Theme toggle for client users
+- **CSS Variables** - Complete light theme color scheme added
+
+**Files Created/Modified:**
+| File | Action | Description |
+|------|--------|-------------|
+| `/app/frontend/src/context/ThemeContext.jsx` | NEW | Global theme context provider |
+| `/app/frontend/src/index.css` | MODIFIED | Added light theme CSS variables |
+| `/app/frontend/src/App.js` | MODIFIED | Wrapped with ThemeProvider |
+| `/app/frontend/src/components/admin/AdminLayout.jsx` | MODIFIED | Added header theme toggle |
+| `/app/frontend/src/components/admin/SettingsSection.jsx` | MODIFIED | Added Appearance tab |
+| `/app/frontend/src/pages/ClientDashboard.jsx` | MODIFIED | Added theme toggle |
+
+---
+
+### AdminDashboard.jsx Refactoring - COMPLETE ✅
 
 **Final Metrics:**
 | Metric | Original | Final | Reduction |
