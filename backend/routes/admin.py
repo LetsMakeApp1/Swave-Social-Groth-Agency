@@ -894,8 +894,11 @@ async def send_test_email(request: TestEmailRequest, admin: dict = Depends(requi
     )
     
     try:
+        # Always use Resend's test domain for test emails
+        test_sender = "SWAVE Test <onboarding@resend.dev>"
+        
         result = resend.Emails.send({
-            "from": SENDER_EMAIL,
+            "from": test_sender,
             "to": request.recipient_email,
             "subject": f"[TEST] {subject}",
             "html": html_content
