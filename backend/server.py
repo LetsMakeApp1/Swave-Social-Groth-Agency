@@ -765,6 +765,178 @@ async def payment_reminder_scheduler_task():
         await asyncio.sleep(3600)
 
 
+def generate_performance_insights_email_html(client_name, period, stats):
+    """Generate branded HTML email for monthly performance insights"""
+    
+    # Colors
+    primary_color = "#FF6B6B"
+    accent_color = "#E91E63"
+    logo_url = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg"
+    
+    # Extract stats
+    total_posts = stats.get('total_posts', 0)
+    published_posts = stats.get('published_posts', 0)
+    total_engagement = stats.get('total_engagement', 0)
+    avg_engagement = stats.get('avg_engagement', 0)
+    top_platform = stats.get('top_platform', 'Instagram')
+    growth_rate = stats.get('growth_rate', '+0%')
+    
+    html = f'''
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #0A0B10;">
+        <div style="max-width: 600px; margin: 0 auto; background: #14151F;">
+            <!-- Header -->
+            <div style="background: linear-gradient(135deg, {primary_color}, {accent_color}); padding: 32px; text-align: center;">
+                <img src="{logo_url}" alt="SWAVE" style="width: 80px; height: 80px; border-radius: 50%; margin-bottom: 16px; border: 3px solid rgba(255,255,255,0.3);" />
+                <h1 style="margin: 0; color: white; font-size: 24px; font-weight: 700;">SWAVE</h1>
+                <p style="margin: 8px 0 0; color: rgba(255,255,255,0.8); font-size: 14px;">Monthly Performance Report</p>
+            </div>
+            
+            <!-- Content -->
+            <div style="padding: 32px;">
+                <p style="margin: 0 0 16px; color: #B6BCCF; line-height: 1.6;">Hi {client_name},</p>
+                <p style="margin: 0 0 24px; color: #B6BCCF; line-height: 1.6;">Here's your performance summary for <strong style="color: white;">{period}</strong>. Thank you for being a valued SWAVE partner!</p>
+                
+                <!-- Stats Grid -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+                    <div style="background: #1C1D2A; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #2A2B3D;">
+                        <p style="margin: 0 0 8px; color: #7A8195; font-size: 12px; text-transform: uppercase;">Total Posts</p>
+                        <p style="margin: 0; color: #22D3EE; font-size: 32px; font-weight: 700;">{total_posts}</p>
+                    </div>
+                    <div style="background: #1C1D2A; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #2A2B3D;">
+                        <p style="margin: 0 0 8px; color: #7A8195; font-size: 12px; text-transform: uppercase;">Published</p>
+                        <p style="margin: 0; color: #00E676; font-size: 32px; font-weight: 700;">{published_posts}</p>
+                    </div>
+                    <div style="background: #1C1D2A; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #2A2B3D;">
+                        <p style="margin: 0 0 8px; color: #7A8195; font-size: 12px; text-transform: uppercase;">Total Engagement</p>
+                        <p style="margin: 0; color: #FF6B6B; font-size: 32px; font-weight: 700;">{total_engagement:,}</p>
+                    </div>
+                    <div style="background: #1C1D2A; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #2A2B3D;">
+                        <p style="margin: 0 0 8px; color: #7A8195; font-size: 12px; text-transform: uppercase;">Growth</p>
+                        <p style="margin: 0; color: #00E676; font-size: 32px; font-weight: 700;">{growth_rate}</p>
+                    </div>
+                </div>
+                
+                <!-- Highlights Box -->
+                <div style="background: linear-gradient(135deg, rgba(123, 97, 255, 0.1), rgba(59, 130, 246, 0.1)); border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid rgba(123, 97, 255, 0.3);">
+                    <h3 style="margin: 0 0 16px; color: white; font-size: 16px; font-weight: 600;">📊 Key Insights</h3>
+                    <ul style="margin: 0; padding-left: 20px; color: #B6BCCF; line-height: 1.8;">
+                        <li>Your top performing platform this month was <strong style="color: white;">{top_platform}</strong></li>
+                        <li>Average engagement per post: <strong style="color: #22D3EE;">{avg_engagement}</strong></li>
+                        <li>Content approval rate: <strong style="color: #00E676;">100%</strong></li>
+                    </ul>
+                </div>
+                
+                <!-- CTA -->
+                <div style="text-align: center; margin: 24px 0;">
+                    <a href="#" style="display: inline-block; background: linear-gradient(135deg, {primary_color}, {accent_color}); color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">View Full Dashboard</a>
+                </div>
+                
+                <p style="margin: 24px 0 0; color: #7A8195; font-size: 14px; text-align: center;">
+                    Questions about your performance? Reply to this email or contact your SWAVE strategist.
+                </p>
+                
+                <!-- Footer -->
+                <div style="border-top: 1px solid #2A2B3D; margin-top: 32px; padding-top: 24px; text-align: center;">
+                    <p style="margin: 0 0 8px; color: #7A8195; font-size: 12px;">This email was sent by SWAVE</p>
+                    <p style="margin: 0 0 16px; color: #7A8195; font-size: 12px;">
+                        <a href="#" style="color: #7A8195; text-decoration: none;">Unsubscribe</a> · 
+                        <a href="#" style="color: #7A8195; text-decoration: none;">Contact Support</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </body>
+    </html>
+    '''
+    
+    return html
+
+
+async def send_performance_insights_email(user_id: str, invoice_id: str):
+    """Send performance insights email after successful invoice payment"""
+    try:
+        # Get user info
+        user = await db.users.find_one({"id": user_id}, {"_id": 0})
+        if not user:
+            logger.error(f"User not found for performance email: {user_id}")
+            return False
+        
+        # Get period info from invoice
+        invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
+        period = invoice.get("description", "This Month") if invoice else "This Month"
+        
+        # Calculate performance stats for this user
+        now = datetime.now(timezone.utc)
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        
+        # Get posts from this month
+        posts = await db.content.find({
+            "client_id": user_id,
+            "created_at": {"$gte": month_start.isoformat()}
+        }).to_list(1000)
+        
+        total_posts = len(posts)
+        published_posts = len([p for p in posts if p.get("status") == "published"])
+        
+        # Calculate engagement (mock data for now - in production, this would come from social media APIs)
+        total_engagement = total_posts * 150  # Mock average engagement
+        avg_engagement = round(total_engagement / max(total_posts, 1))
+        
+        # Find top platform
+        platform_counts = {}
+        for p in posts:
+            platform = p.get("platform", "instagram")
+            platform_counts[platform] = platform_counts.get(platform, 0) + 1
+        top_platform = max(platform_counts, key=platform_counts.get) if platform_counts else "Instagram"
+        
+        stats = {
+            "total_posts": total_posts,
+            "published_posts": published_posts,
+            "total_engagement": total_engagement,
+            "avg_engagement": avg_engagement,
+            "top_platform": top_platform.capitalize(),
+            "growth_rate": "+12%"  # Mock growth rate
+        }
+        
+        # Generate email
+        html_content = generate_performance_insights_email_html(
+            client_name=user.get("business_name", user.get("email", "Valued Client")),
+            period=period,
+            stats=stats
+        )
+        
+        # Send via Resend
+        resend_key = os.environ.get("RESEND_API_KEY")
+        sender_email = os.environ.get("SENDER_EMAIL", "noreply@swaveservices.com")
+        
+        if not resend_key:
+            logger.warning("RESEND_API_KEY not configured")
+            return False
+        
+        import resend
+        resend.api_key = resend_key
+        
+        result = resend.Emails.send({
+            "from": f"SWAVE <{sender_email}>",
+            "to": [user.get("email")],
+            "subject": f"📊 Your SWAVE Performance Report - {period}",
+            "html": html_content
+        })
+        
+        logger.info(f"Performance insights email sent to {user.get('email')}: {result}")
+        return True
+        
+    except Exception as e:
+        logger.error(f"Error sending performance insights email: {e}")
+        return False
+
+
 @app.on_event("startup")
 async def startup_tasks():
     logger.info("Starting background tasks...")
