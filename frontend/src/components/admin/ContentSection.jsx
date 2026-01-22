@@ -128,12 +128,12 @@ const platformIcons = {
 
 // Status configuration
 const statusConfig = {
-  draft: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Draft' },
-  pending_review: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending Review' },
-  approved: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Approved' },
-  scheduled: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Scheduled' },
-  published: { bg: 'bg-emerald-500/10', text: 'text-emerald-500', label: 'Published' },
-  failed: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Failed' },
+  draft: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Draft', border: 'border-l-4 border-l-gray-400' },
+  pending_review: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending Review', border: 'border-l-4 border-l-yellow-500' },
+  approved: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Approved', border: 'border-l-4 border-l-green-500' },
+  scheduled: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Scheduled', border: 'border-l-4 border-l-blue-500' },
+  published: { bg: 'bg-emerald-500/10', text: 'text-emerald-500', label: 'Published', border: 'border-l-4 border-l-emerald-500' },
+  failed: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Failed', border: 'border-l-4 border-l-red-500' },
 };
 
 export const ContentSection = ({
