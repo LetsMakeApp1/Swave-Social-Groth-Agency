@@ -83,7 +83,7 @@ export default function ContentSection({
     
     setSendingFeedback(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('swave_token');
       const response = await fetch(`${API_URL}/client/content/${selectedPost.id}/feedback`, {
         method: 'POST',
         headers: { 
