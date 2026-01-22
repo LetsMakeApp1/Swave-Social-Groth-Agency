@@ -1951,6 +1951,11 @@ export default function AdminDashboard() {
             />
           )}
 
+          {/* ============== SOCIAL LISTENING TAB ============== */}
+          {activeTab === 'social-listening' && (
+            <SocialListeningSection clients={clients} />
+          )}
+
           {/* ============== ANALYTICS TAB ============== */}
           {activeTab === 'analytics' && (
             <AnalyticsDashboard 
