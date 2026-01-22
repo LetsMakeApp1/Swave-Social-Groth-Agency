@@ -1813,7 +1813,7 @@ export default function DashboardPage() {
               )}
 
               {/* Empty State for Pending */}
-              {pendingApprovals.length === 0 && (
+              {viewMode !== 'calendar' && pendingApprovals.length === 0 && (
                 <Card className="bg-swave-surface border-swave-border">
                   <CardContent className="py-12 text-center">
                     <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-4">
