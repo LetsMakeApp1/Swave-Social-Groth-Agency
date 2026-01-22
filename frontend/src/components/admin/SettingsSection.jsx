@@ -157,7 +157,7 @@ export const SettingsSection = ({
                       </div>
                       <div className="text-center">
                         <p className={`font-medium ${!isDark ? 'text-swave-primary' : 'text-swave-text-muted'}`}>Light</p>
-                        <p className="text-xs text-swave-text-muted">Classic bright look</p>
+                        <p className="text-xs text-swave-text-muted">White with vibrant accents</p>
                       </div>
                       {!isDark && (
                         <div className="absolute top-2 right-2">
@@ -165,15 +165,21 @@ export const SettingsSection = ({
                         </div>
                       )}
                     </div>
-                    {/* Theme Preview */}
-                    <div className="mt-4 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                    {/* Theme Preview - White/Purple/Orange/Pink */}
+                    <div className="mt-4 p-3 rounded-lg bg-white border border-[#E5E7EB] shadow-sm">
                       <div className="flex items-center gap-2 mb-2">
-                        <div className="w-3 h-3 rounded-full bg-[#6B51E8]"></div>
-                        <div className="h-2 w-16 rounded bg-[#E2E8F0]"></div>
+                        <div className="w-3 h-3 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#EC4899]"></div>
+                        <div className="h-2 w-16 rounded bg-[#F3F4F8]"></div>
                       </div>
                       <div className="space-y-1">
-                        <div className="h-2 w-full rounded bg-[#F1F5F9]"></div>
-                        <div className="h-2 w-3/4 rounded bg-[#F1F5F9]"></div>
+                        <div className="h-2 w-full rounded bg-gradient-to-r from-[#8B5CF6]/20 to-[#F97316]/20"></div>
+                        <div className="h-2 w-3/4 rounded bg-[#F8F9FC]"></div>
+                      </div>
+                      <div className="flex gap-1 mt-2">
+                        <div className="w-2 h-2 rounded-full bg-[#8B5CF6]"></div>
+                        <div className="w-2 h-2 rounded-full bg-[#F97316]"></div>
+                        <div className="w-2 h-2 rounded-full bg-[#EC4899]"></div>
+                        <div className="w-2 h-2 rounded-full bg-[#06B6D4]"></div>
                       </div>
                     </div>
                   </button>
