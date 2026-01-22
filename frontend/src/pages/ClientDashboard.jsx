@@ -1691,21 +1691,83 @@ export default function DashboardPage() {
                 </CardHeader>
                 <CardContent>
                   {contentPosts.filter(p => p.status !== 'pending_review').length > 0 ? (
-                    <div className="space-y-3">
-                      {contentPosts.filter(p => p.status !== 'pending_review').map((post) => {
-                        const statusConfig = {
-                          approved: { color: 'text-green-500', bg: 'bg-green-500/10', label: 'Approved', icon: CheckCircle2 },
-                          published: { color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Published', icon: Globe },
-                          scheduled: { color: 'text-blue-500', bg: 'bg-blue-500/10', label: 'Scheduled', icon: Calendar },
-                          draft: { color: 'text-gray-400', bg: 'bg-gray-500/10', label: 'Draft', icon: FileText },
-                          revision_requested: { color: 'text-orange-500', bg: 'bg-orange-500/10', label: 'Revising', icon: RefreshCw }
-                        };
-                        const status = statusConfig[post.status] || statusConfig.draft;
-                        const platform = platformConfig[post.platform] || platformConfig.instagram;
-                        const PlatformIcon = platform.icon;
-                        const StatusIcon = status.icon;
-                        const mediaUrl = post.media_urls?.[0];
-                        const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
+                    viewMode === 'grid' ? (
+                      // Grid View
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {contentPosts.filter(p => p.status !== 'pending_review').map((post) => {
+                          const statusConfig = {
+                            approved: { color: 'text-green-500', bg: 'bg-green-500/10', label: 'Approved', icon: CheckCircle2 },
+                            published: { color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Published', icon: Globe },
+                            scheduled: { color: 'text-blue-500', bg: 'bg-blue-500/10', label: 'Scheduled', icon: Calendar },
+                            draft: { color: 'text-gray-400', bg: 'bg-gray-500/10', label: 'Draft', icon: FileText },
+                            revision_requested: { color: 'text-orange-500', bg: 'bg-orange-500/10', label: 'Revising', icon: RefreshCw }
+                          };
+                          const status = statusConfig[post.status] || statusConfig.draft;
+                          const platform = platformConfig[post.platform] || platformConfig.instagram;
+                          const PlatformIcon = platform.icon;
+                          const mediaUrl = post.media_urls?.[0];
+                          const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
+                          
+                          return (
+                            <motion.div 
+                              key={post.id} 
+                              initial={{ opacity: 0, scale: 0.95 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              className="bg-swave-bg rounded-xl overflow-hidden hover:ring-2 hover:ring-swave-primary/50 transition-all cursor-pointer group"
+                              onClick={() => setExpandedPost(post)}
+                            >
+                              {/* Image/Platform Icon */}
+                              <div className="aspect-square relative">
+                                {imageUrl ? (
+                                  <img src={imageUrl} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                  <div className={`w-full h-full ${platform.bg} flex items-center justify-center`}>
+                                    <PlatformIcon className={`w-12 h-12 ${platform.color} opacity-50`} />
+                                  </div>
+                                )}
+                                {/* Status Badge Overlay */}
+                                <div className="absolute top-2 right-2">
+                                  <Badge className={`${status.bg} ${status.color} text-xs`}>
+                                    {status.label}
+                                  </Badge>
+                                </div>
+                                {/* Platform Badge */}
+                                <div className={`absolute bottom-2 left-2 w-8 h-8 rounded-full ${platform.bg} flex items-center justify-center`}>
+                                  <PlatformIcon className={`w-4 h-4 ${platform.color}`} />
+                                </div>
+                                {/* Hover Overlay */}
+                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                  <Eye className="w-8 h-8 text-white" />
+                                </div>
+                              </div>
+                              {/* Caption Preview */}
+                              <div className="p-3">
+                                <p className="text-sm line-clamp-2">{post.content || post.caption || 'No caption'}</p>
+                                <p className="text-xs text-swave-text-muted mt-1">
+                                  {new Date(post.created_at || post.scheduled_date).toLocaleDateString()}
+                                </p>
+                              </div>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      // Feed View (List)
+                      <div className="space-y-3">
+                        {contentPosts.filter(p => p.status !== 'pending_review').map((post) => {
+                          const statusConfig = {
+                            approved: { color: 'text-green-500', bg: 'bg-green-500/10', label: 'Approved', icon: CheckCircle2 },
+                            published: { color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'Published', icon: Globe },
+                            scheduled: { color: 'text-blue-500', bg: 'bg-blue-500/10', label: 'Scheduled', icon: Calendar },
+                            draft: { color: 'text-gray-400', bg: 'bg-gray-500/10', label: 'Draft', icon: FileText },
+                            revision_requested: { color: 'text-orange-500', bg: 'bg-orange-500/10', label: 'Revising', icon: RefreshCw }
+                          };
+                          const status = statusConfig[post.status] || statusConfig.draft;
+                          const platform = platformConfig[post.platform] || platformConfig.instagram;
+                          const PlatformIcon = platform.icon;
+                          const StatusIcon = status.icon;
+                          const mediaUrl = post.media_urls?.[0];
+                          const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
                         
                         return (
                           <motion.div 
