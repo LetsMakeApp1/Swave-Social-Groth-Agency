@@ -505,7 +505,6 @@ async def social_listening_scraper_task():
     ]
     
     sentiment_options = ["positive", "negative", "neutral"]
-    insight_types = ["mention", "trend", "competitor", "sentiment"]
     platforms = ["instagram", "facebook", "twitter", "tiktok"]
     
     while True:
