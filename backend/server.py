@@ -175,6 +175,10 @@ api_router.include_router(ai_content_router)
 api_router.include_router(workflows_router)
 api_router.include_router(assessment_router)
 api_router.include_router(intelligence_router)
+api_router.include_router(social_listening_router)
+
+# Initialize social listening with database
+init_social_listening(db, require_admin)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
