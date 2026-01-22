@@ -628,7 +628,7 @@ async def payment_reminder_scheduler_task():
     while True:
         try:
             # Get notification settings
-            settings = await db.admin_settings.find_one({}, {"_id": 0})
+            settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
             notifications = settings.get("notifications", {}) if settings else {}
             
             if not notifications.get("payment_reminders_enabled"):
