@@ -989,22 +989,57 @@ export default function DashboardPage() {
           {/* User Info */}
           <div className="p-3 sm:p-4 border-t border-white/5">
             <div className="flex items-center gap-2 sm:gap-3 mb-3">
-              <div className="hexagon w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center font-bold text-white text-sm sm:text-base">
-                {user?.business_name?.charAt(0) || 'U'}
-              </div>
+              {/* Avatar - clickable to open profile settings */}
+              <button
+                onClick={() => setShowProfileSettings(true)}
+                className="relative group"
+                data-testid="sidebar-avatar-btn"
+              >
+                {profile?.avatar_url ? (
+                  <img 
+                    src={profile.avatar_url} 
+                    alt={user?.business_name}
+                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-swave-primary/30 group-hover:border-swave-primary transition-colors"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.business_name || 'U')}&background=7B61FF&color=fff&size=80`;
+                    }}
+                  />
+                ) : (
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center font-bold text-white text-sm sm:text-base group-hover:scale-105 transition-transform">
+                    {user?.business_name?.charAt(0) || 'U'}
+                  </div>
+                )}
+                <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-swave-surface border border-swave-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Settings className="w-2.5 h-2.5 text-swave-text-muted" />
+                </div>
+              </button>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm sm:text-base truncate">{user?.business_name}</p>
                 <p className="text-[10px] sm:text-xs text-swave-text-muted truncate">{user?.email}</p>
               </div>
             </div>
-            <Button 
-              variant="outline" 
-              className="w-full border-white/10 text-swave-text-muted hover:text-swave-error hover:border-swave-error/50 rounded-xl transition-all text-sm"
-              onClick={handleLogout}
-            >
-              <LogOut className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-              Sign Out
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                className="flex-1 border-white/10 text-swave-text-muted hover:text-swave-primary hover:border-swave-primary/50 rounded-lg transition-all text-xs"
+                onClick={() => setShowProfileSettings(true)}
+                data-testid="profile-settings-btn"
+              >
+                <User className="w-3 h-3 mr-1.5" />
+                Profile
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm"
+                className="flex-1 border-white/10 text-swave-text-muted hover:text-swave-error hover:border-swave-error/50 rounded-lg transition-all text-xs"
+                onClick={handleLogout}
+              >
+                <LogOut className="w-3 h-3 mr-1.5" />
+                Sign Out
+              </Button>
+            </div>
           </div>
         </div>
       </aside>
