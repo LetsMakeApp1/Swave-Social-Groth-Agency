@@ -83,9 +83,13 @@ export default function ContentSection({
     
     setSendingFeedback(true);
     try {
+      const token = localStorage.getItem('token');
       const response = await fetch(`${API_URL}/client/content/${selectedPost.id}/feedback`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ feedback: feedback.trim() })
       });
       
@@ -95,9 +99,11 @@ export default function ContentSection({
         setFeedback('');
         loadAllData?.();
       } else {
-        toast.error('Failed to send feedback');
+        const errorData = await response.json().catch(() => ({}));
+        toast.error(errorData.detail || 'Failed to send feedback');
       }
     } catch (error) {
+      console.error('Feedback error:', error);
       toast.error('Failed to send feedback');
     } finally {
       setSendingFeedback(false);
