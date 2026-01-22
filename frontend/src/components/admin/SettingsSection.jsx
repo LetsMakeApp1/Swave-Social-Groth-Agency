@@ -641,6 +641,37 @@ export const SettingsSection = ({
                 </div>
               ))}
             </div>
+            
+            {/* Content Email Preview */}
+            <div className="p-4 bg-gradient-to-r from-pink-500/10 to-purple-500/10 rounded-lg border border-pink-500/20 mt-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Mail className="w-4 h-4 text-pink-500" />
+                <p className="font-medium text-sm">Content Email Templates</p>
+              </div>
+              <p className="text-xs text-swave-text-muted mb-3">Preview how content notifications appear to your clients</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openEmailPreview('content_ready')}
+                  className="border-pink-500/30 text-pink-400 hover:bg-pink-500/10 text-xs"
+                  data-testid="preview-content-ready-email"
+                >
+                  <Eye className="w-3 h-3 mr-1" />
+                  Content Ready
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openEmailPreview('content_approved')}
+                  className="border-pink-500/30 text-pink-400 hover:bg-pink-500/10 text-xs"
+                  data-testid="preview-content-approved-email"
+                >
+                  <Eye className="w-3 h-3 mr-1" />
+                  Content Approved
+                </Button>
+              </div>
+            </div>
 
             <div className="p-4 bg-swave-bg rounded-lg mt-4">
               <div className="flex items-center justify-between mb-3">
