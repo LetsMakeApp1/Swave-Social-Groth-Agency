@@ -583,44 +583,37 @@ async def payment_reminder_scheduler_task():
                         if include_payment_link:
                             payment_link = f"{FRONTEND_URL}/client?tab=billing&pay={invoice.get('id')}"
                         
-                        # Determine email subject and content
+                        # Get client name
+                        client_info = await db.users.find_one({"id": invoice.get("client_id")}, {"name": 1, "business_name": 1, "_id": 0})
+                        client_name = client_info.get("name") if client_info else "Valued Client"
+                        
+                        # Use improved email templates matching the preview modal
+                        resend.api_key = RESEND_API_KEY
+                        html_content = generate_reminder_email_html(
+                            reminder_type=reminder_type,
+                            client_name=client_name,
+                            invoice_number=invoice.get('invoice_number'),
+                            amount=invoice.get('amount'),
+                            due_date=due_date,
+                            description=invoice.get('description', 'Monthly Service'),
+                            payment_link=payment_link,
+                            days_overdue=abs(days_until_due) if days_until_due < 0 else 0
+                        )
+                        
+                        # Determine email subject
                         if reminder_type == "upcoming":
-                            subject = f"Payment Reminder: Invoice #{invoice.get('invoice_number')} due in {days_until_due} days"
-                            message = f"This is a friendly reminder that your invoice #{invoice.get('invoice_number')} for EC${invoice.get('amount')} is due on {due_date.strftime('%B %d, %Y')}."
+                            subject = f"Payment Reminder: Invoice #{invoice.get('invoice_number')} Due in {days_until_due} Days"
                         elif reminder_type == "due_today":
                             subject = f"Payment Due Today: Invoice #{invoice.get('invoice_number')}"
-                            message = f"Your invoice #{invoice.get('invoice_number')} for EC${invoice.get('amount')} is due today."
                         else:  # overdue
                             days_overdue = abs(days_until_due)
-                            subject = f"Overdue Payment: Invoice #{invoice.get('invoice_number')} ({days_overdue} days overdue)"
-                            message = f"Your invoice #{invoice.get('invoice_number')} for EC${invoice.get('amount')} is now {days_overdue} days overdue. Please pay as soon as possible to avoid service interruption."
+                            subject = f"Overdue Notice: Invoice #{invoice.get('invoice_number')} ({days_overdue} Days Overdue)"
                         
-                        # Send email
-                        resend.api_key = RESEND_API_KEY
-                        html_content = f"""
-                        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                            <div style="background: linear-gradient(135deg, #00d4aa 0%, #7B61FF 100%); padding: 20px; text-align: center;">
-                                <h1 style="color: white; margin: 0;">SWAVE</h1>
-                            </div>
-                            <div style="padding: 30px; background: #0a0a0f; color: white;">
-                                <h2 style="color: #00d4aa;">Payment {reminder_type.replace('_', ' ').title()}</h2>
-                                <p style="font-size: 16px; line-height: 1.6;">{message}</p>
-                                <div style="background: #1a1a2e; padding: 20px; border-radius: 10px; margin: 20px 0;">
-                                    <p style="margin: 5px 0;"><strong>Invoice:</strong> #{invoice.get('invoice_number')}</p>
-                                    <p style="margin: 5px 0;"><strong>Amount:</strong> EC${invoice.get('amount')}</p>
-                                    <p style="margin: 5px 0;"><strong>Due Date:</strong> {due_date.strftime('%B %d, %Y')}</p>
-                                    <p style="margin: 5px 0;"><strong>Description:</strong> {invoice.get('description', 'Monthly Service')}</p>
-                                </div>
-                                {f'<a href="{payment_link}" style="display: inline-block; background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%); color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; margin-top: 10px;">Pay Now →</a>' if payment_link else ''}
-                            </div>
-                            <div style="padding: 20px; text-align: center; color: #666; font-size: 12px;">
-                                <p>Questions? Reply to this email or contact support.</p>
-                            </div>
-                        </div>
-                        """
+                        # Use test domain for now (change to SENDER_EMAIL when domain is verified)
+                        sender = "SWAVE <onboarding@resend.dev>"
                         
                         resend.Emails.send({
-                            "from": SENDER_EMAIL,
+                            "from": sender,
                             "to": client_email,
                             "subject": subject,
                             "html": html_content
