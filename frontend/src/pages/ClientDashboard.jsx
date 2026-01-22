@@ -302,8 +302,65 @@ export default function DashboardPage() {
       toast.success('Content approved!');
       setContentPosts(prev => prev.map(p => p.id === postId ? { ...p, status: 'approved' } : p));
       setSelectedPost(null);
+      setPreviewPost(null);
+      // Remove from selected if it was selected
+      setSelectedPostIds(prev => prev.filter(id => id !== postId));
     } catch (error) {
       toast.error('Failed to approve content');
+    }
+  };
+
+  // Bulk approve all selected posts
+  const handleBulkApprove = async () => {
+    if (selectedPostIds.length === 0) {
+      toast.error('No posts selected');
+      return;
+    }
+    
+    setBulkApproving(true);
+    let successCount = 0;
+    let failCount = 0;
+    
+    for (const postId of selectedPostIds) {
+      try {
+        await axios.post(`${API_URL}/client/content/${postId}/approve`);
+        successCount++;
+        // Update local state immediately
+        setContentPosts(prev => prev.map(p => p.id === postId ? { ...p, status: 'approved' } : p));
+      } catch (error) {
+        failCount++;
+        console.error(`Failed to approve post ${postId}:`, error);
+      }
+    }
+    
+    setBulkApproving(false);
+    setSelectedPostIds([]);
+    
+    if (successCount > 0 && failCount === 0) {
+      toast.success(`${successCount} post${successCount > 1 ? 's' : ''} approved! 🎉`);
+    } else if (successCount > 0 && failCount > 0) {
+      toast.warning(`${successCount} approved, ${failCount} failed`);
+    } else {
+      toast.error('Failed to approve posts');
+    }
+  };
+
+  // Toggle post selection for bulk approve
+  const togglePostSelection = (postId) => {
+    setSelectedPostIds(prev => 
+      prev.includes(postId) 
+        ? prev.filter(id => id !== postId)
+        : [...prev, postId]
+    );
+  };
+
+  // Select/deselect all pending posts
+  const toggleSelectAll = () => {
+    const pendingIds = contentPosts.filter(p => p.status === 'pending_review').map(p => p.id);
+    if (selectedPostIds.length === pendingIds.length) {
+      setSelectedPostIds([]);
+    } else {
+      setSelectedPostIds(pendingIds);
     }
   };
 
