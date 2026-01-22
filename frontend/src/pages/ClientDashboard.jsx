@@ -2293,6 +2293,18 @@ export default function DashboardPage() {
           )}
         </div>
       </main>
+      
+      {/* Profile Settings Modal */}
+      <AnimatePresence>
+        {showProfileSettings && (
+          <ProfileSettings
+            user={user}
+            profile={profile}
+            onClose={() => setShowProfileSettings(false)}
+            onProfileUpdate={loadAllData}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
