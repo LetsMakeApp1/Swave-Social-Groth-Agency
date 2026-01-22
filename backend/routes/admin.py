@@ -1053,7 +1053,7 @@ async def send_performance_email_test(request: SendPerformanceEmailRequest, admi
         # Send email
         import resend
         resend_key = os.environ.get("RESEND_API_KEY")
-        sender_email = os.environ.get("SENDER_EMAIL", "noreply@swaveservices.com")
+        sender_email = os.environ.get("SENDER_EMAIL", "onboarding@resend.dev")
         
         if not resend_key:
             raise HTTPException(status_code=500, detail="RESEND_API_KEY not configured")
@@ -1062,7 +1062,7 @@ async def send_performance_email_test(request: SendPerformanceEmailRequest, admi
         recipient = request.test_email or client.get("email")
         
         result = resend.Emails.send({
-            "from": f"SWAVE <{sender_email}>",
+            "from": sender_email,
             "to": [recipient],
             "subject": f"📊 Your SWAVE Performance Report - {period}",
             "html": html_content

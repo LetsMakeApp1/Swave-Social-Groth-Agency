@@ -913,7 +913,7 @@ async def send_performance_insights_email(user_id: str, invoice_id: str):
         
         # Send via Resend
         resend_key = os.environ.get("RESEND_API_KEY")
-        sender_email = os.environ.get("SENDER_EMAIL", "noreply@swaveservices.com")
+        sender_email = os.environ.get("SENDER_EMAIL", "onboarding@resend.dev")
         
         if not resend_key:
             logger.warning("RESEND_API_KEY not configured")
@@ -923,7 +923,7 @@ async def send_performance_insights_email(user_id: str, invoice_id: str):
         resend.api_key = resend_key
         
         result = resend.Emails.send({
-            "from": f"SWAVE <{sender_email}>",
+            "from": sender_email,
             "to": [user.get("email")],
             "subject": f"📊 Your SWAVE Performance Report - {period}",
             "html": html_content
