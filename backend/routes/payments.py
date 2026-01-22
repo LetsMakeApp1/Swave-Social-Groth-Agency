@@ -342,6 +342,20 @@ async def verify_payment(request: Request, payment_data: VerifyPaymentRequest, c
                 }}
             )
             
+            # Trigger performance insights email asynchronously
+            try:
+                import asyncio
+                # Import from server.py
+                import sys
+                sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+                from server import send_performance_insights_email
+                
+                # Send performance email in background
+                asyncio.create_task(send_performance_insights_email(current_user.get("id"), invoice_id))
+                logger.info(f"Performance insights email queued for user {current_user.get('id')}")
+            except Exception as email_err:
+                logger.warning(f"Could not queue performance email: {email_err}")
+            
             logger.info(f"Successfully verified and updated invoice {invoice_id} to paid status")
             return {"status": "paid", "invoice_id": invoice_id}
         else:
