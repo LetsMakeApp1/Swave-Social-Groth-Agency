@@ -32,8 +32,26 @@ export const SettingsSection = ({
   updatePaymentSettings,
   updateBrandingSettings,
 }) => {
+  // Email preview modal state
+  const [emailPreviewOpen, setEmailPreviewOpen] = useState(false);
+  const [emailPreviewType, setEmailPreviewType] = useState('invoice_created');
+  
+  const openEmailPreview = (type) => {
+    setEmailPreviewType(type);
+    setEmailPreviewOpen(true);
+  };
+
   return (
     <div className="space-y-6">
+      {/* Email Preview Modal */}
+      <EmailPreviewModal
+        isOpen={emailPreviewOpen}
+        onClose={() => setEmailPreviewOpen(false)}
+        type={emailPreviewType}
+        businessInfo={adminSettings?.business_info}
+        settings={adminSettings?.notifications}
+      />
+      
       {/* Settings Navigation */}
       <div className="flex flex-wrap gap-2">
         {[
