@@ -487,20 +487,68 @@ export function EmailPreviewModal({ isOpen, onClose, type, businessInfo, setting
           </div>
           
           {/* Footer Actions */}
-          <div className="p-4 border-t border-swave-border bg-swave-bg flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm text-swave-text-muted">
-              <CheckCircle2 className="w-4 h-4 text-green-500" />
-              <span>Preview reflects current settings</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={onClose} className="border-swave-border">
-                Close
-              </Button>
-              <Button className="bg-swave-secondary hover:bg-swave-secondary-glow">
-                <Send className="w-4 h-4 mr-2" />
-                Send Test Email
-              </Button>
-            </div>
+          <div className="p-4 border-t border-swave-border bg-swave-bg">
+            {showEmailInput ? (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="flex-1">
+                  <Input
+                    type="email"
+                    placeholder="Enter your email address"
+                    value={testEmail}
+                    onChange={(e) => setTestEmail(e.target.value)}
+                    className="bg-swave-surface border-swave-border"
+                    data-testid="test-email-input"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => { setShowEmailInput(false); setTestEmail(''); }}
+                    className="border-swave-border"
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    onClick={handleSendTestEmail}
+                    disabled={sendingTest || !testEmail}
+                    className="bg-swave-secondary hover:bg-swave-secondary-glow"
+                    data-testid="confirm-send-test-btn"
+                  >
+                    {sendingTest ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4 mr-2" />
+                        Send
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-swave-text-muted">
+                  <CheckCircle2 className="w-4 h-4 text-green-500" />
+                  <span>Preview reflects current settings</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" onClick={onClose} className="border-swave-border">
+                    Close
+                  </Button>
+                  <Button 
+                    onClick={() => setShowEmailInput(true)}
+                    className="bg-swave-secondary hover:bg-swave-secondary-glow"
+                    data-testid="send-test-email-btn"
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    Send Test Email
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </motion.div>
       </motion.div>
