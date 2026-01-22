@@ -1828,6 +1828,7 @@ export default function DashboardPage() {
               )}
               
               {/* All Content History */}
+              {viewMode !== 'calendar' && (
               <Card className="bg-swave-surface border-swave-border">
                 <CardHeader>
                   <div className="flex items-center justify-between">
