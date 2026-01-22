@@ -5,8 +5,15 @@ Tests the POST /api/admin/send-test-email endpoint
 import pytest
 import requests
 import os
+import time
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://payfix-ux.preview.emergentagent.com')
+
+# Add delay between tests to avoid Resend rate limiting (2 req/sec)
+@pytest.fixture(autouse=True)
+def rate_limit_delay():
+    yield
+    time.sleep(1)  # Wait 1 second between tests
 
 class TestSendTestEmail:
     """Tests for Send Test Email API endpoint"""
