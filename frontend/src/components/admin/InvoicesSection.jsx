@@ -1,19 +1,557 @@
-import { useState } from 'react';
-import { Plus, CreditCard, Globe, DollarSign, Eye, Edit, Trash2, Send, X } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Plus, CreditCard, Globe, DollarSign, Eye, Edit, Trash2, Send, X, 
+  Download, Printer, FileText, Building2, Mail, Phone, Calendar,
+  CheckCircle2, Clock, AlertCircle, Sparkles
+} from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { DatePicker } from '../ui/date-picker';
 
+// SWAVE Logo
+const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
+
+// Service catalog with rates
+const SERVICE_CATALOG = [
+  { id: 'starter_monthly', name: 'Starter Plan - Monthly', category: 'Subscription', rate: 150, description: '8-12 posts/month, 2 platforms' },
+  { id: 'growth_monthly', name: 'Growth Plan - Monthly', category: 'Subscription', rate: 250, description: '15-30 posts/month, 3 platforms' },
+  { id: 'scale_monthly', name: 'Scale Plan - Monthly', category: 'Subscription', rate: 400, description: '30+ posts/month, unlimited platforms' },
+  { id: 'onboarding_starter', name: 'Onboarding Fee - Starter', category: 'Setup', rate: 100, description: 'Account setup & strategy session' },
+  { id: 'onboarding_growth', name: 'Onboarding Fee - Growth', category: 'Setup', rate: 150, description: 'Full onboarding with brand kit' },
+  { id: 'onboarding_scale', name: 'Onboarding Fee - Scale', category: 'Setup', rate: 200, description: 'Premium onboarding with training' },
+  { id: 'build_deposit', name: 'Build Deposit', category: 'Setup', rate: 200, description: 'First month content creation deposit' },
+  { id: 'extra_post', name: 'Additional Post', category: 'Add-on', rate: 15, description: 'Single additional content post' },
+  { id: 'extra_platform', name: 'Extra Platform', category: 'Add-on', rate: 50, description: 'Additional social platform/month' },
+  { id: 'video_content', name: 'Video Content Package', category: 'Add-on', rate: 100, description: '4 video posts/month' },
+  { id: 'story_package', name: 'Stories Package', category: 'Add-on', rate: 75, description: 'Daily story content' },
+  { id: 'ad_campaign', name: 'Ad Campaign Setup', category: 'Campaign', rate: 150, description: 'Paid ad campaign setup' },
+  { id: 'ad_management', name: 'Ad Management - Monthly', category: 'Campaign', rate: 100, description: 'Monthly ad optimization' },
+  { id: 'photography', name: 'Photo Shoot Session', category: 'Content', rate: 250, description: 'On-location photo session' },
+  { id: 'brand_refresh', name: 'Brand Refresh Package', category: 'Content', rate: 300, description: 'Logo, colors, templates update' },
+  { id: 'rush_delivery', name: 'Rush Delivery Fee', category: 'Other', rate: 50, description: '24-48 hour turnaround' },
+  { id: 'consultation', name: 'Strategy Consultation', category: 'Other', rate: 75, description: '1-hour strategy session' },
+  { id: 'custom', name: 'Custom Service', category: 'Other', rate: 0, description: 'Custom service or adjustment' },
+];
+
 // Status configuration for invoices
 const statusConfig = {
-  paid: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Paid' },
-  pending: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending' },
-  overdue: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Overdue' },
-  sent: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Sent' },
-  cancelled: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Cancelled' },
+  paid: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Paid', icon: CheckCircle2 },
+  pending: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending', icon: Clock },
+  overdue: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Overdue', icon: AlertCircle },
+  sent: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Sent', icon: Send },
+  cancelled: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Cancelled', icon: X },
+  draft: { bg: 'bg-purple-500/10', text: 'text-purple-400', label: 'Draft', icon: FileText },
+};
+
+// Invoice Line Item Component
+const InvoiceLineItem = ({ item, index, onUpdate, onRemove, isEditable = true }) => {
+  const selectedService = SERVICE_CATALOG.find(s => s.id === item.service_id);
+  
+  return (
+    <div className="flex flex-col sm:flex-row gap-3 p-3 bg-swave-bg rounded-lg border border-swave-border/50">
+      <div className="flex-1">
+        <Select 
+          value={item.service_id} 
+          onValueChange={(value) => {
+            const service = SERVICE_CATALOG.find(s => s.id === value);
+            onUpdate(index, { 
+              service_id: value, 
+              description: service?.name || '',
+              rate: service?.rate || 0,
+              quantity: item.quantity || 1
+            });
+          }}
+          disabled={!isEditable}
+        >
+          <SelectTrigger className="bg-swave-surface border-swave-border">
+            <SelectValue placeholder="Select service..." />
+          </SelectTrigger>
+          <SelectContent>
+            {['Subscription', 'Setup', 'Add-on', 'Campaign', 'Content', 'Other'].map(category => (
+              <div key={category}>
+                <div className="px-2 py-1.5 text-xs font-semibold text-swave-text-muted bg-swave-bg">{category}</div>
+                {SERVICE_CATALOG.filter(s => s.category === category).map(service => (
+                  <SelectItem key={service.id} value={service.id}>
+                    <div className="flex justify-between items-center w-full">
+                      <span>{service.name}</span>
+                      <span className="text-swave-text-muted ml-2">EC${service.rate}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </div>
+            ))}
+          </SelectContent>
+        </Select>
+        {selectedService && (
+          <p className="text-xs text-swave-text-muted mt-1">{selectedService.description}</p>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="w-20">
+          <Label className="text-xs text-swave-text-muted">Qty</Label>
+          <Input
+            type="number"
+            min="1"
+            value={item.quantity || 1}
+            onChange={(e) => onUpdate(index, { ...item, quantity: parseInt(e.target.value) || 1 })}
+            className="bg-swave-surface border-swave-border text-center"
+            disabled={!isEditable}
+          />
+        </div>
+        <div className="w-24">
+          <Label className="text-xs text-swave-text-muted">Rate</Label>
+          <Input
+            type="number"
+            value={item.rate || 0}
+            onChange={(e) => onUpdate(index, { ...item, rate: parseFloat(e.target.value) || 0 })}
+            className="bg-swave-surface border-swave-border"
+            disabled={!isEditable}
+          />
+        </div>
+        <div className="w-24">
+          <Label className="text-xs text-swave-text-muted">Amount</Label>
+          <div className="h-9 flex items-center justify-end px-3 bg-swave-surface/50 rounded-md border border-swave-border/50 font-semibold">
+            EC${((item.quantity || 1) * (item.rate || 0)).toFixed(2)}
+          </div>
+        </div>
+        {isEditable && (
+          <Button variant="ghost" size="sm" onClick={() => onRemove(index)} className="text-red-500 hover:text-red-400 mt-5">
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Professional Invoice View Modal (PDF-style)
+const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
+  if (!invoice) return null;
+  
+  const status = statusConfig[invoice.status] || statusConfig.pending;
+  const StatusIcon = status.icon;
+  const subtotal = invoice.items?.reduce((sum, item) => sum + ((item.quantity || 1) * (item.rate || 0)), 0) || invoice.amount || 0;
+  const tax = 0; // Can be made configurable
+  const total = subtotal + tax;
+  
+  const handlePrint = () => {
+    window.print();
+  };
+  
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        className="bg-white text-gray-900 rounded-xl max-w-3xl w-full my-8 shadow-2xl print:shadow-none print:rounded-none"
+        onClick={(e) => e.stopPropagation()}
+        data-testid="invoice-view-modal"
+      >
+        {/* Action Bar (hidden on print) */}
+        <div className="flex items-center justify-between p-4 border-b border-gray-200 print:hidden">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handlePrint} className="border-gray-300 text-gray-700">
+              <Printer className="w-4 h-4 mr-2" />
+              Print
+            </Button>
+            <Button variant="outline" size="sm" className="border-gray-300 text-gray-700">
+              <Download className="w-4 h-4 mr-2" />
+              Download PDF
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={onEdit} className="border-gray-300 text-gray-700">
+              <Edit className="w-4 h-4 mr-2" />
+              Edit
+            </Button>
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              <X className="w-5 h-5" />
+            </Button>
+          </div>
+        </div>
+        
+        {/* Invoice Content */}
+        <div className="p-8 print:p-12">
+          {/* Header */}
+          <div className="flex justify-between items-start mb-8">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-pink-500 rounded-xl flex items-center justify-center shadow-lg">
+                <img src={SWAVE_LOGO} alt="SWAVE" className="w-10 h-10 object-contain rounded" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-500 bg-clip-text text-transparent">SWAVE</h1>
+                <p className="text-sm text-gray-500">Growth Operating System</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <h2 className="text-3xl font-bold text-gray-900">INVOICE</h2>
+              <p className="text-lg font-semibold text-purple-600">{invoice.invoice_number}</p>
+            </div>
+          </div>
+          
+          {/* Status Badge */}
+          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full mb-6 ${
+            invoice.status === 'paid' ? 'bg-green-100 text-green-700' :
+            invoice.status === 'overdue' ? 'bg-red-100 text-red-700' :
+            invoice.status === 'sent' ? 'bg-blue-100 text-blue-700' :
+            'bg-yellow-100 text-yellow-700'
+          }`}>
+            <StatusIcon className="w-4 h-4" />
+            <span className="font-semibold text-sm">{status.label}</span>
+          </div>
+          
+          {/* Bill To / Invoice Details */}
+          <div className="grid md:grid-cols-2 gap-8 mb-8">
+            <div>
+              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Bill To</h3>
+              <div className="bg-gray-50 rounded-lg p-4">
+                <p className="font-semibold text-lg text-gray-900">{invoice.client_name || client?.business_name || 'Client'}</p>
+                {client?.email && (
+                  <p className="text-sm text-gray-600 flex items-center gap-2 mt-1">
+                    <Mail className="w-4 h-4" />
+                    {client.email}
+                  </p>
+                )}
+                {client?.phone && (
+                  <p className="text-sm text-gray-600 flex items-center gap-2 mt-1">
+                    <Phone className="w-4 h-4" />
+                    {client.phone}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div>
+              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Invoice Details</h3>
+              <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Issue Date</span>
+                  <span className="font-medium">{new Date(invoice.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Due Date</span>
+                  <span className={`font-medium ${invoice.status === 'overdue' ? 'text-red-600' : ''}`}>
+                    {new Date(invoice.due_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                  </span>
+                </div>
+                {invoice.paid_at && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Paid On</span>
+                    <span className="font-medium text-green-600">
+                      {new Date(invoice.paid_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          
+          {/* Line Items Table */}
+          <div className="mb-8">
+            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Services</h3>
+            <div className="border border-gray-200 rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead className="bg-gradient-to-r from-purple-50 to-pink-50">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Description</th>
+                    <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase w-20">Qty</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase w-28">Rate</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase w-28">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {invoice.items && invoice.items.length > 0 ? (
+                    invoice.items.map((item, i) => {
+                      const service = SERVICE_CATALOG.find(s => s.id === item.service_id);
+                      return (
+                        <tr key={i} className="hover:bg-gray-50">
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-gray-900">{service?.name || item.description || 'Service'}</p>
+                            {service?.description && (
+                              <p className="text-xs text-gray-500">{service.description}</p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-center text-gray-700">{item.quantity || 1}</td>
+                          <td className="px-4 py-3 text-right text-gray-700">EC${(item.rate || 0).toFixed(2)}</td>
+                          <td className="px-4 py-3 text-right font-semibold text-gray-900">
+                            EC${((item.quantity || 1) * (item.rate || 0)).toFixed(2)}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-gray-900">{invoice.description || 'Service'}</p>
+                        <p className="text-xs text-gray-500">{invoice.type || 'Monthly'}</p>
+                      </td>
+                      <td className="px-4 py-3 text-center text-gray-700">1</td>
+                      <td className="px-4 py-3 text-right text-gray-700">EC${invoice.amount?.toFixed(2)}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-gray-900">EC${invoice.amount?.toFixed(2)}</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          {/* Totals */}
+          <div className="flex justify-end mb-8">
+            <div className="w-72">
+              <div className="flex justify-between py-2 text-gray-600">
+                <span>Subtotal</span>
+                <span className="font-medium">EC${subtotal.toFixed(2)}</span>
+              </div>
+              {tax > 0 && (
+                <div className="flex justify-between py-2 text-gray-600 border-b border-gray-200">
+                  <span>Tax</span>
+                  <span className="font-medium">EC${tax.toFixed(2)}</span>
+                </div>
+              )}
+              <div className="flex justify-between py-3 text-lg">
+                <span className="font-bold text-gray-900">Total</span>
+                <span className="font-bold text-purple-600">EC${total.toFixed(2)}</span>
+              </div>
+              {invoice.status !== 'paid' && (
+                <div className="flex justify-between py-2 bg-purple-50 rounded-lg px-3 mt-2">
+                  <span className="font-semibold text-purple-700">Amount Due</span>
+                  <span className="font-bold text-purple-700">EC${total.toFixed(2)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+          
+          {/* Notes */}
+          {invoice.notes && (
+            <div className="mb-8">
+              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Notes</h3>
+              <p className="text-gray-600 bg-gray-50 rounded-lg p-4">{invoice.notes}</p>
+            </div>
+          )}
+          
+          {/* Footer */}
+          <div className="border-t border-gray-200 pt-6 text-center">
+            <p className="text-sm text-gray-500 mb-2">Thank you for your business!</p>
+            <div className="flex justify-center items-center gap-4 text-xs text-gray-400">
+              <span className="flex items-center gap-1">
+                <Globe className="w-3 h-3" />
+                swaveservices.com
+              </span>
+              <span className="flex items-center gap-1">
+                <Mail className="w-3 h-3" />
+                hello@swaveservices.com
+              </span>
+            </div>
+            <p className="text-xs text-gray-400 mt-2">Payment accepted via Stripe & PayPal</p>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+};
+
+// Create Invoice Modal
+const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
+  const [selectedClientId, setSelectedClientId] = useState('');
+  const [items, setItems] = useState([{ service_id: '', quantity: 1, rate: 0, description: '' }]);
+  const [dueDate, setDueDate] = useState('');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  
+  const selectedClient = clients.find(c => c.id === selectedClientId);
+  const subtotal = items.reduce((sum, item) => sum + ((item.quantity || 1) * (item.rate || 0)), 0);
+  
+  const addItem = () => {
+    setItems([...items, { service_id: '', quantity: 1, rate: 0, description: '' }]);
+  };
+  
+  const updateItem = (index, updatedItem) => {
+    const newItems = [...items];
+    newItems[index] = updatedItem;
+    setItems(newItems);
+  };
+  
+  const removeItem = (index) => {
+    if (items.length > 1) {
+      setItems(items.filter((_, i) => i !== index));
+    }
+  };
+  
+  const handleSave = async () => {
+    if (!selectedClientId || items.length === 0 || subtotal === 0) return;
+    
+    setSaving(true);
+    try {
+      await onSave({
+        client_id: selectedClientId,
+        items: items.filter(item => item.service_id && item.rate > 0),
+        amount: subtotal,
+        due_date: dueDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        notes,
+        description: items.map(i => SERVICE_CATALOG.find(s => s.id === i.service_id)?.name || i.description).filter(Boolean).join(', ')
+      });
+      onClose();
+    } catch (error) {
+      console.error('Failed to create invoice:', error);
+    } finally {
+      setSaving(false);
+    }
+  };
+  
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0, y: 20 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        exit={{ scale: 0.9, opacity: 0, y: 20 }}
+        className="bg-swave-surface border border-swave-border rounded-2xl max-w-4xl w-full my-8 shadow-2xl max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="sticky top-0 z-10 bg-swave-surface border-b border-swave-border px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+              <FileText className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h2 className="font-outfit text-xl font-bold">Create Invoice</h2>
+              <p className="text-sm text-swave-text-muted">Add services and generate invoice</p>
+            </div>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+        
+        {/* Content */}
+        <div className="p-6 space-y-6">
+          {/* Client Selection */}
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <Label className="text-sm font-medium">Client *</Label>
+              <Select value={selectedClientId} onValueChange={setSelectedClientId}>
+                <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                  <SelectValue placeholder="Select a client..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {clients.map(client => (
+                    <SelectItem key={client.id} value={client.id}>
+                      <div className="flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-swave-text-muted" />
+                        {client.business_name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedClient && (
+                <p className="text-xs text-swave-text-muted mt-1">{selectedClient.email}</p>
+              )}
+            </div>
+            <div>
+              <Label className="text-sm font-medium">Due Date</Label>
+              <div className="mt-1">
+                <DatePicker
+                  date={dueDate ? new Date(dueDate) : undefined}
+                  onDateChange={(date) => setDueDate(date ? date.toISOString().split('T')[0] : '')}
+                  placeholder="Select due date (default: 14 days)"
+                  minDate={new Date()}
+                />
+              </div>
+            </div>
+          </div>
+          
+          {/* Line Items */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <Label className="text-sm font-medium">Services & Items</Label>
+              <Button variant="outline" size="sm" onClick={addItem} className="border-swave-border">
+                <Plus className="w-4 h-4 mr-1" />
+                Add Item
+              </Button>
+            </div>
+            <div className="space-y-3">
+              {items.map((item, index) => (
+                <InvoiceLineItem
+                  key={index}
+                  item={item}
+                  index={index}
+                  onUpdate={updateItem}
+                  onRemove={removeItem}
+                />
+              ))}
+            </div>
+          </div>
+          
+          {/* Totals */}
+          <div className="flex justify-end">
+            <div className="w-72 bg-swave-bg rounded-lg p-4">
+              <div className="flex justify-between py-2 text-swave-text-muted">
+                <span>Subtotal</span>
+                <span className="font-medium text-swave-text">EC${subtotal.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between py-3 border-t border-swave-border text-lg">
+                <span className="font-bold">Total</span>
+                <span className="font-bold text-swave-primary">EC${subtotal.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+          
+          {/* Notes */}
+          <div>
+            <Label className="text-sm font-medium">Notes (Optional)</Label>
+            <Textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Add any additional notes for the client..."
+              className="bg-swave-bg border-swave-border mt-1 min-h-[80px]"
+            />
+          </div>
+        </div>
+        
+        {/* Footer */}
+        <div className="sticky bottom-0 bg-swave-surface border-t border-swave-border px-6 py-4 flex justify-end gap-3">
+          <Button variant="outline" onClick={onClose} className="border-swave-border">
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleSave}
+            disabled={!selectedClientId || subtotal === 0 || saving}
+            className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+          >
+            {saving ? (
+              <>
+                <Sparkles className="w-4 h-4 mr-2 animate-spin" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <Send className="w-4 h-4 mr-2" />
+                Create & Send Invoice
+              </>
+            )}
+          </Button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
 };
 
 export const InvoicesSection = ({
@@ -30,81 +568,144 @@ export const InvoicesSection = ({
   viewingInvoice,
   setViewingInvoice,
 }) => {
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  
+  // Find client details for viewing invoice
+  const viewingClient = useMemo(() => {
+    if (!viewingInvoice) return null;
+    return clients.find(c => c.id === viewingInvoice.client_id);
+  }, [viewingInvoice, clients]);
+  
+  const handleCreateInvoice = async (invoiceData) => {
+    // Update newInvoice state and call createInvoice
+    setNewInvoice({
+      client_id: invoiceData.client_id,
+      amount: invoiceData.amount,
+      description: invoiceData.description,
+      type: 'custom',
+      due_date: invoiceData.due_date,
+      items: invoiceData.items,
+      notes: invoiceData.notes
+    });
+    
+    // Trigger the actual create
+    await createInvoice();
+  };
+  
   return (
     <div className="space-y-6">
-      {/* Create Invoice */}
-      <Card className="bg-swave-surface border-swave-border">
-        <CardHeader>
-          <CardTitle className="font-outfit text-base flex items-center gap-2">
-            <Plus className="w-5 h-5 text-green-500" />
-            Create Invoice
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <Label className="text-xs">Client *</Label>
-              <Select onValueChange={(value) => setNewInvoice({...newInvoice, client_id: value})}>
-                <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
-                  <SelectValue placeholder="Select client" />
-                </SelectTrigger>
-                <SelectContent>
-                  {clients.map(c => (
-                    <SelectItem key={c.id} value={c.id}>{c.business_name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs">Type</Label>
-              <Select onValueChange={(value) => setNewInvoice({...newInvoice, type: value})} defaultValue="monthly">
-                <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="onboarding">Onboarding Fee</SelectItem>
-                  <SelectItem value="build_deposit">Build Deposit</SelectItem>
-                  <SelectItem value="monthly">Monthly Plan</SelectItem>
-                  <SelectItem value="addon">Add-on</SelectItem>
-                  <SelectItem value="campaign">One-off Campaign</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs">Amount (EC$) *</Label>
-              <Input 
-                type="number"
-                value={newInvoice.amount}
-                onChange={(e) => setNewInvoice({...newInvoice, amount: e.target.value})}
-                className="bg-swave-bg border-swave-border mt-1"
-                placeholder="0.00"
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Due Date</Label>
-              <div className="mt-1">
-                <DatePicker
-                  date={newInvoice.due_date ? new Date(newInvoice.due_date) : undefined}
-                  onDateChange={(date) => setNewInvoice({...newInvoice, due_date: date ? date.toISOString().split('T')[0] : ''})}
-                  placeholder="Select due date"
-                  minDate={new Date()}
-                />
+      {/* Create Invoice Modal */}
+      <AnimatePresence>
+        {showCreateModal && (
+          <CreateInvoiceModal
+            clients={clients}
+            onClose={() => setShowCreateModal(false)}
+            onSave={handleCreateInvoice}
+          />
+        )}
+      </AnimatePresence>
+      
+      {/* View Invoice Modal */}
+      <AnimatePresence>
+        {viewingInvoice && (
+          <InvoiceViewModal
+            invoice={viewingInvoice}
+            client={viewingClient}
+            onClose={() => setViewingInvoice(null)}
+            onEdit={() => {
+              setEditingInvoice(viewingInvoice);
+              setViewingInvoice(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
+      
+      {/* Quick Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="bg-swave-surface border-swave-border">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
+                <CheckCircle2 className="w-5 h-5 text-green-500" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-green-500">
+                  {invoices.filter(i => i.status === 'paid').length}
+                </p>
+                <p className="text-xs text-swave-text-muted">Paid</p>
               </div>
             </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-swave-surface border-swave-border">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+                <Clock className="w-5 h-5 text-yellow-500" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-yellow-500">
+                  {invoices.filter(i => i.status === 'pending').length}
+                </p>
+                <p className="text-xs text-swave-text-muted">Pending</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-swave-surface border-swave-border">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
+                <AlertCircle className="w-5 h-5 text-red-500" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-red-500">
+                  {invoices.filter(i => i.status === 'overdue').length}
+                </p>
+                <p className="text-xs text-swave-text-muted">Overdue</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-swave-surface border-swave-border">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                <DollarSign className="w-5 h-5 text-purple-500" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-purple-500">
+                  EC${invoices.filter(i => i.status === 'pending' || i.status === 'overdue').reduce((sum, i) => sum + (i.amount || 0), 0).toFixed(0)}
+                </p>
+                <p className="text-xs text-swave-text-muted">Outstanding</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+      
+      {/* Create Invoice Button */}
+      <Card className="bg-gradient-to-r from-purple-500/10 to-pink-500/10 border-purple-500/30">
+        <CardContent className="p-6">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+                <FileText className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="font-outfit font-semibold text-lg">Create New Invoice</h3>
+                <p className="text-sm text-swave-text-muted">Add multiple services with custom rates</p>
+              </div>
+            </div>
+            <Button 
+              onClick={() => setShowCreateModal(true)}
+              className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+              data-testid="create-invoice-btn"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Create Invoice
+            </Button>
           </div>
-          <div>
-            <Label className="text-xs">Description</Label>
-            <Input 
-              value={newInvoice.description}
-              onChange={(e) => setNewInvoice({...newInvoice, description: e.target.value})}
-              className="bg-swave-bg border-swave-border mt-1"
-              placeholder="Invoice description"
-            />
-          </div>
-          <Button onClick={createInvoice} className="bg-green-600 hover:bg-green-700">
-            <Send className="w-4 h-4 mr-2" />
-            Create & Send Invoice
-          </Button>
         </CardContent>
       </Card>
 
@@ -156,44 +757,84 @@ export const InvoicesSection = ({
             <div className="space-y-3">
               {invoices.map((invoice) => {
                 const status = statusConfig[invoice.status] || statusConfig.pending;
+                const StatusIcon = status.icon;
                 return (
-                  <div key={invoice.id} className="p-4 bg-swave-bg rounded-lg" data-testid={`invoice-${invoice.id}`}>
+                  <div 
+                    key={invoice.id} 
+                    className="p-4 bg-swave-bg rounded-lg hover:bg-swave-surface-highlight transition-colors cursor-pointer group" 
+                    data-testid={`invoice-${invoice.id}`}
+                    onClick={() => setViewingInvoice(invoice)}
+                  >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="font-semibold">{invoice.invoice_number}</p>
-                          <span className={`text-xs px-2 py-0.5 rounded ${status.bg} ${status.text}`}>
-                            {status.label}
-                          </span>
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-lg ${status.bg} flex items-center justify-center`}>
+                          <StatusIcon className={`w-5 h-5 ${status.text}`} />
                         </div>
-                        <p className="text-sm text-swave-text-muted">{invoice.client_name}</p>
-                        <p className="text-xs text-swave-text-muted">
-                          {invoice.description} • Due: {new Date(invoice.due_date).toLocaleDateString()}
-                        </p>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold">{invoice.invoice_number}</p>
+                            <span className={`text-xs px-2 py-0.5 rounded ${status.bg} ${status.text}`}>
+                              {status.label}
+                            </span>
+                          </div>
+                          <p className="text-sm text-swave-text-muted">{invoice.client_name}</p>
+                          <p className="text-xs text-swave-text-muted">
+                            {invoice.description} • Due: {new Date(invoice.due_date).toLocaleDateString()}
+                          </p>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <p className="font-bold text-lg">EC${invoice.amount}</p>
-                        <Select onValueChange={(status) => updateInvoiceStatus(invoice.id, status)}>
-                          <SelectTrigger className="w-28 h-8 bg-swave-surface border-swave-border text-xs">
-                            <SelectValue placeholder="Update" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="pending">Pending</SelectItem>
-                            <SelectItem value="sent">Sent</SelectItem>
-                            <SelectItem value="paid">Mark Paid</SelectItem>
-                            <SelectItem value="overdue">Overdue</SelectItem>
-                            <SelectItem value="cancelled">Cancel</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Button variant="ghost" size="sm" onClick={() => setViewingInvoice(invoice)} data-testid={`view-invoice-${invoice.id}`}>
-                          <Eye className="w-4 h-4 text-swave-primary" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setEditingInvoice(invoice)} data-testid={`edit-invoice-${invoice.id}`}>
-                          <Edit className="w-4 h-4 text-blue-500" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => deleteInvoice(invoice.id)} data-testid={`delete-invoice-${invoice.id}`}>
-                          <Trash2 className="w-4 h-4 text-red-500" />
-                        </Button>
+                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Select onValueChange={(status) => {
+                            event.stopPropagation();
+                            updateInvoiceStatus(invoice.id, status);
+                          }}>
+                            <SelectTrigger className="w-28 h-8 bg-swave-surface border-swave-border text-xs" onClick={(e) => e.stopPropagation()}>
+                              <SelectValue placeholder="Update" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="pending">Pending</SelectItem>
+                              <SelectItem value="sent">Sent</SelectItem>
+                              <SelectItem value="paid">Mark Paid</SelectItem>
+                              <SelectItem value="overdue">Overdue</SelectItem>
+                              <SelectItem value="cancelled">Cancel</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewingInvoice(invoice);
+                            }} 
+                            data-testid={`view-invoice-${invoice.id}`}
+                          >
+                            <Eye className="w-4 h-4 text-swave-primary" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingInvoice(invoice);
+                            }} 
+                            data-testid={`edit-invoice-${invoice.id}`}
+                          >
+                            <Edit className="w-4 h-4 text-blue-500" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteInvoice(invoice.id);
+                            }} 
+                            data-testid={`delete-invoice-${invoice.id}`}
+                          >
+                            <Trash2 className="w-4 h-4 text-red-500" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -201,9 +842,20 @@ export const InvoicesSection = ({
               })}
             </div>
           ) : (
-            <p className="text-swave-text-muted text-center py-8">
-              No invoices yet. Create your first invoice above!
-            </p>
+            <div className="text-center py-12">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-purple-500/10 flex items-center justify-center">
+                <FileText className="w-8 h-8 text-purple-500" />
+              </div>
+              <p className="text-lg font-medium mb-1">No invoices yet</p>
+              <p className="text-swave-text-muted text-sm mb-4">Create your first invoice to get started</p>
+              <Button 
+                onClick={() => setShowCreateModal(true)}
+                className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Create Invoice
+              </Button>
+            </div>
           )}
 
           {/* Edit Invoice Modal */}
@@ -270,96 +922,6 @@ export const InvoicesSection = ({
                     </Button>
                     <Button variant="outline" onClick={() => setEditingInvoice(null)} className="border-swave-border">
                       Cancel
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* View Invoice Modal (Read-Only) */}
-          {viewingInvoice && (
-            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setViewingInvoice(null)}>
-              <div className="bg-swave-surface border border-swave-border rounded-xl p-6 w-full max-w-md m-4" onClick={(e) => e.stopPropagation()} data-testid="view-invoice-modal">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="font-outfit font-semibold text-lg">Invoice Details</h3>
-                  <Button variant="ghost" size="sm" onClick={() => setViewingInvoice(null)}>
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-                
-                <div className="space-y-4">
-                  {/* Invoice Header */}
-                  <div className="p-4 bg-swave-bg rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-2xl font-bold">{viewingInvoice.invoice_number}</span>
-                      <span className={`text-xs px-3 py-1 rounded-full ${
-                        viewingInvoice.status === 'paid' ? 'bg-green-500/20 text-green-400' :
-                        viewingInvoice.status === 'overdue' ? 'bg-red-500/20 text-red-400' :
-                        viewingInvoice.status === 'sent' ? 'bg-blue-500/20 text-blue-400' :
-                        'bg-yellow-500/20 text-yellow-400'
-                      }`}>
-                        {viewingInvoice.status?.toUpperCase()}
-                      </span>
-                    </div>
-                    <p className="text-3xl font-bold text-swave-primary">EC${viewingInvoice.amount}</p>
-                  </div>
-                  
-                  {/* Invoice Details */}
-                  <div className="space-y-3">
-                    <div className="flex justify-between py-2 border-b border-swave-border">
-                      <span className="text-swave-text-muted">Client</span>
-                      <span className="font-medium">{viewingInvoice.client_name}</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b border-swave-border">
-                      <span className="text-swave-text-muted">Description</span>
-                      <span className="font-medium text-right max-w-[200px]">{viewingInvoice.description || 'N/A'}</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b border-swave-border">
-                      <span className="text-swave-text-muted">Type</span>
-                      <span className="font-medium capitalize">{viewingInvoice.type || 'Custom'}</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b border-swave-border">
-                      <span className="text-swave-text-muted">Due Date</span>
-                      <span className="font-medium">{new Date(viewingInvoice.due_date).toLocaleDateString()}</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b border-swave-border">
-                      <span className="text-swave-text-muted">Created</span>
-                      <span className="font-medium">{new Date(viewingInvoice.created_at).toLocaleDateString()}</span>
-                    </div>
-                    {viewingInvoice.paid_at && (
-                      <div className="flex justify-between py-2 border-b border-swave-border">
-                        <span className="text-swave-text-muted">Paid On</span>
-                        <span className="font-medium text-green-400">{new Date(viewingInvoice.paid_at).toLocaleDateString()}</span>
-                      </div>
-                    )}
-                    {viewingInvoice.payment_method && (
-                      <div className="flex justify-between py-2 border-b border-swave-border">
-                        <span className="text-swave-text-muted">Payment Method</span>
-                        <span className="font-medium capitalize">{viewingInvoice.payment_method}</span>
-                      </div>
-                    )}
-                  </div>
-                  
-                  {/* Actions */}
-                  <div className="flex gap-2 pt-4">
-                    <Button 
-                      variant="outline" 
-                      className="flex-1 border-swave-border"
-                      onClick={() => {
-                        setEditingInvoice(viewingInvoice);
-                        setViewingInvoice(null);
-                      }}
-                    >
-                      <Edit className="w-4 h-4 mr-2" />
-                      Edit Invoice
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      onClick={() => setViewingInvoice(null)} 
-                      className="border-swave-border"
-                    >
-                      Close
                     </Button>
                   </div>
                 </div>
