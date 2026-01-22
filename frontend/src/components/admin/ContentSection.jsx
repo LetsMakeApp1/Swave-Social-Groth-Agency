@@ -511,6 +511,17 @@ export const ContentSection = ({
         </Select>
       </div>
 
+      {/* Status Legend */}
+      <div className="flex flex-wrap gap-3 text-xs mb-4">
+        <span className="text-swave-text-muted">Status:</span>
+        {Object.entries(statusConfig).map(([key, config]) => (
+          <div key={key} className="flex items-center gap-1.5">
+            <div className={`w-3 h-3 rounded-sm ${config.border.replace('border-l-4 border-l-', 'bg-')}`}></div>
+            <span className={config.text}>{config.label}</span>
+          </div>
+        ))}
+      </div>
+
       {/* Calendar View */}
       {contentView === 'calendar' && (
         <ContentCalendar 
