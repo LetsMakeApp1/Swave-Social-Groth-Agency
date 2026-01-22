@@ -1783,27 +1783,28 @@ export default function DashboardPage() {
               {/* Grid View for Pending */}
               {viewMode === 'grid' && pendingApprovals.length > 0 && (
                 <Card className="bg-swave-surface border-swave-border">
-                  <CardHeader>
-                    <CardTitle className="font-outfit flex items-center gap-2">
-                      <Clock className="w-5 h-5 text-yellow-500" />
-                      Awaiting Your Approval ({pendingApprovals.length})
+                  <CardHeader className="p-3 sm:p-6">
+                    <CardTitle className="font-outfit flex items-center gap-2 text-sm sm:text-base">
+                      <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500" />
+                      Awaiting Approval ({pendingApprovals.length})
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <CardContent className="p-3 sm:p-6 pt-0">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4">
                       {pendingApprovals.map((post) => {
                         const platform = platformConfig[post.platform] || platformConfig.instagram;
                         const PlatformIcon = platform.icon;
                         const mediaUrl = post.media_urls?.[0];
                         const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
                         const isSelected = selectedPostIds.includes(post.id);
+                        const clientAvatar = profile?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.business_name || 'U')}&background=7B61FF&color=fff&size=80`;
                         
                         return (
                           <motion.div
                             key={post.id}
                             layout
                             whileHover={{ scale: 1.02 }}
-                            className={`bg-swave-bg rounded-xl border overflow-hidden group relative ${
+                            className={`bg-swave-bg rounded-lg sm:rounded-xl border overflow-hidden group relative ${
                               isSelected ? 'border-green-500 ring-2 ring-green-500/30' : 'border-swave-border'
                             }`}
                           >
@@ -1811,54 +1812,71 @@ export default function DashboardPage() {
                             {pendingApprovals.length > 1 && (
                               <button
                                 onClick={(e) => { e.stopPropagation(); togglePostSelection(post.id); }}
-                                className={`absolute top-2 left-2 z-10 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                                className={`absolute top-1.5 sm:top-2 left-1.5 sm:left-2 z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 flex items-center justify-center transition-all ${
                                   isSelected 
                                     ? 'bg-green-500 border-green-500' 
                                     : 'bg-black/50 border-white/50 hover:border-green-500'
                                 }`}
                                 data-testid={`select-post-grid-${post.id}`}
                               >
-                                {isSelected && <CheckCircle2 className="w-4 h-4 text-white" />}
+                                {isSelected && <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4 text-white" />}
                               </button>
                             )}
-                            {imageUrl && (
-                              <div className="aspect-square bg-swave-surface relative overflow-hidden">
+                            {/* Media Preview with Avatar Overlay */}
+                            <div 
+                              className="aspect-square bg-swave-surface relative overflow-hidden cursor-pointer"
+                              onClick={() => setPreviewPost(post)}
+                            >
+                              {imageUrl ? (
                                 <img 
                                   src={imageUrl}
                                   alt="Post preview"
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            )}
-                            <div className="p-3">
-                              <div className="flex items-center gap-2 mb-2">
-                                <div className={`w-6 h-6 rounded-full ${platform.bg} flex items-center justify-center`}>
-                                  <PlatformIcon className={`w-3 h-3 ${platform.color}`} />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-swave-surface">
+                                  <FileText className="w-8 h-8 text-swave-text-muted opacity-50" />
                                 </div>
-                                <span className="text-xs font-medium capitalize">{post.platform}</span>
-                                <span className="text-xs text-swave-text-muted ml-auto">
-                                  {new Date(post.created_at).toLocaleDateString()}
-                                </span>
+                              )}
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                              {/* Avatar Badge */}
+                              <div className="absolute top-1.5 sm:top-2 right-1.5 sm:right-2">
+                                <img
+                                  src={clientAvatar}
+                                  alt={user?.business_name}
+                                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-white/30"
+                                  onError={(e) => {
+                                    e.target.onerror = null;
+                                    e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.business_name || 'U')}&background=7B61FF&color=fff&size=80`;
+                                  }}
+                                />
                               </div>
-                              <p className="text-xs text-swave-text-muted line-clamp-2 mb-3">{post.content}</p>
-                              <div className="flex gap-2">
+                            </div>
+                            <div className="p-2 sm:p-3">
+                              <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
+                                <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full ${platform.bg} flex items-center justify-center`}>
+                                  <PlatformIcon className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${platform.color}`} />
+                                </div>
+                                <span className="text-[10px] sm:text-xs font-medium capitalize truncate">{post.platform}</span>
+                              </div>
+                              <p className="text-[10px] sm:text-xs text-swave-text-muted line-clamp-2 mb-2 sm:mb-3">{post.content}</p>
+                              <div className="flex gap-1.5 sm:gap-2">
                                 <Button
                                   onClick={() => handleApprovePost(post.id)}
-                                  className="flex-1 bg-green-500 hover:bg-green-600 h-8 text-xs"
+                                  className="flex-1 bg-green-500 hover:bg-green-600 h-7 sm:h-8 text-[10px] sm:text-xs px-1.5 sm:px-2"
                                   size="sm"
                                 >
-                                  <ThumbsUp className="w-3 h-3 mr-1" />
-                                  Approve
+                                  <ThumbsUp className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
+                                  <span className="hidden sm:inline">Approve</span>
                                 </Button>
                                 <Button
-                                  onClick={() => setSelectedPost(post)}
+                                  onClick={() => setPreviewPost(post)}
                                   variant="outline"
-                                  className="flex-1 border-swave-border h-8 text-xs"
+                                  className="flex-1 border-swave-border h-7 sm:h-8 text-[10px] sm:text-xs px-1.5 sm:px-2"
                                   size="sm"
                                 >
-                                  <ThumbsDown className="w-3 h-3 mr-1" />
-                                  Edit
+                                  <Eye className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
+                                  <span className="hidden sm:inline">View</span>
                                 </Button>
                               </div>
                             </div>
@@ -1873,11 +1891,11 @@ export default function DashboardPage() {
               {/* Empty State for Pending */}
               {viewMode !== 'calendar' && pendingApprovals.length === 0 && (
                 <Card className="bg-swave-surface border-swave-border">
-                  <CardContent className="py-12 text-center">
-                    <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-4">
-                      <CheckCircle2 className="w-8 h-8 text-green-500" />
+                  <CardContent className="py-8 sm:py-12 text-center">
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                      <CheckCircle2 className="w-6 h-6 sm:w-8 sm:h-8 text-green-500" />
                     </div>
-                    <h3 className="font-outfit text-lg font-semibold mb-2">All caught up!</h3>
+                    <h3 className="font-outfit text-base sm:text-lg font-semibold mb-2">All caught up!</h3>
                     <p className="text-swave-text-muted max-w-sm mx-auto">
                       No content pending approval. Your SWAVE team will notify you when new content is ready.
                     </p>
