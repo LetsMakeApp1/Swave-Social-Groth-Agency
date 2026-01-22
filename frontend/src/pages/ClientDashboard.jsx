@@ -1493,26 +1493,72 @@ export default function DashboardPage() {
                 ))}
               </div>
               
-              {/* Pending Approvals Alert */}
+              {/* Pending Approvals Alert with Bulk Actions */}
               {pendingApprovals.length > 0 && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 rounded-xl p-4 border border-yellow-500/20"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-yellow-500/20 flex items-center justify-center animate-pulse">
-                      <Bell className="w-6 h-6 text-yellow-500" />
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div className="flex items-center gap-3 flex-1">
+                      <div className="w-12 h-12 rounded-full bg-yellow-500/20 flex items-center justify-center animate-pulse">
+                        <Bell className="w-6 h-6 text-yellow-500" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-yellow-400">
+                          {pendingApprovals.length} post{pendingApprovals.length > 1 ? 's' : ''} waiting for your approval
+                        </p>
+                        <p className="text-sm text-swave-text-muted">
+                          Review content below or use bulk actions
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex-1">
-                      <p className="font-semibold text-yellow-400">
-                        {pendingApprovals.length} post{pendingApprovals.length > 1 ? 's' : ''} waiting for your approval
-                      </p>
-                      <p className="text-sm text-swave-text-muted">
-                        Review content below to keep your social media schedule on track
-                      </p>
-                    </div>
+                    
+                    {/* Bulk Actions */}
+                    {pendingApprovals.length > 1 && (
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={toggleSelectAll}
+                          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-swave-surface border border-swave-border hover:border-swave-primary/50 transition-colors text-sm"
+                          data-testid="select-all-btn"
+                        >
+                          <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${
+                            selectedPostIds.length === pendingApprovals.length 
+                              ? 'bg-swave-primary border-swave-primary' 
+                              : 'border-swave-text-muted'
+                          }`}>
+                            {selectedPostIds.length === pendingApprovals.length && (
+                              <CheckCircle2 className="w-3 h-3 text-white" />
+                            )}
+                          </div>
+                          <span>{selectedPostIds.length === pendingApprovals.length ? 'Deselect All' : 'Select All'}</span>
+                        </button>
+                        
+                        <Button
+                          onClick={handleBulkApprove}
+                          disabled={selectedPostIds.length === 0 || bulkApproving}
+                          className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white disabled:opacity-50"
+                          data-testid="bulk-approve-btn"
+                        >
+                          {bulkApproving ? (
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          ) : (
+                            <Zap className="w-4 h-4 mr-2" />
+                          )}
+                          Approve {selectedPostIds.length > 0 ? `(${selectedPostIds.length})` : 'Selected'}
+                        </Button>
+                      </div>
+                    )}
                   </div>
+                  
+                  {/* Selection indicator */}
+                  {selectedPostIds.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-yellow-500/20 flex items-center gap-2 text-sm text-swave-text-muted">
+                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                      <span>{selectedPostIds.length} of {pendingApprovals.length} posts selected for bulk approval</span>
+                    </div>
+                  )}
                 </motion.div>
               )}
 
