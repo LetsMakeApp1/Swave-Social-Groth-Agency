@@ -5,6 +5,7 @@ from typing import Optional, List, Dict, Any
 import uuid
 import os
 import logging
+import resend
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -17,6 +18,13 @@ from shared.database import db, TEAM_ROLES, UPLOADS_DIR, FRONTEND_URL, PRICING_T
 from routes.auth import get_current_user, hash_password, create_token
 
 logger = logging.getLogger(__name__)
+
+# Configure Resend
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+
+if RESEND_API_KEY:
+    resend.api_key = RESEND_API_KEY
 
 router = APIRouter(tags=["Admin"])
 
