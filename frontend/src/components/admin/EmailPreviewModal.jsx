@@ -291,6 +291,43 @@ export function EmailPreviewModal({ isOpen, onClose, type, businessInfo, setting
           </>
         );
         
+      case 'content_approved':
+        return (
+          <>
+            <p style={{ margin: '0 0 16px', color: '#374151', lineHeight: '1.6' }}>
+              Hi {sampleClient.name},
+            </p>
+            <p style={{ margin: '0 0 16px', color: '#374151', lineHeight: '1.6' }}>
+              Your content has been approved and is now scheduled for posting. Here are the details:
+            </p>
+            
+            {/* Approved Content Card */}
+            <div style={{ background: '#D1FAE5', borderRadius: '12px', padding: '20px', margin: '24px 0', border: '1px solid #6EE7B7' }}>
+              <div style={{ display: 'flex', gap: '16px' }}>
+                <div style={{ width: '80px', height: '80px', background: '#10B981', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ fontSize: '32px', color: 'white' }}>✓</span>
+                </div>
+                <div>
+                  <p style={{ margin: '0 0 4px', fontWeight: '600', color: '#065F46' }}>Instagram Post</p>
+                  <p style={{ margin: '0 0 8px', fontSize: '14px', color: '#047857' }}>Carousel • 3 images</p>
+                  <span style={{ background: '#10B981', color: 'white', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '500' }}>
+                    Approved & Scheduled
+                  </span>
+                </div>
+              </div>
+              <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #6EE7B7' }}>
+                <p style={{ margin: 0, fontSize: '14px', color: '#065F46' }}>
+                  <strong>Scheduled for:</strong> Tomorrow at 10:00 AM
+                </p>
+              </div>
+            </div>
+            
+            <p style={{ margin: '0 0 16px', color: '#374151', lineHeight: '1.6' }}>
+              We'll notify you once the content goes live. Thank you for your trust in our services!
+            </p>
+          </>
+        );
+        
       default:
         return null;
     }
