@@ -246,11 +246,16 @@ export default function GrowthAssessmentPage() {
     
     setIsSubmitting(true);
     try {
+      console.log('Submitting assessment data:', data);
       const response = await axios.post(`${API_URL}/assessment/submit`, data);
+      console.log('Assessment response:', response.data);
       navigate(`/assessment/results/${response.data.id}`);
     } catch (error) {
       console.error('Assessment submission error:', error);
-      toast.error('Something went wrong. Please try again.');
+      console.error('Error response:', error.response?.data);
+      console.error('Error status:', error.response?.status);
+      const errorMessage = error.response?.data?.detail || 'Something went wrong. Please try again.';
+      toast.error(errorMessage);
       setIsSubmitting(false);
     }
   };
