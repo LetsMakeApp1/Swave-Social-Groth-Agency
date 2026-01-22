@@ -36,8 +36,6 @@ export default function DashboardPage() {
   
   // Onboarding wizard state
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [onboardingStep, setOnboardingStep] = useState(0);
-  const [onboardingComplete, setOnboardingComplete] = useState(false);
   
   // Data states
   const [profile, setProfile] = useState(null);
@@ -45,28 +43,21 @@ export default function DashboardPage() {
   const [contentPosts, setContentPosts] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [invoices, setInvoices] = useState([]);
-  const [aiReports, setAiReports] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [growthPlan, setGrowthPlan] = useState(null);
   const [allGrowthPlans, setAllGrowthPlans] = useState([]);
   
   // UI states
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showProfileSettings, setShowProfileSettings] = useState(false); // Profile settings modal
-  const [selectedPost, setSelectedPost] = useState(null);
-  const [previewPost, setPreviewPost] = useState(null); // For post preview modal
-  const [showFeedbackForm, setShowFeedbackForm] = useState(false); // Toggle feedback form in preview modal
+  const [showProfileSettings, setShowProfileSettings] = useState(false);
+  const [previewPost, setPreviewPost] = useState(null);
+  const [showFeedbackForm, setShowFeedbackForm] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const [supportForm, setSupportForm] = useState({ subject: '', message: '' });
   const [sendingMessage, setSendingMessage] = useState(false);
-  const [selectedReport, setSelectedReport] = useState(null);
-  const [expandedPost, setExpandedPost] = useState(null);
-  const [viewMode, setViewMode] = useState('feed'); // 'feed' or 'grid'
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [loadingPlans, setLoadingPlans] = useState(false);
-  const [payingInvoiceId, setPayingInvoiceId] = useState(null); // Track which invoice is being paid
-  const [selectedPostIds, setSelectedPostIds] = useState([]); // For bulk approve
-  const [bulkApproving, setBulkApproving] = useState(false); // Bulk approve loading state
+  const [payingInvoiceId, setPayingInvoiceId] = useState(null);
   
   const notificationsRef = useRef(null);
   
