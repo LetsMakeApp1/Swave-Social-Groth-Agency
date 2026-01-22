@@ -175,6 +175,8 @@ export const AdminHeader = ({
   content,
   pendingApprovals
 }) => {
+  const { theme, toggleTheme, isDark } = useTheme();
+  
   return (
     <header className="sticky top-0 z-40 bg-swave-bg/80 backdrop-blur-md border-b border-swave-border">
       <div className="px-4 lg:px-6 py-3 flex items-center justify-between">
@@ -195,6 +197,17 @@ export const AdminHeader = ({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {/* Theme Toggle Button */}
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={toggleTheme}
+            className="text-swave-text-muted hover:text-white"
+            title={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+            data-testid="header-theme-toggle"
+          >
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </Button>
           {/* WebSocket Connection Status */}
           <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-swave-surface border border-swave-border">
             <div className={`w-2 h-2 rounded-full ${
