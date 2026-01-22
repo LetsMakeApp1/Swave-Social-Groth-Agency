@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Menu, X, LogOut, Bell, RefreshCw, ChevronRight,
-  AlertTriangle, CheckCircle2, XCircle 
+  AlertTriangle, CheckCircle2, XCircle, Sun, Moon 
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { sidebarItems, SWAVE_LOGO } from '../../config/adminConfig';
+import { useTheme } from '../../context/ThemeContext';
 
 // Desktop Sidebar Component
 export const DesktopSidebar = ({ 
