@@ -3,78 +3,65 @@
 ## Original Problem Statement
 Build a comprehensive AI-powered Growth Operating System for managing social media clients, content creation, invoicing, and client communications.
 
-## User Personas
-- **Admin**: Agency owner managing multiple clients, content scheduling, invoicing
-- **Client**: Business owner viewing their content, approving posts, paying invoices
-
 ---
 
 ## What's Been Implemented Today (January 22, 2025)
 
-### Send Test Email Feature ✅ JUST COMPLETED
-- Backend endpoint: `POST /api/admin/send-test-email`
-- Sends real emails via Resend API
-- Supports 7 email templates:
-  - `invoice_created` - New invoice notification
-  - `payment_reminder` - Pre-due date reminder
-  - `payment_due_today` - Due date reminder
-  - `payment_overdue` - Overdue notice
-  - `payment_received` - Payment receipt
-  - `content_ready` - Content ready for review
-  - `content_approved` - Content approved & scheduled
-- Uses `onboarding@resend.dev` sender for test emails
-- Test emails prefixed with `[TEST]` in subject line
-- Frontend: Click "Send Test Email" → Enter email → Click Send → Success toast
+### Payment Reminder Automation ✅ JUST COMPLETED
+**Backend Implementation:**
+- Background scheduler runs every hour to check for invoices needing reminders
+- Supports 3 reminder types:
+  - **Upcoming** - X days before due (configurable, default 3 days)
+  - **Due Today** - On the due date
+  - **Overdue** - After the due date
+- Branded HTML email templates matching preview modal
+- Uses `onboarding@resend.dev` for test emails
+- Tracks sent reminders to prevent duplicates
+
+**New API Endpoint:**
+- `POST /api/admin/trigger-payment-reminders` - Manual trigger for testing
+- Returns summary: invoices checked, reminders that would be sent
+- Shows client email, invoice number, type, days until due
+
+**Settings (configurable in admin):**
+- `payment_reminders_enabled` - Master toggle
+- `days_before_due` - How many days before to send reminder
+- `reminder_on_due_date` - Send reminder on due date
+- `include_payment_link` - Include Pay Now button
+
+### Send Test Email Feature ✅
+- Real email delivery via Resend API
+- 7 email templates supported
+- Input field to enter recipient email
 
 ### Email Preview Feature ✅
-- EmailPreviewModal component with 7 email templates
+- EmailPreviewModal with 7 templates
 - Desktop/Mobile view toggle
-- SWAVE branded headers with gradients
-- Preview buttons in Settings > Notifications and Payments
 
 ### Content Calendar View ✅
-- Visual monthly calendar in Content Hub
-- View toggle: Feed | Grid | Calendar
-- Month stats and navigation
-- Click days to see detailed posts panel
+- Monthly calendar in Content Hub
+- Click days to see posts
 
 ### Bulk Approve Feature ✅
 - Select All / individual checkboxes
-- Approve Selected button with count
-
-### ClientDashboard Refactor ✅
-- Reduced from 2,624 to ~2,230 lines
-- 6 extracted components
+- Approve Selected with count
 
 ### P0 Bug Fixes ✅
-- Invoice payment status update fixed
+- Invoice payment status fixed
 - Post Preview Modal implemented
 
 ---
 
-## Technical Architecture
+## Test Reports (All 100% Pass)
 
-```
-/app
-├── backend/
-│   ├── routes/
-│   │   ├── admin.py          # send-test-email endpoint
-│   │   ├── payments.py       # verify-payment fixed
-│   │   └── ...
-│   └── tests/
-│       └── test_send_test_email.py
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── admin/
-│   │   │   │   ├── EmailPreviewModal.jsx
-│   │   │   │   └── SettingsSection.jsx
-│   │   │   └── client/
-│   │   │       └── ContentCalendar.jsx
-│   │   └── pages/
-└── memory/
-    └── PRD.md
-```
+| Iteration | Feature | Tests |
+|-----------|---------|-------|
+| 20 | P0 Bug Fixes | 27 passed |
+| 21 | Bulk Approve | 27 passed |
+| 22 | Content Calendar | 25 passed |
+| 23 | Email Preview | 23 passed |
+| 24 | Send Test Email | 15 passed |
+| **25** | **Payment Reminders** | **22 passed** |
 
 ---
 
@@ -90,17 +77,13 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ---
 
-## Test Reports
+## Test Credentials
 
-- iteration_20: P0 bug fixes (100%)
-- iteration_21: Bulk approve (100%)
-- iteration_22: Content Calendar (100%)
-- iteration_23: Email Preview (100%)
-- **iteration_24: Send Test Email (100%)**
+- **Admin**: admin@swave.com / demoadmin
+- **Client**: testclient@swave.com / democlient
 
 ---
 
 ## Next Steps
 
-1. Social media API integration (P1 - deferred)
-2. Payment reminder email automation backend (P1)
+1. **Social media API integration** (P1 - deferred by user)
