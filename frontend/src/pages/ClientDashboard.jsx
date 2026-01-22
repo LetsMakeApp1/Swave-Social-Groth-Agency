@@ -1972,6 +1972,7 @@ export default function DashboardPage() {
                   )}
                 </CardContent>
               </Card>
+              )}
               
               {/* Post Preview Modal - Full Quick View */}
               {(selectedPost || previewPost) && (
