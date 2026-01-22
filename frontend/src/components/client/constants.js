@@ -8,10 +8,10 @@ export const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 export const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 // Navigation items for the cockpit
+// Note: Performance tab removed - insights are now delivered via email after invoice payment
 export const navItems = [
   { id: 'cockpit', icon: LayoutDashboard, label: 'Growth Cockpit', color: 'text-[#FF6B6B]' },
   { id: 'content', icon: FileText, label: 'Content Hub', color: 'text-pink-500' },
-  { id: 'performance', icon: BarChart3, label: 'Performance', color: 'text-green-500' },
   { id: 'billing', icon: CreditCard, label: 'Billing', color: 'text-cyan-500' },
   { id: 'support', icon: MessageSquare, label: 'Support', color: 'text-purple-500' },
 ];
