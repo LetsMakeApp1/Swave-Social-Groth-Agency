@@ -6,4 +6,5 @@ export { default as ContentCalendar } from './ContentCalendar';
 export { default as ProfileSettings } from './ProfileSettings';
 export { default as CockpitSection } from './CockpitSection';
 export { default as ContentSection } from './ContentSection';
+export { default as OnboardingWizard } from './OnboardingWizard';
 export { API_URL, SWAVE_LOGO, navItems, tierConfig, platformConfig } from './constants';
