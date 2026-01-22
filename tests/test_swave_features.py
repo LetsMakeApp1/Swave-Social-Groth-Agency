@@ -48,7 +48,8 @@ class TestAuthenticatedAPIs:
             "password": "democlient"
         })
         if response.status_code == 200:
-            return response.json().get("token")
+            data = response.json()
+            return data.get("access_token") or data.get("token")
         pytest.skip("Client login failed")
     
     @pytest.fixture
@@ -59,7 +60,8 @@ class TestAuthenticatedAPIs:
             "password": "demoadmin"
         })
         if response.status_code == 200:
-            return response.json().get("token")
+            data = response.json()
+            return data.get("access_token") or data.get("token")
         pytest.skip("Admin login failed")
     
     def test_client_login(self):
@@ -70,7 +72,7 @@ class TestAuthenticatedAPIs:
         })
         assert response.status_code == 200
         data = response.json()
-        assert "token" in data
+        assert "access_token" in data or "token" in data
         print("PASS: Client login successful")
     
     def test_admin_login(self):
@@ -81,7 +83,7 @@ class TestAuthenticatedAPIs:
         })
         assert response.status_code == 200
         data = response.json()
-        assert "token" in data
+        assert "access_token" in data or "token" in data
         print("PASS: Admin login successful")
     
     def test_client_invoices(self, client_token):
