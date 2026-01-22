@@ -632,8 +632,12 @@ export default function AdminDashboard() {
     try {
       await axios.delete(`${API_URL}/admin/content/${postId}`);
       toast.success('Post deleted');
-      loadAllData();
+      // Update local state immediately for instant feedback
+      setContent(prev => prev.filter(p => p.id !== postId));
+      // Then refresh from server
+      await loadAllData();
     } catch (error) {
+      console.error('Delete error:', error);
       toast.error('Failed to delete post');
     }
   };
