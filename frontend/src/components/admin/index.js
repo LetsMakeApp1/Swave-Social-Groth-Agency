@@ -12,3 +12,4 @@ export { ReviewsSection } from './ReviewsSection';
 export { DashboardSection } from './DashboardSection';
 export { ClientsSection } from './ClientsSection';
 export { EmailPreviewModal } from './EmailPreviewModal';
+export { default as SocialListeningSection } from './SocialListeningSection';
