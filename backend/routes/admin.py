@@ -837,6 +837,222 @@ async def dismiss_notification(notif_id: str, admin: dict = Depends(require_admi
     await db.notifications.delete_one({"id": notif_id})
     return {"status": "dismissed"}
 
+# ============== TEST EMAIL ==============
+
+class TestEmailRequest(BaseModel):
+    email_type: str  # invoice_created, payment_reminder, payment_overdue, payment_received, content_ready, content_approved
+    recipient_email: EmailStr
+
+@router.post("/admin/send-test-email")
+async def send_test_email(request: TestEmailRequest, admin: dict = Depends(require_admin)):
+    """Send a test email to preview how templates look in real email clients"""
+    
+    if not RESEND_API_KEY:
+        raise HTTPException(status_code=500, detail="Email service not configured. Please add RESEND_API_KEY to environment.")
+    
+    # Get admin settings for branding
+    settings = await db.admin_settings.find_one({}, {"_id": 0})
+    business_name = settings.get("business_info", {}).get("business_name", "SWAVE") if settings else "SWAVE"
+    business_logo = settings.get("business_info", {}).get("logo_url", "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg") if settings else ""
+    primary_color = settings.get("branding", {}).get("primary_color", "#FF6B6B") if settings else "#FF6B6B"
+    accent_color = settings.get("branding", {}).get("accent_color", "#E91E63") if settings else "#E91E63"
+    business_address = settings.get("business_info", {}).get("business_address", "123 Business Street, City, Country") if settings else ""
+    
+    # Sample data for templates
+    sample_client = "John Smith"
+    sample_invoice_id = "INV-2025-001"
+    sample_amount = "250"
+    sample_description = "Growth Plan - January 2025"
+    sample_due_date = (datetime.now(timezone.utc) + timedelta(days=7)).strftime("%B %d, %Y")
+    
+    # Email subject based on type
+    subjects = {
+        "invoice_created": f"New Invoice from {business_name} - {sample_invoice_id}",
+        "payment_reminder": f"Payment Reminder - Invoice {sample_invoice_id} Due Soon",
+        "payment_due_today": f"Payment Due Today - Invoice {sample_invoice_id}",
+        "payment_overdue": f"Overdue Notice - Invoice {sample_invoice_id}",
+        "payment_received": "Payment Received - Thank You!",
+        "content_ready": "New Content Ready for Review",
+        "content_approved": "Content Approved - Scheduled for Posting"
+    }
+    
+    subject = subjects.get(request.email_type, "Test Email from SWAVE")
+    
+    # Generate HTML email based on type
+    html_content = generate_email_html(
+        email_type=request.email_type,
+        business_name=business_name,
+        business_logo=business_logo,
+        primary_color=primary_color,
+        accent_color=accent_color,
+        business_address=business_address,
+        client_name=sample_client,
+        invoice_id=sample_invoice_id,
+        amount=sample_amount,
+        description=sample_description,
+        due_date=sample_due_date
+    )
+    
+    try:
+        result = resend.emails.send({
+            "from": SENDER_EMAIL,
+            "to": request.recipient_email,
+            "subject": f"[TEST] {subject}",
+            "html": html_content
+        })
+        
+        logger.info(f"Test email sent to {request.recipient_email}, type: {request.email_type}")
+        return {"status": "sent", "message": f"Test email sent to {request.recipient_email}", "email_id": result.get("id") if isinstance(result, dict) else str(result)}
+        
+    except Exception as e:
+        logger.error(f"Failed to send test email: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
+
+
+def generate_email_html(email_type, business_name, business_logo, primary_color, accent_color, business_address, client_name, invoice_id, amount, description, due_date):
+    """Generate branded HTML email based on template type"""
+    
+    # Common header
+    header = f'''
+    <div style="background: linear-gradient(135deg, {primary_color}, {accent_color}); padding: 32px; text-align: center;">
+        <img src="{business_logo}" alt="{business_name}" style="width: 80px; height: 80px; border-radius: 50%; margin-bottom: 16px; border: 3px solid rgba(255,255,255,0.3);" />
+        <h1 style="margin: 0; color: white; font-size: 24px; font-weight: 700;">{business_name}</h1>
+    </div>
+    '''
+    
+    # Common footer
+    footer = f'''
+    <div style="border-top: 1px solid #E5E7EB; margin-top: 32px; padding-top: 24px; text-align: center;">
+        <p style="margin: 0 0 8px; color: #9CA3AF; font-size: 12px;">This email was sent by {business_name}</p>
+        <p style="margin: 0 0 16px; color: #9CA3AF; font-size: 12px;">{business_address}</p>
+        <p style="margin: 0; color: #9CA3AF; font-size: 12px;">
+            <a href="#" style="color: #6B7280; text-decoration: none;">Unsubscribe</a> · 
+            <a href="#" style="color: #6B7280; text-decoration: none;">Privacy Policy</a> · 
+            <a href="#" style="color: #6B7280; text-decoration: none;">Contact Us</a>
+        </p>
+        <p style="margin: 16px 0 0; color: #D1D5DB; font-size: 11px; font-style: italic;">This is a test email sent from your admin dashboard.</p>
+    </div>
+    '''
+    
+    # Content based on type
+    if email_type == "invoice_created":
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">A new invoice has been created for your account. Here are the details:</p>
+        <div style="background: #F9FAFB; border-radius: 12px; padding: 20px; margin: 24px 0;">
+            <div style="margin-bottom: 12px;"><span style="color: #6B7280; font-size: 14px;">Invoice Number:</span> <strong style="color: #111827;">{invoice_id}</strong></div>
+            <div style="margin-bottom: 12px;"><span style="color: #6B7280; font-size: 14px;">Description:</span> <strong style="color: #111827;">{description}</strong></div>
+            <div style="margin-bottom: 12px;"><span style="color: #6B7280; font-size: 14px;">Due Date:</span> <strong style="color: #111827;">{due_date}</strong></div>
+            <div style="border-top: 1px solid #E5E7EB; padding-top: 12px; margin-top: 12px;"><span style="font-weight: 600; color: #111827;">Amount Due:</span> <span style="font-weight: 700; font-size: 20px; color: {primary_color};">EC${amount}</span></div>
+        </div>
+        <div style="text-align: center; margin: 24px 0;">
+            <a href="#" style="display: inline-block; background: linear-gradient(135deg, {primary_color}, {accent_color}); color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">Pay Now</a>
+        </div>
+        '''
+    
+    elif email_type == "payment_reminder":
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">This is a friendly reminder that your invoice <strong>{invoice_id}</strong> is due in <strong>3 days</strong>.</p>
+        <div style="background: #FEF3C7; border-radius: 12px; padding: 20px; margin: 24px 0; border: 1px solid #FCD34D;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                <div style="width: 40px; height: 40px; background: #F59E0B; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px;">⏰</div>
+                <div><p style="margin: 0; font-weight: 600; color: #92400E;">Payment Due Soon</p><p style="margin: 0; font-size: 14px; color: #A16207;">Due: {due_date}</p></div>
+            </div>
+            <div style="border-top: 1px solid #FCD34D; padding-top: 12px;"><span style="color: #92400E;">Amount Due:</span> <span style="font-weight: 700; font-size: 18px; color: #92400E;">EC${amount}</span></div>
+        </div>
+        <div style="text-align: center; margin: 24px 0;">
+            <a href="#" style="display: inline-block; background: linear-gradient(135deg, {primary_color}, {accent_color}); color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">Pay Now</a>
+        </div>
+        '''
+    
+    elif email_type == "payment_overdue":
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Your invoice <strong>{invoice_id}</strong> is now <strong style="color: #DC2626;">overdue</strong>. Please make your payment as soon as possible.</p>
+        <div style="background: #FEE2E2; border-radius: 12px; padding: 20px; margin: 24px 0; border: 1px solid #FCA5A5;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                <div style="width: 40px; height: 40px; background: #DC2626; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; font-weight: bold;">!</div>
+                <div><p style="margin: 0; font-weight: 600; color: #991B1B;">Payment Overdue</p><p style="margin: 0; font-size: 14px; color: #B91C1C;">Was due: {due_date}</p></div>
+            </div>
+            <div style="border-top: 1px solid #FCA5A5; padding-top: 12px;"><span style="color: #991B1B;">Amount Overdue:</span> <span style="font-weight: 700; font-size: 18px; color: #DC2626;">EC${amount}</span></div>
+        </div>
+        <div style="text-align: center; margin: 24px 0;">
+            <a href="#" style="display: inline-block; background: #DC2626; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">Pay Now - Overdue</a>
+        </div>
+        '''
+    
+    elif email_type == "payment_received":
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Thank you for your payment! We have successfully received your payment of <strong>EC${amount}</strong>.</p>
+        <div style="background: #D1FAE5; border-radius: 12px; padding: 20px; margin: 24px 0; border: 1px solid #6EE7B7;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                <div style="width: 40px; height: 40px; background: #10B981; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px;">✓</div>
+                <div><p style="margin: 0; font-weight: 600; color: #065F46;">Payment Successful</p><p style="margin: 0; font-size: 14px; color: #047857;">Invoice: {invoice_id}</p></div>
+            </div>
+            <div style="border-top: 1px solid #6EE7B7; padding-top: 12px;"><span style="color: #065F46;">Amount Paid:</span> <span style="font-weight: 700; font-size: 18px; color: #10B981;">EC${amount}</span></div>
+        </div>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">A receipt has been attached to this email for your records.</p>
+        '''
+    
+    elif email_type == "content_ready":
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Great news! Your new Instagram content is ready for review. Please take a moment to review and approve it so we can get it scheduled.</p>
+        <div style="background: #F9FAFB; border-radius: 12px; padding: 20px; margin: 24px 0; border: 1px solid #E5E7EB;">
+            <div style="display: flex; gap: 16px;">
+                <div style="width: 80px; height: 80px; background: #E5E7EB; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 32px;">📸</div>
+                <div><p style="margin: 0 0 4px; font-weight: 600; color: #111827;">Instagram Post</p><p style="margin: 0 0 8px; font-size: 14px; color: #6B7280;">Carousel • 3 images</p><span style="background: #FEF3C7; color: #92400E; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;">Pending Review</span></div>
+            </div>
+        </div>
+        <div style="text-align: center; margin: 24px 0;">
+            <a href="#" style="display: inline-block; background: linear-gradient(135deg, {primary_color}, {accent_color}); color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">Review Content</a>
+        </div>
+        '''
+    
+    elif email_type == "content_approved":
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Your content has been approved and is now scheduled for posting. Here are the details:</p>
+        <div style="background: #D1FAE5; border-radius: 12px; padding: 20px; margin: 24px 0; border: 1px solid #6EE7B7;">
+            <div style="display: flex; gap: 16px;">
+                <div style="width: 80px; height: 80px; background: #10B981; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 32px; color: white;">✓</div>
+                <div><p style="margin: 0 0 4px; font-weight: 600; color: #065F46;">Instagram Post</p><p style="margin: 0 0 8px; font-size: 14px; color: #047857;">Carousel • 3 images</p><span style="background: #10B981; color: white; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;">Approved & Scheduled</span></div>
+            </div>
+            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #6EE7B7;"><p style="margin: 0; font-size: 14px; color: #065F46;"><strong>Scheduled for:</strong> Tomorrow at 10:00 AM</p></div>
+        </div>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">We'll notify you once the content goes live. Thank you for your trust in our services!</p>
+        '''
+    
+    else:
+        content = f'''
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">Hi {client_name},</p>
+        <p style="margin: 0 0 16px; color: #374151; line-height: 1.6;">This is a test email from {business_name}.</p>
+        '''
+    
+    # Combine all parts
+    html = f'''
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #F3F4F6;">
+        <div style="max-width: 600px; margin: 0 auto; background: white;">
+            {header}
+            <div style="padding: 32px;">
+                {content}
+                {footer}
+            </div>
+        </div>
+    </body>
+    </html>
+    '''
+    
+    return html
+
 # ============== TEAM MANAGEMENT ==============
 
 @router.get("/admin/team")
