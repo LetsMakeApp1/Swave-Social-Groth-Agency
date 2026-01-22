@@ -247,13 +247,25 @@ export default function OnboardingWizard({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      onClick={handleSkip}
     >
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className="bg-swave-surface border border-swave-border rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl"
+        className="bg-swave-surface border border-swave-border rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl relative"
+        onClick={(e) => e.stopPropagation()}
       >
+        {/* Close Button */}
+        <button
+          onClick={handleSkip}
+          className="absolute top-4 right-4 p-2 rounded-full hover:bg-swave-bg transition-colors z-10"
+          data-testid="onboarding-close-btn"
+          aria-label="Close onboarding"
+        >
+          <X className="w-5 h-5 text-swave-text-muted hover:text-white" />
+        </button>
+        
         {/* Progress Bar */}
         <div className="h-1 bg-swave-border">
           <motion.div
