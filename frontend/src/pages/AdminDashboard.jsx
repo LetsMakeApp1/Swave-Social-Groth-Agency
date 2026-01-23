@@ -1204,6 +1204,7 @@ export default function AdminDashboard() {
               updateClientStatus={updateClientStatus}
               clientDetailTab={clientDetailTab}
               setClientDetailTab={setClientDetailTab}
+              loadAllData={loadAllData}
             />
           )}
 
