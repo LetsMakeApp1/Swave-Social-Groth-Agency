@@ -128,7 +128,7 @@ export const CampaignNotificationBell = () => {
   const fetchNotifications = async () => {
     try {
       const token = localStorage.getItem('swave_token');
-      const res = await axios.get(`${API_URL}/campaigns/notifications?limit=20`, {
+      const res = await axios.get(`${NOTIF_ENDPOINTS.list}?limit=20`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setNotifications(res.data.notifications || []);
