@@ -657,6 +657,177 @@ async def social_listening_scraper_task():
         await asyncio.sleep(14400)
 
 
+async def automation_rules_scheduler_task():
+    """
+    Scheduled task to run automation rules evaluation.
+    Runs every 2 hours to check all clients against active rules.
+    """
+    global cleanup_task_running
+    
+    # Wait 5 minutes before starting to let server fully initialize
+    await asyncio.sleep(300)
+    
+    logger.info("Automation rules scheduler started")
+    
+    while cleanup_task_running:
+        try:
+            logger.info("Running scheduled automation rules evaluation...")
+            
+            # Get active rules
+            rules = await db.automation_rules.find({"is_active": True}, {"_id": 0}).to_list(100)
+            
+            if not rules:
+                logger.info("No active automation rules found")
+                await asyncio.sleep(7200)  # 2 hours
+                continue
+            
+            # Get all clients
+            clients = await db.users.find(
+                {"role": "client"},
+                {"_id": 0, "password_hash": 0}
+            ).to_list(1000)
+            
+            now = datetime.now(timezone.utc)
+            start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            
+            results = {"triggered": 0, "skipped": 0, "errors": 0}
+            
+            for client in clients:
+                client_id = client.get("id")
+                
+                # Enrich client data with computed fields
+                # Post usage calculation
+                tier_limits = {"starter": 12, "growth": 30, "scale": 50}
+                post_limit = tier_limits.get(client.get("tier", "starter"), 12)
+                posts_this_month = await db.content_posts.count_documents({
+                    "client_id": client_id,
+                    "created_at": {"$gte": start_of_month.isoformat()}
+                })
+                client["post_usage_percent"] = round((posts_this_month / max(post_limit, 1)) * 100, 1)
+                
+                # Days since login
+                last_login = client.get("last_login_at")
+                if last_login:
+                    if isinstance(last_login, str):
+                        try:
+                            last_login = datetime.fromisoformat(last_login.replace('Z', '+00:00'))
+                        except:
+                            last_login = None
+                    if last_login:
+                        client["days_since_login"] = (now - last_login).days
+                    else:
+                        client["days_since_login"] = 999
+                else:
+                    client["days_since_login"] = 999
+                
+                # Pending approvals
+                pending = await db.content_posts.count_documents({
+                    "client_id": client_id,
+                    "status": "pending_review"
+                })
+                client["pending_approvals"] = pending
+                
+                # Check for overdue payments
+                overdue_invoices = await db.invoices.find({
+                    "client_id": client_id,
+                    "status": "overdue"
+                }).to_list(10)
+                if overdue_invoices:
+                    # Find oldest overdue
+                    oldest = min(overdue_invoices, key=lambda x: x.get("due_date", ""))
+                    try:
+                        due_date = datetime.fromisoformat(oldest.get("due_date", "").replace('Z', '+00:00'))
+                        client["days_overdue"] = (now - due_date).days
+                    except:
+                        client["days_overdue"] = 0
+                else:
+                    client["days_overdue"] = 0
+                
+                # Evaluate each rule
+                for rule in rules:
+                    try:
+                        # Check cooldown
+                        last_event = await db.automation_events.find_one({
+                            "rule_id": rule["id"],
+                            "client_id": client_id
+                        }, sort=[("triggered_at", -1)])
+                        
+                        if last_event:
+                            cooldown_days = rule.get("cooldown_days", 30)
+                            triggered_at = last_event.get("triggered_at")
+                            if isinstance(triggered_at, str):
+                                try:
+                                    triggered_at = datetime.fromisoformat(triggered_at.replace('Z', '+00:00'))
+                                except:
+                                    triggered_at = None
+                            if triggered_at and (now - triggered_at).days < cooldown_days:
+                                continue  # Still in cooldown
+                        
+                        # Import evaluation function
+                        from routes.automations import evaluate_conditions, execute_actions
+                        
+                        # Evaluate conditions
+                        if await evaluate_conditions(rule.get("conditions", []), client):
+                            # Execute actions
+                            actions_taken = await execute_actions(
+                                rule.get("actions", []), 
+                                client, 
+                                rule
+                            )
+                            
+                            # Log event
+                            await db.automation_events.insert_one({
+                                "id": str(uuid.uuid4()),
+                                "rule_id": rule["id"],
+                                "client_id": client_id,
+                                "trigger_data": {
+                                    "post_usage_percent": client.get("post_usage_percent"),
+                                    "days_since_login": client.get("days_since_login"),
+                                    "days_overdue": client.get("days_overdue"),
+                                    "tier": client.get("tier")
+                                },
+                                "actions_taken": actions_taken,
+                                "status": "success",
+                                "triggered_by": "scheduler",
+                                "triggered_at": now.isoformat()
+                            })
+                            
+                            # Update rule stats
+                            await db.automation_rules.update_one(
+                                {"id": rule["id"]},
+                                {
+                                    "$inc": {"times_triggered": 1},
+                                    "$set": {"last_triggered_at": now.isoformat()}
+                                }
+                            )
+                            
+                            results["triggered"] += 1
+                            logger.info(f"Automation '{rule['name']}' triggered for {client.get('business_name')}")
+                            
+                    except Exception as e:
+                        results["errors"] += 1
+                        logger.error(f"Error evaluating rule {rule.get('name')} for client {client_id}: {e}")
+            
+            # Log summary
+            logger.info(f"Automation run complete: {results['triggered']} triggered, {results['errors']} errors")
+            
+            # Store run log
+            await db.scheduler_logs.insert_one({
+                "task": "automation_rules",
+                "run_at": now.isoformat(),
+                "rules_evaluated": len(rules),
+                "clients_evaluated": len(clients),
+                "triggers_fired": results["triggered"],
+                "errors": results["errors"]
+            })
+            
+        except Exception as e:
+            logger.error(f"Automation rules scheduler error: {e}")
+        
+        # Run every 2 hours
+        await asyncio.sleep(7200)
+
+
 async def drip_campaign_scheduler_task():
     """
     Scheduled task to process drip campaign emails.
