@@ -1,4 +1,3 @@
-// OnboardingWizard.jsx - Client onboarding tour
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -6,6 +5,9 @@ import {
   CreditCard, Bell, Zap, ChevronRight, X, CheckCircle2, Award
 } from 'lucide-react';
 import { Button } from '../ui/button';
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
 const onboardingSteps = [
   // Step 0: Welcome
