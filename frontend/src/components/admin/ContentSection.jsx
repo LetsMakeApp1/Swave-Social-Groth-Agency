@@ -518,19 +518,34 @@ export const ContentSection = ({
             List
           </Button>
         </div>
-        <Select value={contentFilter} onValueChange={setContentFilter}>
-          <SelectTrigger className="w-40 bg-swave-bg border-swave-border">
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Posts</SelectItem>
-            <SelectItem value="draft">Drafts</SelectItem>
-            <SelectItem value="pending_review">Pending Review</SelectItem>
-            <SelectItem value="approved">Approved</SelectItem>
-            <SelectItem value="scheduled">Scheduled</SelectItem>
-            <SelectItem value="published">Published</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-2">
+          {/* Client Filter */}
+          <Select value={clientFilter || 'all'} onValueChange={setClientFilter}>
+            <SelectTrigger className="w-48 bg-swave-bg border-swave-border">
+              <SelectValue placeholder="All Clients" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Clients</SelectItem>
+              {clients.map(c => (
+                <SelectItem key={c.id} value={c.id}>{c.business_name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {/* Status Filter */}
+          <Select value={contentFilter} onValueChange={setContentFilter}>
+            <SelectTrigger className="w-40 bg-swave-bg border-swave-border">
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Posts</SelectItem>
+              <SelectItem value="draft">Drafts</SelectItem>
+              <SelectItem value="pending_review">Pending Review</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem>
+              <SelectItem value="scheduled">Scheduled</SelectItem>
+              <SelectItem value="published">Published</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Status Legend */}
