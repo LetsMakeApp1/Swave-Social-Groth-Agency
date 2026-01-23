@@ -17,7 +17,7 @@ import requests
 import os
 import io
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-rebuild.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-central.preview.emergentagent.com')
 
 class TestMediaUpload:
     """Test media upload returns full URL"""
