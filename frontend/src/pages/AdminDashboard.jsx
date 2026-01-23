@@ -1325,8 +1325,8 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* Invoices Tab */}
-          {activeTab === 'invoices' && (
+          {/* Billing Tab (was invoices) */}
+          {(activeTab === 'invoices' || activeTab === 'billing') && (
             <InvoicesSection
               clients={clients}
               invoices={invoices}
@@ -1341,6 +1341,22 @@ export default function AdminDashboard() {
               viewingInvoice={viewingInvoice}
               setViewingInvoice={setViewingInvoice}
             />
+          )}
+
+          {/* Campaigns Tab (placeholder) */}
+          {activeTab === 'campaigns' && (
+            <div className="text-center py-16">
+              <h2 className="text-xl font-bold mb-2">Campaigns</h2>
+              <p className="text-swave-text-muted">Campaign management coming soon</p>
+            </div>
+          )}
+
+          {/* Automations Tab (placeholder) */}
+          {activeTab === 'automations' && (
+            <div className="text-center py-16">
+              <h2 className="text-xl font-bold mb-2">Automations</h2>
+              <p className="text-swave-text-muted">Automation rules coming soon</p>
+            </div>
           )}
 
           {/* Team Tab */}
