@@ -487,3 +487,25 @@ Integrated EnhancedAnalytics component into admin Analytics section:
 - `/app/frontend/src/components/admin/AnalyticsDashboard.jsx` - Added Performance tab
 - `/app/backend/routes/admin.py` - Added `/api/admin/analytics` endpoint
 - `/app/backend/routes/client.py` - Added `/api/client/analytics` endpoint
+
+### Email Rate Limiting - COMPLETE ✅
+
+Fixed rate limiting issues in email schedulers to stay under Resend's 2 req/sec limit:
+
+| Scheduler | Fix Applied |
+|-----------|-------------|
+| Payment Reminder | 1 sec delay between emails, max 50/run, 2 min startup delay |
+| Drip Campaign | 1 sec delay between emails, max 30/run |
+
+**Files Modified:**
+- `/app/backend/server.py` - Payment reminder scheduler
+- `/app/backend/routes/client_intelligence.py` - Drip campaign processor
+
+### Password Reset - VERIFIED ✅
+
+Full password reset flow working:
+- `POST /api/auth/forgot-password` - Sends reset email
+- `GET /api/auth/verify-reset-token/{token}` - Validates token
+- `POST /api/auth/reset-password` - Completes password change
+
+Frontend pages: `/forgot-password`, `/reset-password`
