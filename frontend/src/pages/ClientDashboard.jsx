@@ -32,7 +32,7 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const { user, token, logout, isAuthenticated, loading: authLoading } = useAuth();
   const { theme, toggleTheme, isDark } = useTheme();
-  const [activeTab, setActiveTab] = useState('cockpit');
+  const [activeTab, setActiveTab] = useState('hub');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   
