@@ -422,6 +422,7 @@ export default function DashboardPage() {
           <OnboardingWizard
             profile={profile}
             userId={user?.id}
+            token={token}
             onComplete={() => setShowOnboarding(false)}
             onSkip={() => setShowOnboarding(false)}
           />
