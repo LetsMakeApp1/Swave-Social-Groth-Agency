@@ -75,6 +75,7 @@ export default function AdminDashboard() {
   const [clientDetailTab, setClientDetailTab] = useState('overview');
   const [contentView, setContentView] = useState('list');
   const [contentFilter, setContentFilter] = useState('all');
+  const [clientFilter, setClientFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [showNotifications, setShowNotifications] = useState(false);
