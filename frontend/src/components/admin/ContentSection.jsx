@@ -685,9 +685,73 @@ export const ContentSection = ({
                 <Input value={editingPost.title} onChange={(e) => setEditingPost({...editingPost, title: e.target.value})} className="bg-swave-bg border-swave-border mt-1" />
               </div>
               <div>
-                <Label className="text-xs">Caption</Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs">Caption</Label>
+                  <EmojiPicker 
+                    onEmojiSelect={(emoji) => setEditingPost({...editingPost, content: (editingPost.content || '') + emoji})}
+                  />
+                </div>
                 <Textarea value={editingPost.content} onChange={(e) => setEditingPost({...editingPost, content: e.target.value})} className="bg-swave-bg border-swave-border mt-1 min-h-[100px]" />
               </div>
+              
+              {/* AI Functions for Edit */}
+              <div className="p-3 bg-purple-500/5 border border-purple-500/20 rounded-lg">
+                <p className="text-xs text-purple-400 font-medium mb-2 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" /> AI Assistant
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    onClick={() => {
+                      if (generateAIContent) {
+                        // Temporarily set editing post as the active post for AI generation
+                        const originalPost = {...newPost};
+                        setNewPost(editingPost);
+                        generateAIContent().then(() => {
+                          // After AI generates, copy content back to editingPost
+                          setEditingPost(prev => ({...prev, content: newPost.content}));
+                          setNewPost(originalPost);
+                        });
+                      }
+                    }}
+                    disabled={aiGenerating || !editingPost.client_id} 
+                    className="border-purple-500/30 text-purple-300 hover:bg-purple-500/10 text-xs"
+                  >
+                    {aiGenerating ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Zap className="w-3 h-3 mr-1" />}
+                    Generate Caption
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    onClick={async () => {
+                      if (!editingPost.content) {
+                        toast.error('Please enter caption first');
+                        return;
+                      }
+                      try {
+                        const res = await axios.post(`${API_URL}/ai/hashtags`, {
+                          content: editingPost.content,
+                          platform: editingPost.platform,
+                          count: 10
+                        }, { headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` }});
+                        if (res.data?.hashtags) {
+                          setEditingPost({...editingPost, hashtags: res.data.hashtags});
+                          toast.success('Hashtags generated!');
+                        }
+                      } catch (error) {
+                        toast.error('Failed to generate hashtags');
+                      }
+                    }}
+                    disabled={aiGenerating || !editingPost.content} 
+                    className="border-purple-500/30 text-purple-300 hover:bg-purple-500/10 text-xs"
+                  >
+                    <Hash className="w-3 h-3 mr-1" />
+                    Generate Hashtags
+                  </Button>
+                </div>
+              </div>
+              
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <Label className="text-xs">Status</Label>
@@ -718,7 +782,9 @@ export const ContentSection = ({
                 </div>
               </div>
               <div>
-                <Label className="text-xs">Hashtags</Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs">Hashtags</Label>
+                </div>
                 <Input value={editingPost.hashtags || ''} onChange={(e) => setEditingPost({...editingPost, hashtags: e.target.value})} className="bg-swave-bg border-swave-border mt-1" placeholder="#hashtag1 #hashtag2" />
               </div>
               
