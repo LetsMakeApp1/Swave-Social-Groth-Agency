@@ -665,6 +665,19 @@ export default function DashboardPage() {
         
         {/* Content Area */}
         <div className="p-3 sm:p-4 lg:p-8">
+          {/* ============== GROWTH HUB (NEW) ============== */}
+          {activeTab === 'hub' && (
+            <GrowthHub
+              user={user}
+              tier={tier}
+              tierUsage={tierUsage}
+              contentPosts={contentPosts}
+              setActiveTab={setActiveTab}
+              pendingApprovals={pendingApprovals}
+              pendingInvoices={pendingInvoices}
+            />
+          )}
+          
           {/* ============== GROWTH COCKPIT ============== */}
           {activeTab === 'cockpit' && (
             <CockpitSection
