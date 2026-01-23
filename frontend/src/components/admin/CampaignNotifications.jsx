@@ -298,7 +298,7 @@ export const CampaignNotificationsPanel = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('swave_token');
-      const res = await axios.get(`${API_URL}/campaigns/notifications?limit=50`, {
+      const res = await axios.get(`${NOTIF_ENDPOINTS.list}?limit=50`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setNotifications(res.data.notifications || []);
@@ -317,7 +317,7 @@ export const CampaignNotificationsPanel = () => {
     setChecking(true);
     try {
       const token = localStorage.getItem('swave_token');
-      const res = await axios.post(`${API_URL}/campaigns/check-performance`, {}, {
+      const res = await axios.post(NOTIF_ENDPOINTS.checkPerformance, {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
       toast.success(`Analyzed ${res.data.campaigns_checked} campaigns, created ${res.data.notifications_created} alerts`);
@@ -332,7 +332,7 @@ export const CampaignNotificationsPanel = () => {
   const handleMarkRead = async (notificationId) => {
     try {
       const token = localStorage.getItem('swave_token');
-      await axios.post(`${API_URL}/campaigns/notifications/${notificationId}/read`, {}, {
+      await axios.post(NOTIF_ENDPOINTS.read(notificationId), {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setNotifications(notifications.map(n =>
@@ -346,7 +346,7 @@ export const CampaignNotificationsPanel = () => {
   const handleDismiss = async (notificationId) => {
     try {
       const token = localStorage.getItem('swave_token');
-      await axios.post(`${API_URL}/campaigns/notifications/${notificationId}/dismiss`, {}, {
+      await axios.post(NOTIF_ENDPOINTS.dismiss(notificationId), {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setNotifications(notifications.filter(n => n.id !== notificationId));
