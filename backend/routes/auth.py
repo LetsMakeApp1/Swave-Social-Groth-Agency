@@ -368,7 +368,7 @@ async def forgot_password(request: ForgotPasswordRequest, background_tasks: Back
     
     if RESEND_API_KEY:
         try:
-            resend.emails.send({
+            resend.Emails.send({
                 "from": SENDER_EMAIL,
                 "to": request.email,
                 "subject": "Reset Your SWAVE Password",
