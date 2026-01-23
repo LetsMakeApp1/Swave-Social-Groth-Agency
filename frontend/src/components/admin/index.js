@@ -15,3 +15,4 @@ export { EmailPreviewModal } from './EmailPreviewModal';
 export { default as SocialListeningSection } from './SocialListeningSection';
 export { WhatsAppPanel } from './WhatsAppPanel';
 export { DesktopSidebar, MobileSidebar, AdminHeader, MediaPreviewModal } from './AdminLayout';
+export { default as MasterDashboard } from './MasterDashboard';
