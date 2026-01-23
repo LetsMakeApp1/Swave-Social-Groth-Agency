@@ -16,3 +16,5 @@ export { default as SocialListeningSection } from './SocialListeningSection';
 export { WhatsAppPanel } from './WhatsAppPanel';
 export { DesktopSidebar, MobileSidebar, AdminHeader, MediaPreviewModal } from './AdminLayout';
 export { default as MasterDashboard } from './MasterDashboard';
+export { CampaignsSection } from './CampaignsSection';
+export { AutomationsSection } from './AutomationsSection';
