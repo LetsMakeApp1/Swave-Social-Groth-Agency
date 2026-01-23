@@ -55,9 +55,12 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 | `/app/backend/routes/dashboard.py` | Dashboard API endpoints |
 | `/app/backend/routes/campaigns.py` | Campaigns CRUD |
 | `/app/backend/routes/automations.py` | Automation rule engine |
+| `/app/backend/routes/campaign_notifications.py` | **Campaign performance notifications API** |
 | `/app/frontend/src/components/admin/MasterDashboard.jsx` | New dashboard UI |
 | `/app/frontend/src/components/admin/CampaignsSection.jsx` | **Campaigns management UI** |
 | `/app/frontend/src/components/admin/AutomationsSection.jsx` | **Automations rules UI** |
+| `/app/frontend/src/components/admin/ClientProfileSection.jsx` | **Enhanced client profile with 7 tabs** |
+| `/app/frontend/src/components/admin/CampaignNotifications.jsx` | **Campaign notification bell & panel** |
 
 **Files Modified:**
 | File | Description |
@@ -66,6 +69,8 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 | `/app/frontend/src/config/adminConfig.js` | New sidebar config |
 | `/app/frontend/src/pages/AdminDashboard.jsx` | Integrated MasterDashboard, CampaignsSection, AutomationsSection |
 | `/app/frontend/src/components/admin/index.js` | Export all new components |
+| `/app/frontend/src/components/admin/ClientsSection.jsx` | Integrated ClientProfileSection |
+| `/app/frontend/src/components/admin/AdminLayout.jsx` | Added CampaignNotificationBell to header |
 
 ---
 
