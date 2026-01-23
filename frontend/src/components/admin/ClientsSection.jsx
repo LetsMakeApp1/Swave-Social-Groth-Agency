@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { 
-  Users, Search, Filter, Eye, AlertTriangle, ChevronRight,
+  Users, Search, Filter, Eye, AlertTriangle, ChevronRight, Trash2, Loader2,
   Instagram, Facebook, Twitter, Linkedin, Music, Share2, ExternalLink
 } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -10,6 +11,10 @@ import { Badge } from '../ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Progress } from '../ui/progress';
+import { toast } from 'sonner';
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
 // Tier Configuration
 const tierConfig = {
