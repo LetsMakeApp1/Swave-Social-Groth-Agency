@@ -44,9 +44,11 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 6. **Automations API & UI** (`/app/backend/routes/automations.py`, `/app/frontend/src/components/admin/AutomationsSection.jsx`):
    - Rule management (create, update, delete, toggle)
    - **8 Default automation rules** (upgrade triggers, churn detection, billing, upsell, engagement)
-   - Rule evaluation engine
+   - Rule evaluation engine with **integrated notification system**
    - Automation events logging
    - **Full UI with rule cards, toggle switches, category filters, Event Log tab, Run Now button**
+   - **Scheduled background task** (runs every 2 hours)
+   - **New action types**: `send_notification`, `lock_feature`, `suggest_upgrade`, `send_email`
 
 **Files Created:**
 | File | Description |
