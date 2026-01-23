@@ -185,6 +185,7 @@ api_router.include_router(dashboard_router)
 api_router.include_router(campaigns_router)
 api_router.include_router(automations_router)
 api_router.include_router(campaign_notifications_router)
+api_router.include_router(growth_hub_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
