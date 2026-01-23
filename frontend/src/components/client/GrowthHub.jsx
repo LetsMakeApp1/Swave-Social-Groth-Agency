@@ -586,13 +586,13 @@ export default function GrowthHub({
           </div>
           
           {/* Engagement Heatmap */}
-          <EngagementHeatmap data={null} />
+          <EngagementHeatmap data={heatmapData} />
         </div>
         
         {/* Right Column */}
         <div className="space-y-6">
           {/* Streak */}
-          <GrowthStreak streak={streak} longestStreak={7} />
+          <GrowthStreak streak={streak} longestStreak={longestStreak} />
           
           {/* Achievements */}
           <AchievementsPanel achievements={achievements} nextMilestone={nextMilestone} />
