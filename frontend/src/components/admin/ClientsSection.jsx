@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Progress } from '../ui/progress';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { ClientProfileSection } from './ClientProfileSection';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
