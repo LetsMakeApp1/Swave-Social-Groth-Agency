@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react';
 import { 
   BarChart3, Target, PieChart, Download, Users, TrendingUp, Clock, ThumbsUp,
   ArrowUpRight, ArrowDownRight, Lightbulb, AlertTriangle, Sparkles, X, Plus,
-  Loader2, DollarSign, CheckCircle2
+  Loader2, DollarSign, CheckCircle2, Activity
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import EnhancedAnalytics from '../shared/EnhancedAnalytics';
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
