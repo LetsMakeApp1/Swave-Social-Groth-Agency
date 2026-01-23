@@ -50,6 +50,15 @@ const NOTIFICATION_TYPE_CONFIG = {
   }
 };
 
+// API endpoints for campaign notifications
+const NOTIF_ENDPOINTS = {
+  list: `${API_URL}/campaign-notifications`,
+  read: (id) => `${API_URL}/campaign-notifications/${id}/read`,
+  dismiss: (id) => `${API_URL}/campaign-notifications/${id}/dismiss`,
+  readAll: `${API_URL}/campaign-notifications/read-all`,
+  checkPerformance: `${API_URL}/campaign-notifications/check-performance`
+};
+
 // Single Notification Item
 const NotificationItem = ({ notification, onMarkRead, onDismiss }) => {
   const config = NOTIFICATION_TYPE_CONFIG[notification.type] || NOTIFICATION_TYPE_CONFIG.info;
