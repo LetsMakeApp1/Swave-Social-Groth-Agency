@@ -70,13 +70,6 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 - [ ] Client Profile tabs (Overview, Services, Content, Analytics, Billing, Automations, Notes)
 - [ ] Client Dashboard overhaul (Phase 2)
 
-**Files Modified:**
-| File | Change |
-|------|--------|
-| `/app/frontend/src/pages/ClientDashboard.jsx` | Check `profileRes.data?.user?.onboarding_complete` |
-| `/app/frontend/src/components/client/OnboardingWizard.jsx` | Added API call + token prop |
-| `/app/backend/routes/client.py` | Added `complete_onboarding_tour` endpoint |
-
 ---
 
 ### Content UI Overhaul - COMPLETE ✅
