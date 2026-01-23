@@ -307,11 +307,46 @@ export default function GrowthHub({
   pendingApprovals,
   pendingInvoices
 }) {
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [hubData, setHubData] = useState(null);
+  const [error, setError] = useState(null);
   
-  // Calculate stats from content posts
-  const stats = {
+  // Fetch data from backend API
+  useEffect(() => {
+    const fetchHubData = async () => {
+      setLoading(true);
+      try {
+        const token = localStorage.getItem('swave_token');
+        const res = await axios.get(`${API_URL}/growth-hub/data`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setHubData(res.data);
+        setError(null);
+      } catch (err) {
+        console.error('Failed to fetch growth hub data:', err);
+        setError('Failed to load growth data');
+        // Fallback to local calculation if API fails
+        setHubData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchHubData();
+  }, [contentPosts.length]); // Refetch when posts change
+  
+  // Use API data or fallback to local calculation
+  const stats = hubData?.stats ? {
+    postsCreated: hubData.stats.post_count || 0,
+    postsThisMonth: hubData.stats.posts_this_month || contentPosts.filter(p => {
+      const postDate = new Date(p.created_at);
+      const now = new Date();
+      return postDate.getMonth() === now.getMonth() && postDate.getFullYear() === now.getFullYear();
+    }).length,
+    publishedPosts: hubData.stats.published_count || contentPosts.filter(p => p.status === 'published').length,
+    totalReach: hubData.stats.total_reach || 0,
+    totalEngagement: hubData.stats.total_engagement || 0
+  } : {
     postsCreated: contentPosts.length,
     postsThisMonth: contentPosts.filter(p => {
       const postDate = new Date(p.created_at);
@@ -319,12 +354,12 @@ export default function GrowthHub({
       return postDate.getMonth() === now.getMonth() && postDate.getFullYear() === now.getFullYear();
     }).length,
     publishedPosts: contentPosts.filter(p => p.status === 'published').length,
-    totalReach: contentPosts.reduce((sum, p) => sum + (p.reach || Math.floor(Math.random() * 5000)), 0),
-    totalEngagement: contentPosts.reduce((sum, p) => sum + (p.engagement || Math.floor(Math.random() * 500)), 0)
+    totalReach: contentPosts.reduce((sum, p) => sum + (p.reach || 0), 0),
+    totalEngagement: contentPosts.reduce((sum, p) => sum + (p.engagement || 0), 0)
   };
   
-  // Mock achievements data (would come from backend in production)
-  const achievements = [
+  // Achievements from API or fallback
+  const achievements = hubData?.achievements?.items || [
     { icon: '🚀', name: 'First Post', unlocked: contentPosts.length > 0 },
     { icon: '🎯', name: '10 Posts', unlocked: contentPosts.length >= 10 },
     { icon: '💯', name: '100 Posts', unlocked: contentPosts.length >= 100 },
@@ -335,7 +370,12 @@ export default function GrowthHub({
     { icon: '👑', name: 'Top Performer', unlocked: stats.totalEngagement >= 1000 }
   ];
   
-  const nextMilestone = {
+  // Next milestone from API or fallback
+  const nextMilestone = hubData?.next_milestone ? {
+    name: hubData.next_milestone.name,
+    progress: hubData.next_milestone.progress,
+    description: `${hubData.next_milestone.remaining} more posts to unlock`
+  } : {
     name: contentPosts.length < 10 ? '10 Posts' : contentPosts.length < 50 ? '50 Posts' : '100 Posts',
     progress: contentPosts.length < 10 
       ? (contentPosts.length / 10) * 100 
@@ -349,8 +389,8 @@ export default function GrowthHub({
         : `${100 - contentPosts.length} more posts to unlock`
   };
   
-  // Mock growth tips
-  const growthTips = [
+  // Growth tips from API or fallback
+  const growthTips = hubData?.tips || [
     {
       type: 'timing',
       priority: 'high',
@@ -370,6 +410,13 @@ export default function GrowthHub({
       description: 'Responding to comments within 1 hour boosts visibility by 30%.'
     }
   ];
+  
+  // Heatmap data from API
+  const heatmapData = hubData?.heatmap || null;
+  
+  // Streak from API or fallback
+  const streak = hubData?.streak?.current || 0;
+  const longestStreak = hubData?.streak?.longest || 0;
   
   // Services based on tier
   const tierName = user?.tier || 'starter';
