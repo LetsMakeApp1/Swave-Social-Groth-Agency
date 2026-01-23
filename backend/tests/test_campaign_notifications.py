@@ -8,27 +8,37 @@ import os
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
+# Get token once at module level
+def get_auth_token():
+    session = requests.Session()
+    session.headers.update({"Content-Type": "application/json"})
+    login_response = session.post(f"{BASE_URL}/api/auth/login", json={
+        "email": "admin@swave.com",
+        "password": "demoadmin"
+    })
+    if login_response.status_code == 200:
+        return login_response.json().get("token")
+    return None
+
+AUTH_TOKEN = get_auth_token()
+
+@pytest.fixture
+def auth_session():
+    """Create authenticated session"""
+    session = requests.Session()
+    session.headers.update({
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {AUTH_TOKEN}"
+    })
+    return session
+
+
 class TestCampaignNotifications:
     """Campaign Notifications API tests"""
     
-    @pytest.fixture(autouse=True)
-    def setup(self):
-        """Setup - get auth token"""
-        self.session = requests.Session()
-        self.session.headers.update({"Content-Type": "application/json"})
-        
-        # Login as admin
-        login_response = self.session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": "admin@swave.com",
-            "password": "demoadmin"
-        })
-        assert login_response.status_code == 200, f"Login failed: {login_response.text}"
-        self.token = login_response.json().get("token")
-        self.session.headers.update({"Authorization": f"Bearer {self.token}"})
-    
-    def test_get_campaign_notifications_empty(self):
-        """GET /api/campaign-notifications should return empty array initially"""
-        response = self.session.get(f"{BASE_URL}/api/campaign-notifications")
+    def test_get_campaign_notifications_empty(self, auth_session):
+        """GET /api/campaign-notifications should return notifications array"""
+        response = auth_session.get(f"{BASE_URL}/api/campaign-notifications")
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
@@ -37,9 +47,9 @@ class TestCampaignNotifications:
         assert isinstance(data["notifications"], list), "notifications should be a list"
         print(f"✓ GET /api/campaign-notifications - {len(data['notifications'])} notifications, {data['unread_count']} unread")
     
-    def test_get_campaign_notifications_with_limit(self):
+    def test_get_campaign_notifications_with_limit(self, auth_session):
         """GET /api/campaign-notifications with limit parameter"""
-        response = self.session.get(f"{BASE_URL}/api/campaign-notifications?limit=10")
+        response = auth_session.get(f"{BASE_URL}/api/campaign-notifications?limit=10")
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
@@ -47,18 +57,18 @@ class TestCampaignNotifications:
         assert "total" in data
         print(f"✓ GET /api/campaign-notifications?limit=10 - {data['total']} total")
     
-    def test_get_campaign_notifications_unread_only(self):
+    def test_get_campaign_notifications_unread_only(self, auth_session):
         """GET /api/campaign-notifications with unread_only filter"""
-        response = self.session.get(f"{BASE_URL}/api/campaign-notifications?unread_only=true")
+        response = auth_session.get(f"{BASE_URL}/api/campaign-notifications?unread_only=true")
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
         assert "notifications" in data
         print(f"✓ GET /api/campaign-notifications?unread_only=true - {len(data['notifications'])} unread")
     
-    def test_check_campaign_performance(self):
+    def test_check_campaign_performance(self, auth_session):
         """POST /api/campaign-notifications/check-performance should analyze active campaigns"""
-        response = self.session.post(f"{BASE_URL}/api/campaign-notifications/check-performance")
+        response = auth_session.post(f"{BASE_URL}/api/campaign-notifications/check-performance")
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
@@ -68,9 +78,9 @@ class TestCampaignNotifications:
         assert data["status"] == "completed", f"Expected status 'completed', got {data['status']}"
         print(f"✓ POST /api/campaign-notifications/check-performance - checked {data['campaigns_checked']} campaigns, created {data['notifications_created']} notifications")
     
-    def test_mark_all_read(self):
+    def test_mark_all_read(self, auth_session):
         """POST /api/campaign-notifications/read-all should mark all as read"""
-        response = self.session.post(f"{BASE_URL}/api/campaign-notifications/read-all")
+        response = auth_session.post(f"{BASE_URL}/api/campaign-notifications/read-all")
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
@@ -89,33 +99,18 @@ class TestCampaignNotifications:
 class TestCampaignsSection:
     """Campaigns Section API tests - verify still functional"""
     
-    @pytest.fixture(autouse=True)
-    def setup(self):
-        """Setup - get auth token"""
-        self.session = requests.Session()
-        self.session.headers.update({"Content-Type": "application/json"})
-        
-        # Login as admin
-        login_response = self.session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": "admin@swave.com",
-            "password": "demoadmin"
-        })
-        assert login_response.status_code == 200
-        self.token = login_response.json().get("token")
-        self.session.headers.update({"Authorization": f"Bearer {self.token}"})
-    
-    def test_get_campaigns(self):
+    def test_get_campaigns(self, auth_session):
         """GET /api/campaigns should return campaigns list"""
-        response = self.session.get(f"{BASE_URL}/api/campaigns")
+        response = auth_session.get(f"{BASE_URL}/api/campaigns")
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
         assert "campaigns" in data
         print(f"✓ GET /api/campaigns - {len(data['campaigns'])} campaigns")
     
-    def test_get_campaigns_with_status_filter(self):
+    def test_get_campaigns_with_status_filter(self, auth_session):
         """GET /api/campaigns with status filter"""
-        response = self.session.get(f"{BASE_URL}/api/campaigns?status=active")
+        response = auth_session.get(f"{BASE_URL}/api/campaigns?status=active")
         assert response.status_code == 200
         print("✓ GET /api/campaigns?status=active - 200 OK")
 
@@ -123,24 +118,9 @@ class TestCampaignsSection:
 class TestAutomationsSection:
     """Automations Section API tests - verify still functional"""
     
-    @pytest.fixture(autouse=True)
-    def setup(self):
-        """Setup - get auth token"""
-        self.session = requests.Session()
-        self.session.headers.update({"Content-Type": "application/json"})
-        
-        # Login as admin
-        login_response = self.session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": "admin@swave.com",
-            "password": "demoadmin"
-        })
-        assert login_response.status_code == 200
-        self.token = login_response.json().get("token")
-        self.session.headers.update({"Authorization": f"Bearer {self.token}"})
-    
-    def test_get_automation_rules(self):
+    def test_get_automation_rules(self, auth_session):
         """GET /api/automations/rules should return 8 seeded rules"""
-        response = self.session.get(f"{BASE_URL}/api/automations/rules")
+        response = auth_session.get(f"{BASE_URL}/api/automations/rules")
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
@@ -148,9 +128,9 @@ class TestAutomationsSection:
         assert len(data["rules"]) == 8, f"Expected 8 rules, got {len(data['rules'])}"
         print(f"✓ GET /api/automations/rules - {len(data['rules'])} rules")
     
-    def test_get_automation_events(self):
+    def test_get_automation_events(self, auth_session):
         """GET /api/automations/events should return events list"""
-        response = self.session.get(f"{BASE_URL}/api/automations/events")
+        response = auth_session.get(f"{BASE_URL}/api/automations/events")
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
@@ -161,46 +141,25 @@ class TestAutomationsSection:
 class TestClientsSection:
     """Clients Section API tests - for Client Profile feature"""
     
-    @pytest.fixture(autouse=True)
-    def setup(self):
-        """Setup - get auth token"""
-        self.session = requests.Session()
-        self.session.headers.update({"Content-Type": "application/json"})
-        
-        # Login as admin
-        login_response = self.session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": "admin@swave.com",
-            "password": "demoadmin"
-        })
-        assert login_response.status_code == 200
-        self.token = login_response.json().get("token")
-        self.session.headers.update({"Authorization": f"Bearer {self.token}"})
-    
-    def test_get_clients(self):
+    def test_get_clients(self, auth_session):
         """GET /api/admin/clients should return clients list"""
-        response = self.session.get(f"{BASE_URL}/api/admin/clients")
+        response = auth_session.get(f"{BASE_URL}/api/admin/clients")
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
         assert isinstance(data, list), "Response should be a list"
         print(f"✓ GET /api/admin/clients - {len(data)} clients")
-        
-        # Store first client ID for profile test
-        if len(data) > 0:
-            self.first_client_id = data[0].get("id")
-            return data[0]
-        return None
     
-    def test_get_client_details(self):
+    def test_get_client_details(self, auth_session):
         """GET /api/admin/clients/{id} should return client details"""
         # First get clients list
-        clients_response = self.session.get(f"{BASE_URL}/api/admin/clients")
+        clients_response = auth_session.get(f"{BASE_URL}/api/admin/clients")
         assert clients_response.status_code == 200
         clients = clients_response.json()
         
         if len(clients) > 0:
             client_id = clients[0].get("id")
-            response = self.session.get(f"{BASE_URL}/api/admin/clients/{client_id}")
+            response = auth_session.get(f"{BASE_URL}/api/admin/clients/{client_id}")
             assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
             
             data = response.json()
