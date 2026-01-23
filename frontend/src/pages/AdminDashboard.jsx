@@ -12,7 +12,7 @@ import useWebSocket from '../hooks/useWebSocket';
 import { useAuth } from '../context/AuthContext';
 
 // Config
-import { sidebarItems, tierConfig } from '../config/adminConfig';
+import { sidebarItems, TIER_CONFIG as tierConfig } from '../config/adminConfig';
 
 // Layout Components
 import { 
@@ -38,7 +38,8 @@ import {
   DashboardSection, 
   ClientsSection, 
   SocialListeningSection,
-  WhatsAppPanel
+  WhatsAppPanel,
+  MasterDashboard
 } from '../components/admin';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
