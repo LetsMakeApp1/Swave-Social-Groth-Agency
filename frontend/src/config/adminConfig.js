@@ -1,67 +1,143 @@
-import { 
-  LayoutDashboard, Users, FileText, MessageCircle, Settings, CreditCard, 
-  BarChart3, DollarSign, Star, CheckCircle2, UserCheck, Search,
-  Instagram, Facebook, PlayCircle, Globe, Hash, Eye, Image, Video, MessageSquare
-} from 'lucide-react';
+// Admin Dashboard Configuration
+// Centralized config for navigation, tabs, and settings
 
-// Navigation Structure - All 10 Sections
-export const sidebarItems = [
-  { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard', color: 'text-swave-secondary' },
-  { id: 'clients', icon: Users, label: 'Clients', color: 'text-swave-primary' },
-  { id: 'content', icon: FileText, label: 'Content', color: 'text-pink-500' },
-  { id: 'approvals', icon: CheckCircle2, label: 'Approvals', color: 'text-yellow-500' },
-  { id: 'communications', icon: MessageCircle, label: 'Communications', color: 'text-green-500' },
-  { id: 'reviews', icon: Star, label: 'Reviews', color: 'text-amber-500' },
-  { id: 'social-listening', icon: Search, label: 'Social Listening', color: 'text-purple-500' },
-  { id: 'analytics', icon: BarChart3, label: 'Analytics', color: 'text-green-500' },
-  { id: 'revenue', icon: DollarSign, label: 'Revenue', color: 'text-emerald-500' },
-  { id: 'invoices', icon: CreditCard, label: 'Invoices & Payments', color: 'text-cyan-500' },
-  { id: 'team', icon: UserCheck, label: 'Team', color: 'text-indigo-500' },
-  { id: 'settings', icon: Settings, label: 'Settings', color: 'text-gray-400' },
+export const SIDEBAR_NAV = [
+  { id: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
+  { id: 'clients', label: 'Clients', icon: 'Users' },
+  { id: 'content', label: 'Content', icon: 'FileText' },
+  { id: 'campaigns', label: 'Campaigns', icon: 'Megaphone' },
+  { id: 'approvals', label: 'Approvals', icon: 'CheckSquare' },
+  { id: 'analytics', label: 'Analytics', icon: 'BarChart3' },
+  { id: 'billing', label: 'Billing', icon: 'CreditCard' },
+  { id: 'automations', label: 'Automations', icon: 'Zap' },
+  { id: 'team', label: 'Team', icon: 'UserCog' },
+  { id: 'settings', label: 'Settings', icon: 'Settings' },
 ];
 
-// Status Configuration
-export const statusConfig = {
-  // Client statuses
-  onboarding: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Onboarding', dot: 'bg-yellow-500' },
-  building: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Building', dot: 'bg-blue-500' },
-  live: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Live', dot: 'bg-green-500' },
-  new: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'New', dot: 'bg-gray-400' },
-  // Content statuses
-  draft: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Draft', dot: 'bg-gray-400' },
-  pending_review: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending Review', dot: 'bg-yellow-500' },
-  approved: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Approved', dot: 'bg-green-500' },
-  scheduled: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Scheduled', dot: 'bg-blue-500' },
-  published: { bg: 'bg-emerald-500/10', text: 'text-emerald-500', label: 'Published', dot: 'bg-emerald-500' },
-  failed: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Failed', dot: 'bg-red-500' },
-  // Message statuses
-  open: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Open', dot: 'bg-yellow-500' },
-  replied: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Replied', dot: 'bg-green-500' },
-  // Payment statuses
-  paid: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Paid', dot: 'bg-green-500' },
-  pending: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending', dot: 'bg-yellow-500' },
-  overdue: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Overdue', dot: 'bg-red-500' },
+export const TIER_CONFIG = {
+  starter: {
+    label: 'Starter',
+    color: 'text-blue-400',
+    bg: 'bg-blue-500/20',
+    border: 'border-blue-500/30',
+    price: 250,
+    postLimit: 12,
+    videoLimit: 0,
+  },
+  growth: {
+    label: 'Growth',
+    color: 'text-purple-400',
+    bg: 'bg-purple-500/20',
+    border: 'border-purple-500/30',
+    price: 450,
+    postLimit: 30,
+    videoLimit: 4,
+  },
+  scale: {
+    label: 'Scale',
+    color: 'text-orange-400',
+    bg: 'bg-orange-500/20',
+    border: 'border-orange-500/30',
+    price: 750,
+    postLimit: 50,
+    videoLimit: 8,
+  },
 };
 
-// Tier Configuration
-export const tierConfig = {
-  starter: { label: 'Starter', color: 'text-blue-400', bg: 'bg-blue-500/10', posts: '8-12/mo' },
-  growth: { label: 'Growth', color: 'text-swave-primary', bg: 'bg-swave-primary/10', posts: '15-30/mo' },
-  scale: { label: 'Scale', color: 'text-swave-secondary', bg: 'bg-swave-secondary/10', posts: '30+/mo' },
+export const STATUS_CONFIG = {
+  lead: { label: 'Lead', color: 'text-gray-400', bg: 'bg-gray-500/20' },
+  onboarding: { label: 'Onboarding', color: 'text-yellow-400', bg: 'bg-yellow-500/20' },
+  building: { label: 'Building', color: 'text-blue-400', bg: 'bg-blue-500/20' },
+  live: { label: 'Live', color: 'text-green-400', bg: 'bg-green-500/20' },
+  paused: { label: 'Paused', color: 'text-orange-400', bg: 'bg-orange-500/20' },
+  churned: { label: 'Churned', color: 'text-red-400', bg: 'bg-red-500/20' },
 };
 
-// Platform icons
-export const platformIcons = {
-  instagram: { icon: Instagram, color: 'text-pink-500', bg: 'bg-pink-500/10', label: 'Instagram' },
-  facebook: { icon: Facebook, color: 'text-blue-500', bg: 'bg-blue-500/10', label: 'Facebook' },
-  tiktok: { icon: PlayCircle, color: 'text-white', bg: 'bg-black', label: 'TikTok' },
-  linkedin: { icon: Globe, color: 'text-blue-600', bg: 'bg-blue-600/10', label: 'LinkedIn' },
-  twitter: { icon: Hash, color: 'text-sky-500', bg: 'bg-sky-500/10', label: 'X (Twitter)' },
-  snapchat: { icon: Eye, color: 'text-yellow-400', bg: 'bg-yellow-400/10', label: 'Snapchat' },
-  pinterest: { icon: Image, color: 'text-red-500', bg: 'bg-red-500/10', label: 'Pinterest' },
-  twitch: { icon: Video, color: 'text-purple-500', bg: 'bg-purple-500/10', label: 'Twitch' },
-  threads: { icon: MessageSquare, color: 'text-white', bg: 'bg-gray-800', label: 'Threads' },
+export const CHURN_RISK_CONFIG = {
+  low: { label: 'Low', color: 'text-green-400', bg: 'bg-green-500/20' },
+  medium: { label: 'Medium', color: 'text-yellow-400', bg: 'bg-yellow-500/20' },
+  high: { label: 'High', color: 'text-orange-400', bg: 'bg-orange-500/20' },
+  critical: { label: 'Critical', color: 'text-red-400', bg: 'bg-red-500/20' },
 };
 
-// Logo URL
-export const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
+export const CONTENT_STATUS_CONFIG = {
+  draft: { label: 'Draft', color: 'text-gray-400', bg: 'bg-gray-500/20', border: 'border-gray-500' },
+  pending_review: { label: 'Pending', color: 'text-yellow-400', bg: 'bg-yellow-500/20', border: 'border-yellow-500' },
+  approved: { label: 'Approved', color: 'text-green-400', bg: 'bg-green-500/20', border: 'border-green-500' },
+  scheduled: { label: 'Scheduled', color: 'text-blue-400', bg: 'bg-blue-500/20', border: 'border-blue-500' },
+  published: { label: 'Published', color: 'text-purple-400', bg: 'bg-purple-500/20', border: 'border-purple-500' },
+  rejected: { label: 'Rejected', color: 'text-red-400', bg: 'bg-red-500/20', border: 'border-red-500' },
+};
+
+export const CAMPAIGN_STATUS_CONFIG = {
+  planned: { label: 'Planned', color: 'text-gray-400', bg: 'bg-gray-500/20' },
+  active: { label: 'Active', color: 'text-green-400', bg: 'bg-green-500/20' },
+  paused: { label: 'Paused', color: 'text-yellow-400', bg: 'bg-yellow-500/20' },
+  completed: { label: 'Completed', color: 'text-blue-400', bg: 'bg-blue-500/20' },
+};
+
+export const PLATFORM_ICONS = {
+  instagram: { icon: 'Instagram', color: 'text-pink-500', bg: 'bg-pink-500/20' },
+  facebook: { icon: 'Facebook', color: 'text-blue-500', bg: 'bg-blue-500/20' },
+  tiktok: { icon: 'Music', color: 'text-black dark:text-white', bg: 'bg-gray-500/20' },
+  twitter: { icon: 'Twitter', color: 'text-sky-500', bg: 'bg-sky-500/20' },
+  linkedin: { icon: 'Linkedin', color: 'text-blue-600', bg: 'bg-blue-600/20' },
+  youtube: { icon: 'Youtube', color: 'text-red-500', bg: 'bg-red-500/20' },
+};
+
+export const AUTOMATION_CATEGORIES = {
+  upgrade: { label: 'Upgrade', color: 'text-purple-400', bg: 'bg-purple-500/20', icon: 'TrendingUp' },
+  billing: { label: 'Billing', color: 'text-green-400', bg: 'bg-green-500/20', icon: 'CreditCard' },
+  churn: { label: 'Churn', color: 'text-red-400', bg: 'bg-red-500/20', icon: 'AlertTriangle' },
+  upsell: { label: 'Upsell', color: 'text-orange-400', bg: 'bg-orange-500/20', icon: 'Star' },
+  engagement: { label: 'Engagement', color: 'text-blue-400', bg: 'bg-blue-500/20', icon: 'MessageSquare' },
+};
+
+// Default tiers data
+export const DEFAULT_TIERS = [
+  {
+    id: 'starter',
+    name: 'starter',
+    display_name: 'Starter Plan',
+    base_price_min: 250,
+    base_price_max: 350,
+    currency: 'XCD',
+    post_limit: 12,
+    video_limit: 0,
+    campaign_limit: 1,
+    video_allowed: false,
+    automation_allowed: false,
+    ads_allowed: false,
+    features: ['12 posts/month', 'Basic analytics', 'Content calendar', 'Email support'],
+  },
+  {
+    id: 'growth',
+    name: 'growth',
+    display_name: 'Growth Accelerator',
+    base_price_min: 450,
+    base_price_max: 600,
+    currency: 'XCD',
+    post_limit: 30,
+    video_limit: 4,
+    campaign_limit: 3,
+    video_allowed: true,
+    automation_allowed: true,
+    ads_allowed: false,
+    features: ['30 posts/month', '4 videos/month', 'Advanced analytics', 'Campaign management', 'Priority support'],
+  },
+  {
+    id: 'scale',
+    name: 'scale',
+    display_name: 'Scale Enterprise',
+    base_price_min: 750,
+    base_price_max: 1200,
+    currency: 'XCD',
+    post_limit: 50,
+    video_limit: 8,
+    campaign_limit: 10,
+    video_allowed: true,
+    automation_allowed: true,
+    ads_allowed: true,
+    features: ['50 posts/month', '8 videos/month', 'Ad management', 'Dedicated manager', 'Custom integrations'],
+  },
+];
