@@ -1172,20 +1172,12 @@ export default function AdminDashboard() {
         />
 
         <div className="p-4 lg:p-6">
-          {/* Dashboard Tab */}
+          {/* Dashboard Tab - New Master Dashboard */}
           {activeTab === 'dashboard' && (
-            <DashboardSection
-              stats={stats}
-              clients={clients}
-              content={content}
-              leads={leads}
-              messages={messages}
-              pendingApprovals={pendingApprovals}
-              outstandingInvoices={outstandingInvoices}
-              thisWeekPosts={thisWeekPosts}
+            <MasterDashboard
               setActiveTab={setActiveTab}
               setSelectedClient={setSelectedClient}
-              setFilterStatus={setFilterStatus}
+              loadClientDetails={loadClientDetails}
             />
           )}
 
