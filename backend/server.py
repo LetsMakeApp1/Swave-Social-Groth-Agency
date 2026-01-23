@@ -1291,6 +1291,7 @@ async def startup_tasks():
     asyncio.create_task(drip_campaign_scheduler_task())
     asyncio.create_task(payment_reminder_scheduler_task())
     asyncio.create_task(social_listening_scraper_task())
+    asyncio.create_task(automation_rules_scheduler_task())
     logger.info("Background tasks started")
 
 @app.on_event("shutdown")
