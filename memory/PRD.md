@@ -37,7 +37,7 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ---
 
-### Registration Flow Fix - COMPLETE ✅ (Latest)
+### Registration Flow Fix - COMPLETE ✅
 
 **Issue:** Clients signing up directly (via signup button) bypassed the assessment questionnaire and had no onboarding information.
 
@@ -50,6 +50,23 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 | File | Change |
 |------|--------|
 | `/app/frontend/src/pages/RegisterPage.jsx` | New design with assessment CTA + redirect to `/assessment` after signup |
+
+---
+
+### UX Improvements - COMPLETE ✅ (Latest)
+
+**Issues Fixed:**
+1. **Scroll Position** - Pages now scroll to top on navigation (previously kept scroll position from previous page)
+2. **Edit Post AI Functions** - Added "Generate Caption" and "Generate Hashtags" to edit post modal
+3. **Emoji Picker** - Added popular emoji picker with 500+ emojis organized by category (Recent, Smileys, Gestures, Hearts, Celebration, Business, Social, Nature, Food, Symbols)
+
+**Files Created/Modified:**
+| File | Change |
+|------|--------|
+| `/app/frontend/src/components/ScrollToTop.jsx` | NEW - Scrolls to top on route change |
+| `/app/frontend/src/components/ui/emoji-picker.jsx` | NEW - Full emoji picker with categories, search, recent emojis |
+| `/app/frontend/src/App.js` | Added ScrollToTop component |
+| `/app/frontend/src/components/admin/ContentSection.jsx` | Added emoji picker + AI functions to edit modal |
 
 **Files Modified:**
 | File | Change |
