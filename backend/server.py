@@ -970,6 +970,9 @@ def generate_reminder_email_html(reminder_type, client_name, invoice_number, amo
 
 async def payment_reminder_scheduler_task():
     """Send automated payment reminder emails for upcoming and overdue invoices"""
+    # Wait 2 minutes before starting to let server fully initialize
+    await asyncio.sleep(120)
+    
     while True:
         try:
             # Get notification settings
@@ -992,7 +995,15 @@ async def payment_reminder_scheduler_task():
                 "status": {"$in": ["pending", "unpaid", "overdue"]}
             }, {"_id": 0}).to_list(500)
             
+            emails_sent_this_run = 0
+            max_emails_per_run = 50  # Limit emails per scheduler run
+            
             for invoice in invoices:
+                # Rate limiting: max 50 emails per run, 1 per second
+                if emails_sent_this_run >= max_emails_per_run:
+                    logger.info(f"Rate limit reached: {emails_sent_this_run} emails sent this run")
+                    break
+                
                 due_date_str = invoice.get("due_date")
                 if not due_date_str:
                     continue
@@ -1042,6 +1053,10 @@ async def payment_reminder_scheduler_task():
                 
                 if should_send and RESEND_API_KEY:
                     try:
+                        # Rate limiting: wait 1 second between emails (Resend limit is 2/sec)
+                        if emails_sent_this_run > 0:
+                            await asyncio.sleep(1)
+                        
                         # Build payment link
                         payment_link = ""
                         if include_payment_link:
