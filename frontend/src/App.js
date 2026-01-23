@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "./components/ui/sonner";
+import ScrollToTop from "./components/ScrollToTop";
 import HomePage from "./pages/HomePage";
 import QuizEditPage from "./pages/QuizEditPage";
 import ResultsPage from "./pages/ResultsPage";
@@ -25,6 +26,7 @@ function App() {
       <AuthProvider>
         <div className="App noise-overlay">
           <BrowserRouter>
+            <ScrollToTop />
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/quiz" element={<Navigate to="/assessment" replace />} />
