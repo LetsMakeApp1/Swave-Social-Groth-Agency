@@ -38,6 +38,129 @@ FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
 if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
 
+# ============== WELCOME EMAIL ==============
+
+async def send_welcome_email(email: str, business_name: str, password: str, tier: str):
+    """Send welcome email to new clients with login credentials"""
+    if not RESEND_API_KEY:
+        logger.warning("RESEND_API_KEY not set, skipping welcome email")
+        return
+    
+    dashboard_url = f"{FRONTEND_URL}/login"
+    
+    # Create beautiful HTML email
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="margin: 0; padding: 0; background-color: #0a0a0f; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #0a0a0f; padding: 40px 20px;">
+            <tr>
+                <td align="center">
+                    <table width="600" cellpadding="0" cellspacing="0" style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5);">
+                        <!-- Header -->
+                        <tr>
+                            <td style="background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%); padding: 40px; text-align: center;">
+                                <h1 style="color: white; margin: 0; font-size: 32px; font-weight: 700;">🚀 Welcome to SWAVE!</h1>
+                                <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0; font-size: 16px;">Your Growth Journey Starts Now</p>
+                            </td>
+                        </tr>
+                        
+                        <!-- Content -->
+                        <tr>
+                            <td style="padding: 40px;">
+                                <p style="color: #ffffff; font-size: 18px; margin: 0 0 20px 0;">Hi <strong>{business_name}</strong>,</p>
+                                <p style="color: #a0a0a0; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0;">
+                                    Thank you for choosing SWAVE! Your <strong style="color: #ff6b6b;">{tier.capitalize()} Plan</strong> account is ready. 
+                                    Here are your login credentials to access your Growth Cockpit:
+                                </p>
+                                
+                                <!-- Credentials Box -->
+                                <table width="100%" cellpadding="0" cellspacing="0" style="background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.3); border-radius: 12px; margin-bottom: 30px;">
+                                    <tr>
+                                        <td style="padding: 25px;">
+                                            <p style="color: #a0a0a0; font-size: 14px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">Email</p>
+                                            <p style="color: #ffffff; font-size: 18px; margin: 0 0 20px 0; font-family: monospace; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 6px;">{email}</p>
+                                            <p style="color: #a0a0a0; font-size: 14px; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 1px;">Password</p>
+                                            <p style="color: #ffffff; font-size: 18px; margin: 0; font-family: monospace; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 6px;">{password}</p>
+                                        </td>
+                                    </tr>
+                                </table>
+                                
+                                <!-- CTA Button -->
+                                <table width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td align="center">
+                                            <a href="{dashboard_url}" style="display: inline-block; background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%); color: white; text-decoration: none; padding: 16px 40px; border-radius: 50px; font-size: 16px; font-weight: 600; box-shadow: 0 4px 15px rgba(255,107,107,0.4);">
+                                                Access Your Dashboard →
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </table>
+                                
+                                <!-- What's Next -->
+                                <div style="margin-top: 40px; padding-top: 30px; border-top: 1px solid rgba(255,255,255,0.1);">
+                                    <p style="color: #ffffff; font-size: 16px; font-weight: 600; margin: 0 0 15px 0;">What's Next?</p>
+                                    <table cellpadding="0" cellspacing="0">
+                                        <tr>
+                                            <td style="padding: 8px 0;">
+                                                <span style="color: #ff6b6b; margin-right: 10px;">✓</span>
+                                                <span style="color: #a0a0a0;">Complete your onboarding tour</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 8px 0;">
+                                                <span style="color: #ff6b6b; margin-right: 10px;">✓</span>
+                                                <span style="color: #a0a0a0;">Review and approve content from your team</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 8px 0;">
+                                                <span style="color: #ff6b6b; margin-right: 10px;">✓</span>
+                                                <span style="color: #a0a0a0;">Track your growth analytics</span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- Footer -->
+                        <tr>
+                            <td style="background: rgba(0,0,0,0.3); padding: 25px; text-align: center;">
+                                <p style="color: #666; font-size: 14px; margin: 0;">
+                                    Questions? Reply to this email or reach out via your dashboard.
+                                </p>
+                                <p style="color: #444; font-size: 12px; margin: 15px 0 0 0;">
+                                    © 2025 SWAVE Services. Growing businesses, one post at a time.
+                                </p>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+    """
+    
+    try:
+        result = resend.Emails.send({
+            "from": SENDER_EMAIL,
+            "to": [email],
+            "subject": f"🚀 Welcome to SWAVE, {business_name}! Your Login Credentials",
+            "html": html_content
+        })
+        logger.info(f"Welcome email sent to {email}: {result}")
+        return result
+    except Exception as e:
+        logger.error(f"Failed to send welcome email to {email}: {e}")
+        # Don't raise - we don't want registration to fail if email fails
+        return None
+
 security = HTTPBearer(auto_error=False)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
