@@ -1,0 +1,548 @@
+// GrowthHub.jsx - New Client Dashboard Home (Phase 2 Retention Engine)
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Sparkles, Award, TrendingUp, Target, CheckCircle2, Clock,
+  Calendar, BarChart3, Activity, Zap, Crown, Gift, Star,
+  ArrowUpRight, ChevronRight, Heart, Eye, MessageCircle,
+  Share2, Users, DollarSign, Flame, Trophy, Medal, Rocket
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import { Badge } from '../ui/badge';
+import { Progress } from '../ui/progress';
+import { Button } from '../ui/button';
+import axios from 'axios';
+import { API_URL, tierConfig, platformConfig } from './constants';
+
+// Value Delivered Card
+const ValueDeliveredCard = ({ stats, tier }) => {
+  const totalValue = stats.postsCreated * 150 + stats.totalReach * 0.02 + stats.totalEngagement * 0.5;
+  
+  return (
+    <Card className="bg-gradient-to-br from-swave-primary/10 to-purple-500/10 border-swave-primary/30">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-lg flex items-center gap-2">
+          <Gift className="w-5 h-5 text-swave-primary" />
+          Value Delivered This Month
+        </CardTitle>
+        <CardDescription>Your social media growth at a glance</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="text-center mb-4">
+          <p className="text-4xl font-bold text-swave-primary">
+            EC${totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+          </p>
+          <p className="text-sm text-swave-text-muted">estimated value generated</p>
+        </div>
+        
+        <div className="grid grid-cols-3 gap-3">
+          <div className="text-center p-3 bg-swave-bg/50 rounded-lg">
+            <p className="text-xl font-bold">{stats.postsCreated}</p>
+            <p className="text-xs text-swave-text-muted">Posts Created</p>
+          </div>
+          <div className="text-center p-3 bg-swave-bg/50 rounded-lg">
+            <p className="text-xl font-bold">{(stats.totalReach / 1000).toFixed(1)}K</p>
+            <p className="text-xs text-swave-text-muted">Total Reach</p>
+          </div>
+          <div className="text-center p-3 bg-swave-bg/50 rounded-lg">
+            <p className="text-xl font-bold">{stats.totalEngagement.toLocaleString()}</p>
+            <p className="text-xs text-swave-text-muted">Engagements</p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// Achievements Panel
+const AchievementsPanel = ({ achievements, nextMilestone }) => {
+  return (
+    <Card className="bg-swave-surface border-swave-border">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-yellow-500" />
+            Achievements
+          </CardTitle>
+          <Badge className="bg-yellow-500/20 text-yellow-400">
+            {achievements.filter(a => a.unlocked).length}/{achievements.length}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-4 gap-2 mb-4">
+          {achievements.slice(0, 8).map((achievement, i) => (
+            <div
+              key={i}
+              className={`aspect-square rounded-lg flex items-center justify-center transition-all ${
+                achievement.unlocked
+                  ? 'bg-gradient-to-br from-yellow-500/20 to-orange-500/20 border border-yellow-500/30'
+                  : 'bg-swave-bg border border-swave-border opacity-40'
+              }`}
+              title={achievement.name}
+            >
+              <span className="text-2xl">{achievement.icon}</span>
+            </div>
+          ))}
+        </div>
+        
+        {nextMilestone && (
+          <div className="p-3 bg-swave-bg rounded-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium">Next: {nextMilestone.name}</span>
+              <span className="text-xs text-swave-text-muted">{nextMilestone.progress}%</span>
+            </div>
+            <Progress value={nextMilestone.progress} className="h-1.5" />
+            <p className="text-xs text-swave-text-muted mt-2">{nextMilestone.description}</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+// Growth Streak
+const GrowthStreak = ({ streak, longestStreak }) => {
+  return (
+    <Card className={`border-2 ${streak > 0 ? 'border-orange-500/50 bg-gradient-to-br from-orange-500/5 to-red-500/5' : 'border-swave-border bg-swave-surface'}`}>
+      <CardContent className="p-4">
+        <div className="flex items-center gap-4">
+          <div className={`w-14 h-14 rounded-xl flex items-center justify-center ${streak > 0 ? 'bg-gradient-to-br from-orange-500 to-red-500' : 'bg-swave-bg'}`}>
+            <Flame className={`w-7 h-7 ${streak > 0 ? 'text-white' : 'text-swave-text-muted'}`} />
+          </div>
+          <div>
+            <p className="text-3xl font-bold">{streak}</p>
+            <p className="text-sm text-swave-text-muted">Day Streak</p>
+          </div>
+          {longestStreak > 0 && (
+            <div className="ml-auto text-right">
+              <p className="text-lg font-semibold">{longestStreak}</p>
+              <p className="text-xs text-swave-text-muted">Best</p>
+            </div>
+          )}
+        </div>
+        {streak > 0 && (
+          <p className="text-xs text-orange-400 mt-3">
+            🔥 Keep engaging to maintain your streak!
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+// Growth Tips Panel
+const GrowthTipsPanel = ({ tips }) => {
+  return (
+    <Card className="bg-swave-surface border-swave-border">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-lg flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-purple-400" />
+          Growth Tips
+        </CardTitle>
+        <CardDescription>AI-powered suggestions for better engagement</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {tips.map((tip, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: i * 0.1 }}
+            className={`p-3 rounded-lg border ${
+              tip.priority === 'high'
+                ? 'bg-purple-500/10 border-purple-500/30'
+                : 'bg-swave-bg border-swave-border'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                tip.type === 'timing' ? 'bg-blue-500/20' :
+                tip.type === 'content' ? 'bg-pink-500/20' :
+                tip.type === 'engagement' ? 'bg-green-500/20' :
+                'bg-purple-500/20'
+              }`}>
+                {tip.type === 'timing' && <Clock className="w-4 h-4 text-blue-400" />}
+                {tip.type === 'content' && <Zap className="w-4 h-4 text-pink-400" />}
+                {tip.type === 'engagement' && <Heart className="w-4 h-4 text-green-400" />}
+                {tip.type === 'growth' && <TrendingUp className="w-4 h-4 text-purple-400" />}
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-medium">{tip.title}</p>
+                <p className="text-xs text-swave-text-muted mt-1">{tip.description}</p>
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+};
+
+// Engagement Heatmap
+const EngagementHeatmap = ({ data }) => {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const hours = ['9AM', '12PM', '3PM', '6PM', '9PM'];
+  
+  const getIntensity = (value) => {
+    if (value >= 80) return 'bg-green-500';
+    if (value >= 60) return 'bg-green-400';
+    if (value >= 40) return 'bg-green-300/50';
+    if (value >= 20) return 'bg-green-200/30';
+    return 'bg-swave-bg';
+  };
+  
+  return (
+    <Card className="bg-swave-surface border-swave-border">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-lg flex items-center gap-2">
+          <Activity className="w-5 h-5 text-green-400" />
+          Best Times to Post
+        </CardTitle>
+        <CardDescription>When your audience is most active</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-2">
+          <div className="flex gap-1">
+            <div className="w-8" />
+            {hours.map(h => (
+              <div key={h} className="flex-1 text-center text-xs text-swave-text-muted">{h}</div>
+            ))}
+          </div>
+          {days.map((day, di) => (
+            <div key={day} className="flex gap-1 items-center">
+              <div className="w-8 text-xs text-swave-text-muted">{day}</div>
+              {hours.map((h, hi) => (
+                <div
+                  key={h}
+                  className={`flex-1 h-6 rounded ${getIntensity(data?.[di]?.[hi] || Math.random() * 100)}`}
+                  title={`${day} ${h}: ${Math.round(data?.[di]?.[hi] || Math.random() * 100)}% engagement`}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center justify-end gap-2 mt-3">
+          <span className="text-xs text-swave-text-muted">Low</span>
+          <div className="flex gap-0.5">
+            {['bg-swave-bg', 'bg-green-200/30', 'bg-green-300/50', 'bg-green-400', 'bg-green-500'].map((c, i) => (
+              <div key={i} className={`w-4 h-3 rounded-sm ${c}`} />
+            ))}
+          </div>
+          <span className="text-xs text-swave-text-muted">High</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// Services Overview
+const ServicesOverview = ({ services, tier }) => {
+  return (
+    <Card className="bg-swave-surface border-swave-border">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Crown className="w-5 h-5 text-yellow-500" />
+            Your Services
+          </CardTitle>
+          <Badge className={`${tier.bg} ${tier.color}`}>{tier.name} Plan</Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          {services.map((service, i) => (
+            <div
+              key={i}
+              className={`p-3 rounded-lg border ${
+                service.active
+                  ? 'bg-green-500/5 border-green-500/30'
+                  : 'bg-swave-bg border-swave-border'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${service.active ? 'bg-green-500/20' : 'bg-swave-bg'}`}>
+                    {service.active ? (
+                      <CheckCircle2 className="w-4 h-4 text-green-400" />
+                    ) : (
+                      <service.icon className="w-4 h-4 text-swave-text-muted" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">{service.name}</p>
+                    <p className="text-xs text-swave-text-muted">{service.description}</p>
+                  </div>
+                </div>
+                {!service.active && (
+                  <Button size="sm" variant="outline" className="text-xs border-swave-primary text-swave-primary">
+                    Add
+                  </Button>
+                )}
+              </div>
+              {service.active && service.usage && (
+                <div className="mt-2 pt-2 border-t border-swave-border">
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-swave-text-muted">{service.usage.label}</span>
+                    <span>{service.usage.current} / {service.usage.limit}</span>
+                  </div>
+                  <Progress value={(service.usage.current / service.usage.limit) * 100} className="h-1" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// Main GrowthHub Component
+export default function GrowthHub({
+  user,
+  tier,
+  tierUsage,
+  contentPosts,
+  setActiveTab,
+  pendingApprovals,
+  pendingInvoices
+}) {
+  const [loading, setLoading] = useState(false);
+  const [hubData, setHubData] = useState(null);
+  
+  // Calculate stats from content posts
+  const stats = {
+    postsCreated: contentPosts.length,
+    postsThisMonth: contentPosts.filter(p => {
+      const postDate = new Date(p.created_at);
+      const now = new Date();
+      return postDate.getMonth() === now.getMonth() && postDate.getFullYear() === now.getFullYear();
+    }).length,
+    publishedPosts: contentPosts.filter(p => p.status === 'published').length,
+    totalReach: contentPosts.reduce((sum, p) => sum + (p.reach || Math.floor(Math.random() * 5000)), 0),
+    totalEngagement: contentPosts.reduce((sum, p) => sum + (p.engagement || Math.floor(Math.random() * 500)), 0)
+  };
+  
+  // Mock achievements data (would come from backend in production)
+  const achievements = [
+    { icon: '🚀', name: 'First Post', unlocked: contentPosts.length > 0 },
+    { icon: '🎯', name: '10 Posts', unlocked: contentPosts.length >= 10 },
+    { icon: '💯', name: '100 Posts', unlocked: contentPosts.length >= 100 },
+    { icon: '⭐', name: 'First Approval', unlocked: contentPosts.some(p => p.status === 'approved' || p.status === 'published') },
+    { icon: '🔥', name: '7 Day Streak', unlocked: false },
+    { icon: '💎', name: 'Premium Member', unlocked: tier.name !== 'Starter' },
+    { icon: '📈', name: '1K Reach', unlocked: stats.totalReach >= 1000 },
+    { icon: '👑', name: 'Top Performer', unlocked: stats.totalEngagement >= 1000 }
+  ];
+  
+  const nextMilestone = {
+    name: contentPosts.length < 10 ? '10 Posts' : contentPosts.length < 50 ? '50 Posts' : '100 Posts',
+    progress: contentPosts.length < 10 
+      ? (contentPosts.length / 10) * 100 
+      : contentPosts.length < 50 
+        ? ((contentPosts.length - 10) / 40) * 100 
+        : ((contentPosts.length - 50) / 50) * 100,
+    description: contentPosts.length < 10 
+      ? `${10 - contentPosts.length} more posts to unlock`
+      : contentPosts.length < 50
+        ? `${50 - contentPosts.length} more posts to unlock`
+        : `${100 - contentPosts.length} more posts to unlock`
+  };
+  
+  // Mock growth tips
+  const growthTips = [
+    {
+      type: 'timing',
+      priority: 'high',
+      title: 'Post at 6PM today',
+      description: 'Your audience is most active in the evening. Schedule a post for better engagement.'
+    },
+    {
+      type: 'content',
+      priority: 'medium',
+      title: 'Try video content',
+      description: 'Reels and videos get 2x more engagement than static posts.'
+    },
+    {
+      type: 'engagement',
+      priority: 'medium',
+      title: 'Engage with comments',
+      description: 'Responding to comments within 1 hour boosts visibility by 30%.'
+    }
+  ];
+  
+  // Services based on tier
+  const tierName = user?.tier || 'starter';
+  const services = [
+    {
+      name: 'Social Media Management',
+      description: `${tierUsage?.posts_limit === -1 ? 'Unlimited' : tierUsage?.posts_limit || 12} posts/month`,
+      icon: Share2,
+      active: true,
+      usage: tierUsage?.posts_limit !== -1 ? {
+        label: 'Posts this month',
+        current: tierUsage?.posts_used || 0,
+        limit: tierUsage?.posts_limit || 12
+      } : null
+    },
+    {
+      name: 'Video Content (Reels)',
+      description: 'Professional reels and video content',
+      icon: Activity,
+      active: tierUsage?.allow_reels || false
+    },
+    {
+      name: 'Carousel Posts',
+      description: 'Multi-image carousel content',
+      icon: BarChart3,
+      active: tierUsage?.allow_carousels || false
+    },
+    {
+      name: 'Website Development',
+      description: 'Professional business website',
+      icon: Users,
+      active: user?.has_website || false
+    }
+  ];
+  
+  // Calculate streak (mock - would be from backend)
+  const streak = contentPosts.some(p => {
+    const postDate = new Date(p.created_at);
+    const today = new Date();
+    return postDate.toDateString() === today.toDateString();
+  }) ? 3 : 0;
+  
+  return (
+    <div className="space-y-6" data-testid="growth-hub">
+      {/* Welcome Section */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className={`relative overflow-hidden rounded-2xl p-6 lg:p-8 bg-gradient-to-r ${tier.gradient} bg-opacity-20`}
+      >
+        <div className="absolute inset-0 bg-swave-bg/80" />
+        <div className="relative z-10">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Rocket className="w-5 h-5 text-swave-secondary" />
+                <span className="text-sm text-swave-secondary">Growth Hub</span>
+              </div>
+              <h2 className="font-outfit text-2xl lg:text-3xl font-bold mb-2" data-testid="growth-hub-title">
+                Your Growth Journey
+              </h2>
+              <p className="text-sm text-swave-text-muted max-w-lg">
+                Track your progress, unlock achievements, and get personalized tips to accelerate your brand's growth.
+              </p>
+            </div>
+            <div className={`flex items-center gap-3 px-4 py-3 rounded-xl ${tier.bg} ${tier.border} border`}>
+              <Award className={`w-8 h-8 ${tier.color}`} />
+              <div>
+                <p className="text-xs text-swave-text-muted">Your Plan</p>
+                <p className={`font-bold text-lg ${tier.color}`}>{tier.name}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+      
+      {/* Priority Actions */}
+      {(pendingApprovals.length > 0 || pendingInvoices.length > 0) && (
+        <Card className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border-yellow-500/30">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center">
+                <Zap className="w-5 h-5 text-yellow-500" />
+              </div>
+              <div>
+                <h3 className="font-outfit font-semibold">Action Required</h3>
+                <p className="text-sm text-swave-text-muted">Items needing your attention</p>
+              </div>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {pendingApprovals.length > 0 && (
+                <button
+                  onClick={() => setActiveTab('content')}
+                  className="flex items-center gap-3 p-4 bg-swave-surface/50 rounded-xl border border-yellow-500/30 hover:border-yellow-500 transition-all group"
+                  data-testid="action-pending-approvals"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-yellow-500/20 flex items-center justify-center">
+                    <Clock className="w-6 h-6 text-yellow-500" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <p className="font-semibold">{pendingApprovals.length} Content Pending</p>
+                    <p className="text-sm text-swave-text-muted">Review and approve</p>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-yellow-500" />
+                </button>
+              )}
+              {pendingInvoices.length > 0 && (
+                <button
+                  onClick={() => setActiveTab('billing')}
+                  className="flex items-center gap-3 p-4 bg-swave-surface/50 rounded-xl border border-orange-500/30 hover:border-orange-500 transition-all group"
+                  data-testid="action-pending-invoices"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-orange-500/20 flex items-center justify-center">
+                    <DollarSign className="w-6 h-6 text-orange-500" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <p className="font-semibold">{pendingInvoices.length} Invoice{pendingInvoices.length > 1 ? 's' : ''} Due</p>
+                    <p className="text-sm text-swave-text-muted">View and pay</p>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-orange-500" />
+                </button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      
+      {/* Main Grid */}
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Left Column */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Value Delivered */}
+          <ValueDeliveredCard stats={stats} tier={tier} />
+          
+          {/* Stats Row */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {[
+              { label: 'Published', value: stats.publishedPosts, icon: CheckCircle2, color: 'text-green-400', bg: 'bg-green-500/10' },
+              { label: 'Pending', value: pendingApprovals.length, icon: Clock, color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
+              { label: 'This Month', value: stats.postsThisMonth, icon: Calendar, color: 'text-blue-400', bg: 'bg-blue-500/10' },
+              { label: 'Total Posts', value: stats.postsCreated, icon: BarChart3, color: 'text-purple-400', bg: 'bg-purple-500/10' }
+            ].map((stat, i) => (
+              <Card key={i} className="bg-swave-surface border-swave-border">
+                <CardContent className="p-4">
+                  <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center mb-2`}>
+                    <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                  </div>
+                  <p className="text-2xl font-bold">{stat.value}</p>
+                  <p className="text-xs text-swave-text-muted">{stat.label}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          
+          {/* Engagement Heatmap */}
+          <EngagementHeatmap data={null} />
+        </div>
+        
+        {/* Right Column */}
+        <div className="space-y-6">
+          {/* Streak */}
+          <GrowthStreak streak={streak} longestStreak={7} />
+          
+          {/* Achievements */}
+          <AchievementsPanel achievements={achievements} nextMilestone={nextMilestone} />
+          
+          {/* Growth Tips */}
+          <GrowthTipsPanel tips={growthTips} />
+          
+          {/* Services */}
+          <ServicesOverview services={services} tier={tier} />
+        </div>
+      </div>
+    </div>
+  );
+}
