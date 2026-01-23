@@ -255,8 +255,56 @@ export const ClientsSection = ({
               <Badge className={`${statusConfig[selectedClient.onboarding?.status]?.bg} ${statusConfig[selectedClient.onboarding?.status]?.text}`}>
                 {statusConfig[selectedClient.onboarding?.status]?.label || 'New'}
               </Badge>
+              {/* Delete Client Button */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowDeleteConfirm(selectedClient.client?.id)}
+                className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                data-testid="delete-client-btn"
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
             </div>
           </div>
+          
+          {/* Delete Confirmation */}
+          {showDeleteConfirm === selectedClient.client?.id && (
+            <div className="mt-4 p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
+              <p className="text-sm text-red-400 font-medium mb-3">
+                Are you sure you want to delete "{selectedClient.client?.business_name}"?
+              </p>
+              <p className="text-xs text-swave-text-muted mb-4">
+                This will permanently remove the client and all their data including posts, invoices, and messages.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setShowDeleteConfirm(null)}
+                  className="border-swave-border"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => handleDeleteClient(selectedClient.client?.id, selectedClient.client?.business_name)}
+                  disabled={deletingClient === selectedClient.client?.id}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                  data-testid="confirm-delete-client-btn"
+                >
+                  {deletingClient === selectedClient.client?.id ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    'Yes, Delete Client'
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
         </CardHeader>
         <CardContent>
           <Tabs value={clientDetailTab} onValueChange={setClientDetailTab}>
