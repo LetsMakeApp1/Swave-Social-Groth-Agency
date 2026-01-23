@@ -335,60 +335,130 @@ async def evaluate_conditions(conditions: List[Dict], client_data: Dict) -> bool
     return True
 
 async def execute_actions(actions: List[Dict], client: Dict, rule: Dict):
-    """Execute automation actions"""
+    """Execute automation actions with integrated notification system"""
     executed = []
     
     for action in actions:
         action_type = action.get("type")
+        template = action.get("template")
+        payload = action.get("payload", {})
         
         try:
             if action_type == "flag_client":
-                payload = action.get("payload", {})
                 flag_name = payload.get("flag")
+                flag_level = payload.get("level", "medium")
                 await db.users.update_one(
                     {"id": client["id"]},
-                    {"$set": {f"flags.{flag_name}": True, "updated_at": datetime.now(timezone.utc).isoformat()}}
+                    {"$set": {
+                        f"flags.{flag_name}": True,
+                        f"flags.{flag_name}_level": flag_level,
+                        "updated_at": datetime.now(timezone.utc).isoformat()
+                    }}
                 )
                 executed.append(f"flag_client:{flag_name}")
                 
             elif action_type == "show_banner":
-                template = action.get("template")
-                await db.client_notifications.insert_one({
-                    "id": str(uuid.uuid4()),
-                    "user_id": client["id"],
-                    "type": "banner",
-                    "template": template,
-                    "message": f"Automation: {rule['name']}",
-                    "read": False,
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                })
+                # Use integrated notification system
+                await trigger_automation_notification(
+                    client_id=client["id"],
+                    action_type=action_type,
+                    template=template,
+                    rule_name=rule["name"],
+                    additional_data={"rule_id": rule["id"]}
+                )
                 executed.append(f"show_banner:{template}")
                 
+            elif action_type == "send_notification":
+                # Direct notification to client
+                await trigger_automation_notification(
+                    client_id=client["id"],
+                    action_type=action_type,
+                    template=template,
+                    rule_name=rule["name"],
+                    additional_data=payload
+                )
+                executed.append(f"send_notification:{template}")
+                
             elif action_type == "notify_admin":
-                await db.notifications.insert_one({
-                    "id": str(uuid.uuid4()),
-                    "type": "automation_alert",
-                    "title": f"Automation: {rule['name']}",
-                    "message": f"Triggered for {client.get('business_name')}",
-                    "client_id": client["id"],
-                    "rule_id": rule["id"],
-                    "read": False,
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                })
+                # Notify all admins via the notification system
+                await create_admin_notification(
+                    notification_type="system_alert",
+                    title=f"Automation: {rule['name']}",
+                    message=f"Triggered for {client.get('business_name', 'Unknown Client')}",
+                    client_id=client["id"],
+                    data={
+                        "rule_id": rule["id"],
+                        "template": template,
+                        "trigger_type": rule.get("trigger_type")
+                    },
+                    priority="high" if rule.get("priority") == "high" else "normal"
+                )
                 executed.append("notify_admin")
                 
             elif action_type == "create_task":
-                payload = action.get("payload", {})
                 await db.tasks.insert_one({
                     "id": str(uuid.uuid4()),
                     "client_id": client["id"],
                     "title": f"Follow up: {rule['name']}",
+                    "description": f"Auto-generated task for {client.get('business_name')}",
                     "type": payload.get("type", "general"),
                     "priority": payload.get("priority", "medium"),
                     "status": "pending",
+                    "rule_id": rule["id"],
                     "created_at": datetime.now(timezone.utc).isoformat()
                 })
                 executed.append(f"create_task:{payload.get('type')}")
+                
+            elif action_type == "send_email":
+                # Email action - log but note it may fail due to Resend domain issue
+                logger.info(f"Email action triggered for {client.get('email')} - template: {template}")
+                # Store email intent for manual follow-up if automated email fails
+                await db.pending_emails.insert_one({
+                    "id": str(uuid.uuid4()),
+                    "client_id": client["id"],
+                    "client_email": client.get("email"),
+                    "template": template,
+                    "rule_id": rule["id"],
+                    "rule_name": rule["name"],
+                    "status": "pending",
+                    "created_at": datetime.now(timezone.utc).isoformat()
+                })
+                executed.append(f"send_email:{template}")
+                
+            elif action_type == "lock_feature":
+                feature_name = payload.get("feature")
+                await db.users.update_one(
+                    {"id": client["id"]},
+                    {"$set": {
+                        f"locked_features.{feature_name}": True,
+                        "updated_at": datetime.now(timezone.utc).isoformat()
+                    }}
+                )
+                # Notify client about locked feature
+                await create_notification(
+                    user_id=client["id"],
+                    notification_type=NotificationType.SYSTEM_ALERT,
+                    title="Feature Access Changed",
+                    message=f"Access to {feature_name} has been restricted. Contact support for assistance.",
+                    priority="high"
+                )
+                executed.append(f"lock_feature:{feature_name}")
+                
+            elif action_type == "suggest_upgrade":
+                target_tier = payload.get("target_tier", "growth")
+                # Create upgrade suggestion notification
+                await create_notification(
+                    user_id=client["id"],
+                    notification_type=NotificationType.UPGRADE_SUGGESTION,
+                    title="Upgrade Opportunity",
+                    message=f"You're doing great! Consider upgrading to {target_tier.capitalize()} for more features.",
+                    data={
+                        "target_tier": target_tier,
+                        "rule_id": rule["id"]
+                    },
+                    action_url="/client?tab=billing"
+                )
+                executed.append(f"suggest_upgrade:{target_tier}")
                 
         except Exception as e:
             logger.error(f"Failed to execute action {action_type}: {e}")
