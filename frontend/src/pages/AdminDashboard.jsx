@@ -39,7 +39,9 @@ import {
   ClientsSection, 
   SocialListeningSection,
   WhatsAppPanel,
-  MasterDashboard
+  MasterDashboard,
+  CampaignsSection,
+  AutomationsSection
 } from '../components/admin';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
