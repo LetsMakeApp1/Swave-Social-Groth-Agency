@@ -318,7 +318,12 @@ const CreatePostModal = ({
                 />
               </div>
               <div>
-                <Label className={`text-xs ${postValidation.content ? 'text-red-400' : ''}`}>Caption *</Label>
+                <div className="flex items-center justify-between">
+                  <Label className={`text-xs ${postValidation.content ? 'text-red-400' : ''}`}>Caption *</Label>
+                  <EmojiPicker 
+                    onEmojiSelect={(emoji) => setNewPost({...newPost, content: newPost.content + emoji})}
+                  />
+                </div>
                 <Textarea
                   value={newPost.content}
                   onChange={(e) => { setNewPost({...newPost, content: e.target.value}); setPostValidation(v => ({...v, content: false})); }}
