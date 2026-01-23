@@ -18,3 +18,5 @@ export { DesktopSidebar, MobileSidebar, AdminHeader, MediaPreviewModal } from '.
 export { default as MasterDashboard } from './MasterDashboard';
 export { CampaignsSection } from './CampaignsSection';
 export { AutomationsSection } from './AutomationsSection';
+export { ClientProfileSection } from './ClientProfileSection';
+export { CampaignNotificationBell, CampaignNotificationsPanel } from './CampaignNotifications';
