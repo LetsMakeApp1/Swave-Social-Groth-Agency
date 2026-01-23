@@ -1098,6 +1098,9 @@ async def payment_reminder_scheduler_task():
                             "html": html_content
                         })
                         
+                        # Increment counter for rate limiting
+                        emails_sent_this_run += 1
+                        
                         # Update invoice with reminder info
                         update_data = {
                             "last_reminder_sent": datetime.now(timezone.utc).isoformat(),
@@ -1113,10 +1116,13 @@ async def payment_reminder_scheduler_task():
                             {"$set": update_data}
                         )
                         
-                        logger.info(f"Payment reminder sent for invoice {invoice.get('invoice_number')} to {client_email}")
+                        logger.info(f"Payment reminder sent for invoice {invoice.get('invoice_number')} to {client_email} ({emails_sent_this_run}/{max_emails_per_run})")
                         
                     except Exception as e:
                         logger.error(f"Failed to send payment reminder: {e}")
+            
+            if emails_sent_this_run > 0:
+                logger.info(f"Payment reminder run complete: {emails_sent_this_run} emails sent")
             
         except Exception as e:
             logger.error(f"Payment reminder scheduler error: {e}")
