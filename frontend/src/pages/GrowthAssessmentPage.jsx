@@ -83,7 +83,8 @@ const WEBSITE_STATUS = [
   { value: 'outdated', label: 'Outdated', desc: 'Looks old, needs refresh', urgency: 'high' },
   { value: 'basic', label: 'Basic but works', desc: 'Has info but no leads', urgency: 'medium' },
   { value: 'good', label: 'Good website', desc: 'Modern and gets some leads', urgency: 'low' },
-  { value: 'excellent', label: 'Excellent', desc: 'Optimized and converting well', urgency: 'none' }
+  { value: 'excellent', label: 'Excellent', desc: 'Optimized and converting well', urgency: 'none' },
+  { value: 'not_needed', label: 'Don\'t need one', desc: 'I prefer social media only', urgency: 'none' }
 ];
 
 // Social media platforms
