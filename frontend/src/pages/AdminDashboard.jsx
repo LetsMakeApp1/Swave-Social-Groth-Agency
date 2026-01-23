@@ -1225,6 +1225,8 @@ export default function AdminDashboard() {
               setContentView={setContentView}
               contentFilter={contentFilter}
               setContentFilter={setContentFilter}
+              clientFilter={clientFilter}
+              setClientFilter={setClientFilter}
               filteredContent={filteredContent}
               loadAllData={loadAllData}
               aiOptimizeFor={aiOptimizeFor}
