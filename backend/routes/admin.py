@@ -912,6 +912,54 @@ async def send_test_email(request: TestEmailRequest, admin: dict = Depends(requi
         raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
 
 
+class ResendWelcomeEmailRequest(BaseModel):
+    client_id: str
+    temp_password: Optional[str] = None  # Optional: Generate new password if not provided
+
+@router.post("/admin/resend-welcome-email")
+async def resend_welcome_email(request: ResendWelcomeEmailRequest, admin: dict = Depends(require_admin)):
+    """Resend welcome email to a client with login credentials"""
+    
+    if not RESEND_API_KEY:
+        raise HTTPException(status_code=500, detail="Email service not configured. Please add RESEND_API_KEY to environment.")
+    
+    # Get the client
+    client = await db.users.find_one({"id": request.client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    # Generate a new temporary password if not provided
+    import secrets
+    import string
+    temp_password = request.temp_password or ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(12))
+    
+    # Update the client's password
+    import bcrypt
+    new_hash = bcrypt.hashpw(temp_password.encode(), bcrypt.gensalt()).decode()
+    await db.users.update_one(
+        {"id": request.client_id},
+        {"$set": {"password_hash": new_hash, "password_reset_required": True}}
+    )
+    
+    # Import and send the welcome email
+    from routes.auth import send_welcome_email
+    result = await send_welcome_email(
+        email=client["email"],
+        business_name=client["business_name"],
+        password=temp_password,
+        tier=client.get("tier", "starter")
+    )
+    
+    if result:
+        return {
+            "status": "sent",
+            "message": f"Welcome email sent to {client['email']}",
+            "temp_password": temp_password  # Return so admin knows
+        }
+    else:
+        raise HTTPException(status_code=500, detail="Failed to send welcome email")
+
+
 @router.post("/admin/trigger-payment-reminders")
 async def trigger_payment_reminders(admin: dict = Depends(require_admin)):
     """Manually trigger payment reminder check - useful for testing"""
