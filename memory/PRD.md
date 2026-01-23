@@ -362,15 +362,20 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 | Task | Schedule | Description |
 |------|----------|-------------|
+| `cleanup_expired_media_task` | 1 hour | Clean up expired media files |
+| `check_overdue_invoices_task` | 1 hour | Mark overdue invoices |
+| `auto_invoice_scheduler_task` | 1 hour | Auto-generate monthly invoices |
+| `drip_campaign_scheduler_task` | 30 min | Process drip campaign emails |
 | `payment_reminder_scheduler_task` | 1 hour | Payment reminders |
 | `social_listening_scraper_task` | 4 hours | Social insights |
+| `automation_rules_scheduler_task` | **2 hours** | **Evaluate automation rules for all clients** |
 
 ---
 
 ## Test Credentials
 
 - **Admin**: admin@swave.com / demoadmin
-- **Client**: testclient@swave.com / democlient
+- **Client**: csserieux@gmail.com / democlient
 
 ---
 
@@ -380,7 +385,7 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 |---------|--------|
 | Stripe | ✅ Active (Test) |
 | PayPal | ✅ Active (Sandbox) |
-| Resend | ⚠️ Domain needs verification |
+| Resend | ⚠️ **BLOCKED** - Domain needs verification (noreply@swaveservices.com) |
 | Twilio | ✅ Active |
 | OpenAI GPT-5.2 | ✅ Active |
 
@@ -389,7 +394,7 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 ## Known Limitations
 
 1. Social listening uses simulated data
-2. SENDER_EMAIL domain not verified
+2. **SENDER_EMAIL domain not verified** - Blocks all email functionality
 3. Performance insights use mock data
 4. ESLint apostrophe warnings (non-functional)
 
@@ -398,6 +403,37 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 ## Future Enhancements
 
 1. Real social media API integration
-2. Verify Resend domain for production emails
-3. WebSocket hook extraction (optional further optimization)
+2. **Verify Resend domain for production emails** (P0 Blocker)
+3. Enhanced Analytics Dashboard (placeholder exists)
 4. ~~AdminDashboard refactoring~~ ✅ DONE
+5. ~~Automation Rules Engine~~ ✅ DONE
+
+---
+
+## Session Updates (January 23, 2025 - Latest)
+
+### Automation Rules Engine - COMPLETE ✅
+
+**Implemented:**
+1. **Integrated notification system** - Automations now use `push_notifications.py` for sending notifications
+2. **Scheduled background task** - `automation_rules_scheduler_task` runs every 2 hours
+3. **New action types**:
+   - `send_notification` - Direct notification to client
+   - `lock_feature` - Lock specific features with notification
+   - `suggest_upgrade` - Create upgrade suggestion notification
+   - `send_email` - Log email intent (email sending blocked by Resend)
+4. **Enhanced action execution** - All actions properly integrated with notification center
+5. **Automation event logging** - Full audit trail with trigger data
+
+**Files Modified:**
+| File | Changes |
+|------|---------|
+| `/app/backend/routes/automations.py` | Integrated with push_notifications, new action types |
+| `/app/backend/server.py` | Added automation_rules_scheduler_task to startup |
+
+### Real-time Notification System - VERIFIED ✅
+
+- All 14 backend tests passed
+- Frontend NotificationCenter working in client dashboard
+- WebSocket + HTTP polling fallback
+- Admin can send notifications to clients via API
