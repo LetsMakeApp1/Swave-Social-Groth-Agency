@@ -89,7 +89,7 @@ NOTIFICATION_TEMPLATES = {
 
 # ============== ROUTES ==============
 
-@router.get("/campaigns/notifications")
+@router.get("/campaign-notifications")
 async def get_campaign_notifications(
     admin: dict = Depends(require_admin),
     campaign_id: Optional[str] = None,
@@ -119,7 +119,7 @@ async def get_campaign_notifications(
         "unread_count": unread_count
     }
 
-@router.post("/campaigns/notifications/{notification_id}/read")
+@router.post("/campaign-notifications/{notification_id}/read")
 async def mark_notification_read(notification_id: str, admin: dict = Depends(require_admin)):
     """Mark a notification as read"""
     await db.campaign_notifications.update_one(
@@ -128,7 +128,7 @@ async def mark_notification_read(notification_id: str, admin: dict = Depends(req
     )
     return {"status": "marked_read"}
 
-@router.post("/campaigns/notifications/{notification_id}/dismiss")
+@router.post("/campaign-notifications/{notification_id}/dismiss")
 async def dismiss_notification(notification_id: str, admin: dict = Depends(require_admin)):
     """Dismiss a notification"""
     await db.campaign_notifications.update_one(
@@ -137,7 +137,7 @@ async def dismiss_notification(notification_id: str, admin: dict = Depends(requi
     )
     return {"status": "dismissed"}
 
-@router.post("/campaigns/notifications/read-all")
+@router.post("/campaign-notifications/read-all")
 async def mark_all_read(admin: dict = Depends(require_admin)):
     """Mark all notifications as read"""
     result = await db.campaign_notifications.update_many(
@@ -148,7 +148,7 @@ async def mark_all_read(admin: dict = Depends(require_admin)):
 
 # ============== PERFORMANCE CHECK ==============
 
-@router.post("/campaigns/check-performance")
+@router.post("/campaign-notifications/check-performance")
 async def check_campaign_performance(
     background_tasks: BackgroundTasks,
     admin: dict = Depends(require_admin),
