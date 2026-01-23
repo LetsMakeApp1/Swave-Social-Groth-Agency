@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, FileText, Zap, Hash, Clock, Grid, List, Edit, Trash2, X,
   Instagram, Facebook, Twitter, Linkedin, Music, Loader2, Image, Upload, Play, Video,
-  Youtube, Calendar as CalendarIcon, Sparkles
+  Youtube, Calendar as CalendarIcon, Sparkles, Smile
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -13,6 +13,7 @@ import { Label } from '../ui/label';
 import { Badge } from '../ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { DatePicker } from '../ui/date-picker';
+import { EmojiPicker } from '../ui/emoji-picker';
 import { ContentCalendar } from './ContentCalendar';
 import axios from 'axios';
 import { toast } from 'sonner';
