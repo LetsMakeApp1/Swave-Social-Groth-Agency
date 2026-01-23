@@ -5,9 +5,29 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ---
 
-## What's Been Implemented (January 22, 2025)
+## What's Been Implemented (January 23, 2025)
 
-### Content UI Overhaul - COMPLETE ✅ (Latest)
+### Client Onboarding Fix - COMPLETE ✅ (Latest)
+
+**Issue:** New clients created via assessment were not seeing the onboarding wizard tour.
+
+**Root Cause:** The onboarding check was only looking at localStorage, not the database `onboarding_complete` flag.
+
+**Fix Applied:**
+1. Updated `ClientDashboard.jsx` to check both database flag AND localStorage
+2. Added new backend endpoint `POST /api/client/onboarding/complete` to mark tour as complete
+3. Updated `OnboardingWizard.jsx` to call the API when tour is completed/skipped
+
+**Files Modified:**
+| File | Change |
+|------|--------|
+| `/app/frontend/src/pages/ClientDashboard.jsx` | Check `profileRes.data?.user?.onboarding_complete` |
+| `/app/frontend/src/components/client/OnboardingWizard.jsx` | Added API call + token prop |
+| `/app/backend/routes/client.py` | Added `complete_onboarding_tour` endpoint |
+
+---
+
+### Content UI Overhaul - COMPLETE ✅
 
 **Features:**
 - **YouTube Platform** - Added as selectable platform for posts
