@@ -168,6 +168,19 @@ async def update_onboarding_item(item_id: str, status: str, current_user: dict =
     
     return {"status": "updated", "item_id": item_id, "new_status": status}
 
+@router.post("/client/onboarding/complete")
+async def complete_onboarding_tour(current_user: dict = Depends(get_current_user)):
+    """Mark the onboarding wizard tour as complete"""
+    user_id = current_user.get("user_id") or current_user.get("id")
+    
+    # Update user's onboarding_complete flag
+    await db.users.update_one(
+        {"id": user_id},
+        {"$set": {"onboarding_complete": True, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return {"status": "completed", "message": "Onboarding tour marked as complete"}
+
 # ============== INVOICES ROUTES ==============
 
 @router.get("/client/invoices")
