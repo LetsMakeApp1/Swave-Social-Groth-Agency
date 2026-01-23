@@ -7,7 +7,7 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ## What's Been Implemented (January 23, 2025)
 
-### Client Onboarding Fix - COMPLETE ✅ (Latest)
+### Client Onboarding Fix - COMPLETE ✅
 
 **Issue:** New clients created via assessment were not seeing the onboarding wizard tour.
 
@@ -17,6 +17,23 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 1. Updated `ClientDashboard.jsx` to check both database flag AND localStorage
 2. Added new backend endpoint `POST /api/client/onboarding/complete` to mark tour as complete
 3. Updated `OnboardingWizard.jsx` to call the API when tour is completed/skipped
+
+---
+
+### Welcome Email Feature - COMPLETE ✅ (Latest)
+
+**What it does:** Automatically sends a beautifully designed welcome email to new clients when they register, containing:
+- Their login credentials (email & password)
+- Direct link to the dashboard
+- What's next steps
+
+**Implementation:**
+| File | Change |
+|------|--------|
+| `/app/backend/routes/auth.py` | Added `send_welcome_email()` function + integrated into registration |
+| `/app/backend/routes/admin.py` | Added `POST /api/admin/resend-welcome-email` for admins to resend |
+
+**Note:** Requires Resend domain verification to work in production.
 
 **Files Modified:**
 | File | Change |
