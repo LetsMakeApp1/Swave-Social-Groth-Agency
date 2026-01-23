@@ -1345,20 +1345,14 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* Campaigns Tab (placeholder) */}
+          {/* Campaigns Tab */}
           {activeTab === 'campaigns' && (
-            <div className="text-center py-16">
-              <h2 className="text-xl font-bold mb-2">Campaigns</h2>
-              <p className="text-swave-text-muted">Campaign management coming soon</p>
-            </div>
+            <CampaignsSection clients={clients} />
           )}
 
-          {/* Automations Tab (placeholder) */}
+          {/* Automations Tab */}
           {activeTab === 'automations' && (
-            <div className="text-center py-16">
-              <h2 className="text-xl font-bold mb-2">Automations</h2>
-              <p className="text-swave-text-muted">Automation rules coming soon</p>
-            </div>
+            <AutomationsSection />
           )}
 
           {/* Team Tab */}
