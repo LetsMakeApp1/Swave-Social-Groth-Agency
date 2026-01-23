@@ -2974,7 +2974,15 @@ async def process_drip_campaigns():
         "next_email_at": {"$lte": now.isoformat()}
     }).to_list(100)
     
+    emails_sent = 0
+    max_emails_per_run = 30  # Rate limiting
+    
     for campaign in campaigns:
+        # Rate limiting: max 30 emails per run
+        if emails_sent >= max_emails_per_run:
+            logger.info(f"Drip campaign rate limit reached: {emails_sent} emails sent")
+            break
+        
         client_id = campaign["client_id"]
         current_day = campaign.get("current_day", 0)
         next_day = current_day + 1
@@ -2987,6 +2995,10 @@ async def process_drip_campaigns():
             )
             logger.info(f"Completed drip campaign for {client_id}")
             continue
+        
+        # Rate limiting: wait 1 second between emails
+        if emails_sent > 0:
+            await asyncio.sleep(1)
         
         # Get email template for this day
         email_config = DRIP_CAMPAIGN_EMAILS[next_day - 1]
@@ -3001,6 +3013,7 @@ async def process_drip_campaigns():
         )
         
         if success:
+            emails_sent += 1
             # Update campaign
             next_email_time = now + timedelta(days=1)
             await db.drip_campaigns.update_one(
@@ -3020,4 +3033,7 @@ async def process_drip_campaigns():
                     }
                 }
             )
+    
+    if emails_sent > 0:
+        logger.info(f"Drip campaign run complete: {emails_sent} emails sent")
 
