@@ -32,7 +32,7 @@ class TestNotificationAPIs:
             "password": CLIENT_PASSWORD
         })
         assert login_res.status_code == 200, f"Client login failed: {login_res.text}"
-        self.client_token = login_res.json().get("token")
+        self.client_token = login_res.json().get("access_token")
         self.client_id = login_res.json().get("user", {}).get("id")
         
         # Get admin token
@@ -41,7 +41,7 @@ class TestNotificationAPIs:
             "password": ADMIN_PASSWORD
         })
         assert admin_res.status_code == 200, f"Admin login failed: {admin_res.text}"
-        self.admin_token = admin_res.json().get("token")
+        self.admin_token = admin_res.json().get("access_token")
         
     def get_client_headers(self):
         return {"Authorization": f"Bearer {self.client_token}"}
@@ -351,7 +351,7 @@ class TestAdminNotificationBroadcast:
             "password": ADMIN_PASSWORD
         })
         assert admin_res.status_code == 200
-        self.admin_token = admin_res.json().get("token")
+        self.admin_token = admin_res.json().get("access_token")
         
         # Get client token for verification
         client_res = self.session.post(f"{BASE_URL}/api/auth/login", json={
@@ -359,7 +359,7 @@ class TestAdminNotificationBroadcast:
             "password": CLIENT_PASSWORD
         })
         assert client_res.status_code == 200
-        self.client_token = client_res.json().get("token")
+        self.client_token = client_res.json().get("access_token")
         self.client_id = client_res.json().get("user", {}).get("id")
     
     def get_admin_headers(self):
