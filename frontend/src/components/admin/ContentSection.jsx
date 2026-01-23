@@ -436,6 +436,8 @@ export const ContentSection = ({
   setContentView,
   contentFilter,
   setContentFilter,
+  clientFilter,
+  setClientFilter,
   filteredContent,
   loadAllData,
   aiOptimizeFor,
