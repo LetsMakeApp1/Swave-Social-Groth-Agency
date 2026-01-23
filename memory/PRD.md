@@ -385,7 +385,7 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 |---------|--------|
 | Stripe | ✅ Active (Test) |
 | PayPal | ✅ Active (Sandbox) |
-| Resend | ⚠️ **BLOCKED** - Domain needs verification (noreply@swaveservices.com) |
+| Resend | ✅ **VERIFIED & WORKING** - Domain swaveservices.com verified |
 | Twilio | ✅ Active |
 | OpenAI GPT-5.2 | ✅ Active |
 
