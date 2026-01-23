@@ -237,7 +237,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 # ============== ROUTES ==============
 
 @router.post("/register", response_model=TokenResponse)
-async def register(user_data: UserCreate):
+async def register(user_data: UserCreate, background_tasks: BackgroundTasks):
     # Check if user exists
     existing = await db.users.find_one({"email": user_data.email})
     if existing:
@@ -271,6 +271,15 @@ async def register(user_data: UserCreate):
         "read": False,
         "created_at": now
     })
+    
+    # Send welcome email in background (don't block registration)
+    background_tasks.add_task(
+        send_welcome_email,
+        user_data.email,
+        user_data.business_name,
+        user_data.password,  # Send the plain password they used to register
+        user_data.tier
+    )
     
     token = create_token(user_id, user_data.email)
     
