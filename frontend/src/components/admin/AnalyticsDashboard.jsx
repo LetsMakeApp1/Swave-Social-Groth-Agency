@@ -239,6 +239,43 @@ export const AnalyticsDashboard = ({ leads, quizResults, clients, stats, tierCon
         </div>
       )}
 
+      {/* Performance Tab - Enhanced Analytics */}
+      {analyticsTab === 'performance' && (
+        <div className="space-y-6">
+          {/* Client Selector */}
+          <Card className="bg-swave-surface border-swave-border">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Activity className="w-5 h-5 text-swave-primary" />
+                  <div>
+                    <h3 className="font-semibold">Performance Analytics</h3>
+                    <p className="text-sm text-swave-text-muted">Detailed engagement and content metrics</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Label className="text-xs text-swave-text-muted">View for:</Label>
+                  <select
+                    value={selectedClient || ''}
+                    onChange={(e) => setSelectedClient(e.target.value)}
+                    className="bg-swave-bg border border-swave-border rounded-lg px-3 py-1.5 text-sm"
+                    data-testid="performance-client-select"
+                  >
+                    <option value="">All Clients (Aggregated)</option>
+                    {clients?.filter(c => c.role !== 'admin').map(client => (
+                      <option key={client.id} value={client.id}>{client.business_name || client.email}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          {/* Enhanced Analytics Component */}
+          <EnhancedAnalytics isAdmin={true} clientId={selectedClient} />
+        </div>
+      )}
+
       {/* Competitive Analysis Tab */}
       {analyticsTab === 'competitive' && (
         <div className="space-y-6">
