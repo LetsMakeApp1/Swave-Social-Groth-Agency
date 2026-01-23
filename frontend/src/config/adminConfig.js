@@ -1,18 +1,28 @@
 // Admin Dashboard Configuration
 // Centralized config for navigation, tabs, and settings
 
-export const SIDEBAR_NAV = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
-  { id: 'clients', label: 'Clients', icon: 'Users' },
-  { id: 'content', label: 'Content', icon: 'FileText' },
-  { id: 'campaigns', label: 'Campaigns', icon: 'Megaphone' },
-  { id: 'approvals', label: 'Approvals', icon: 'CheckSquare' },
-  { id: 'analytics', label: 'Analytics', icon: 'BarChart3' },
-  { id: 'billing', label: 'Billing', icon: 'CreditCard' },
-  { id: 'automations', label: 'Automations', icon: 'Zap' },
-  { id: 'team', label: 'Team', icon: 'UserCog' },
-  { id: 'settings', label: 'Settings', icon: 'Settings' },
+import {
+  LayoutDashboard, Users, FileText, Megaphone, CheckSquare,
+  BarChart3, CreditCard, Zap, UserCog, Settings
+} from 'lucide-react';
+
+// New Sidebar Navigation (as per spec)
+export const sidebarItems = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'clients', label: 'Clients', icon: Users },
+  { id: 'content', label: 'Content', icon: FileText },
+  { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
+  { id: 'approvals', label: 'Approvals', icon: CheckSquare },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'billing', label: 'Billing', icon: CreditCard },
+  { id: 'automations', label: 'Automations', icon: Zap },
+  { id: 'team', label: 'Team', icon: UserCog },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
+
+export const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
+
+export const SIDEBAR_NAV = sidebarItems;
 
 export const TIER_CONFIG = {
   starter: {
