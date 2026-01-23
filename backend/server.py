@@ -35,6 +35,7 @@ from routes.social_listening import router as social_listening_router
 from routes.dashboard import router as dashboard_router
 from routes.campaigns import router as campaigns_router
 from routes.automations import router as automations_router
+from routes.campaign_notifications import router as campaign_notifications_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
