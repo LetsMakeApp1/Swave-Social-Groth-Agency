@@ -61,7 +61,29 @@ export const ClientsSection = ({
   updateClientStatus,
   clientDetailTab,
   setClientDetailTab,
+  loadAllData,
 }) => {
+  const [deletingClient, setDeletingClient] = useState(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
+
+  const handleDeleteClient = async (clientId, clientName) => {
+    setDeletingClient(clientId);
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.delete(`${API_URL}/admin/clients/${clientId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success(`${clientName} has been removed`);
+      setShowDeleteConfirm(null);
+      setSelectedClient(null);
+      if (loadAllData) loadAllData();
+    } catch (error) {
+      console.error('Failed to delete client:', error);
+      toast.error(error.response?.data?.detail || 'Failed to delete client');
+    } finally {
+      setDeletingClient(null);
+    }
+  };
   // Client List View (no client selected)
   if (!selectedClient) {
     return (
