@@ -20,7 +20,7 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ---
 
-### Welcome Email Feature - COMPLETE ✅ (Latest)
+### Welcome Email Feature - COMPLETE ✅
 
 **What it does:** Automatically sends a beautifully designed welcome email to new clients when they register, containing:
 - Their login credentials (email & password)
@@ -34,6 +34,22 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 | `/app/backend/routes/admin.py` | Added `POST /api/admin/resend-welcome-email` for admins to resend |
 
 **Note:** Requires Resend domain verification to work in production.
+
+---
+
+### Registration Flow Fix - COMPLETE ✅ (Latest)
+
+**Issue:** Clients signing up directly (via signup button) bypassed the assessment questionnaire and had no onboarding information.
+
+**Fix Applied:**
+1. Redesigned `/register` page to prominently feature "Start Free Assessment" as the recommended path
+2. Direct signup still available but now redirects to `/assessment` after account creation
+3. Clear messaging that users will be directed to complete their business profile
+
+**Files Modified:**
+| File | Change |
+|------|--------|
+| `/app/frontend/src/pages/RegisterPage.jsx` | New design with assessment CTA + redirect to `/assessment` after signup |
 
 **Files Modified:**
 | File | Change |
