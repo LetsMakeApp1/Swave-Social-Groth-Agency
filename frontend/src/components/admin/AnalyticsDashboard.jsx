@@ -29,6 +29,7 @@ export const AnalyticsDashboard = ({ leads, quizResults, clients, stats, tierCon
 
   const analyticsTabOptions = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
+    { id: 'performance', label: 'Performance', icon: Activity },
     { id: 'competitive', label: 'Competitive Analysis', icon: Target },
     { id: 'client-analytics', label: 'Client Analytics', icon: PieChart },
     { id: 'export', label: 'Export Reports', icon: Download },
