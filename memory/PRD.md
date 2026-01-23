@@ -53,7 +53,7 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 
 ---
 
-### UX Improvements - COMPLETE ✅ (Latest)
+### UX Improvements - COMPLETE ✅
 
 **Issues Fixed:**
 1. **Scroll Position** - Pages now scroll to top on navigation (previously kept scroll position from previous page)
@@ -67,6 +67,24 @@ Build a comprehensive AI-powered Growth Operating System for managing social med
 | `/app/frontend/src/components/ui/emoji-picker.jsx` | NEW - Full emoji picker with categories, search, recent emojis |
 | `/app/frontend/src/App.js` | Added ScrollToTop component |
 | `/app/frontend/src/components/admin/ContentSection.jsx` | Added emoji picker + AI functions to edit modal |
+
+---
+
+### Admin Organization & Client Management - COMPLETE ✅ (Latest)
+
+**Features Added:**
+1. **Client Filter in Content** - Admin can now filter posts by specific client to focus on one at a time
+2. **Delete Client** - Admin can delete clients (with confirmation) including all associated data (posts, invoices, messages)
+3. **Website Optional** - Added "Don't need one - I prefer social media only" option in assessment questionnaire
+
+**Files Modified:**
+| File | Change |
+|------|--------|
+| `/app/frontend/src/components/admin/ContentSection.jsx` | Added client filter dropdown |
+| `/app/frontend/src/components/admin/ClientsSection.jsx` | Added delete client button with confirmation |
+| `/app/frontend/src/pages/AdminDashboard.jsx` | Added clientFilter state + filtering logic |
+| `/app/backend/routes/admin.py` | Added `DELETE /api/admin/clients/{client_id}` endpoint |
+| `/app/frontend/src/pages/GrowthAssessmentPage.jsx` | Added "Don't need website" option |
 
 **Files Modified:**
 | File | Change |
