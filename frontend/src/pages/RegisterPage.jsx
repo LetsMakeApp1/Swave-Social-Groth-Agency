@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Loader2, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { Loader2, Eye, EyeOff, CheckCircle2, ArrowRight } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -52,14 +52,20 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       await register(formData.email, formData.password, formData.business_name, formData.phone);
-      toast.success('Account created successfully!');
-      navigate('/dashboard');
+      toast.success('Account created! Let\'s learn about your business.');
+      // Redirect to assessment instead of dashboard - they need to complete onboarding
+      navigate('/assessment');
     } catch (error) {
       console.error('Registration error:', error);
       toast.error(error.response?.data?.detail || 'Registration failed');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Redirect users to assessment instead of direct signup
+  const handleStartAssessment = () => {
+    navigate('/assessment');
   };
 
   return (
@@ -75,13 +81,47 @@ export default function RegisterPage() {
             <span className="font-outfit font-bold text-2xl text-white">SWAVE</span>
           </Link>
           <h1 className="font-outfit text-3xl font-bold mb-2" data-testid="register-title">
-            Create Your Account
+            Join SWAVE
           </h1>
           <p className="text-swave-text-muted">
-            Join SWAVE and start growing your business
+            Start your growth journey today
           </p>
         </div>
 
+        {/* Recommended Path - Assessment */}
+        <Card className="bg-gradient-to-br from-swave-primary/20 to-swave-secondary/20 border-swave-primary/50 mb-6">
+          <CardContent className="pt-6">
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-swave-primary to-swave-secondary flex items-center justify-center">
+                <CheckCircle2 className="w-8 h-8 text-white" />
+              </div>
+              <h2 className="font-outfit text-xl font-bold mb-2">Recommended: Get Your Growth Plan</h2>
+              <p className="text-swave-text-muted text-sm mb-4">
+                Take our 2-minute assessment to get a personalized growth strategy tailored to your business.
+              </p>
+              <Button
+                onClick={handleStartAssessment}
+                className="w-full bg-gradient-to-r from-swave-primary to-swave-secondary hover:opacity-90 rounded-full py-6 shadow-glow"
+                data-testid="assessment-cta-btn"
+              >
+                Start Free Assessment
+                <ArrowRight className="ml-2 w-5 h-5" />
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Divider */}
+        <div className="relative my-6">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-swave-border"></div>
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="px-4 bg-swave-bg text-swave-text-muted">or create account directly</span>
+          </div>
+        </div>
+
+        {/* Direct Signup Form (collapsed by default) */}
         <Card className="bg-swave-surface border-swave-border">
           <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -164,10 +204,14 @@ export default function RegisterPage() {
                 />
               </div>
 
+              <p className="text-xs text-swave-text-muted text-center">
+                Note: You'll be directed to complete your business profile after signup
+              </p>
+
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-swave-secondary hover:bg-swave-secondary-glow rounded-full py-6 mt-6 shadow-glow-orange"
+                className="w-full bg-swave-surface hover:bg-swave-bg border border-swave-border rounded-full py-6 mt-4"
                 data-testid="register-submit-btn"
               >
                 {isLoading ? (
