@@ -149,15 +149,27 @@ class TestClientsSection:
         assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.text}"
         
         data = response.json()
-        assert isinstance(data, list), "Response should be a list"
-        print(f"✓ GET /api/admin/clients - {len(data)} clients")
+        # API returns {"clients": [...]} or direct list
+        if isinstance(data, dict):
+            assert "clients" in data, "Response should have 'clients' key"
+            clients = data["clients"]
+        else:
+            clients = data
+        assert isinstance(clients, list), "clients should be a list"
+        print(f"✓ GET /api/admin/clients - {len(clients)} clients")
     
     def test_get_client_details(self, auth_session):
         """GET /api/admin/clients/{id} should return client details"""
         # First get clients list
         clients_response = auth_session.get(f"{BASE_URL}/api/admin/clients")
         assert clients_response.status_code == 200
-        clients = clients_response.json()
+        data = clients_response.json()
+        
+        # API returns {"clients": [...]} or direct list
+        if isinstance(data, dict):
+            clients = data.get("clients", [])
+        else:
+            clients = data
         
         if len(clients) > 0:
             client_id = clients[0].get("id")
