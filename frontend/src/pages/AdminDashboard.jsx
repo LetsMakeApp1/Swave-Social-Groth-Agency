@@ -1092,17 +1092,23 @@ export default function AdminDashboard() {
 
   const filteredContent = useMemo(() => {
     let result = content;
+    // Filter by client
+    if (clientFilter && clientFilter !== 'all') {
+      result = result.filter(p => p.client_id === clientFilter);
+    }
+    // Filter by search term
     if (searchTerm) {
       result = result.filter(p => 
         p.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         p.content?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
-    if (filterStatus !== 'all') {
-      result = result.filter(p => p.status === filterStatus);
+    // Filter by status (for content filter in ContentSection)
+    if (contentFilter !== 'all') {
+      result = result.filter(p => p.status === contentFilter);
     }
     return result;
-  }, [content, searchTerm, filterStatus]);
+  }, [content, clientFilter, searchTerm, contentFilter]);
 
   if (authLoading || loading) {
     return (
