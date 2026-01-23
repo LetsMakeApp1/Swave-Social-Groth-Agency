@@ -232,6 +232,73 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
         />
       </div>
 
+      {/* Churn Risk Alert Banner - Show when there are at-risk clients */}
+      {client_health?.summary?.at_risk > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-r from-red-500/20 via-orange-500/10 to-red-500/20 border border-red-500/30 rounded-xl p-4"
+        >
+          <div className="flex items-start gap-4">
+            <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center">
+              <AlertTriangle className="w-6 h-6 text-red-400" />
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="font-semibold text-red-400">Churn Risk Alert</h3>
+                <Badge className="bg-red-500/20 text-red-400 border-red-500/30">
+                  {client_health.summary.at_risk} client{client_health.summary.at_risk > 1 ? 's' : ''} at risk
+                </Badge>
+              </div>
+              <p className="text-sm text-swave-text-muted mb-3">
+                The automation engine has detected clients who may be at risk of churning. 
+                Take immediate action to retain them.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {client_health?.clients
+                  ?.filter(c => c.churn_risk === 'high' || c.churn_risk === 'critical')
+                  ?.slice(0, 4)
+                  ?.map((client) => (
+                    <button
+                      key={client.id}
+                      onClick={() => handleViewClient(client)}
+                      className="flex items-center gap-2 px-3 py-1.5 bg-swave-surface/80 hover:bg-swave-surface rounded-lg border border-swave-border hover:border-red-500/50 transition-colors"
+                    >
+                      <div className="w-6 h-6 rounded-full bg-red-500/20 flex items-center justify-center text-xs font-medium text-red-400">
+                        {client.business_name?.charAt(0) || '?'}
+                      </div>
+                      <span className="text-sm font-medium">{client.business_name}</span>
+                      <Badge className={`text-xs ${
+                        client.churn_risk === 'critical' ? 'bg-red-600/20 text-red-400' : 'bg-orange-500/20 text-orange-400'
+                      }`}>
+                        {client.churn_risk}
+                      </Badge>
+                    </button>
+                  ))}
+                {client_health?.summary?.at_risk > 4 && (
+                  <button
+                    onClick={() => setActiveTab('clients')}
+                    className="flex items-center gap-1 px-3 py-1.5 text-sm text-swave-primary hover:underline"
+                  >
+                    +{client_health.summary.at_risk - 4} more
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setActiveTab('automations')}
+              className="flex-shrink-0 border-red-500/30 text-red-400 hover:bg-red-500/10"
+            >
+              <Zap className="w-4 h-4 mr-2" />
+              View Automations
+            </Button>
+          </div>
+        </motion.div>
+      )}
+
       {/* Main Grid */}
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Client Health Panel */}
