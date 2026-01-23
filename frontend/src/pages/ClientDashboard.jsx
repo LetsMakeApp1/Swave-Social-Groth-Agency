@@ -231,9 +231,11 @@ export default function DashboardPage() {
         setGrowthPlan(growthPlanRes.data.plan);
       }
       
-      // Check if client needs onboarding (new user or hasn't completed)
-      const hasCompletedOnboarding = localStorage.getItem(`swave_onboarding_${user?.id}`);
-      if (!hasCompletedOnboarding && profileRes.data) {
+      // Check if client needs onboarding (use DB flag, fallback to localStorage)
+      const dbOnboardingComplete = profileRes.data?.user?.onboarding_complete;
+      const localOnboardingComplete = localStorage.getItem(`swave_onboarding_${user?.id}`);
+      
+      if (!dbOnboardingComplete && !localOnboardingComplete && profileRes.data) {
         setShowOnboarding(true);
       }
       
