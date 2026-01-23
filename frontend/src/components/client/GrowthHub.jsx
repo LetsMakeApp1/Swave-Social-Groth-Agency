@@ -452,13 +452,6 @@ export default function GrowthHub({
     }
   ];
   
-  // Calculate streak (mock - would be from backend)
-  const streak = contentPosts.some(p => {
-    const postDate = new Date(p.created_at);
-    const today = new Date();
-    return postDate.toDateString() === today.toDateString();
-  }) ? 3 : 0;
-  
   return (
     <div className="space-y-6" data-testid="growth-hub">
       {/* Welcome Section */}
