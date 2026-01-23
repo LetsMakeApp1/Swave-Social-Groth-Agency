@@ -213,7 +213,8 @@ const onboardingSteps = [
 
 export default function OnboardingWizard({ 
   profile, 
-  userId, 
+  userId,
+  token,
   onComplete, 
   onSkip 
 }) {
@@ -222,18 +223,31 @@ export default function OnboardingWizard({
   const currentStep = onboardingSteps[step];
   const StepContent = currentStep.content;
 
-  const handleNext = () => {
+  const markOnboardingComplete = async () => {
+    // Save locally first
+    localStorage.setItem(`swave_onboarding_${userId}`, 'completed');
+    // Then update database
+    try {
+      await axios.post(`${API_URL}/client/onboarding/complete`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+    } catch (error) {
+      console.error('Failed to mark onboarding complete:', error);
+    }
+  };
+
+  const handleNext = async () => {
     if (step < totalSteps - 1) {
       setStep(step + 1);
     } else {
       // Complete onboarding
-      localStorage.setItem(`swave_onboarding_${userId}`, 'completed');
+      await markOnboardingComplete();
       onComplete?.();
     }
   };
 
-  const handleSkip = () => {
-    localStorage.setItem(`swave_onboarding_${userId}`, 'skipped');
+  const handleSkip = async () => {
+    await markOnboardingComplete();
     onSkip?.();
   };
 
