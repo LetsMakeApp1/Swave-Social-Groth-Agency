@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="16" failures="0" skipped="0" tests="19" time="2.237" timestamp="2026-01-23T18:54:03.128056+00:00" hostname="agent-env-920aec4f-6478-4c1f-aa44-4d1353c86177"><testcase classname="backend.tests.test_growth_hub.TestGrowthHubAuth" name="test_growth_hub_data_requires_auth" time="0.096" /><testcase classname="backend.tests.test_growth_hub.TestGrowthHubAuth" name="test_growth_hub_achievements_requires_auth" time="0.038" /><testcase classname="backend.tests.test_growth_hub.TestGrowthHubAuth" name="test_growth_hub_streak_requires_auth" time="0.040" /><testcase classname="backend.tests.test_growth_hub.TestGrowthHubData" name="test_get_growth_hub_data_success" time="0.271"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:72: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubData" name="test_stats_structure" time="0.000"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:72: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubData" name="test_streak_structure" time="0.000"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:72: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubData" name="test_achievements_structure" time="0.000"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:72: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubData" name="test_heatmap_structure" time="0.000"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:72: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubData" name="test_value_delivered_structure" time="0.000"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:72: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubAchievements" name="test_get_achievements_success" time="0.259"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:208: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubAchievements" name="test_achievement_categories" time="0.000"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:208: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubStreak" name="test_update_streak_login" time="0.254"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:257: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubStreak" name="test_update_streak_approval" time="0.000"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:257: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubStreak" name="test_streak_persistence" time="0.000"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:257: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubTips" name="test_get_tips_success" time="0.263"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:334: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubTips" name="test_tips_with_limit" time="0.000"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:334: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubHeatmap" name="test_get_heatmap_success" time="0.269"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:385: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubValue" name="test_get_value_delivered_success" time="0.266"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:428: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase><testcase classname="backend.tests.test_growth_hub.TestGrowthHubLeaderboard" name="test_get_leaderboard_success" time="0.256"><error message="failed on setup with &quot;KeyError: 'token'&quot;">backend/tests/test_growth_hub.py:473: in client_token
+    return response.json()["token"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'token'</error></testcase></testsuite></testsuites>
