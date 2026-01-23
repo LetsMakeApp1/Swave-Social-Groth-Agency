@@ -625,6 +625,61 @@ async def get_admin_stats(admin: dict = Depends(require_admin)):
         "recent_messages": recent_messages
     }
 
+@router.delete("/admin/clients/{client_id}")
+async def delete_client(client_id: str, admin: dict = Depends(require_admin)):
+    """Delete a client and all their associated data"""
+    # Verify client exists
+    client = await db.users.find_one({"id": client_id, "role": "client"})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    # Delete all client data
+    deleted_data = {
+        "user": 0,
+        "posts": 0,
+        "invoices": 0,
+        "notifications": 0,
+        "support_messages": 0,
+        "onboarding": 0,
+        "social_accounts": 0
+    }
+    
+    # Delete user
+    result = await db.users.delete_one({"id": client_id})
+    deleted_data["user"] = result.deleted_count
+    
+    # Delete content posts
+    result = await db.content_posts.delete_many({"client_id": client_id})
+    deleted_data["posts"] = result.deleted_count
+    
+    # Delete invoices
+    result = await db.invoices.delete_many({"client_id": client_id})
+    deleted_data["invoices"] = result.deleted_count
+    
+    # Delete notifications
+    result = await db.client_notifications.delete_many({"user_id": client_id})
+    deleted_data["notifications"] = result.deleted_count
+    
+    # Delete support messages
+    result = await db.support_messages.delete_many({"client_id": client_id})
+    deleted_data["support_messages"] = result.deleted_count
+    
+    # Delete onboarding progress
+    result = await db.onboarding_progress.delete_many({"user_id": client_id})
+    deleted_data["onboarding"] = result.deleted_count
+    
+    # Delete social accounts
+    result = await db.social_accounts.delete_many({"client_id": client_id})
+    deleted_data["social_accounts"] = result.deleted_count
+    
+    logger.info(f"Client {client_id} ({client.get('email')}) deleted by admin {admin.get('email')}")
+    
+    return {
+        "status": "deleted",
+        "message": f"Client {client.get('business_name')} has been removed",
+        "deleted_data": deleted_data
+    }
+
 @router.post("/admin/setup")
 async def setup_admin(email: str, password: str, secret: str):
     """One-time admin setup"""
