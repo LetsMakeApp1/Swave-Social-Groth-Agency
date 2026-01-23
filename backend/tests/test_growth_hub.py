@@ -27,8 +27,8 @@ class TestGrowthHubAuth:
         })
         assert response.status_code == 200, f"Client login failed: {response.text}"
         data = response.json()
-        assert "token" in data, "No token in login response"
-        return data["token"]
+        assert "access_token" in data, "No access_token in login response"
+        return data["access_token"]
     
     @pytest.fixture(scope="class")
     def admin_token(self):
@@ -39,8 +39,8 @@ class TestGrowthHubAuth:
         })
         assert response.status_code == 200, f"Admin login failed: {response.text}"
         data = response.json()
-        assert "token" in data, "No token in login response"
-        return data["token"]
+        assert "access_token" in data, "No access_token in login response"
+        return data["access_token"]
     
     def test_growth_hub_data_requires_auth(self):
         """Test that /growth-hub/data requires authentication"""
@@ -69,7 +69,7 @@ class TestGrowthHubData:
             "password": CLIENT_PASSWORD
         })
         assert response.status_code == 200, f"Client login failed: {response.text}"
-        return response.json()["token"]
+        return response.json()["access_token"]
     
     def test_get_growth_hub_data_success(self, client_token):
         """Test successful retrieval of growth hub data"""
@@ -205,7 +205,7 @@ class TestGrowthHubAchievements:
             "password": CLIENT_PASSWORD
         })
         assert response.status_code == 200
-        return response.json()["token"]
+        return response.json()["access_token"]
     
     def test_get_achievements_success(self, client_token):
         """Test successful retrieval of achievements"""
@@ -254,7 +254,7 @@ class TestGrowthHubStreak:
             "password": CLIENT_PASSWORD
         })
         assert response.status_code == 200
-        return response.json()["token"]
+        return response.json()["access_token"]
     
     def test_update_streak_login(self, client_token):
         """Test updating streak with login activity"""
@@ -331,7 +331,7 @@ class TestGrowthHubTips:
             "password": CLIENT_PASSWORD
         })
         assert response.status_code == 200
-        return response.json()["token"]
+        return response.json()["access_token"]
     
     def test_get_tips_success(self, client_token):
         """Test successful retrieval of growth tips"""
@@ -382,7 +382,7 @@ class TestGrowthHubHeatmap:
             "password": CLIENT_PASSWORD
         })
         assert response.status_code == 200
-        return response.json()["token"]
+        return response.json()["access_token"]
     
     def test_get_heatmap_success(self, client_token):
         """Test successful retrieval of engagement heatmap"""
@@ -425,7 +425,7 @@ class TestGrowthHubValue:
             "password": CLIENT_PASSWORD
         })
         assert response.status_code == 200
-        return response.json()["token"]
+        return response.json()["access_token"]
     
     def test_get_value_delivered_success(self, client_token):
         """Test successful retrieval of value delivered"""
@@ -470,7 +470,7 @@ class TestGrowthHubLeaderboard:
             "password": CLIENT_PASSWORD
         })
         assert response.status_code == 200
-        return response.json()["token"]
+        return response.json()["access_token"]
     
     def test_get_leaderboard_success(self, client_token):
         """Test successful retrieval of leaderboard"""
