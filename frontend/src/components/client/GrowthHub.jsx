@@ -184,12 +184,30 @@ const EngagementHeatmap = ({ data }) => {
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const hours = ['9AM', '12PM', '3PM', '6PM', '9PM'];
   
+  // Default values if no data
+  const defaultData = [
+    [30, 45, 50, 75, 65],  // Mon
+    [35, 50, 55, 80, 70],  // Tue
+    [40, 55, 60, 85, 75],  // Wed
+    [35, 50, 55, 80, 70],  // Thu
+    [45, 60, 65, 70, 60],  // Fri
+    [60, 70, 65, 60, 55],  // Sat
+    [55, 65, 70, 75, 65],  // Sun
+  ];
+  
   const getIntensity = (value) => {
     if (value >= 80) return 'bg-green-500';
     if (value >= 60) return 'bg-green-400';
     if (value >= 40) return 'bg-green-300/50';
     if (value >= 20) return 'bg-green-200/30';
     return 'bg-swave-bg';
+  };
+  
+  const getValue = (dayIndex, hourIndex) => {
+    if (data && data[dayIndex] && typeof data[dayIndex][hourIndex] === 'number') {
+      return data[dayIndex][hourIndex];
+    }
+    return defaultData[dayIndex][hourIndex];
   };
   
   return (
@@ -212,13 +230,16 @@ const EngagementHeatmap = ({ data }) => {
           {days.map((day, di) => (
             <div key={day} className="flex gap-1 items-center">
               <div className="w-8 text-xs text-swave-text-muted">{day}</div>
-              {hours.map((h, hi) => (
-                <div
-                  key={h}
-                  className={`flex-1 h-6 rounded ${getIntensity(data?.[di]?.[hi] || Math.random() * 100)}`}
-                  title={`${day} ${h}: ${Math.round(data?.[di]?.[hi] || Math.random() * 100)}% engagement`}
-                />
-              ))}
+              {hours.map((h, hi) => {
+                const value = getValue(di, hi);
+                return (
+                  <div
+                    key={h}
+                    className={`flex-1 h-6 rounded ${getIntensity(value)}`}
+                    title={`${day} ${h}: ${Math.round(value)}% engagement`}
+                  />
+                );
+              })}
             </div>
           ))}
         </div>
