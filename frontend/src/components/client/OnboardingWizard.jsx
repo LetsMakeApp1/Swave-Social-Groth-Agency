@@ -262,14 +262,15 @@ export default function OnboardingWizard({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
       onClick={handleSkip}
     >
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className="bg-swave-surface border border-swave-border rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl relative"
+        className="bg-swave-surface border border-swave-border rounded-2xl max-w-2xl w-full shadow-2xl relative my-4 flex flex-col"
+        style={{ maxHeight: 'calc(100vh - 2rem)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -283,7 +284,7 @@ export default function OnboardingWizard({
         </button>
         
         {/* Progress Bar */}
-        <div className="h-1 bg-swave-border">
+        <div className="h-1 bg-swave-border flex-shrink-0">
           <motion.div
             className="h-full bg-gradient-to-r from-swave-primary to-swave-secondary"
             initial={{ width: 0 }}
@@ -292,8 +293,8 @@ export default function OnboardingWizard({
           />
         </div>
 
-        {/* Content */}
-        <div className="p-6">
+        {/* Content - Scrollable */}
+        <div className="p-6 overflow-y-auto flex-1">
           {/* Step Indicators */}
           <div className="flex justify-center gap-2 mb-6">
             {onboardingSteps.map((_, i) => (
@@ -308,51 +309,51 @@ export default function OnboardingWizard({
 
           {/* Step Header */}
           <div className="text-center mb-6">
-            <h2 className="font-outfit text-2xl font-bold mb-2">{currentStep.title}</h2>
-            <p className="text-swave-text-muted">{currentStep.subtitle}</p>
+            <h2 className="font-outfit text-xl sm:text-2xl font-bold mb-2">{currentStep.title}</h2>
+            <p className="text-swave-text-muted text-sm sm:text-base">{currentStep.subtitle}</p>
           </div>
 
           {/* Step Content */}
-          <div className="min-h-[300px]">
+          <div className="min-h-[200px] sm:min-h-[280px]">
             <StepContent profile={profile} />
           </div>
+        </div>
 
-          {/* Navigation */}
-          <div className="flex items-center justify-between mt-6 pt-6 border-t border-swave-border">
-            <Button
-              variant="ghost"
-              onClick={handleSkip}
-              className="text-swave-text-muted hover:text-white"
-              data-testid="onboarding-skip-btn"
-            >
-              Skip Tour
-            </Button>
-            <div className="flex gap-3">
-              {step > 0 && (
-                <Button
-                  variant="outline"
-                  onClick={handleBack}
-                  className="border-swave-border"
-                  data-testid="onboarding-back-btn"
-                >
-                  Back
-                </Button>
-              )}
+        {/* Navigation - Fixed at bottom */}
+        <div className="flex items-center justify-between p-4 sm:p-6 border-t border-swave-border bg-swave-surface flex-shrink-0">
+          <Button
+            variant="ghost"
+            onClick={handleSkip}
+            className="text-swave-text-muted hover:text-white text-sm sm:text-base"
+            data-testid="onboarding-skip-btn"
+          >
+            Skip Tour
+          </Button>
+          <div className="flex gap-2 sm:gap-3">
+            {step > 0 && (
               <Button
-                onClick={handleNext}
-                className="bg-swave-primary hover:bg-swave-primary-glow min-w-[100px]"
-                data-testid="onboarding-next-btn"
+                variant="outline"
+                onClick={handleBack}
+                className="border-swave-border text-sm sm:text-base"
+                data-testid="onboarding-back-btn"
               >
-                {step < totalSteps - 1 ? (
-                  <>
-                    Next
-                    <ChevronRight className="w-4 h-4 ml-1" />
-                  </>
-                ) : (
-                  "Let's Go!"
-                )}
+                Back
               </Button>
-            </div>
+            )}
+            <Button
+              onClick={handleNext}
+              className="bg-swave-primary hover:bg-swave-primary-glow min-w-[80px] sm:min-w-[100px] text-sm sm:text-base"
+              data-testid="onboarding-next-btn"
+            >
+              {step < totalSteps - 1 ? (
+                <>
+                  Next
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </>
+              ) : (
+                "Let's Go!"
+              )}
+            </Button>
           </div>
         </div>
       </motion.div>
