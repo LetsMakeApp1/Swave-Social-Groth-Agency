@@ -17,7 +17,9 @@ def get_auth_token():
         "password": "demoadmin"
     })
     if login_response.status_code == 200:
-        return login_response.json().get("token")
+        data = login_response.json()
+        # API returns access_token, not token
+        return data.get("access_token") or data.get("token")
     return None
 
 AUTH_TOKEN = get_auth_token()
