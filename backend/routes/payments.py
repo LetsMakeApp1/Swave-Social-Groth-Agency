@@ -499,9 +499,19 @@ async def get_payment_config():
         "paypal_enabled": bool(PAYPAL_CLIENT_ID)
     }
 
+class UpgradeRequest(BaseModel):
+    tier: str
+    notes: Optional[str] = None
+
+class ServiceRequest(BaseModel):
+    service_type: str  # smm, website, app, reels, carousels
+    service_name: str
+    notes: Optional[str] = None
+
 @router.post("/payments/upgrade")
-async def upgrade_plan(tier: str = "scale", current_user: dict = Depends(get_current_user)):
+async def upgrade_plan(request: UpgradeRequest, current_user: dict = Depends(get_current_user)):
     """Request plan upgrade"""
+    tier = request.tier
     valid_tiers = ["growth", "scale"]
     if tier not in valid_tiers:
         raise HTTPException(status_code=400, detail="Invalid tier")
@@ -517,11 +527,13 @@ async def upgrade_plan(tier: str = "scale", current_user: dict = Depends(get_cur
         "business_name": current_user.get("business_name", ""),
         "current_tier": current_tier,
         "requested_tier": tier,
+        "notes": request.notes,
         "status": "pending",
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.upgrade_requests.insert_one(upgrade_doc)
     
+    # Notify client
     await db.client_notifications.insert_one({
         "id": str(uuid.uuid4()),
         "user_id": current_user["id"],
@@ -531,8 +543,129 @@ async def upgrade_plan(tier: str = "scale", current_user: dict = Depends(get_cur
         "created_at": datetime.now(timezone.utc).isoformat()
     })
     
+    # Create admin notification
+    try:
+        from routes.push_notifications import create_admin_notification
+        await create_admin_notification(
+            notification_type="upgrade_request",
+            title="Upgrade Request",
+            message=f"{current_user.get('business_name', current_user['email'])} requested upgrade from {current_tier.title()} to {tier.title()}",
+            data={
+                "upgrade_id": upgrade_doc["id"],
+                "user_id": current_user["id"],
+                "email": current_user["email"],
+                "current_tier": current_tier,
+                "requested_tier": tier
+            },
+            priority="high"
+        )
+    except Exception as e:
+        logger.warning(f"Could not create admin notification: {e}")
+    
     return {
         "status": "pending",
         "message": f"Upgrade request to {PRICING_TIERS[tier]['name']} submitted. Our team will contact you shortly.",
         "upgrade_id": upgrade_doc["id"]
     }
+
+@router.post("/payments/service-request")
+async def request_service(request: ServiceRequest, current_user: dict = Depends(get_current_user)):
+    """Request to add a new service"""
+    service_doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "email": current_user["email"],
+        "business_name": current_user.get("business_name", ""),
+        "current_tier": current_user.get("tier", "starter"),
+        "service_type": request.service_type,
+        "service_name": request.service_name,
+        "notes": request.notes,
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.service_requests.insert_one(service_doc)
+    
+    # Notify client
+    await db.client_notifications.insert_one({
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "type": "service_request",
+        "message": f"Your request for {request.service_name} has been submitted. We'll be in touch soon!",
+        "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    # Create admin notification
+    try:
+        from routes.push_notifications import create_admin_notification
+        await create_admin_notification(
+            notification_type="service_request",
+            title="New Service Request",
+            message=f"{current_user.get('business_name', current_user['email'])} requested: {request.service_name}",
+            data={
+                "request_id": service_doc["id"],
+                "user_id": current_user["id"],
+                "email": current_user["email"],
+                "service_type": request.service_type,
+                "service_name": request.service_name
+            },
+            priority="high"
+        )
+    except Exception as e:
+        logger.warning(f"Could not create admin notification: {e}")
+    
+    return {
+        "status": "pending",
+        "message": f"Your request for {request.service_name} has been submitted. Our team will contact you shortly.",
+        "request_id": service_doc["id"]
+    }
+
+@router.get("/admin/upgrade-requests")
+async def get_upgrade_requests(current_user: dict = Depends(get_current_user)):
+    """Get all upgrade requests (admin only)"""
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    requests = await db.upgrade_requests.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"requests": requests}
+
+@router.get("/admin/service-requests")
+async def get_service_requests(current_user: dict = Depends(get_current_user)):
+    """Get all service requests (admin only)"""
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    requests = await db.service_requests.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"requests": requests}
+
+@router.put("/admin/upgrade-requests/{request_id}/status")
+async def update_upgrade_request_status(request_id: str, status: str, current_user: dict = Depends(get_current_user)):
+    """Update upgrade request status (admin only)"""
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.upgrade_requests.update_one(
+        {"id": request_id},
+        {"$set": {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    return {"status": "updated"}
+
+@router.put("/admin/service-requests/{request_id}/status")
+async def update_service_request_status(request_id: str, status: str, current_user: dict = Depends(get_current_user)):
+    """Update service request status (admin only)"""
+    if not current_user.get("is_admin") and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    result = await db.service_requests.update_one(
+        {"id": request_id},
+        {"$set": {"status": status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Request not found")
+    
+    return {"status": "updated"}
