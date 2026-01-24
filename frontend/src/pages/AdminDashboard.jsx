@@ -1373,6 +1373,11 @@ export default function AdminDashboard() {
             <AutomationsSection />
           )}
 
+          {/* Requests Tab */}
+          {activeTab === 'requests' && (
+            <RequestsSection />
+          )}
+
           {/* Team Tab */}
           {activeTab === 'team' && (
             <TeamSection
