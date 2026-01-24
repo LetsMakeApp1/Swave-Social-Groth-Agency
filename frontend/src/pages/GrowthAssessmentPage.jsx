@@ -284,6 +284,42 @@ export default function GrowthAssessmentPage() {
     }
   };
 
+  // Get missing fields message for current phase
+  const getMissingFieldsMessage = () => {
+    const phase = PHASES[currentPhase].id;
+    const missing = [];
+    
+    switch (phase) {
+      case 'business':
+        if (!data.business_name) missing.push('Business Name');
+        if (data.business_type.length === 0) missing.push('Business Type');
+        if (!data.business_stage) missing.push('Business Stage');
+        break;
+      case 'goals':
+        if (!data.primary_goal) missing.push('Primary Goal');
+        if (data.challenges.length === 0) missing.push('Challenges');
+        break;
+      case 'digital':
+        if (!data.website_status) missing.push('Website Status');
+        if (data.social_platforms.length === 0) missing.push('Social Platforms');
+        break;
+      case 'operations':
+        if (!data.relies_on_bookings) missing.push('Booking Info');
+        break;
+      case 'growth':
+        if (!data.budget_range) missing.push('Budget');
+        if (!data.investment_mindset) missing.push('Investment Mindset');
+        if (!data.timeline) missing.push('Timeline');
+        break;
+      case 'contact':
+        if (!data.contact_name) missing.push('Your Name');
+        if (!data.email) missing.push('Email');
+        break;
+    }
+    
+    return missing.length > 0 ? `Please fill: ${missing.join(', ')}` : '';
+  };
+
   // Render phase content
   const renderPhaseContent = () => {
     const phase = PHASES[currentPhase].id;
