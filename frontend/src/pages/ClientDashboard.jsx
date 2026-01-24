@@ -414,6 +414,38 @@ export default function DashboardPage() {
     }
   };
 
+  // Handle upgrade request
+  const handleUpgradeRequest = async (targetTier) => {
+    setRequestingUpgrade(true);
+    try {
+      await axios.post(`${API_URL}/payments/upgrade`, {
+        tier: targetTier,
+        notes: null
+      });
+      
+      toast.success('Upgrade request submitted!', {
+        description: 'Our team will reach out to you shortly to discuss the upgrade.'
+      });
+      setShowUpgradeModal(false);
+    } catch (error) {
+      console.error('Upgrade request error:', error);
+      toast.error('Failed to submit request', {
+        description: error.response?.data?.detail || 'Please try again or contact support.'
+      });
+    } finally {
+      setRequestingUpgrade(false);
+    }
+  };
+
+  // Check URL for upgrade parameter (from admin suggestion email)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const upgradeParam = params.get('upgrade');
+    if (upgradeParam && ['growth', 'scale'].includes(upgradeParam)) {
+      setShowUpgradeModal(true);
+    }
+  }, []);
+
   // Computed values
   const tier = tierConfig[profile?.user?.tier] || tierConfig.growth;
   const pendingApprovals = contentPosts.filter(p => p.status === 'pending_review');
