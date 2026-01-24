@@ -35,7 +35,7 @@ class TestRequestsSectionAPIs:
             "password": ADMIN_PASSWORD
         })
         if response.status_code == 200:
-            self.admin_token = response.json().get("token")
+            self.admin_token = response.json().get("access_token")
             return self.admin_token
         pytest.skip(f"Admin login failed: {response.status_code} - {response.text}")
     
@@ -48,7 +48,7 @@ class TestRequestsSectionAPIs:
             "password": CLIENT_PASSWORD
         })
         if response.status_code == 200:
-            self.client_token = response.json().get("token")
+            self.client_token = response.json().get("access_token")
             return self.client_token
         pytest.skip(f"Client login failed: {response.status_code} - {response.text}")
     
@@ -283,7 +283,7 @@ class TestRequestsSectionDataIntegrity:
             "password": ADMIN_PASSWORD
         })
         if response.status_code == 200:
-            return response.json().get("token")
+            return response.json().get("access_token")
         pytest.skip(f"Admin login failed: {response.status_code}")
     
     def test_upgrade_requests_have_required_fields(self):
