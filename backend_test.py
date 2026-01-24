@@ -7,7 +7,7 @@ from datetime import datetime
 import uuid
 
 class SWAVEAPITester:
-    def __init__(self, base_url="https://swave-central.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://growth-os-6.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
         self.user_id = None
@@ -255,7 +255,7 @@ class SWAVEAPITester:
         # Test creating checkout session
         payment_data = {
             "tier": "growth",
-            "origin_url": "https://swave-central.preview.emergentagent.com"
+            "origin_url": "https://growth-os-6.preview.emergentagent.com"
         }
         
         success, checkout_result = self.run_test("Create Checkout Session", "POST", "payments/checkout", 200, payment_data)

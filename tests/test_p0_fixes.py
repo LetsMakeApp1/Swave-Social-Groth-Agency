@@ -7,7 +7,7 @@ import requests
 import os
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-central.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://growth-os-6.preview.emergentagent.com').rstrip('/')
 
 class TestWhatsAppStatus:
     """Test WhatsApp integration status endpoint"""
