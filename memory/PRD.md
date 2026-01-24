@@ -566,3 +566,83 @@ Built a comprehensive client onboarding system for collecting credentials and ac
 Added new bookings (last 24 hours) to the actionable notifications panel in the admin dashboard.
 
 **File Modified:** `/app/frontend/src/pages/AdminDashboard.jsx`
+
+---
+
+## Bug Fixes (January 25, 2025)
+
+### Team Member Invite Copy Link - FIXED ✅
+
+**Issue:** Clicking "Copy Link" button on team invites caused a clipboard API error: "The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission."
+
+**Fix:** Added fallback mechanism for clipboard API:
+1. First tries `navigator.clipboard.writeText()`
+2. Falls back to legacy `document.execCommand('copy')` method
+3. If both fail, shows toast notification with the link to copy manually
+
+**File Modified:** `/app/frontend/src/components/admin/TeamAndApprovals.jsx`
+
+### Health Score Tips Panel - ADDED ✅
+
+**Feature:** New "Health Score Tips" panel on admin Master Dashboard providing actionable guidance to improve client health scores.
+
+**Tips Include:**
+- Re-engage Inactive Clients (for clients > 7 days since login)
+- Upgrade High-Usage Clients (for clients using 80%+ of plan)
+- Reduce Churn Risk (for at-risk clients)
+- Boost Engagement (general best practices)
+- Diversify Content (content strategy tips)
+
+**File Modified:** `/app/frontend/src/components/admin/MasterDashboard.jsx` (HealthScoreTips component added)
+
+### Upgrade/Service Request System - IMPLEMENTED ✅
+
+**Issue:** Neither clients nor admins could initiate plan upgrades or service requests.
+
+**Client-Side Features:**
+- "Upgrade Plan" button in sidebar (visible if not on Scale plan)
+- Upgrade modal showing current plan and available upgrades
+- Service request via "Add" buttons in GrowthHub
+
+**Admin-Side Features:**
+- "Suggest Upgrade" button in client profile sends notification to client
+- Sends email with upgrade benefits to client
+
+**Backend Endpoints:**
+- `POST /api/payments/upgrade` - Client submits upgrade request
+- `POST /api/payments/service-request` - Client requests a service
+- `POST /api/admin/suggest-upgrade/{client_id}` - Admin suggests upgrade to client
+- `GET /api/admin/upgrade-requests` - Admin views all upgrade requests
+- `GET /api/admin/service-requests` - Admin views all service requests
+
+**Files Modified:**
+- `/app/backend/routes/payments.py` - Added upgrade and service request endpoints
+- `/app/backend/routes/admin.py` - Added suggest-upgrade endpoint
+- `/app/frontend/src/pages/ClientDashboard.jsx` - Added upgrade modal and button
+- `/app/frontend/src/components/client/GrowthHub.jsx` - Updated handleAddService function
+- `/app/frontend/src/components/admin/ClientProfileSection.jsx` - Added working Suggest Upgrade button
+
+**Test Report:** `/app/test_reports/iteration_38.json` - 100% pass rate (16/16 backend, 5/5 frontend)
+
+---
+
+## Upcoming Tasks
+
+### P1 - Code Cleanup
+- Move Pydantic models (`Achievement`, `UserStreak`, `Notification`) from route files to `/app/backend/models/core.py`
+
+### P2 - Future Enhancements
+- Implement real social listening (replace mock data)
+- Enhance "AI Strategies" with real data
+- Add client self-deletion option
+- Implement OAuth flows for social platforms (Meta, TikTok, etc.)
+- Create automated weekly performance reports via email
+
+---
+
+## Test Credentials
+
+| Account | Email | Password |
+|---------|-------|----------|
+| Admin | admin@swave.com | demoadmin |
+| Client | testclient@swave.com | client123 |
