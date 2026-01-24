@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 
 // Import extracted components
-import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, OnboardingWizard, GrowthHub } from '../components/client';
+import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, OnboardingWizard, GrowthHub, ClientOnboardingForm } from '../components/client';
 import { API_URL, SWAVE_LOGO, navItems, tierConfig, platformConfig } from '../components/client/constants';
 import NotificationCenter from '../components/shared/NotificationCenter';
 
@@ -37,8 +37,11 @@ export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   
-  // Onboarding wizard state
+  // Onboarding wizard state (quick tour)
   const [showOnboarding, setShowOnboarding] = useState(false);
+  // Full onboarding form state (credentials & details collection)
+  const [showOnboardingForm, setShowOnboardingForm] = useState(false);
+  const [onboardingStatus, setOnboardingStatus] = useState(null);
   
   // Data states
   const [profile, setProfile] = useState(null);
