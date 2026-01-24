@@ -396,6 +396,78 @@ async def get_client_assets_admin(client_id: str, admin: dict = Depends(require_
     assets = await db.client_assets.find({"client_id": client_id}, {"_id": 0}).sort("uploaded_at", -1).to_list(100)
     return {"assets": assets}
 
+class SuggestUpgradeRequest(BaseModel):
+    suggested_tier: str
+
+@router.post("/admin/suggest-upgrade/{client_id}")
+async def suggest_upgrade_to_client(client_id: str, request: SuggestUpgradeRequest, admin: dict = Depends(require_admin)):
+    """Admin suggests an upgrade to a client - sends notification"""
+    client = await db.users.find_one({"id": client_id}, {"_id": 0, "password_hash": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    suggested_tier = request.suggested_tier
+    if suggested_tier not in PRICING_TIERS:
+        raise HTTPException(status_code=400, detail="Invalid tier")
+    
+    tier_name = PRICING_TIERS[suggested_tier]["name"]
+    tier_price = PRICING_TIERS[suggested_tier].get("monthly_cost", 0)
+    
+    # Create notification for client
+    notification_doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": client_id,
+        "type": "upgrade_suggestion",
+        "title": f"Consider upgrading to {tier_name}!",
+        "message": f"Your SWAVE strategist recommends the {tier_name} plan (EC${tier_price}/mo) to unlock more features for your growth.",
+        "data": {
+            "suggested_tier": suggested_tier,
+            "tier_name": tier_name,
+            "monthly_cost": tier_price,
+            "suggested_by": admin.get("email")
+        },
+        "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.client_notifications.insert_one(notification_doc)
+    
+    # Optionally send email
+    if RESEND_API_KEY and client.get("email"):
+        try:
+            resend.Emails.send({
+                "from": SENDER_EMAIL,
+                "to": client["email"],
+                "subject": f"🚀 Unlock More Growth with SWAVE {tier_name}",
+                "html": f"""
+                <html><body style="font-family: sans-serif; padding: 20px; background: #1a1a2e; color: #fff;">
+                <div style="max-width: 500px; margin: 0 auto; padding: 30px; background: #252540; border-radius: 12px;">
+                    <h1 style="color: #00d4aa; margin-bottom: 20px;">Ready for the Next Level? 🚀</h1>
+                    <p style="color: #a0a0b0; margin-bottom: 20px;">Hi {client.get('business_name', 'there')},</p>
+                    <p style="color: #a0a0b0; margin-bottom: 20px;">Your SWAVE strategist has reviewed your account and thinks you're ready to level up!</p>
+                    
+                    <div style="background: #1a1a2e; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">Recommended Plan:</strong> <span style="color: #fff;">{tier_name}</span></p>
+                        <p style="margin: 0;"><strong style="color: #00d4aa;">Monthly:</strong> <span style="color: #fff;">EC${tier_price}/mo</span></p>
+                    </div>
+                    
+                    <p style="color: #a0a0b0; margin-bottom: 20px;">The {tier_name} plan includes additional features that can help accelerate your growth.</p>
+                    
+                    <a href="{FRONTEND_URL}/dashboard?upgrade={suggested_tier}" style="display: inline-block; background: linear-gradient(135deg, #00d4aa, #00b896); color: white; padding: 14px 28px; border-radius: 25px; text-decoration: none; font-weight: bold; margin: 20px 0;">Learn More</a>
+                    
+                    <p style="color: #666; font-size: 14px; margin-top: 30px;">Questions? Reply to this email and we'll help you decide if the upgrade is right for you.</p>
+                </div>
+                </body></html>
+                """
+            })
+            logger.info(f"Upgrade suggestion email sent to {client['email']}")
+        except Exception as e:
+            logger.error(f"Failed to send upgrade suggestion email: {e}")
+    
+    return {
+        "status": "sent",
+        "message": f"Upgrade suggestion for {tier_name} sent to {client.get('business_name', client['email'])}"
+    }
+
 # ============== LEADS & BOOKINGS ==============
 
 @router.get("/admin/leads")
