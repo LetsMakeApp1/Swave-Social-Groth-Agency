@@ -28,7 +28,8 @@ class TestBugFixes:
             "password": ADMIN_PASSWORD
         })
         if response.status_code == 200:
-            return response.json().get("token")
+            data = response.json()
+            return data.get("access_token") or data.get("token")
         pytest.skip(f"Admin login failed: {response.status_code} - {response.text}")
     
     @pytest.fixture(scope="class")
@@ -39,7 +40,8 @@ class TestBugFixes:
             "password": CLIENT_PASSWORD
         })
         if response.status_code == 200:
-            return response.json().get("token")
+            data = response.json()
+            return data.get("access_token") or data.get("token")
         pytest.skip(f"Client login failed: {response.status_code} - {response.text}")
     
     @pytest.fixture(scope="class")
