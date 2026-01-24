@@ -7,7 +7,6 @@ import {
 import { Button } from '../ui/button';
 import { sidebarItems, SWAVE_LOGO } from '../../config/adminConfig';
 import { useTheme } from '../../context/ThemeContext';
-import { CampaignNotificationBell } from './CampaignNotifications';
 
 // Desktop Sidebar Component
 export const DesktopSidebar = ({ 
