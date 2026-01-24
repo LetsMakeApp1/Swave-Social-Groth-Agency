@@ -279,13 +279,29 @@ export default function AdminDashboard() {
       });
     }
     
+    // Pending upgrade/service requests
+    const pendingUpgrades = data.upgradeRequests?.filter(r => r.status === 'pending') || [];
+    const pendingServices = data.serviceRequests?.filter(r => r.status === 'pending') || [];
+    const totalPendingRequests = pendingUpgrades.length + pendingServices.length;
+    if (totalPendingRequests > 0) {
+      newNotifications.push({
+        id: 'pending-requests',
+        type: 'warning',
+        icon: Users,
+        title: `${totalPendingRequests} Pending Request${totalPendingRequests > 1 ? 's' : ''}`,
+        message: `${pendingUpgrades.length} upgrades, ${pendingServices.length} services`,
+        time: 'Action needed',
+        action: { tab: 'requests', label: 'Review requests' }
+      });
+    }
+    
     return newNotifications;
   }, []);
 
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes, notifsRes, teamRes, invoicesRes, settingsRes, reviewsRes] = await Promise.all([
+      const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes, notifsRes, teamRes, invoicesRes, settingsRes, reviewsRes, upgradeReqRes, serviceReqRes] = await Promise.all([
         axios.get(`${API_URL}/admin/stats`).catch(() => ({ data: {} })),
         axios.get(`${API_URL}/admin/clients`).catch(() => ({ data: { clients: [] } })),
         axios.get(`${API_URL}/admin/leads`).catch(() => ({ data: { leads: [] } })),
@@ -298,6 +314,8 @@ export default function AdminDashboard() {
         axios.get(`${API_URL}/admin/invoices`).catch(() => ({ data: { invoices: [] } })),
         axios.get(`${API_URL}/admin/settings`).catch(() => ({ data: null })),
         axios.get(`${API_URL}/admin/reviews`).catch(() => ({ data: { reviews: [] } })),
+        axios.get(`${API_URL}/admin/upgrade-requests`).catch(() => ({ data: { requests: [] } })),
+        axios.get(`${API_URL}/admin/service-requests`).catch(() => ({ data: { requests: [] } })),
       ]);
       
       setStats(statsRes.data);
