@@ -1081,6 +1081,29 @@ async def schedule_consultation_call(request: ScheduleCallRequest, background_ta
         except Exception as e:
             logger.error(f"Failed to send admin booking notification: {e}")
     
+    # Create admin dashboard notification
+    try:
+        from routes.push_notifications import create_admin_notification
+        await create_admin_notification(
+            notification_type="new_booking",
+            title="New Consultation Booked",
+            message=f"{request.name or request.email or 'Someone'} scheduled a call for {request.date} at {request.time_slot}",
+            data={
+                "booking_id": booking_id,
+                "name": request.name,
+                "email": request.email,
+                "phone": request.phone,
+                "date": request.date,
+                "time_slot": request.time_slot,
+                "tier": tier_name,
+                "quiz_result_id": request.quiz_result_id
+            },
+            priority="high"
+        )
+        logger.info(f"Admin dashboard notification created for booking {booking_id}")
+    except Exception as e:
+        logger.error(f"Failed to create admin notification: {e}")
+    
     return {
         "status": "scheduled",
         "booking_id": booking_id,
