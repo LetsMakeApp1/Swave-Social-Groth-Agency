@@ -336,14 +336,44 @@ async def get_client_details(client_id: str, admin: dict = Depends(require_admin
         raise HTTPException(status_code=404, detail="Client not found")
     
     onboarding = await db.onboarding_progress.find_one({"user_id": client_id}, {"_id": 0})
+    
+    # Get new client onboarding data (credentials form)
+    client_onboarding = await db.client_onboarding.find_one(
+        {"client_id": client_id},
+        {"_id": 0, "social_accounts.password_encrypted": 0, "social_accounts.two_factor_encrypted": 0}
+    )
+    
+    # Calculate onboarding progress from new system
+    onboarding_progress = 0
+    if client_onboarding:
+        steps_completed = len(client_onboarding.get('steps_completed', []))
+        onboarding_progress = int((steps_completed / 4) * 100)
+        # Mask sensitive data in social accounts
+        for acc in client_onboarding.get('social_accounts', []):
+            acc.pop('password_encrypted', None)
+            acc.pop('two_factor_encrypted', None)
+    
     lead = await db.leads.find_one({"email": client["email"]}, {"_id": 0})
     payments = await db.payment_transactions.find({"user_id": client_id}, {"_id": 0}).to_list(100)
     messages = await db.support_messages.find({"user_id": client_id}, {"_id": 0}).to_list(50)
     posts = await db.content_posts.find({"client_id": client_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
     
+    # Merge onboarding data
+    merged_onboarding = {
+        "status": client_onboarding.get('status', 'not_started') if client_onboarding else 'not_started',
+        "progress": onboarding_progress,
+        "steps_completed": client_onboarding.get('steps_completed', []) if client_onboarding else [],
+        "social_accounts": client_onboarding.get('social_accounts', []) if client_onboarding else [],
+        "brand_profile": client_onboarding.get('brand_profile') if client_onboarding else None,
+        "content_preferences": client_onboarding.get('content_preferences') if client_onboarding else None,
+        "submitted_at": client_onboarding.get('submitted_at') if client_onboarding else None,
+        # Also include legacy onboarding data
+        "legacy": onboarding
+    }
+    
     return {
         "client": client,
-        "onboarding": onboarding,
+        "onboarding": merged_onboarding,
         "lead_info": lead,
         "payments": payments,
         "messages": messages,
