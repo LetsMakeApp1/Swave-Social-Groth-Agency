@@ -646,6 +646,19 @@ export default function DashboardPage() {
                 </button>
               );
             })}
+            
+            {/* Upgrade Button - Show if not on Scale plan */}
+            {currentTierKey !== 'scale' && (
+              <button
+                onClick={() => setShowUpgradeModal(true)}
+                className="w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-300 mt-2 bg-gradient-to-r from-purple-500/10 to-pink-500/10 text-purple-400 border border-purple-500/30 hover:border-purple-500/50 hover:from-purple-500/20 hover:to-pink-500/20"
+                data-testid="upgrade-plan-btn"
+              >
+                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="font-medium text-sm sm:text-base">Upgrade Plan</span>
+                <Sparkles className="w-3 h-3 ml-auto text-yellow-400" />
+              </button>
+            )}
           </nav>
           
           {/* User Info */}
