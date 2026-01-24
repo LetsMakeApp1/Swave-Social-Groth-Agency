@@ -619,7 +619,7 @@ export default function GrowthHub({
           <GrowthTipsPanel tips={growthTips} />
           
           {/* Services */}
-          <ServicesOverview services={services} tier={tier} />
+          <ServicesOverview services={services} tier={tier} onAddService={handleAddService} />
         </div>
       </div>
     </div>
