@@ -626,6 +626,47 @@ Added new bookings (last 24 hours) to the actionable notifications panel in the 
 
 ---
 
+## Admin Requests Management Section - IMPLEMENTED ✅ (January 25, 2025)
+
+**Feature:** New admin dashboard section for managing upgrade and service requests from clients.
+
+**UI Components:**
+- **Stats Cards:** 4 cards showing Upgrade Requests, Service Requests, Pending Review, Approved counts
+- **Tabs:** Upgrades and Services tabs with pending counts as badges
+- **Request Cards:** Display business name, email, tier info, date, notes with action buttons
+- **Action Buttons:** Approve, Reject, Respond (to send message to client)
+- **Status Filter:** Dropdown to filter by status (All, Pending, Approved, Rejected, In Progress, Completed)
+- **Change Status:** For non-pending requests, dropdown to change status
+
+**Files Created:**
+- `/app/frontend/src/components/admin/RequestsSection.jsx` - Main component (~500 lines)
+
+**Files Modified:**
+- `/app/frontend/src/config/adminConfig.js` - Added "Requests" to sidebar with Inbox icon
+- `/app/frontend/src/components/admin/index.js` - Export RequestsSection
+- `/app/frontend/src/pages/AdminDashboard.jsx` - Import and render RequestsSection
+
+**Test Report:** `/app/test_reports/iteration_39.json` - 100% pass rate (12/12 backend, all frontend features verified)
+
+---
+
+## P1 Refactoring: Pydantic Models - COMPLETED ✅ (January 25, 2025)
+
+**Task:** Move scattered Pydantic models from route files to centralized `/app/backend/models/core.py`
+
+**Models Added to core.py:**
+- `NotificationType` enum
+- `Notification`, `NotificationCreate`, `NotificationUpdate`
+- `AchievementCategory` enum
+- `Achievement`, `UserAchievement`, `AchievementResponse`
+- `UserStreak`, `StreakUpdate`
+- `RequestStatus` enum
+- `UpgradeRequest`, `ServiceRequest`
+
+**File Modified:** `/app/backend/models/core.py` (~180 new lines)
+
+---
+
 ## Upcoming Tasks
 
 ### P1 - Code Cleanup
