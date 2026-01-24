@@ -261,6 +261,23 @@ export default function AdminDashboard() {
       });
     }
     
+    // New bookings (last 24 hours)
+    const newBookings = data.bookings?.filter(b => {
+      const bookingDate = new Date(b.created_at);
+      return bookingDate > yesterday && b.status === 'scheduled';
+    }) || [];
+    if (newBookings.length > 0) {
+      newNotifications.push({
+        id: 'new-bookings',
+        type: 'success',
+        icon: Users,
+        title: `${newBookings.length} New Consultation${newBookings.length > 1 ? 's' : ''} Booked`,
+        message: newBookings[0]?.name ? `${newBookings[0].name} - ${newBookings[0].date}` : 'New consultation scheduled',
+        time: 'Today',
+        action: { tab: 'dashboard', label: 'View bookings' }
+      });
+    }
+    
     return newNotifications;
   }, []);
 
