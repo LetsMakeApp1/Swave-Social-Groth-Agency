@@ -247,9 +247,42 @@ export const TeamSection = ({
                       size="sm" 
                       variant="outline" 
                       className="border-swave-border"
-                      onClick={() => {
-                        navigator.clipboard.writeText(`${window.location.origin}/join-team?token=${invite.token}`);
-                        toast.success('Invite link copied!');
+                      onClick={async () => {
+                        const inviteUrl = `${window.location.origin}/join-team?token=${invite.token}`;
+                        try {
+                          // Try using the Clipboard API first
+                          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                            await navigator.clipboard.writeText(inviteUrl);
+                            toast.success('Invite link copied!');
+                          } else {
+                            // Fallback: create a temporary input element
+                            const textArea = document.createElement('textarea');
+                            textArea.value = inviteUrl;
+                            textArea.style.position = 'fixed';
+                            textArea.style.left = '-9999px';
+                            textArea.style.top = '-9999px';
+                            document.body.appendChild(textArea);
+                            textArea.focus();
+                            textArea.select();
+                            try {
+                              document.execCommand('copy');
+                              toast.success('Invite link copied!');
+                            } catch (err) {
+                              // Show the link in a toast if copy fails
+                              toast.info('Copy this link:', {
+                                description: inviteUrl,
+                                duration: 10000
+                              });
+                            }
+                            document.body.removeChild(textArea);
+                          }
+                        } catch (err) {
+                          // Final fallback: show the link in a toast
+                          toast.info('Copy this link:', {
+                            description: inviteUrl,
+                            duration: 10000
+                          });
+                        }
                       }}
                     >
                       <Copy className="w-3 h-3 mr-1" />
