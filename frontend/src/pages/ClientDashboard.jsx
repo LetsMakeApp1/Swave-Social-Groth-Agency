@@ -246,8 +246,9 @@ export default function DashboardPage() {
       }
       
       // Check if client needs to complete full onboarding form (credentials collection)
+      // Only show for non-admin users
       const onboardingFormStatus = onboardingRes.data?.status;
-      if (onboardingFormStatus === 'not_started' || onboardingFormStatus === 'in_progress') {
+      if (user?.role !== 'admin' && (onboardingFormStatus === 'not_started' || onboardingFormStatus === 'in_progress')) {
         // Show the onboarding form prompt
         setShowOnboardingForm(true);
       }
