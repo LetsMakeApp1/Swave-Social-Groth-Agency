@@ -1229,15 +1229,22 @@ export default function GrowthAssessmentPage() {
                 )}
               </Button>
             ) : (
-              <Button
-                onClick={handleNext}
-                disabled={!canProceed()}
-                className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full px-6 shadow-glow-orange disabled:opacity-50"
-                data-testid="assessment-next-btn"
-              >
-                {currentPhase === 0 ? "Let's Start" : 'Continue'}
-                <ChevronRight className="ml-1 h-5 w-5" />
-              </Button>
+              <div className="flex flex-col items-end gap-2">
+                <Button
+                  onClick={handleNext}
+                  disabled={!canProceed()}
+                  className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full px-6 shadow-glow-orange disabled:opacity-50"
+                  data-testid="assessment-next-btn"
+                >
+                  {currentPhase === 0 ? "Let's Start" : 'Continue'}
+                  <ChevronRight className="ml-1 h-5 w-5" />
+                </Button>
+                {!canProceed() && currentPhase > 0 && (
+                  <p className="text-xs text-orange-400" data-testid="missing-fields-msg">
+                    {getMissingFieldsMessage()}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
