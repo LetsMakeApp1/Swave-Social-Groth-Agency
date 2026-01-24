@@ -509,3 +509,29 @@ Full password reset flow working:
 - `POST /api/auth/reset-password` - Completes password change
 
 Frontend pages: `/forgot-password`, `/reset-password`
+
+---
+
+## Bug Fixes (January 24, 2025)
+
+### Schedule Call Admin Notification - FIXED ✅
+
+**Issue:** When a user scheduled a consultation call after completing the quiz, no notification was created for the admin dashboard.
+
+**Fix:** Added `create_admin_notification()` call in the `/api/schedule-call` endpoint to create a high-priority notification with booking details.
+
+**File Modified:** `/app/backend/routes/client.py`
+
+### Duplicate Notification Bells - FIXED ✅
+
+**Issue:** The admin dashboard header showed two notification bell icons.
+
+**Fix:** Removed the separate `CampaignNotificationBell` component and consolidated into a single unified notification bell.
+
+**File Modified:** `/app/frontend/src/components/admin/AdminLayout.jsx`
+
+### Booking Notification in Dropdown - ADDED ✅
+
+Added new bookings (last 24 hours) to the actionable notifications panel in the admin dashboard.
+
+**File Modified:** `/app/frontend/src/pages/AdminDashboard.jsx`
