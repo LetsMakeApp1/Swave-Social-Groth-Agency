@@ -5,7 +5,8 @@ import {
   Sparkles, Award, TrendingUp, Target, CheckCircle2, Clock,
   Calendar, BarChart3, Activity, Zap, Crown, Gift, Star,
   ArrowUpRight, ChevronRight, Heart, Eye, MessageCircle,
-  Share2, Users, DollarSign, Flame, Trophy, Medal, Rocket
+  Share2, Users, DollarSign, Flame, Trophy, Medal, Rocket,
+  ArrowRight, X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Badge } from '../ui/badge';
