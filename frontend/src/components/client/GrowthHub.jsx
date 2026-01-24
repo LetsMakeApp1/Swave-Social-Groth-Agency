@@ -333,11 +333,20 @@ export default function GrowthHub({
   contentPosts,
   setActiveTab,
   pendingApprovals,
-  pendingInvoices
+  pendingInvoices,
+  onboardingStatus,
+  onOpenOnboarding
 }) {
   const [loading, setLoading] = useState(true);
   const [hubData, setHubData] = useState(null);
   const [error, setError] = useState(null);
+  const [dismissedWelcome, setDismissedWelcome] = useState(false);
+  
+  // Check if welcome banner was dismissed in localStorage
+  useEffect(() => {
+    const dismissed = localStorage.getItem(`swave_welcome_dismissed_${user?.id}`);
+    if (dismissed) setDismissedWelcome(true);
+  }, [user?.id]);
   
   // Fetch data from backend API
   useEffect(() => {
@@ -362,6 +371,79 @@ export default function GrowthHub({
     
     fetchHubData();
   }, [contentPosts.length]); // Refetch when posts change
+  
+  // Determine what actions the client needs to take
+  const getActionItems = () => {
+    const items = [];
+    
+    // Check onboarding status
+    if (!onboardingStatus?.status || onboardingStatus?.status === 'not_started') {
+      items.push({
+        id: 'complete-onboarding',
+        title: 'Complete Account Setup',
+        description: 'Share your brand details and social accounts so we can start creating content',
+        priority: 'high',
+        icon: Zap,
+        action: () => onOpenOnboarding?.(),
+        buttonText: 'Start Setup',
+        progress: 0
+      });
+    } else if (onboardingStatus?.status === 'in_progress') {
+      items.push({
+        id: 'continue-onboarding',
+        title: 'Continue Account Setup',
+        description: `You're ${onboardingStatus.progress}% done - let's finish setting up your account`,
+        priority: 'high',
+        icon: Clock,
+        action: () => onOpenOnboarding?.(),
+        buttonText: 'Continue',
+        progress: onboardingStatus.progress
+      });
+    }
+    
+    // Check for pending approvals
+    if (pendingApprovals?.length > 0) {
+      items.push({
+        id: 'review-content',
+        title: 'Review Pending Content',
+        description: `${pendingApprovals.length} post${pendingApprovals.length > 1 ? 's' : ''} waiting for your approval`,
+        priority: 'medium',
+        icon: Eye,
+        action: () => setActiveTab?.('content'),
+        buttonText: 'Review Now'
+      });
+    }
+    
+    // Check for unpaid invoices
+    if (pendingInvoices?.length > 0) {
+      items.push({
+        id: 'pay-invoice',
+        title: 'Outstanding Invoice',
+        description: `You have ${pendingInvoices.length} invoice${pendingInvoices.length > 1 ? 's' : ''} due`,
+        priority: 'medium',
+        icon: DollarSign,
+        action: () => setActiveTab?.('billing'),
+        buttonText: 'View Invoice'
+      });
+    }
+    
+    // If onboarding complete but no content yet
+    if (onboardingStatus?.status === 'submitted' && contentPosts.length === 0) {
+      items.push({
+        id: 'wait-content',
+        title: 'Content Coming Soon!',
+        description: 'Our team is working on your first batch of content. You\'ll be notified when it\'s ready for review.',
+        priority: 'info',
+        icon: Sparkles,
+        buttonText: null // No action button
+      });
+    }
+    
+    return items;
+  };
+  
+  const actionItems = getActionItems();
+  const showWelcomeBanner = !dismissedWelcome && (!onboardingStatus?.status || onboardingStatus?.status !== 'submitted');
   
   // Use API data or fallback to local calculation
   const stats = hubData?.stats ? {
