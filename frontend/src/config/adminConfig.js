@@ -61,6 +61,11 @@ export const STATUS_CONFIG = {
   live: { label: 'Live', color: 'text-green-400', bg: 'bg-green-500/20' },
   paused: { label: 'Paused', color: 'text-orange-400', bg: 'bg-orange-500/20' },
   churned: { label: 'Churned', color: 'text-red-400', bg: 'bg-red-500/20' },
+  // New onboarding status values
+  not_started: { label: 'Not Started', color: 'text-gray-400', bg: 'bg-gray-500/20' },
+  in_progress: { label: 'In Progress', color: 'text-yellow-400', bg: 'bg-yellow-500/20' },
+  submitted: { label: 'Submitted', color: 'text-green-400', bg: 'bg-green-500/20' },
+  new: { label: 'New', color: 'text-purple-400', bg: 'bg-purple-500/20' },
 };
 
 export const CHURN_RISK_CONFIG = {
