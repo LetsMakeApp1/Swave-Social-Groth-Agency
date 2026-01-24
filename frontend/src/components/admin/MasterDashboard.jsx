@@ -664,6 +664,9 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
             )}
           </CardContent>
         </Card>
+
+        {/* Health Score Tips Panel */}
+        <HealthScoreTips clients={client_health?.clients || []} />
       </div>
     </div>
   );
