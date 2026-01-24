@@ -228,9 +228,7 @@ export const AdminHeader = ({
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
           </Button>
           
-          {/* Campaign Performance Notifications */}
-          <CampaignNotificationBell />
-          
+          {/* Unified Notifications Bell */}
           <div className="relative" ref={notificationsRef}>
             <Button 
               variant="ghost" 
