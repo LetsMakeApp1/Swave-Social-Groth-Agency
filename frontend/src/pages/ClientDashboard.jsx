@@ -552,7 +552,7 @@ export default function DashboardPage() {
                   {currentTierKey === 'scale' && (
                     <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-xl text-center">
                       <CheckCircle2 className="w-8 h-8 text-green-400 mx-auto mb-2" />
-                      <p className="text-green-400 font-medium">You're on our top-tier plan!</p>
+                      <p className="text-green-400 font-medium">You&apos;re on our top-tier plan!</p>
                       <p className="text-xs text-swave-text-muted mt-1">Contact us for enterprise solutions</p>
                     </div>
                   )}
