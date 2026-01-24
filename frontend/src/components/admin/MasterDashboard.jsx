@@ -249,8 +249,8 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
         />
       </div>
 
-      {/* Churn Risk Alert Banner - Show when there are at-risk clients */}
-      {client_health?.summary?.at_risk > 0 && (
+      {/* Churn Risk Alert Banner - Show when there are at-risk clients AND automations are enabled */}
+      {automationsEnabled && client_health?.summary?.at_risk > 0 && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
