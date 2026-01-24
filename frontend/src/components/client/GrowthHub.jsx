@@ -480,6 +480,17 @@ export default function GrowthHub({
     }
   ];
   
+  // Handle adding a service
+  const handleAddService = (service) => {
+    toast.info(`To add "${service.name}", please contact us or upgrade your plan.`, {
+      description: 'Our team will help you get set up with this service.',
+      action: {
+        label: 'Contact Us',
+        onClick: () => window.location.href = 'mailto:hello@swaveservices.com?subject=Add Service: ' + service.name
+      }
+    });
+  };
+  
   return (
     <div className="space-y-6" data-testid="growth-hub">
       {/* Welcome Section */}
