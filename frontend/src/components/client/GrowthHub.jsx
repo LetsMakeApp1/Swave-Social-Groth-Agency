@@ -564,14 +564,30 @@ export default function GrowthHub({
   ];
   
   // Handle adding a service
-  const handleAddService = (service) => {
-    toast.info(`To add "${service.name}", please contact us or upgrade your plan.`, {
-      description: 'Our team will help you get set up with this service.',
-      action: {
-        label: 'Contact Us',
-        onClick: () => window.location.href = 'mailto:hello@swaveservices.com?subject=Add Service: ' + service.name
-      }
-    });
+  const handleAddService = async (service) => {
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.post(`${API_URL}/payments/service-request`, {
+        service_type: service.id || service.name.toLowerCase().replace(/ /g, '_'),
+        service_name: service.name,
+        notes: null
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      toast.success('Service request submitted!', {
+        description: 'Our team will reach out to you shortly to discuss adding this service.',
+      });
+    } catch (error) {
+      console.error('Service request failed:', error);
+      toast.error('Failed to submit request', {
+        description: 'Please try again or contact us directly.',
+        action: {
+          label: 'Contact Us',
+          onClick: () => window.location.href = 'mailto:hello@swaveservices.com?subject=Add Service: ' + service.name
+        }
+      });
+    }
   };
   
   return (
