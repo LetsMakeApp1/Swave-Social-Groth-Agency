@@ -622,3 +622,168 @@ class UpgradeOpportunity(BaseModel):
     
     created_at: datetime = Field(default_factory=lambda: datetime.utcnow())
     updated_at: datetime = Field(default_factory=lambda: datetime.utcnow())
+
+# ============== NOTIFICATIONS ==============
+
+class NotificationType(str, Enum):
+    INFO = "info"
+    SUCCESS = "success"
+    WARNING = "warning"
+    ERROR = "error"
+    UPGRADE = "upgrade"
+    ALERT = "alert"
+    REQUEST_RESPONSE = "request_response"
+    UPGRADE_SUGGESTION = "upgrade_suggestion"
+    SERVICE_REQUEST = "service_request"
+
+class Notification(BaseModel):
+    """User notifications"""
+    id: str = Field(default_factory=generate_id)
+    user_id: str
+    
+    type: NotificationType = NotificationType.INFO
+    title: str
+    message: str
+    
+    data: Dict[str, Any] = {}  # Additional context data
+    
+    read: bool = False
+    read_at: Optional[datetime] = None
+    
+    priority: str = "normal"  # low, normal, high, urgent
+    
+    # Optional action
+    action_url: Optional[str] = None
+    action_label: Optional[str] = None
+    
+    created_at: datetime = Field(default_factory=lambda: datetime.utcnow())
+
+class NotificationCreate(BaseModel):
+    """Payload for creating notifications"""
+    user_id: str
+    type: str = "info"
+    title: str
+    message: str
+    data: Dict[str, Any] = {}
+    priority: str = "normal"
+
+class NotificationUpdate(BaseModel):
+    """Payload for updating notifications"""
+    read: Optional[bool] = None
+
+# ============== ACHIEVEMENTS & GAMIFICATION ==============
+
+class AchievementCategory(str, Enum):
+    ENGAGEMENT = "engagement"
+    CONTENT = "content"
+    GROWTH = "growth"
+    LOYALTY = "loyalty"
+    MILESTONE = "milestone"
+
+class Achievement(BaseModel):
+    """Achievement definitions"""
+    id: str = Field(default_factory=generate_id)
+    
+    icon: str  # Emoji or icon name
+    name: str
+    description: str
+    category: AchievementCategory = AchievementCategory.MILESTONE
+    
+    points: int = 10
+    
+    # Requirements to unlock
+    requirement_type: str  # e.g., "post_count", "streak_days", "engagement_rate"
+    requirement_value: float  # e.g., 10, 30, 5.0
+    
+    is_active: bool = True
+    
+    created_at: datetime = Field(default_factory=lambda: datetime.utcnow())
+
+class UserAchievement(BaseModel):
+    """User's earned achievements"""
+    id: str = Field(default_factory=generate_id)
+    user_id: str
+    achievement_id: str
+    
+    unlocked_at: datetime = Field(default_factory=lambda: datetime.utcnow())
+    
+    # Progress tracking (for incremental achievements)
+    progress: float = 0.0
+    progress_text: Optional[str] = None
+
+class UserStreak(BaseModel):
+    """User activity streaks"""
+    id: str = Field(default_factory=generate_id)
+    user_id: str
+    
+    activity_type: str = "login"  # login, approval, content_view
+    
+    current_streak: int = 0
+    longest_streak: int = 0
+    
+    last_activity_date: Optional[datetime] = None
+    streak_start_date: Optional[datetime] = None
+    
+    # Stats
+    total_activities: int = 0
+    
+    updated_at: datetime = Field(default_factory=lambda: datetime.utcnow())
+
+class AchievementResponse(BaseModel):
+    """Response model for achievement data"""
+    id: str
+    icon: str
+    name: str
+    description: str
+    category: str
+    points: int
+    unlocked: bool
+    unlocked_at: Optional[str] = None
+    progress: Optional[float] = None
+    progress_text: Optional[str] = None
+
+class StreakUpdate(BaseModel):
+    """Request model for updating streaks"""
+    activity_type: str = "login"
+
+# ============== UPGRADE & SERVICE REQUESTS ==============
+
+class RequestStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+
+class UpgradeRequest(BaseModel):
+    """Client upgrade requests"""
+    id: str = Field(default_factory=generate_id)
+    user_id: str
+    email: str
+    business_name: Optional[str] = None
+    
+    current_tier: str
+    requested_tier: str
+    notes: Optional[str] = None
+    
+    status: RequestStatus = RequestStatus.PENDING
+    
+    created_at: datetime = Field(default_factory=lambda: datetime.utcnow())
+    updated_at: Optional[datetime] = None
+
+class ServiceRequest(BaseModel):
+    """Client service requests"""
+    id: str = Field(default_factory=generate_id)
+    user_id: str
+    email: str
+    business_name: Optional[str] = None
+    current_tier: str
+    
+    service_type: str  # smm, website, app, reels, carousels
+    service_name: str
+    notes: Optional[str] = None
+    
+    status: RequestStatus = RequestStatus.PENDING
+    
+    created_at: datetime = Field(default_factory=lambda: datetime.utcnow())
+    updated_at: Optional[datetime] = None
