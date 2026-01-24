@@ -157,8 +157,9 @@ export const ClientProfileSection = ({
 
   const client = selectedClient?.client;
   const tierCfg = TIER_CONFIG[client?.tier] || TIER_CONFIG.starter;
-  const statusCfg = STATUS_CONFIG[selectedClient?.onboarding?.status] || STATUS_CONFIG.new;
-  const riskCfg = CHURN_RISK_CONFIG[client?.churn_risk] || CHURN_RISK_CONFIG.low;
+  const onboardingStatus = selectedClient?.onboarding?.status || 'not_started';
+  const statusCfg = STATUS_CONFIG[onboardingStatus] || STATUS_CONFIG.new || { label: 'Unknown', color: 'gray-400', bg: 'gray-500/10' };
+  const riskCfg = CHURN_RISK_CONFIG[client?.churn_risk] || CHURN_RISK_CONFIG.low || { label: 'Unknown', color: 'gray-400', bg: 'gray-500/10' };
 
   // Load additional client data when tab changes
   useEffect(() => {
