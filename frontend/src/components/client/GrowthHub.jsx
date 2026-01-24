@@ -259,7 +259,7 @@ const EngagementHeatmap = ({ data }) => {
 };
 
 // Services Overview
-const ServicesOverview = ({ services, tier }) => {
+const ServicesOverview = ({ services, tier, onAddService }) => {
   return (
     <Card className="bg-swave-surface border-swave-border">
       <CardHeader className="pb-2">
@@ -297,7 +297,13 @@ const ServicesOverview = ({ services, tier }) => {
                   </div>
                 </div>
                 {!service.active && (
-                  <Button size="sm" variant="outline" className="text-xs border-swave-primary text-swave-primary">
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="text-xs border-swave-primary text-swave-primary hover:bg-swave-primary/10"
+                    onClick={() => onAddService(service)}
+                    data-testid={`add-service-${service.id || i}`}
+                  >
                     Add
                   </Button>
                 )}
