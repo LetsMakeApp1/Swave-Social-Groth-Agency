@@ -600,7 +600,33 @@ export const ClientProfileSection = ({
                       </p>
                     </div>
                     {client.tier !== 'scale' && (
-                      <Button size="sm" variant="outline" className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
+                        onClick={async () => {
+                          try {
+                            const token = localStorage.getItem('swave_token');
+                            const nextTier = client.tier === 'starter' ? 'growth' : 'scale';
+                            
+                            // Send upgrade suggestion email/notification to client
+                            await axios.post(`${API_URL}/admin/suggest-upgrade/${client.id}`, {
+                              suggested_tier: nextTier
+                            }, {
+                              headers: { Authorization: `Bearer ${token}` }
+                            });
+                            
+                            toast.success('Upgrade suggestion sent!', {
+                              description: `${client.business_name} will receive a notification about upgrading to ${nextTier === 'growth' ? 'Growth' : 'Scale'} plan.`
+                            });
+                          } catch (error) {
+                            console.error('Failed to suggest upgrade:', error);
+                            toast.error('Failed to send suggestion', {
+                              description: error.response?.data?.detail || 'Please try again'
+                            });
+                          }
+                        }}
+                      >
                         Suggest Upgrade
                       </Button>
                     )}
