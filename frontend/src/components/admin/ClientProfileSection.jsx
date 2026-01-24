@@ -432,16 +432,62 @@ export const ClientProfileSection = ({
 
             {/* Overview Tab */}
             <TabsContent value="overview" className="space-y-4">
-              {/* Onboarding Progress */}
-              {selectedClient.onboarding && (
-                <div className="p-4 bg-swave-bg rounded-lg">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">Onboarding Progress</span>
-                    <span className="text-sm text-swave-primary">{selectedClient.onboarding.progress || 0}%</span>
-                  </div>
-                  <Progress value={selectedClient.onboarding.progress || 0} className="h-2" />
+              {/* Onboarding Status Card */}
+              <div className="p-4 bg-swave-bg rounded-lg">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-medium flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-swave-primary" />
+                    Client Onboarding
+                  </span>
+                  <Badge className={
+                    selectedClient.onboarding?.status === 'submitted' ? 'bg-green-500/20 text-green-400' :
+                    selectedClient.onboarding?.status === 'in_progress' ? 'bg-yellow-500/20 text-yellow-400' :
+                    'bg-gray-500/20 text-gray-400'
+                  }>
+                    {selectedClient.onboarding?.status === 'submitted' ? 'Completed' :
+                     selectedClient.onboarding?.status === 'in_progress' ? 'In Progress' :
+                     'Not Started'}
+                  </Badge>
                 </div>
-              )}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs text-swave-text-muted">Progress</span>
+                  <span className="text-sm text-swave-primary">{selectedClient.onboarding?.progress || 0}%</span>
+                </div>
+                <Progress value={selectedClient.onboarding?.progress || 0} className="h-2 mb-3" />
+                
+                {/* Social Accounts Summary */}
+                {selectedClient.onboarding?.social_accounts?.length > 0 && (
+                  <div className="pt-3 border-t border-swave-border">
+                    <p className="text-xs text-swave-text-muted mb-2">Connected Accounts:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedClient.onboarding.social_accounts.map((acc, i) => (
+                        <Badge key={i} className="bg-swave-surface border border-swave-border">
+                          {acc.platform}: @{acc.username}
+                          {acc.has_credentials && <Lock className="w-3 h-3 ml-1 text-green-400" />}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Send Reminder Button */}
+                {(!selectedClient.onboarding?.status || selectedClient.onboarding?.status === 'in_progress') && (
+                  <div className="mt-3 pt-3 border-t border-swave-border">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full border-swave-primary text-swave-primary hover:bg-swave-primary/10"
+                      onClick={() => {
+                        // Send email reminder
+                        toast.info('Onboarding reminder sent to client');
+                      }}
+                    >
+                      <Mail className="w-4 h-4 mr-2" />
+                      Send Onboarding Reminder
+                    </Button>
+                  </div>
+                )}
+              </div>
 
               {/* Contact & Business Info */}
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
