@@ -536,15 +536,36 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="flex gap-2">
+              {/* Account Setup Button - Always visible */}
               <Button 
                 variant="outline" 
                 size="sm"
-                className="flex-1 border-white/10 text-swave-text-muted hover:text-swave-secondary hover:border-swave-secondary/50 rounded-lg transition-all text-xs"
-                onClick={() => setShowOnboarding(true)}
-                data-testid="take-tour-btn"
+                className={`flex-1 border-white/10 rounded-lg transition-all text-xs ${
+                  onboardingStatus?.status === 'submitted' 
+                    ? 'text-green-400 hover:text-green-300 hover:border-green-500/50' 
+                    : onboardingStatus?.status === 'in_progress'
+                    ? 'text-yellow-400 hover:text-yellow-300 hover:border-yellow-500/50 animate-pulse'
+                    : 'text-swave-secondary hover:text-swave-secondary hover:border-swave-secondary/50'
+                }`}
+                onClick={() => setShowOnboardingForm(true)}
+                data-testid="account-setup-btn"
               >
-                <HelpCircle className="w-3 h-3 mr-1.5" />
-                Tour
+                {onboardingStatus?.status === 'submitted' ? (
+                  <>
+                    <CheckCircle2 className="w-3 h-3 mr-1.5" />
+                    Setup
+                  </>
+                ) : onboardingStatus?.status === 'in_progress' ? (
+                  <>
+                    <Clock className="w-3 h-3 mr-1.5" />
+                    Continue
+                  </>
+                ) : (
+                  <>
+                    <Zap className="w-3 h-3 mr-1.5" />
+                    Setup
+                  </>
+                )}
               </Button>
               <Button 
                 variant="outline" 
