@@ -671,6 +671,8 @@ export default function DashboardPage() {
               setActiveTab={setActiveTab}
               pendingApprovals={pendingApprovals}
               pendingInvoices={pendingInvoices}
+              onboardingStatus={onboardingStatus}
+              onOpenOnboarding={() => setShowOnboardingForm(true)}
             />
           )}
           
