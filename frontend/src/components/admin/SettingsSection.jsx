@@ -25,6 +25,100 @@ const tierConfig = {
   scale: { label: 'Scale', color: 'text-orange-400', bg: 'bg-orange-500/10' },
 };
 
+// Automations Settings Card Component
+const AutomationsSettingsCard = () => {
+  const [rules, setRules] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [toggling, setToggling] = useState(null);
+
+  useEffect(() => {
+    fetchRules();
+  }, []);
+
+  const fetchRules = async () => {
+    try {
+      const token = localStorage.getItem('swave_token');
+      const res = await axios.get(`${API_URL}/automations/rules`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setRules(res.data.rules || []);
+    } catch (error) {
+      console.error('Failed to fetch automation rules:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggle = async (ruleId) => {
+    setToggling(ruleId);
+    try {
+      const token = localStorage.getItem('swave_token');
+      const res = await axios.post(`${API_URL}/automations/rules/${ruleId}/toggle`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setRules(rules.map(r => r.id === ruleId ? { ...r, is_active: res.data.is_active } : r));
+      toast.success(`Automation ${res.data.is_active ? 'enabled' : 'disabled'}`);
+    } catch (error) {
+      toast.error('Failed to toggle automation');
+    } finally {
+      setToggling(null);
+    }
+  };
+
+  const activeCount = rules.filter(r => r.is_active).length;
+
+  return (
+    <Card className="bg-swave-surface border-swave-border">
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="font-outfit text-base flex items-center gap-2">
+              <Zap className="w-5 h-5 text-orange-500" />
+              Automations
+            </CardTitle>
+            <CardDescription>Configure automated workflows and notifications</CardDescription>
+          </div>
+          <div className="text-sm text-swave-text-muted">
+            {activeCount} of {rules.length} active
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="w-6 h-6 animate-spin text-swave-primary" />
+          </div>
+        ) : rules.length === 0 ? (
+          <p className="text-sm text-swave-text-muted text-center py-4">No automation rules configured</p>
+        ) : (
+          rules.map((rule) => (
+            <div key={rule.id} className={`flex items-center justify-between p-4 bg-swave-bg rounded-lg transition-opacity ${!rule.is_active ? 'opacity-60' : ''}`}>
+              <div className="flex items-center gap-3">
+                <div className={`w-2 h-2 rounded-full ${rule.is_active ? 'bg-green-500' : 'bg-gray-500'}`} />
+                <div>
+                  <p className="font-medium text-sm">{rule.name}</p>
+                  <p className="text-xs text-swave-text-muted">{rule.description || `Trigger: ${rule.trigger_type}`}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {toggling === rule.id ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Switch
+                    checked={rule.is_active}
+                    onCheckedChange={() => handleToggle(rule.id)}
+                    data-testid={`automation-toggle-${rule.id}`}
+                  />
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
 export const SettingsSection = ({
   settingsTab,
   setSettingsTab,
