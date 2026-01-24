@@ -429,9 +429,22 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-swave-bg flex">
-      {/* Onboarding Wizard Modal */}
+      {/* Full Onboarding Form (credentials & details collection) */}
       <AnimatePresence>
-        {showOnboarding && (
+        {showOnboardingForm && (
+          <ClientOnboardingForm
+            onComplete={() => {
+              setShowOnboardingForm(false);
+              loadAllData();
+            }}
+            onSkip={() => setShowOnboardingForm(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Onboarding Wizard Modal (quick tour) */}
+      <AnimatePresence>
+        {showOnboarding && !showOnboardingForm && (
           <OnboardingWizard
             profile={profile}
             userId={user?.id}
