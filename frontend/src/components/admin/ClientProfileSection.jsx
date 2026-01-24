@@ -6,7 +6,7 @@ import {
   Instagram, Facebook, Twitter, Linkedin, Music, ExternalLink, Share2,
   FileText, BarChart2, CreditCard, Zap, StickyNote, Building, Globe,
   Smartphone, TrendingUp, AlertTriangle, CheckCircle, Clock, Eye,
-  DollarSign, Package, Settings, Bell, Send, Plus, Edit2
+  DollarSign, Package, Settings, Bell, Send, Plus, Edit2, Lock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Button } from '../ui/button';
