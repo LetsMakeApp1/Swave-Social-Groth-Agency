@@ -514,6 +514,37 @@ Frontend pages: `/forgot-password`, `/reset-password`
 
 ## Bug Fixes (January 24, 2025)
 
+### Client Onboarding System - NEW ✅
+
+Built a comprehensive client onboarding system for collecting credentials and account details:
+
+**Backend (`/app/backend/routes/client_onboarding.py`):**
+- `POST /api/onboarding/brand-profile` - Save brand info (name, colors, voice, audience)
+- `POST /api/onboarding/social-account` - Add social account with encrypted credentials
+- `POST /api/onboarding/content-preferences` - Save content strategy preferences
+- `POST /api/onboarding/submit` - Submit completed onboarding
+- `POST /api/onboarding/upload-asset` - Upload brand assets (logo, photos)
+- `GET /api/onboarding/status` - Get onboarding progress
+- Admin endpoints for viewing client onboarding data
+
+**Frontend (`/app/frontend/src/components/client/ClientOnboardingForm.jsx`):**
+- Multi-step secure form (4 steps: Brand, Accounts, Content, Review)
+- Security banner showing AES-256 encryption
+- Platform selection for: Instagram, Facebook, TikTok, YouTube, LinkedIn, X
+- Credential fields with password visibility toggle
+- Progress tracking and validation
+
+**Security:**
+- All credentials encrypted with AES-256 (Fernet encryption)
+- Credentials never stored in plain text
+- Admin access to decrypted credentials is audit-logged
+- Visual security indicators in UI
+
+**Files Created:**
+- `/app/backend/utils/encryption.py` - Encryption utilities
+- `/app/backend/routes/client_onboarding.py` - API routes
+- `/app/frontend/src/components/client/ClientOnboardingForm.jsx` - UI component
+
 ### Schedule Call Admin Notification - FIXED ✅
 
 **Issue:** When a user scheduled a consultation call after completing the quiz, no notification was created for the admin dashboard.
