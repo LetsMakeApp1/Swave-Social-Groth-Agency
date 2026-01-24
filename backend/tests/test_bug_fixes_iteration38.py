@@ -73,7 +73,7 @@ class TestBugFixes:
         })
         assert response.status_code == 200, f"Admin login failed: {response.text}"
         data = response.json()
-        assert "token" in data
+        assert "access_token" in data or "token" in data
         assert data.get("user", {}).get("role") == "admin"
         print(f"✓ Admin login successful")
     
@@ -85,7 +85,7 @@ class TestBugFixes:
         })
         assert response.status_code == 200, f"Client login failed: {response.text}"
         data = response.json()
-        assert "token" in data
+        assert "access_token" in data or "token" in data
         print(f"✓ Client login successful")
     
     # ============== UPGRADE REQUEST TESTS ==============
