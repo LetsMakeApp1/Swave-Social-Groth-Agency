@@ -448,6 +448,7 @@ export default function DashboardPage() {
 
   // Computed values
   const tier = tierConfig[profile?.user?.tier] || tierConfig.growth;
+  const currentTierKey = profile?.user?.tier || 'starter';
   const pendingApprovals = contentPosts.filter(p => p.status === 'pending_review');
   const approvedPosts = contentPosts.filter(p => p.status === 'approved');
   const publishedPosts = contentPosts.filter(p => p.status === 'published');
@@ -464,6 +465,117 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-swave-bg flex">
+      {/* Upgrade Modal */}
+      <AnimatePresence>
+        {showUpgradeModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+            onClick={() => setShowUpgradeModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-swave-surface border border-swave-border rounded-2xl max-w-lg w-full overflow-hidden"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="p-6 border-b border-swave-border">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+                      <TrendingUp className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <h2 className="font-outfit font-bold text-xl">Upgrade Your Plan</h2>
+                      <p className="text-sm text-swave-text-muted">Unlock more features for your growth</p>
+                    </div>
+                  </div>
+                  <button onClick={() => setShowUpgradeModal(false)} className="p-2 hover:bg-swave-bg rounded-lg">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+              
+              <div className="p-6 space-y-4">
+                {/* Current Plan */}
+                <div className="p-4 bg-swave-bg rounded-xl">
+                  <p className="text-xs text-swave-text-muted mb-1">Current Plan</p>
+                  <div className="flex items-center gap-2">
+                    <Badge className={`${tier.bg} ${tier.color}`}>{tier.name}</Badge>
+                    <span className="text-sm text-swave-text-muted">EC${tier.price || 0}/mo</span>
+                  </div>
+                </div>
+                
+                {/* Upgrade Options */}
+                <div className="space-y-3">
+                  {currentTierKey !== 'growth' && currentTierKey !== 'scale' && (
+                    <button
+                      onClick={() => handleUpgradeRequest('growth')}
+                      disabled={requestingUpgrade}
+                      className="w-full p-4 rounded-xl border-2 border-blue-500/30 bg-blue-500/5 hover:bg-blue-500/10 hover:border-blue-500/50 transition-all text-left"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-semibold text-blue-400">Growth Plan</span>
+                        <span className="text-sm">EC$350/mo</span>
+                      </div>
+                      <ul className="text-xs text-swave-text-muted space-y-1">
+                        <li>• 20 posts/month</li>
+                        <li>• Reels & video content</li>
+                        <li>• AI content assistant</li>
+                        <li>• Priority support</li>
+                      </ul>
+                    </button>
+                  )}
+                  
+                  {currentTierKey !== 'scale' && (
+                    <button
+                      onClick={() => handleUpgradeRequest('scale')}
+                      disabled={requestingUpgrade}
+                      className="w-full p-4 rounded-xl border-2 border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 hover:border-purple-500/50 transition-all text-left"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-semibold text-purple-400">Scale Plan</span>
+                        <span className="text-sm">EC$550/mo</span>
+                      </div>
+                      <ul className="text-xs text-swave-text-muted space-y-1">
+                        <li>• Unlimited posts</li>
+                        <li>• All content types</li>
+                        <li>• Dedicated account manager</li>
+                        <li>• Custom integrations</li>
+                      </ul>
+                    </button>
+                  )}
+                  
+                  {currentTierKey === 'scale' && (
+                    <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-xl text-center">
+                      <CheckCircle2 className="w-8 h-8 text-green-400 mx-auto mb-2" />
+                      <p className="text-green-400 font-medium">You're on our top-tier plan!</p>
+                      <p className="text-xs text-swave-text-muted mt-1">Contact us for enterprise solutions</p>
+                    </div>
+                  )}
+                </div>
+                
+                {requestingUpgrade && (
+                  <div className="flex items-center justify-center gap-2 text-swave-primary">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span className="text-sm">Submitting request...</span>
+                  </div>
+                )}
+              </div>
+              
+              <div className="p-4 border-t border-swave-border bg-swave-bg/50">
+                <p className="text-xs text-swave-text-muted text-center">
+                  Our team will contact you to finalize the upgrade and discuss any questions.
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Full Onboarding Form (credentials & details collection) */}
       <AnimatePresence>
         {showOnboardingForm && (
