@@ -680,7 +680,7 @@ export default function AssessmentResultsPage() {
                 variant="outline"
                 size="lg"
                 className="border-swave-border rounded-full"
-                onClick={() => window.open(`mailto:hello@swaveservices.com?subject=Assessment Follow-up: ${result.business_name}`, '_blank')}
+                onClick={() => window.location.href = `mailto:hello@swaveservices.com?subject=Assessment Follow-up: ${result.business_name || 'New Client'}`}
               >
                 <Mail className="w-5 h-5 mr-2" />
                 Email Us
