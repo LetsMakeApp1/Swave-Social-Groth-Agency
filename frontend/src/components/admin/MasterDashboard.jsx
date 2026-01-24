@@ -122,6 +122,7 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [automationsEnabled, setAutomationsEnabled] = useState(true);
   
   const token = localStorage.getItem('swave_token');
 
@@ -130,10 +131,26 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
     else setLoading(true);
     
     try {
-      const response = await axios.get(`${API_URL}/dashboard/full`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setDashboardData(response.data);
+      const [dashRes, autoRes] = await Promise.all([
+        axios.get(`${API_URL}/dashboard/full`, {
+          headers: { Authorization: `Bearer ${token}` }
+        }),
+        axios.get(`${API_URL}/automations/rules`, {
+          headers: { Authorization: `Bearer ${token}` }
+        }).catch(() => ({ data: { rules: [] } }))
+      ]);
+      
+      setDashboardData(dashRes.data);
+      
+      // Check if any churn-related automations are active
+      const churnRules = autoRes.data.rules?.filter(r => 
+        r.name?.toLowerCase().includes('churn') || 
+        r.trigger_type === 'login_inactive' ||
+        r.category === 'retention'
+      ) || [];
+      const hasActiveChurnRules = churnRules.some(r => r.is_active);
+      setAutomationsEnabled(hasActiveChurnRules);
+      
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
     } finally {
