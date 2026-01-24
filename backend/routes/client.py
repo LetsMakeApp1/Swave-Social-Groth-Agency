@@ -1020,7 +1020,7 @@ async def schedule_consultation_call(request: ScheduleCallRequest, background_ta
         # Email to potential client
         if request.email:
             try:
-                resend.emails.send({
+                resend.Emails.send({
                     "from": SENDER_EMAIL,
                     "to": request.email,
                     "subject": "Your SWAVE Consultation is Scheduled! 🎉",
@@ -1051,7 +1051,7 @@ async def schedule_consultation_call(request: ScheduleCallRequest, background_ta
         
         # Email to admin
         try:
-            resend.emails.send({
+            resend.Emails.send({
                 "from": SENDER_EMAIL,
                 "to": ADMIN_EMAIL,
                 "subject": f"🔔 New Consultation Booked: {request.name or request.email or 'Unknown'}",
