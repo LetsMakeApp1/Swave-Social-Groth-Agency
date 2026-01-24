@@ -38,6 +38,7 @@ from routes.automations import router as automations_router
 from routes.campaign_notifications import router as campaign_notifications_router
 from routes.growth_hub import router as growth_hub_router
 from routes.push_notifications import router as push_notifications_router
+from routes.client_onboarding import router as client_onboarding_router
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
