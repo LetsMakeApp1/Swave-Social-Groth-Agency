@@ -216,31 +216,40 @@ export default function DashboardPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [profileRes, usageRes, contentRes, invoicesRes, reportsRes, growthPlanRes] = await Promise.all([
+      const [profileRes, usageRes, contentRes, invoicesRes, reportsRes, growthPlanRes, onboardingRes] = await Promise.all([
         axios.get(`${API_URL}/client/profile`).catch(() => ({ data: null })),
         axios.get(`${API_URL}/client/usage`).catch(() => ({ data: null })),
         axios.get(`${API_URL}/client/content`).catch(() => ({ data: { posts: [] } })),
         axios.get(`${API_URL}/client/invoices`).catch(() => ({ data: { invoices: [] } })),
         axios.get(`${API_URL}/client/monthly-reports`).catch(() => ({ data: { reports: [] } })),
-        axios.get(`${API_URL}/growth-plans/latest`).catch(() => ({ data: { has_plan: false } }))
+        axios.get(`${API_URL}/growth-plans/latest`).catch(() => ({ data: { has_plan: false } })),
+        axios.get(`${API_URL}/onboarding/status`).catch(() => ({ data: { status: 'not_started', progress: 0 } }))
       ]);
       
       setProfile(profileRes.data);
       setTierUsage(usageRes.data);
       setContentPosts(contentRes.data?.posts || []);
       setInvoices(invoicesRes.data?.invoices || []);
+      setOnboardingStatus(onboardingRes.data);
       
       // Set growth plan
       if (growthPlanRes.data?.has_plan) {
         setGrowthPlan(growthPlanRes.data.plan);
       }
       
-      // Check if client needs onboarding (use DB flag, fallback to localStorage)
+      // Check if client needs onboarding tour (quick tour)
       const dbOnboardingComplete = profileRes.data?.user?.onboarding_complete;
       const localOnboardingComplete = localStorage.getItem(`swave_onboarding_${user?.id}`);
       
       if (!dbOnboardingComplete && !localOnboardingComplete && profileRes.data) {
         setShowOnboarding(true);
+      }
+      
+      // Check if client needs to complete full onboarding form (credentials collection)
+      const onboardingFormStatus = onboardingRes.data?.status;
+      if (onboardingFormStatus === 'not_started' || onboardingFormStatus === 'in_progress') {
+        // Show the onboarding form prompt
+        setShowOnboardingForm(true);
       }
       
       // Generate notifications
