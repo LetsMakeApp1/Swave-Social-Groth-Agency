@@ -353,7 +353,10 @@ export default function AdminDashboard() {
         messages: messagesRes.data.messages || [],
         invoices: invoicesRes.data.invoices || [],
         leads: leadsRes.data.leads || [],
-        reviews: reviewsRes.data.reviews || []
+        reviews: reviewsRes.data.reviews || [],
+        bookings: bookingsRes.data.bookings || [],
+        upgradeRequests: upgradeReqRes.data.requests || [],
+        serviceRequests: serviceReqRes.data.requests || []
       });
       setNotifications(actionableNotifs);
       
