@@ -576,6 +576,112 @@ export default function GrowthHub({
   
   return (
     <div className="space-y-6" data-testid="growth-hub">
+      {/* What's Next - Action Items Banner */}
+      {actionItems.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-r from-swave-primary/10 via-swave-secondary/10 to-swave-primary/10 border border-swave-primary/30 rounded-2xl p-5"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-swave-primary/20 flex items-center justify-center">
+                <Target className="w-5 h-5 text-swave-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg">What's Next?</h3>
+                <p className="text-sm text-swave-text-muted">Here's what you need to do to get started</p>
+              </div>
+            </div>
+            {showWelcomeBanner && (
+              <button
+                onClick={() => {
+                  localStorage.setItem(`swave_welcome_dismissed_${user?.id}`, 'true');
+                  setDismissedWelcome(true);
+                }}
+                className="p-1 hover:bg-swave-surface rounded-lg transition-colors"
+              >
+                <X className="w-4 h-4 text-swave-text-muted" />
+              </button>
+            )}
+          </div>
+          
+          <div className="space-y-3">
+            {actionItems.map((item, index) => (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.1 }}
+                className={`flex items-center gap-4 p-4 rounded-xl transition-colors ${
+                  item.priority === 'high' 
+                    ? 'bg-swave-primary/10 border border-swave-primary/30' 
+                    : item.priority === 'info'
+                    ? 'bg-blue-500/10 border border-blue-500/30'
+                    : 'bg-swave-surface border border-swave-border'
+                }`}
+              >
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                  item.priority === 'high' ? 'bg-swave-primary/20' : 
+                  item.priority === 'info' ? 'bg-blue-500/20' : 'bg-swave-bg'
+                }`}>
+                  <item.icon className={`w-6 h-6 ${
+                    item.priority === 'high' ? 'text-swave-primary' : 
+                    item.priority === 'info' ? 'text-blue-400' : 'text-swave-text-muted'
+                  }`} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-medium">{item.title}</h4>
+                    {item.priority === 'high' && (
+                      <Badge className="bg-swave-primary/20 text-swave-primary text-xs">Priority</Badge>
+                    )}
+                  </div>
+                  <p className="text-sm text-swave-text-muted mt-0.5">{item.description}</p>
+                  {item.progress !== undefined && item.progress > 0 && (
+                    <div className="mt-2">
+                      <Progress value={item.progress} className="h-1.5" />
+                    </div>
+                  )}
+                </div>
+                {item.buttonText && (
+                  <Button
+                    onClick={item.action}
+                    size="sm"
+                    className={`flex-shrink-0 ${
+                      item.priority === 'high' 
+                        ? 'bg-swave-primary hover:bg-swave-primary-glow' 
+                        : 'bg-swave-surface border border-swave-border hover:bg-swave-bg'
+                    }`}
+                  >
+                    {item.buttonText}
+                    <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                )}
+              </motion.div>
+            ))}
+          </div>
+          
+          {/* Progress indicator for new clients */}
+          {(!onboardingStatus?.status || onboardingStatus?.status !== 'submitted') && (
+            <div className="mt-4 pt-4 border-t border-swave-border/50">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-swave-text-muted">Getting Started Progress</span>
+                <span className="text-swave-primary font-medium">
+                  {onboardingStatus?.status === 'submitted' ? '100%' : 
+                   onboardingStatus?.status === 'in_progress' ? `${onboardingStatus.progress}%` : '0%'}
+                </span>
+              </div>
+              <Progress 
+                value={onboardingStatus?.status === 'submitted' ? 100 : 
+                       onboardingStatus?.status === 'in_progress' ? onboardingStatus.progress : 0} 
+                className="h-2 mt-2" 
+              />
+            </div>
+          )}
+        </motion.div>
+      )}
+
       {/* Welcome Section */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
