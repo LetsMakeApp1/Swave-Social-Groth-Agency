@@ -4,7 +4,8 @@ import { motion } from 'framer-motion';
 import {
   Users, DollarSign, UserPlus, Clock, AlertTriangle,
   TrendingUp, TrendingDown, ArrowRight, Calendar, CheckCircle2,
-  Loader2, RefreshCw, ChevronRight, Zap, Building, Smartphone
+  Loader2, RefreshCw, ChevronRight, Zap, Building, Smartphone,
+  Lightbulb, Heart, Activity
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Button } from '../ui/button';
@@ -14,6 +15,132 @@ import { TIER_CONFIG, CHURN_RISK_CONFIG } from '../../config/adminConfig';
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+
+// Health Score Tips Component
+const HealthScoreTips = ({ clients }) => {
+  // Calculate tips based on actual client data
+  const getTips = () => {
+    const tips = [];
+    
+    // Check for inactive clients
+    const inactiveClients = clients?.filter(c => c.days_since_login > 7) || [];
+    if (inactiveClients.length > 0) {
+      tips.push({
+        id: 'inactive',
+        icon: Clock,
+        color: 'text-yellow-400',
+        bgColor: 'bg-yellow-500/20',
+        title: 'Re-engage Inactive Clients',
+        description: `${inactiveClients.length} client(s) haven't logged in recently. Send a check-in message or schedule a call.`,
+        impact: 'high',
+        clients: inactiveClients.slice(0, 3).map(c => c.business_name)
+      });
+    }
+    
+    // Check for high usage clients (upgrade opportunity)
+    const highUsageClients = clients?.filter(c => c.post_usage_percent >= 80 && c.tier !== 'scale') || [];
+    if (highUsageClients.length > 0) {
+      tips.push({
+        id: 'high-usage',
+        icon: TrendingUp,
+        color: 'text-purple-400',
+        bgColor: 'bg-purple-500/20',
+        title: 'Upgrade High-Usage Clients',
+        description: `${highUsageClients.length} client(s) are using 80%+ of their plan. Consider suggesting an upgrade.`,
+        impact: 'medium',
+        clients: highUsageClients.slice(0, 3).map(c => c.business_name)
+      });
+    }
+    
+    // Check for at-risk clients
+    const atRiskClients = clients?.filter(c => c.churn_risk === 'high' || c.churn_risk === 'medium') || [];
+    if (atRiskClients.length > 0) {
+      tips.push({
+        id: 'at-risk',
+        icon: AlertTriangle,
+        color: 'text-red-400',
+        bgColor: 'bg-red-500/20',
+        title: 'Reduce Churn Risk',
+        description: `${atRiskClients.length} client(s) show signs of churn risk. Proactive outreach can improve retention.`,
+        impact: 'high',
+        clients: atRiskClients.slice(0, 3).map(c => c.business_name)
+      });
+    }
+    
+    // General tips
+    if (tips.length < 3) {
+      tips.push({
+        id: 'engagement',
+        icon: Heart,
+        color: 'text-pink-400',
+        bgColor: 'bg-pink-500/20',
+        title: 'Boost Engagement',
+        description: 'Reply to comments within 1 hour and post during peak hours (6-9 PM) to increase client satisfaction.',
+        impact: 'medium'
+      });
+    }
+    
+    if (tips.length < 3) {
+      tips.push({
+        id: 'content-variety',
+        icon: Activity,
+        color: 'text-blue-400',
+        bgColor: 'bg-blue-500/20',
+        title: 'Diversify Content',
+        description: 'Mix Reels, carousels, and stories. Varied content keeps audiences engaged and improves metrics.',
+        impact: 'medium'
+      });
+    }
+    
+    return tips.slice(0, 3);
+  };
+  
+  const tips = getTips();
+  
+  return (
+    <Card className="bg-swave-surface border-swave-border">
+      <CardHeader className="pb-2">
+        <div className="flex items-center gap-2">
+          <Lightbulb className="w-5 h-5 text-yellow-400" />
+          <CardTitle className="text-lg">Health Score Tips</CardTitle>
+        </div>
+        <CardDescription>Actions to improve client health and retention</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {tips.map((tip) => (
+          <div 
+            key={tip.id}
+            className="p-3 bg-swave-bg rounded-lg border border-swave-border hover:border-swave-primary/30 transition-colors"
+          >
+            <div className="flex items-start gap-3">
+              <div className={`w-8 h-8 rounded-lg ${tip.bgColor} flex items-center justify-center flex-shrink-0`}>
+                <tip.icon className={`w-4 h-4 ${tip.color}`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <p className="font-medium text-sm">{tip.title}</p>
+                  <Badge className={`text-xs ${tip.impact === 'high' ? 'bg-red-500/20 text-red-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                    {tip.impact} impact
+                  </Badge>
+                </div>
+                <p className="text-xs text-swave-text-muted">{tip.description}</p>
+                {tip.clients && tip.clients.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {tip.clients.map((name, i) => (
+                      <span key={i} className="text-xs px-2 py-0.5 bg-swave-surface rounded-full text-swave-text-muted">
+                        {name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+};
 
 // KPI Card Component
 const KPICard = ({ title, value, subValue, change, changeType, icon: Icon, color, onClick }) => (
