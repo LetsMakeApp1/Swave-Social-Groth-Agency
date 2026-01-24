@@ -513,6 +513,16 @@ export default function DashboardPage() {
               <Button 
                 variant="outline" 
                 size="sm"
+                className="flex-1 border-white/10 text-swave-text-muted hover:text-swave-secondary hover:border-swave-secondary/50 rounded-lg transition-all text-xs"
+                onClick={() => setShowOnboarding(true)}
+                data-testid="take-tour-btn"
+              >
+                <HelpCircle className="w-3 h-3 mr-1.5" />
+                Tour
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm"
                 className="flex-1 border-white/10 text-swave-text-muted hover:text-swave-primary hover:border-swave-primary/50 rounded-lg transition-all text-xs"
                 onClick={() => setShowProfileSettings(true)}
                 data-testid="profile-settings-btn"
