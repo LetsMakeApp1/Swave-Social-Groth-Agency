@@ -66,6 +66,8 @@ export default function DashboardPage() {
   const [payingInvoiceId, setPayingInvoiceId] = useState(null);
   const [selectedPostIds, setSelectedPostIds] = useState([]); // For bulk approve
   const [bulkApproving, setBulkApproving] = useState(false); // Bulk approve loading state
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [requestingUpgrade, setRequestingUpgrade] = useState(false);
   
   const notificationsRef = useRef(null);
   
