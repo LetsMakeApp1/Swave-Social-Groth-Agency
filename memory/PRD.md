@@ -669,9 +669,6 @@ Added new bookings (last 24 hours) to the actionable notifications panel in the 
 
 ## Upcoming Tasks
 
-### P1 - Code Cleanup
-- Move Pydantic models (`Achievement`, `UserStreak`, `Notification`) from route files to `/app/backend/models/core.py`
-
 ### P2 - Future Enhancements
 - Implement real social listening (replace mock data)
 - Enhance "AI Strategies" with real data
