@@ -10,7 +10,7 @@ import {
   Facebook, Twitter, Music, Plus, ExternalLink, Sparkles, Award,
   PieChart, Activity, RefreshCw, Download, Filter, Search, Heart,
   MessageCircle, Bookmark, Play, Image, MoreHorizontal, Wifi, WifiOff,
-  Hexagon, User, Sun, Moon
+  Hexagon, User, Sun, Moon, HelpCircle
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
