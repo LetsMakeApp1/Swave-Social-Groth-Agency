@@ -295,7 +295,13 @@ export default function DashboardPage() {
       // Remove from selected if it was selected
       setSelectedPostIds(prev => prev.filter(id => id !== postId));
     } catch (error) {
-      toast.error('Failed to approve content');
+      console.error('Approval error:', error);
+      const errorMessage = error.response?.data?.detail || 'Failed to approve content';
+      toast.error(errorMessage, {
+        description: error.response?.status === 404 
+          ? 'Post not found. It may have been deleted.' 
+          : 'Please try again or contact support.'
+      });
     }
   };
 
