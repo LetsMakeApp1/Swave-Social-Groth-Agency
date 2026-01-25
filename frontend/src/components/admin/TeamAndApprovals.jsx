@@ -247,42 +247,51 @@ export const TeamSection = ({
                       size="sm" 
                       variant="outline" 
                       className="border-swave-border"
-                      onClick={async () => {
+                      onClick={() => {
                         const inviteUrl = `${window.location.origin}/join-team?token=${invite.token}`;
-                        try {
-                          // Try using the Clipboard API first
-                          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-                            await navigator.clipboard.writeText(inviteUrl);
+                        
+                        // Helper function to copy text
+                        const copyToClipboard = async (text) => {
+                          // Try modern API first
+                          if (navigator.clipboard && window.isSecureContext) {
+                            try {
+                              await navigator.clipboard.writeText(text);
+                              return true;
+                            } catch (e) {
+                              // Fall through to legacy method
+                            }
+                          }
+                          
+                          // Legacy fallback
+                          const textArea = document.createElement('textarea');
+                          textArea.value = text;
+                          textArea.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;';
+                          document.body.appendChild(textArea);
+                          textArea.focus();
+                          textArea.select();
+                          
+                          let success = false;
+                          try {
+                            success = document.execCommand('copy');
+                          } catch (e) {
+                            // Ignore
+                          }
+                          document.body.removeChild(textArea);
+                          return success;
+                        };
+                        
+                        // Execute copy and show appropriate toast
+                        copyToClipboard(inviteUrl).then((success) => {
+                          if (success) {
                             toast.success('Invite link copied!');
                           } else {
-                            // Fallback: create a temporary input element
-                            const textArea = document.createElement('textarea');
-                            textArea.value = inviteUrl;
-                            textArea.style.position = 'fixed';
-                            textArea.style.left = '-9999px';
-                            textArea.style.top = '-9999px';
-                            document.body.appendChild(textArea);
-                            textArea.focus();
-                            textArea.select();
-                            try {
-                              document.execCommand('copy');
-                              toast.success('Invite link copied!');
-                            } catch (err) {
-                              // Show the link in a toast if copy fails
-                              toast.info('Copy this link:', {
-                                description: inviteUrl,
-                                duration: 10000
-                              });
-                            }
-                            document.body.removeChild(textArea);
+                            // Show the link in a toast for manual copy
+                            toast.info('Copy this link manually:', {
+                              description: inviteUrl,
+                              duration: 15000
+                            });
                           }
-                        } catch (err) {
-                          // Final fallback: show the link in a toast
-                          toast.info('Copy this link:', {
-                            description: inviteUrl,
-                            duration: 10000
-                          });
-                        }
+                        });
                       }}
                     >
                       <Copy className="w-3 h-3 mr-1" />
