@@ -100,11 +100,17 @@ export default function ContentSection({
         loadAllData?.();
       } else {
         const errorData = await response.json().catch(() => ({}));
-        toast.error(errorData.detail || 'Failed to send feedback');
+        toast.error(errorData.detail || 'Failed to send feedback', {
+          description: response.status === 404 
+            ? 'Post not found. It may have been deleted.' 
+            : 'Please try again or contact support.'
+        });
       }
     } catch (error) {
       console.error('Feedback error:', error);
-      toast.error('Failed to send feedback');
+      toast.error('Failed to send feedback', {
+        description: 'Check your internet connection and try again.'
+      });
     } finally {
       setSendingFeedback(false);
     }
