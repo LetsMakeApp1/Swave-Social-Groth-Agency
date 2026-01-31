@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "./components/ui/sonner";
 import ScrollToTop from "./components/ScrollToTop";
+import ErrorBoundary from "./components/ErrorBoundary";
 import HomePage from "./pages/HomePage";
 import QuizEditPage from "./pages/QuizEditPage";
 import ResultsPage from "./pages/ResultsPage";
@@ -28,26 +29,30 @@ import {
 } from "./components/RouteGuard";
 import "./App.css";
 
+// Initialize error reporter
+import './services/errorReporter';
+
 function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <div className="App noise-overlay">
-          <BrowserRouter>
-            <ScrollToTop />
-            <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<HomePage />} />
-              <Route path="/quiz" element={<Navigate to="/assessment" replace />} />
-              <Route path="/quiz/edit" element={<QuizEditPage />} />
-              <Route path="/results/:resultId" element={<ResultsPage />} />
-              <Route path="/book-call" element={<BookCallPage />} />
-              <Route path="/onboarding" element={<OnboardingPage />} />
-              <Route path="/onboarding/success" element={<OnboardingSuccessPage />} />
-              <Route path="/assessment" element={<GrowthAssessmentPage />} />
-              <Route path="/assessment/results/:resultId" element={<AssessmentResultsPage />} />
-              
-              {/* Auth Routes */}
+    <ErrorBoundary componentName="App">
+      <ThemeProvider>
+        <AuthProvider>
+          <div className="App noise-overlay">
+            <BrowserRouter>
+              <ScrollToTop />
+              <Routes>
+                {/* Public Routes */}
+                <Route path="/" element={<HomePage />} />
+                <Route path="/quiz" element={<Navigate to="/assessment" replace />} />
+                <Route path="/quiz/edit" element={<QuizEditPage />} />
+                <Route path="/results/:resultId" element={<ResultsPage />} />
+                <Route path="/book-call" element={<BookCallPage />} />
+                <Route path="/onboarding" element={<OnboardingPage />} />
+                <Route path="/onboarding/success" element={<OnboardingSuccessPage />} />
+                <Route path="/assessment" element={<GrowthAssessmentPage />} />
+                <Route path="/assessment/results/:resultId" element={<AssessmentResultsPage />} />
+                
+                {/* Auth Routes */}
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
