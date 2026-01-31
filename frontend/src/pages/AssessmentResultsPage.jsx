@@ -731,13 +731,42 @@ export default function AssessmentResultsPage() {
                 Schedule Free Consultation
               </Button>
               <Button 
-                variant="outline"
+                onClick={handleStartOnboarding}
                 size="lg"
-                className="border-swave-border rounded-full"
-                onClick={() => window.location.href = `mailto:hello@swaveservices.com?subject=Assessment Follow-up: ${result.business_name || 'New Client'}`}
+                variant="outline"
+                className="border-swave-primary text-swave-primary hover:bg-swave-primary/10 rounded-full"
               >
-                <Mail className="w-5 h-5 mr-2" />
-                Email Us
+                <ArrowRight className="w-5 h-5 mr-2" />
+                Start Onboarding
+              </Button>
+            </div>
+            
+            {/* Secondary Actions */}
+            <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6 pt-6 border-t border-swave-border/30">
+              <Button 
+                variant="ghost"
+                size="sm"
+                onClick={handleEmailEstimate}
+                disabled={sendingEmail || emailSent}
+                className="text-swave-text-muted hover:text-white"
+              >
+                {sendingEmail ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : emailSent ? (
+                  <CheckCircle2 className="w-4 h-4 mr-2 text-green-400" />
+                ) : (
+                  <Mail className="w-4 h-4 mr-2" />
+                )}
+                {emailSent ? 'Estimate Sent!' : 'Email My Estimate'}
+              </Button>
+              <Button 
+                variant="ghost"
+                size="sm"
+                className="text-swave-text-muted hover:text-white"
+                onClick={() => window.print()}
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Download PDF
               </Button>
             </div>
           </CardContent>
