@@ -416,7 +416,8 @@ def calculate_tier_score(submission: QuizSubmission) -> tuple:
 # ============== ROUTES ==============
 
 @router.post("/submit")
-async def submit_quiz(submission: QuizSubmission):
+@limiter.limit("30/minute")
+async def submit_quiz(request: Request, submission: QuizSubmission):
     score, tier, addon_keys, insights, score_breakdown = calculate_tier_score(submission)
     tier_info = PRICING_TIERS[tier]
     
