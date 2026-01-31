@@ -184,6 +184,58 @@ async def send_lead_notification_email(email: str, business_name: str, tier: str
 
 app = FastAPI(title="SWAVE Growth API")
 
+# Add rate limiter state
+app.state.limiter = limiter
+
+# Rate limit exception handler
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
+    client_ip = get_remote_address(request)
+    logger.warning(f"Rate limit exceeded for IP: {client_ip} on {request.url.path}")
+    
+    # Log to error database
+    await log_error(
+        error_type="rate_limit",
+        message=f"Rate limit exceeded: {exc.detail}",
+        request_path=str(request.url.path),
+        request_method=request.method,
+        extra_data={"client_ip": client_ip},
+        severity="warning"
+    )
+    
+    return JSONResponse(
+        status_code=429,
+        content={
+            "error": "Rate limit exceeded",
+            "detail": "Too many requests. Please try again later.",
+            "retry_after": "60 seconds"
+        },
+        headers={"Retry-After": "60"}
+    )
+
+# Global exception handler for unhandled errors
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    # Log the error
+    await log_error(
+        error_type="unhandled_exception",
+        message=str(exc),
+        stack_trace=traceback.format_exc(),
+        request_path=str(request.url.path),
+        request_method=request.method,
+        severity="error"
+    )
+    
+    logger.error(f"Unhandled exception: {exc}", exc_info=True)
+    
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "Internal server error",
+            "detail": "An unexpected error occurred. Please try again later."
+        }
+    )
+
 # Create router with /api prefix
 api_router = APIRouter(prefix="/api")
 
