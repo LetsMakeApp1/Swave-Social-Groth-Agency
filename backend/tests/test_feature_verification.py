@@ -6,7 +6,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://growth-os-6.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://stable-swave.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_EMAIL = "admin@swave.com"
@@ -418,7 +418,7 @@ class TestInvoicePaymentFlow:
                 headers=self.headers,
                 json={
                     "invoice_id": invoice_id,
-                    "origin_url": "https://growth-os-6.preview.emergentagent.com"
+                    "origin_url": "https://stable-swave.preview.emergentagent.com"
                 }
             )
             # Stripe checkout may fail in test environment but endpoint should be accessible
