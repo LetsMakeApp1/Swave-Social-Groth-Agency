@@ -558,3 +558,157 @@ async def get_client_credentials_admin(
     logger.info(f"Credentials accessed for client {client_id}, platform {platform}, by admin {current_user['email']}")
     
     return credentials
+
+
+# ============== ONBOARDING CHECKLIST ENDPOINTS ==============
+
+class ChecklistStepData(BaseModel):
+    step_id: str
+    data: Dict[str, Any]
+    completed: bool = True
+
+@router.get("/onboarding/checklist")
+async def get_onboarding_checklist(current_user: dict = Depends(get_current_user)):
+    """Get the client's onboarding checklist status and data"""
+    user_id = current_user["id"]
+    
+    # Get user's checklist status
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    checklist = user.get("onboarding_checklist", {
+        "business_info": False,
+        "brand_assets": False,
+        "social_accounts": False,
+        "posting_preferences": False,
+        "plan_approved": False
+    })
+    
+    # Get any saved onboarding data
+    onboarding_data = await db.onboarding_checklist_data.find_one(
+        {"user_id": user_id},
+        {"_id": 0}
+    )
+    
+    return {
+        "checklist": checklist,
+        "onboarding_complete": user.get("onboarding_complete", False),
+        "business_info": onboarding_data.get("business_info") if onboarding_data else None,
+        "brand_assets": onboarding_data.get("brand_assets") if onboarding_data else None,
+        "social_accounts": onboarding_data.get("social_accounts") if onboarding_data else None,
+        "posting_preferences": onboarding_data.get("posting_preferences") if onboarding_data else None
+    }
+
+@router.post("/onboarding/checklist/step")
+async def save_checklist_step(
+    step_data: ChecklistStepData,
+    current_user: dict = Depends(get_current_user)
+):
+    """Save a single checklist step"""
+    user_id = current_user["id"]
+    now = datetime.now(timezone.utc).isoformat()
+    
+    valid_steps = ['business_info', 'brand_assets', 'social_accounts', 'posting_preferences', 'plan_approved']
+    if step_data.step_id not in valid_steps:
+        raise HTTPException(status_code=400, detail=f"Invalid step_id. Valid steps: {valid_steps}")
+    
+    # Update the checklist data
+    await db.onboarding_checklist_data.update_one(
+        {"user_id": user_id},
+        {
+            "$set": {
+                step_data.step_id: step_data.data,
+                "updated_at": now
+            },
+            "$setOnInsert": {
+                "user_id": user_id,
+                "created_at": now
+            }
+        },
+        upsert=True
+    )
+    
+    # Update user's checklist progress
+    if step_data.completed:
+        await db.users.update_one(
+            {"id": user_id},
+            {
+                "$set": {
+                    f"onboarding_checklist.{step_data.step_id}": True,
+                    "updated_at": now
+                }
+            }
+        )
+    
+    return {
+        "status": "saved",
+        "step_id": step_data.step_id,
+        "completed": step_data.completed
+    }
+
+@router.post("/onboarding/complete")
+async def complete_onboarding_checklist(current_user: dict = Depends(get_current_user)):
+    """Mark the onboarding checklist as complete"""
+    user_id = current_user["id"]
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Verify all steps are complete
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    checklist = user.get("onboarding_checklist", {})
+    
+    required_steps = ['business_info', 'brand_assets', 'social_accounts', 'posting_preferences', 'plan_approved']
+    incomplete_steps = [s for s in required_steps if not checklist.get(s)]
+    
+    if incomplete_steps:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Please complete all steps before finishing. Incomplete: {', '.join(incomplete_steps)}"
+        )
+    
+    # Update user status
+    await db.users.update_one(
+        {"id": user_id},
+        {
+            "$set": {
+                "onboarding_complete": True,
+                "onboarding_status": "onboarding_complete",
+                "organization_status": "active",
+                "subscription_status": "active",
+                "onboarding_completed_at": now,
+                "updated_at": now
+            }
+        }
+    )
+    
+    # Create notification for admin
+    try:
+        from routes.push_notifications import create_admin_notification
+        await create_admin_notification(
+            notification_type="onboarding_complete",
+            title="Client Onboarding Complete",
+            message=f"{user.get('business_name', 'A client')} has completed their onboarding checklist and is ready to go!",
+            data={
+                "client_id": user_id,
+                "business_name": user.get('business_name'),
+                "email": user.get('email')
+            },
+            priority="high"
+        )
+    except Exception as e:
+        logger.error(f"Failed to create admin notification: {e}")
+    
+    # Create welcome notification for user
+    await db.client_notifications.insert_one({
+        "id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "type": "onboarding_complete",
+        "title": "Welcome to SWAVE! 🎉",
+        "message": "Your account setup is complete. Explore your dashboard and see your growth plan!",
+        "read": False,
+        "created_at": now
+    })
+    
+    return {
+        "status": "complete",
+        "message": "Onboarding complete! Welcome to SWAVE!",
+        "redirect_to": "/app/dashboard"
+    }
+
