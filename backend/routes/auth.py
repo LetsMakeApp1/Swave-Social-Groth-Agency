@@ -30,6 +30,7 @@ db = client[os.environ['DB_NAME']]
 JWT_SECRET = os.environ.get('JWT_SECRET', 'fallback-secret')
 JWT_ALGORITHM = os.environ.get('JWT_ALGORITHM', 'HS256')
 JWT_EXPIRATION = int(os.environ.get('JWT_EXPIRATION_HOURS', '24'))
+JWT_REFRESH_THRESHOLD_HOURS = 4  # Refresh token if less than 4 hours remaining
 
 # Email Config
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
