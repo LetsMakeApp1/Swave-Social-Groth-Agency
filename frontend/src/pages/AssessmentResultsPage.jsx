@@ -242,11 +242,11 @@ export default function AssessmentResultsPage() {
             </div>
             
             <h1 className="font-outfit text-3xl md:text-5xl font-bold mb-4">
-              Hi {result.contact_name?.split(' ')[0] || 'there'}, here's your roadmap
+              Hi {result.contact_name?.split(' ')[0] || 'there'}, here&apos;s your roadmap
             </h1>
             
             <p className="text-lg text-swave-text-muted max-w-2xl mx-auto mb-8">
-              Based on your assessment, we've created a customized growth strategy for{' '}
+              Based on your assessment, we&apos;ve created a customized growth strategy for{' '}
               <span className="text-white font-medium">{result.business_name || 'your business'}</span>
             </p>
             
