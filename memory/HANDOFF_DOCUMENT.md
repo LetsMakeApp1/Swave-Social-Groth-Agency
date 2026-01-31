@@ -182,10 +182,9 @@
 
 ### User Actions That Currently Do Nothing
 
-1. **"Email My Estimate" button** on results page - Shows toast but no actual email sent
-2. **"Download PDF" link** in reports section - Not implemented
-3. **Social account "Connect" buttons** - Currently just saves handles manually
-4. **"Sync with Calendar" option** - UI exists but no integration
+1. **"Download PDF" link** in reports section - Not implemented
+2. **Social account "Connect" buttons** - Currently just saves handles manually
+3. **"Sync with Calendar" option** - UI exists but no integration
 
 ---
 
@@ -195,8 +194,8 @@
 
 | Feature | Effort | Status |
 |---------|--------|--------|
-| Email estimate functionality | 2-3 hours | Not started |
-| Quiz → Lead account creation | 2-3 hours | Not started |
+| ~~Email estimate functionality~~ | ~~2-3 hours~~ | ✅ DONE |
+| ~~Quiz → Lead account creation~~ | ~~2-3 hours~~ | ✅ DONE |
 | Google Calendar integration | 4-6 hours | Not started |
 | Monthly report PDF generation | 3-4 hours | Not started |
 | Social account OAuth (Meta, TikTok) | 8-12 hours | Not started |
