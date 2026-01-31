@@ -706,7 +706,69 @@ Added new bookings (last 24 hours) to the actionable notifications panel in the 
 
 ---
 
+## SWAVE Workflow Spec Implementation (January 31, 2026)
+
+### Phase 1: Foundation - COMPLETED ✅
+
+**Goal:** Implement state-driven navigation based on user role, onboarding_status, and subscription_status.
+
+**What Was Built:**
+
+1. **Route Guards** (`/app/frontend/src/components/RouteGuard.jsx`)
+   - `AdminGuard` - Only admin users can access /admin/*
+   - `ClientGuard` - Enforces onboarding and subscription status
+   - `OnboardingGuard` - For onboarding checklist page
+   - `PublicOnlyGuard` - Redirects logged-in users
+   - `getPostLoginRedirect()` - State-driven post-login routing
+
+2. **Client Onboarding Checklist** (`/app/frontend/src/pages/ClientOnboardingChecklist.jsx`)
+   - 5-step mandatory checklist before dashboard access:
+     1. Business Information
+     2. Brand Assets (logo, colors, voice)
+     3. Social Accounts (handles)
+     4. Posting Preferences (frequency, times, content types)
+     5. Approve Plan
+   - Progress tracking with visual indicators
+   - Data saved progressively to database
+
+3. **Updated User Model** (Backend)
+   - Added: `onboarding_status`, `onboarding_checklist`, `subscription_status`, `organization_status`
+   - These fields returned in login/me responses
+
+4. **New API Endpoints**
+   - `GET /api/onboarding/checklist` - Get checklist status and data
+   - `POST /api/onboarding/checklist/step` - Save individual step
+   - `POST /api/onboarding/complete` - Mark onboarding as complete
+
+5. **Route Structure**
+   - `/app/*` - Client app routes (protected)
+   - `/app/onboarding` - Onboarding checklist (locked until complete)
+   - `/app/dashboard` - Client dashboard (requires onboarding complete)
+   - `/app/billing` - Billing (accessible even during onboarding)
+   - `/admin/*` - Admin routes (admin only)
+   - Legacy `/dashboard` redirects to `/app/dashboard`
+
+**Routing Rules:**
+- Admin login → `/admin`
+- Client with incomplete onboarding → `/app/onboarding`
+- Client with inactive subscription → `/app/billing`
+- Client with complete onboarding + active subscription → `/app/dashboard`
+
+**Test Report:** `/app/test_reports/iteration_41.json` - 100% pass rate (11/11 backend, all frontend flows verified)
+
+---
+
 ## Upcoming Tasks
+
+### Phase 2: Enhanced Assessment Results (In Progress)
+- Connect quiz results to onboarding conversion
+- Email estimate functionality
+- Schedule call integration with admin notifications
+
+### Phase 3: Admin Onboarding Management
+- Admin view of lead/onboarding pipeline
+- Ability to convert leads to clients
+- Lead assignment to sales
 
 ### P2 - Future Enhancements
 - Implement real social listening (replace mock data)
