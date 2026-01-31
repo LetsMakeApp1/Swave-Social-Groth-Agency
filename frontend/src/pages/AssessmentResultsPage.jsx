@@ -526,7 +526,7 @@ export default function AssessmentResultsPage() {
                   <div className="space-y-6">
                     {/* Features */}
                     <div>
-                      <h4 className="font-medium mb-3">What's Included</h4>
+                      <h4 className="font-medium mb-3">What&apos;s Included</h4>
                       <div className="grid sm:grid-cols-2 gap-2">
                         {(result.website_recommendation.features || []).map((feature, i) => (
                           <div key={i} className="flex items-center gap-2">
