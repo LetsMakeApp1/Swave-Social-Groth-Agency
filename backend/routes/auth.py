@@ -252,7 +252,8 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 # ============== ROUTES ==============
 
 @router.post("/register", response_model=TokenResponse)
-async def register(user_data: UserCreate, background_tasks: BackgroundTasks):
+@limiter.limit("30/minute")
+async def register(request: Request, user_data: UserCreate, background_tasks: BackgroundTasks):
     # Check if user exists
     existing = await db.users.find_one({"email": user_data.email})
     if existing:
