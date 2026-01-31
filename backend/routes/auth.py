@@ -1,5 +1,5 @@
 # Authentication Routes
-from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
+from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, EmailStr, ConfigDict
 from typing import Optional
@@ -9,6 +9,10 @@ import bcrypt
 import resend
 import logging
 from datetime import datetime, timezone, timedelta
+
+# Rate limiting
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
@@ -31,6 +35,9 @@ JWT_SECRET = os.environ.get('JWT_SECRET', 'fallback-secret')
 JWT_ALGORITHM = os.environ.get('JWT_ALGORITHM', 'HS256')
 JWT_EXPIRATION = int(os.environ.get('JWT_EXPIRATION_HOURS', '24'))
 JWT_REFRESH_THRESHOLD_HOURS = 4  # Refresh token if less than 4 hours remaining
+
+# Rate limiter - 30 requests/minute per IP
+limiter = Limiter(key_func=get_remote_address)
 
 # Email Config
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
