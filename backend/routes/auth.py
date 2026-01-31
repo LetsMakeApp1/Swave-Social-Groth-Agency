@@ -391,7 +391,8 @@ async def get_me(current_user: dict = Depends(get_current_user)):
 # ============== PASSWORD RESET ==============
 
 @router.post("/forgot-password")
-async def forgot_password(request: ForgotPasswordRequest, background_tasks: BackgroundTasks):
+@limiter.limit("10/minute")  # More restrictive for sensitive endpoint
+async def forgot_password(http_request: Request, request: ForgotPasswordRequest, background_tasks: BackgroundTasks):
     """Send password reset email"""
     user = await db.users.find_one({"email": request.email})
     
