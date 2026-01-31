@@ -268,6 +268,80 @@ UPLOADS_DIR.mkdir(exist_ok=True)
 # Mount uploads under /api so it routes through the backend
 app.mount("/api/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
+# ============== ERROR LOGGING ROUTES ==============
+
+class FrontendErrorReport(BaseModel):
+    error_message: str
+    component: Optional[str] = None
+    url: Optional[str] = None
+    user_agent: Optional[str] = None
+    extra_data: Optional[dict] = None
+
+@api_router.post("/errors/frontend")
+async def report_frontend_error(
+    error: FrontendErrorReport,
+    request: Request,
+    current_user: Optional[dict] = Depends(get_current_user_optional)
+):
+    """Endpoint for frontend to report errors"""
+    user_id = current_user.get("id") if current_user else None
+    
+    await log_frontend_error(
+        error_message=error.error_message,
+        component=error.component,
+        user_id=user_id,
+        url=error.url,
+        user_agent=error.user_agent or request.headers.get("user-agent"),
+        extra_data=error.extra_data
+    )
+    
+    return {"status": "logged", "message": "Error report received"}
+
+@api_router.get("/admin/errors")
+async def get_error_logs(
+    limit: int = 50,
+    current_user: dict = Depends(get_current_user)
+):
+    """Admin endpoint to view error logs"""
+    if not current_user.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    from middleware.error_logger import get_recent_errors
+    errors = await get_recent_errors(limit=limit)
+    stats = await get_error_stats()
+    
+    return {"errors": errors, "stats": stats}
+
+# ============== BACKUP ROUTES ==============
+
+@api_router.post("/admin/backup/run")
+async def run_manual_backup(current_user: dict = Depends(get_current_user)):
+    """Manually trigger a database backup (admin only)"""
+    if not current_user.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    from services.backup_service import run_daily_backup
+    result = await run_daily_backup()
+    
+    # Log the backup attempt
+    await db.system_logs.insert_one({
+        "type": "manual_backup",
+        "triggered_by": current_user.get("id"),
+        "result": result,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return result
+
+@api_router.get("/admin/backup/status")
+async def get_backup_status(current_user: dict = Depends(get_current_user)):
+    """Get backup status and history (admin only)"""
+    if not current_user.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    from services.backup_service import get_backup_status
+    return await get_backup_status()
+
 # ============== LEAD ROUTES ==============
 
 @api_router.post("/leads", response_model=Lead)
