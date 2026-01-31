@@ -17,6 +17,13 @@ import uuid
 from datetime import datetime, timezone, timedelta
 import jwt
 import resend
+import traceback
+
+# Rate limiting imports
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from fastapi.responses import JSONResponse
 
 # Import modular routers
 from routes.quiz import router as quiz_router
@@ -40,6 +47,9 @@ from routes.growth_hub import router as growth_hub_router
 from routes.push_notifications import router as push_notifications_router
 from routes.client_onboarding import router as client_onboarding_router
 
+# Import error logger
+from middleware.error_logger import log_error, log_frontend_error, get_error_stats, init_sentry
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
@@ -59,6 +69,10 @@ FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
 if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
 
+# Initialize Sentry if DSN provided
+SENTRY_DSN = os.environ.get('SENTRY_DSN')
+init_sentry(SENTRY_DSN)
+
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -66,7 +80,11 @@ logger = logging.getLogger(__name__)
 # Security
 security = HTTPBearer(auto_error=False)
 
+# Rate Limiter - 30 requests/minute per IP
+limiter = Limiter(key_func=get_remote_address)
+
 # ============== MODELS (Lead & Booking only - rest moved to routes/) ==============
+
 
 class LeadCreate(BaseModel):
     email: EmailStr
