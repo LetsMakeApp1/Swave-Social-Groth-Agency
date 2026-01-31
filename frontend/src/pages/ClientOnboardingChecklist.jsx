@@ -627,7 +627,7 @@ export default function ClientOnboardingChecklist() {
                         <div>
                           <p className="font-medium text-green-400">Ready to Go!</p>
                           <p className="text-sm text-swave-text-muted mt-1">
-                            By clicking "Complete Setup", you approve the above plan and agree to let our team 
+                            By clicking &quot;Complete Setup&quot;, you approve the above plan and agree to let our team 
                             start creating content for your business.
                           </p>
                         </div>
