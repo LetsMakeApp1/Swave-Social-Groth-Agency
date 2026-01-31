@@ -480,3 +480,88 @@ async def verify_reset_token(token: str):
         return {"valid": False, "message": "Reset token has expired"}
     
     return {"valid": True, "email": reset_record["email"]}
+
+# ============== TOKEN REFRESH ==============
+
+@router.post("/refresh-token")
+async def refresh_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """
+    Refresh the JWT token if it's close to expiring.
+    Returns a new token with extended expiration.
+    """
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        token = credentials.credentials
+        # Decode without verification to check expiration time
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        
+        user_id = payload.get("user_id")
+        email = payload.get("email")
+        is_admin = payload.get("is_admin", False)
+        role = payload.get("role", "user")
+        exp = payload.get("exp")
+        
+        # Check if token is valid but close to expiring
+        if exp:
+            exp_datetime = datetime.fromtimestamp(exp, tz=timezone.utc)
+            time_remaining = exp_datetime - datetime.now(timezone.utc)
+            hours_remaining = time_remaining.total_seconds() / 3600
+            
+            # Always issue a new token (extends session on activity)
+            new_token = create_token(user_id, email, is_admin, role)
+            
+            # Update last activity in database
+            await db.users.update_one(
+                {"id": user_id},
+                {"$set": {"last_active_at": datetime.now(timezone.utc).isoformat()}}
+            )
+            
+            return {
+                "access_token": new_token,
+                "token_type": "bearer",
+                "refreshed": hours_remaining < JWT_REFRESH_THRESHOLD_HOURS,
+                "expires_in_hours": JWT_EXPIRATION
+            }
+        
+        raise HTTPException(status_code=401, detail="Invalid token format")
+        
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired - please login again")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+@router.get("/session-status")
+async def get_session_status(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """
+    Check the current session status and time remaining.
+    Used by frontend to determine if token refresh is needed.
+    """
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        
+        exp = payload.get("exp")
+        if exp:
+            exp_datetime = datetime.fromtimestamp(exp, tz=timezone.utc)
+            time_remaining = exp_datetime - datetime.now(timezone.utc)
+            hours_remaining = time_remaining.total_seconds() / 3600
+            
+            return {
+                "valid": True,
+                "hours_remaining": round(hours_remaining, 2),
+                "needs_refresh": hours_remaining < JWT_REFRESH_THRESHOLD_HOURS,
+                "user_id": payload.get("user_id"),
+                "role": payload.get("role")
+            }
+        
+        return {"valid": False, "message": "Invalid token format"}
+        
+    except jwt.ExpiredSignatureError:
+        return {"valid": False, "message": "Token expired", "hours_remaining": 0}
+    except jwt.InvalidTokenError:
+        return {"valid": False, "message": "Invalid token"}
