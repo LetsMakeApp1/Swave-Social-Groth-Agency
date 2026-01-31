@@ -326,7 +326,7 @@ export default function AssessmentResultsPage() {
                   {result.tier_details?.description || 'This tier is perfect for your current business stage and goals.'}
                 </p>
                 
-                <h4 className="font-medium mb-3">What's included:</h4>
+                <h4 className="font-medium mb-3">What&apos;s included:</h4>
                 <div className="grid sm:grid-cols-2 gap-2 mb-6">
                   {(result.tier_details?.features || []).map((feature, i) => (
                     <div key={i} className="flex items-center gap-2">
