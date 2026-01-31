@@ -110,6 +110,7 @@ function App() {
         </div>
       </AuthProvider>
     </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 
