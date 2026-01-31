@@ -194,7 +194,7 @@ export default function AssessmentResultsPage() {
             <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
             <h2 className="text-xl font-bold mb-2">Assessment Not Found</h2>
             <p className="text-swave-text-muted mb-6">
-              We couldn't find your assessment results. Please try again.
+              We couldn&apos;t find your assessment results. Please try again.
             </p>
             <Button onClick={() => navigate('/assessment')} className="bg-swave-secondary">
               Start New Assessment
@@ -411,7 +411,7 @@ export default function AssessmentResultsPage() {
                 <CardHeader>
                   <CardTitle className="font-outfit text-lg flex items-center gap-2">
                     <CheckCircle2 className="w-5 h-5 text-green-500" />
-                    How We'll Solve Your Challenges
+                    How We&apos;ll Solve Your Challenges
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
