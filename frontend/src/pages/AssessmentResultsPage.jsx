@@ -121,6 +121,60 @@ export default function AssessmentResultsPage() {
     navigate('/book-call', { state: { assessmentId: resultId, ...result } });
   };
 
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+
+  const handleEmailEstimate = async () => {
+    if (!result?.email) {
+      toast.error('No email associated with this assessment');
+      return;
+    }
+    
+    setSendingEmail(true);
+    try {
+      await axios.post(`${API_URL}/quiz/result/${resultId}/email-estimate`);
+      setEmailSent(true);
+      toast.success('Estimate sent!', {
+        description: `Check your inbox at ${result.email}`
+      });
+    } catch (error) {
+      console.error('Failed to send email:', error);
+      toast.error('Failed to send estimate', {
+        description: error.response?.data?.detail || 'Please try again'
+      });
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
+  const handleStartOnboarding = async () => {
+    // Create lead account first
+    try {
+      const leadRes = await axios.post(`${API_URL}/quiz/result/${resultId}/create-lead`);
+      if (leadRes.data.status === 'exists') {
+        toast.info('Account exists', { description: 'Redirecting to login...' });
+        navigate('/login', { state: { email: result.email } });
+      } else {
+        toast.success('Account created!', { description: 'Redirecting to registration...' });
+        navigate('/register', { state: { 
+          email: result.email, 
+          business_name: result.business_name,
+          tier: result.recommended_tier,
+          from_quiz: true
+        }});
+      }
+    } catch (error) {
+      console.error('Failed to create lead:', error);
+      // Still redirect to register
+      navigate('/register', { state: { 
+        email: result.email, 
+        business_name: result.business_name,
+        tier: result.recommended_tier,
+        from_quiz: true
+      }});
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-swave-bg flex items-center justify-center">
