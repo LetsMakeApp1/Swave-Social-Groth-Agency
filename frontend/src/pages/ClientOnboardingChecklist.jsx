@@ -480,7 +480,7 @@ export default function ClientOnboardingChecklist() {
                 {currentStep === 2 && (
                   <div className="space-y-4">
                     <p className="text-sm text-swave-text-muted">
-                      Enter your social media handles. We'll use these to manage your content.
+                      Enter your social media handles. We&apos;ll use these to manage your content.
                     </p>
                     {PLATFORMS.map(platform => {
                       const Icon = platform.icon;
