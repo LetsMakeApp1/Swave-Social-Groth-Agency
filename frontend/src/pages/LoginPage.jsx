@@ -8,6 +8,7 @@ import { Label } from '../components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
+import { getPostLoginRedirect } from '../components/RouteGuard';
 
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
@@ -33,12 +34,9 @@ export default function LoginPage() {
     try {
       const userData = await login(formData.email, formData.password);
       toast.success('Welcome back!');
-      // Redirect admins to admin panel, clients to dashboard
-      if (userData.role === 'admin') {
-        navigate('/admin');
-      } else {
-        navigate('/dashboard');
-      }
+      // Use state-driven redirect logic
+      const redirectPath = getPostLoginRedirect(userData);
+      navigate(redirectPath);
     } catch (error) {
       console.error('Login error:', error);
       toast.error(error.response?.data?.detail || 'Invalid credentials');
