@@ -168,7 +168,6 @@
 
 | Issue | Location | Impact | Priority |
 |-------|----------|--------|----------|
-| **"Email My Estimate" not implemented** | `/assessment/results/:id` | Users cannot receive estimates via email | HIGH |
 | **Monthly report PDF generation missing** | Client dashboard | Reports are conceptual only | MEDIUM |
 | **Social account OAuth not connected** | Onboarding step 3 | Users enter handles manually, no verification | MEDIUM |
 
@@ -176,8 +175,8 @@
 
 | Trigger | Expected Behavior | Current State |
 |---------|-------------------|---------------|
-| Quiz → Account Creation | After quiz, auto-create lead account | ❌ Not implemented |
-| Email Estimate | Send PDF/email with pricing | ❌ Not implemented |
+| Quiz → Account Creation | After quiz, auto-create lead account | ✅ IMPLEMENTED |
+| Email Estimate | Send PDF/email with pricing | ✅ IMPLEMENTED |
 | Calendar Event Creation | Add booking to Google Calendar | ❌ Not implemented |
 | Post Published Webhook | Notify client when post goes live | ⚠️ Notification created, no email |
 
