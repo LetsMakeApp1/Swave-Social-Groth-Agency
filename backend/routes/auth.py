@@ -188,6 +188,13 @@ class UserResponse(BaseModel):
     created_at: str
     tier: Optional[str] = None
     role: str = "client"
+    # Onboarding fields for state-driven navigation
+    onboarding_status: Optional[str] = "converted"
+    onboarding_complete: Optional[bool] = False
+    onboarding_checklist: Optional[dict] = {}
+    subscription_status: Optional[str] = "pending"
+    organization_status: Optional[str] = "onboarding"
+    is_admin: Optional[bool] = False
 
 class TokenResponse(BaseModel):
     access_token: str
