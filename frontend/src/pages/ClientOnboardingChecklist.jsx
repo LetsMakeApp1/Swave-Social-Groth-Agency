@@ -277,7 +277,7 @@ export default function ClientOnboardingChecklist() {
             Welcome, {user?.business_name || 'there'}! 👋
           </h1>
           <p className="text-swave-text-muted">
-            Let's get your account set up. Complete these steps to unlock your dashboard.
+            Let&apos;s get your account set up. Complete these steps to unlock your dashboard.
           </p>
           
           {/* Progress Bar */}
