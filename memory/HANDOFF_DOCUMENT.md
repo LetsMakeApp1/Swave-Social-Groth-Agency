@@ -202,8 +202,8 @@
 
 ### Missing Logic/Automations
 
-1. **Auto-create lead from quiz submission** - Currently quiz results exist but no user account
-2. **Email estimate with PDF attachment** - Requires PDF generation + email
+1. ~~**Auto-create lead from quiz submission**~~ - ✅ DONE (Create Lead endpoint)
+2. ~~**Email estimate with PDF attachment**~~ - ✅ DONE (Email estimate sends HTML email)
 3. **Post scheduling worker** - Background job to publish at scheduled times (partially exists)
 4. **Token refresh for social accounts** - No OAuth implemented yet
 
