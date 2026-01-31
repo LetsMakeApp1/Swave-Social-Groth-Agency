@@ -629,7 +629,7 @@ export default function AssessmentResultsPage() {
                   <Smartphone className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
                   <h3 className="font-medium text-lg mb-2">Mobile App</h3>
                   <p className="text-swave-text-muted">
-                    Based on your assessment, a mobile app isn't a priority right now.
+                    Based on your assessment, a mobile app isn&apos;t a priority right now.
                     We can revisit this as your business grows.
                   </p>
                 </CardContent>
