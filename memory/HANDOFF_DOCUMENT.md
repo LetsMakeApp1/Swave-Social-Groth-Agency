@@ -14,8 +14,8 @@
 | **Quiz/Questionnaire** | ✅ COMPLETE | 7-phase assessment: Welcome → Business → Goals → Digital → Operations → Growth → Contact |
 | **Results & Recommendations** | ✅ COMPLETE | Tier recommendation (Starter/Growth/Scale), pricing breakdown, website/app packages |
 | **Call Scheduling** | ✅ COMPLETE | Calendar date picker, time slots, form capture, confirmation |
-| **Email Capture** | ⚠️ PARTIAL | Quiz results saved with email, call booking sends confirmation. **MISSING:** "Email My Estimate" button functionality |
-| **Hand-off to Onboarding** | ✅ COMPLETE | Results page → Register/Login → Onboarding checklist flow |
+| **Email Capture** | ✅ COMPLETE | Quiz results saved with email, call booking sends confirmation, **Email My Estimate sends pricing via Resend** |
+| **Hand-off to Onboarding** | ✅ COMPLETE | Results page → Create Lead → Register/Login → Onboarding checklist flow |
 
 **Marketing Pages Implemented:**
 - `/` - Homepage with hero, features, pricing, testimonials
