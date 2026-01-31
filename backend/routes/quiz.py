@@ -1,9 +1,13 @@
 # Quiz Routes
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, EmailStr
 from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
+
+# Rate limiting
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 # Import shared db connection from parent server module
 import sys
@@ -24,6 +28,9 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 router = APIRouter(prefix="/quiz", tags=["Quiz"])
+
+# Rate limiter - 30 requests/minute per IP
+limiter = Limiter(key_func=get_remote_address)
 
 # ============== MODELS ==============
 
