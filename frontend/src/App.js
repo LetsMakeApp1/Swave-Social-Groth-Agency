@@ -16,8 +16,16 @@ import ClientDashboard from "./pages/ClientDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import GrowthAssessmentPage from "./pages/GrowthAssessmentPage";
 import AssessmentResultsPage from "./pages/AssessmentResultsPage";
+import ClientOnboardingChecklist from "./pages/ClientOnboardingChecklist";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { 
+  PublicOnlyGuard, 
+  AdminGuard, 
+  ClientGuard, 
+  OnboardingGuard,
+  AuthGuard 
+} from "./components/RouteGuard";
 import "./App.css";
 
 function App() {
@@ -28,6 +36,7 @@ function App() {
           <BrowserRouter>
             <ScrollToTop />
             <Routes>
+              {/* Public Routes */}
               <Route path="/" element={<HomePage />} />
               <Route path="/quiz" element={<Navigate to="/assessment" replace />} />
               <Route path="/quiz/edit" element={<QuizEditPage />} />
@@ -35,15 +44,61 @@ function App() {
               <Route path="/book-call" element={<BookCallPage />} />
               <Route path="/onboarding" element={<OnboardingPage />} />
               <Route path="/onboarding/success" element={<OnboardingSuccessPage />} />
+              <Route path="/assessment" element={<GrowthAssessmentPage />} />
+              <Route path="/assessment/results/:resultId" element={<AssessmentResultsPage />} />
+              
+              {/* Auth Routes */}
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/dashboard" element={<ClientDashboard />} />
-              <Route path="/admin/*" element={<AdminDashboard />} />
-              <Route path="/assessment" element={<GrowthAssessmentPage />} />
-              <Route path="/assessment/results/:resultId" element={<AssessmentResultsPage />} />
+              
+              {/* Protected: Profile (any authenticated user) */}
+              <Route path="/profile" element={
+                <AuthGuard>
+                  <ProfilePage />
+                </AuthGuard>
+              } />
+              
+              {/* Client App Routes (/app/*) */}
+              <Route path="/app/onboarding" element={
+                <OnboardingGuard>
+                  <ClientOnboardingChecklist />
+                </OnboardingGuard>
+              } />
+              <Route path="/app/dashboard" element={
+                <ClientGuard>
+                  <ClientDashboard />
+                </ClientGuard>
+              } />
+              <Route path="/app/billing" element={
+                <ClientGuard requireOnboarding={false}>
+                  <ClientDashboard initialTab="billing" />
+                </ClientGuard>
+              } />
+              <Route path="/app/settings" element={
+                <ClientGuard requireOnboarding={false}>
+                  <ClientDashboard initialTab="settings" />
+                </ClientGuard>
+              } />
+              <Route path="/app/*" element={
+                <ClientGuard>
+                  <ClientDashboard />
+                </ClientGuard>
+              } />
+              
+              {/* Legacy /dashboard route - redirect to new structure */}
+              <Route path="/dashboard" element={<Navigate to="/app/dashboard" replace />} />
+              
+              {/* Admin Routes */}
+              <Route path="/admin/*" element={
+                <AdminGuard>
+                  <AdminDashboard />
+                </AdminGuard>
+              } />
+              
+              {/* Catch-all redirect */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>
           <Toaster position="top-right" />
