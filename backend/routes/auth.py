@@ -256,7 +256,20 @@ async def register(user_data: UserCreate, background_tasks: BackgroundTasks):
         "role": user_data.role,
         "is_admin": False,
         "created_at": now,
+        # Onboarding Status (quiz_started → quiz_completed → call_requested → converted → onboarding_complete)
+        "onboarding_status": "converted",  # New users start as converted (they registered)
         "onboarding_complete": False,
+        "onboarding_checklist": {
+            "business_info": False,
+            "brand_assets": False,
+            "social_accounts": False,
+            "posting_preferences": False,
+            "plan_approved": False
+        },
+        # Subscription Status (pending → active → past_due → suspended → cancelled)
+        "subscription_status": "pending",
+        # Organization Status (lead → onboarding → active → paused → churned)
+        "organization_status": "onboarding",
         "payment_settings": {"auto_pay": True}
     }
     
