@@ -306,7 +306,11 @@ async def register(user_data: UserCreate, background_tasks: BackgroundTasks):
             "phone": user_data.phone,
             "created_at": now,
             "tier": user_data.tier,
-            "role": user_data.role
+            "role": user_data.role,
+            "onboarding_status": "converted",
+            "onboarding_complete": False,
+            "subscription_status": "pending",
+            "organization_status": "onboarding"
         }
     }
 
@@ -333,7 +337,12 @@ async def login(credentials: UserLogin):
             "phone": user.get("phone"),
             "created_at": user.get("created_at", ""),
             "tier": user.get("tier", "starter"),
-            "role": user.get("role", "client")
+            "role": user.get("role", "client"),
+            "onboarding_status": user.get("onboarding_status", "converted"),
+            "onboarding_complete": user.get("onboarding_complete", False),
+            "onboarding_checklist": user.get("onboarding_checklist", {}),
+            "subscription_status": user.get("subscription_status", "pending"),
+            "organization_status": user.get("organization_status", "onboarding")
         }
     }
 
@@ -346,7 +355,12 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "phone": current_user.get("phone"),
         "created_at": current_user.get("created_at", ""),
         "tier": current_user.get("tier"),
-        "role": current_user.get("role", "client")
+        "role": current_user.get("role", "client"),
+        "onboarding_status": current_user.get("onboarding_status", "converted"),
+        "onboarding_complete": current_user.get("onboarding_complete", False),
+        "onboarding_checklist": current_user.get("onboarding_checklist", {}),
+        "subscription_status": current_user.get("subscription_status", "pending"),
+        "organization_status": current_user.get("organization_status", "onboarding")
     }
 
 # ============== PASSWORD RESET ==============
