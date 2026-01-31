@@ -1449,6 +1449,76 @@ async def send_performance_insights_email(user_id: str, invoice_id: str):
         return False
 
 
+async def daily_backup_scheduler_task():
+    """
+    Scheduled task to run daily database backups.
+    Runs at 2 AM UTC every day.
+    """
+    global cleanup_task_running
+    
+    # Wait 5 minutes before starting to let server fully initialize
+    await asyncio.sleep(300)
+    
+    logger.info("Daily backup scheduler started")
+    
+    while cleanup_task_running:
+        try:
+            now = datetime.now(timezone.utc)
+            
+            # Check if we should run backup (run at 2 AM UTC)
+            target_hour = 2
+            
+            # Calculate time until next backup
+            if now.hour < target_hour:
+                # Today at target hour
+                next_backup = now.replace(hour=target_hour, minute=0, second=0, microsecond=0)
+            else:
+                # Tomorrow at target hour
+                next_backup = (now + timedelta(days=1)).replace(hour=target_hour, minute=0, second=0, microsecond=0)
+            
+            seconds_until_backup = (next_backup - now).total_seconds()
+            
+            # Wait until backup time (check every hour to handle server restarts)
+            wait_time = min(seconds_until_backup, 3600)  # Max 1 hour wait
+            await asyncio.sleep(wait_time)
+            
+            # Check if it's actually backup time
+            now = datetime.now(timezone.utc)
+            if now.hour == target_hour:
+                # Check if we already ran today
+                today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+                last_backup = await db.system_logs.find_one({
+                    "type": {"$in": ["daily_backup", "manual_backup"]},
+                    "timestamp": {"$gte": today_start.isoformat()}
+                })
+                
+                if not last_backup:
+                    logger.info("Running scheduled daily backup...")
+                    
+                    from services.backup_service import run_daily_backup
+                    result = await run_daily_backup()
+                    
+                    # Log the backup
+                    await db.system_logs.insert_one({
+                        "type": "daily_backup",
+                        "triggered_by": "scheduler",
+                        "result": result,
+                        "timestamp": now.isoformat()
+                    })
+                    
+                    if result.get("success"):
+                        logger.info(f"Daily backup completed successfully")
+                    else:
+                        logger.error(f"Daily backup failed: {result.get('backup', {}).get('error')}")
+                    
+                    # Wait until next day to avoid running again
+                    await asyncio.sleep(3600)
+                    
+        except Exception as e:
+            logger.error(f"Daily backup scheduler error: {e}")
+            await asyncio.sleep(3600)  # Wait an hour on error
+
+
 @app.on_event("startup")
 async def startup_tasks():
     logger.info("Starting background tasks...")
@@ -1459,6 +1529,7 @@ async def startup_tasks():
     asyncio.create_task(payment_reminder_scheduler_task())
     asyncio.create_task(social_listening_scraper_task())
     asyncio.create_task(automation_rules_scheduler_task())
+    asyncio.create_task(daily_backup_scheduler_task())  # NEW: Daily backup scheduler
     logger.info("Background tasks started")
 
 @app.on_event("shutdown")
