@@ -1,0 +1,670 @@
+// ClientOnboardingChecklist.jsx - Mandatory 5-step onboarding before dashboard access
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Building2, Palette, Share2, Settings, CheckCircle2, 
+  ChevronRight, ChevronLeft, Loader2, Upload, Check,
+  Instagram, Facebook, Linkedin, Twitter, Youtube,
+  Image as ImageIcon, FileText, Clock, Sparkles
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Label } from '../components/ui/label';
+import { Badge } from '../components/ui/badge';
+import { Progress } from '../components/ui/progress';
+import { toast } from 'sonner';
+import { useAuth } from '../context/AuthContext';
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+
+// Step definitions
+const STEPS = [
+  {
+    id: 'business_info',
+    title: 'Business Information',
+    description: 'Confirm your business details',
+    icon: Building2,
+    color: 'text-blue-400',
+    bgColor: 'bg-blue-500/20'
+  },
+  {
+    id: 'brand_assets',
+    title: 'Brand Assets',
+    description: 'Upload your logo and brand colors',
+    icon: Palette,
+    color: 'text-purple-400',
+    bgColor: 'bg-purple-500/20'
+  },
+  {
+    id: 'social_accounts',
+    title: 'Social Accounts',
+    description: 'Connect your social media profiles',
+    icon: Share2,
+    color: 'text-pink-400',
+    bgColor: 'bg-pink-500/20'
+  },
+  {
+    id: 'posting_preferences',
+    title: 'Posting Preferences',
+    description: 'Set your content schedule',
+    icon: Settings,
+    color: 'text-orange-400',
+    bgColor: 'bg-orange-500/20'
+  },
+  {
+    id: 'plan_approved',
+    title: 'Approve Plan',
+    description: 'Review and approve your first month',
+    icon: CheckCircle2,
+    color: 'text-green-400',
+    bgColor: 'bg-green-500/20'
+  }
+];
+
+const PLATFORMS = [
+  { id: 'instagram', name: 'Instagram', icon: Instagram, color: 'text-pink-400' },
+  { id: 'facebook', name: 'Facebook', icon: Facebook, color: 'text-blue-400' },
+  { id: 'linkedin', name: 'LinkedIn', icon: Linkedin, color: 'text-blue-500' },
+  { id: 'twitter', name: 'Twitter/X', icon: Twitter, color: 'text-gray-400' },
+  { id: 'youtube', name: 'YouTube', icon: Youtube, color: 'text-red-400' }
+];
+
+const POSTING_FREQUENCIES = [
+  { id: 'daily', label: 'Daily', posts: '7 posts/week' },
+  { id: '3x_week', label: '3x per Week', posts: '3 posts/week' },
+  { id: '2x_week', label: '2x per Week', posts: '2 posts/week' },
+  { id: 'weekly', label: 'Weekly', posts: '1 post/week' }
+];
+
+const POSTING_TIMES = [
+  { id: 'morning', label: 'Morning', time: '8am - 11am' },
+  { id: 'midday', label: 'Midday', time: '11am - 2pm' },
+  { id: 'afternoon', label: 'Afternoon', time: '2pm - 5pm' },
+  { id: 'evening', label: 'Evening', time: '5pm - 9pm' }
+];
+
+export default function ClientOnboardingChecklist() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [currentStep, setCurrentStep] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [checklist, setChecklist] = useState({
+    business_info: false,
+    brand_assets: false,
+    social_accounts: false,
+    posting_preferences: false,
+    plan_approved: false
+  });
+  
+  // Form data for each step
+  const [businessInfo, setBusinessInfo] = useState({
+    business_name: user?.business_name || '',
+    industry: '',
+    description: '',
+    website: '',
+    phone: user?.phone || ''
+  });
+  
+  const [brandAssets, setBrandAssets] = useState({
+    logo_url: '',
+    primary_color: '#00D4AA',
+    secondary_color: '#1A1A2E',
+    brand_voice: 'professional'
+  });
+  
+  const [socialAccounts, setSocialAccounts] = useState({
+    instagram: { handle: '', connected: false },
+    facebook: { handle: '', connected: false },
+    linkedin: { handle: '', connected: false },
+    twitter: { handle: '', connected: false },
+    youtube: { handle: '', connected: false }
+  });
+  
+  const [postingPreferences, setPostingPreferences] = useState({
+    frequency: '3x_week',
+    preferred_times: ['evening'],
+    content_types: ['image', 'carousel'],
+    topics: []
+  });
+  
+  // Load existing checklist data on mount
+  useEffect(() => {
+    loadChecklistData();
+  }, []);
+  
+  const loadChecklistData = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      const response = await axios.get(`${API_URL}/onboarding/checklist`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (response.data) {
+        setChecklist(response.data.checklist || {});
+        if (response.data.business_info) setBusinessInfo(response.data.business_info);
+        if (response.data.brand_assets) setBrandAssets(response.data.brand_assets);
+        if (response.data.social_accounts) setSocialAccounts(response.data.social_accounts);
+        if (response.data.posting_preferences) setPostingPreferences(response.data.posting_preferences);
+        
+        // Find first incomplete step
+        const firstIncomplete = STEPS.findIndex(step => !response.data.checklist?.[step.id]);
+        if (firstIncomplete >= 0) setCurrentStep(firstIncomplete);
+      }
+    } catch (error) {
+      console.log('No existing checklist data');
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+  const saveStepData = async (stepId, data) => {
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.post(`${API_URL}/onboarding/checklist/step`, {
+        step_id: stepId,
+        data: data,
+        completed: true
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      setChecklist(prev => ({ ...prev, [stepId]: true }));
+      toast.success('Progress saved!');
+      return true;
+    } catch (error) {
+      console.error('Failed to save step:', error);
+      toast.error('Failed to save progress');
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+  
+  const handleStepComplete = async () => {
+    const step = STEPS[currentStep];
+    let data = {};
+    
+    switch (step.id) {
+      case 'business_info':
+        if (!businessInfo.business_name) {
+          toast.error('Please enter your business name');
+          return;
+        }
+        data = businessInfo;
+        break;
+      case 'brand_assets':
+        data = brandAssets;
+        break;
+      case 'social_accounts':
+        data = socialAccounts;
+        break;
+      case 'posting_preferences':
+        data = postingPreferences;
+        break;
+      case 'plan_approved':
+        data = { approved: true, approved_at: new Date().toISOString() };
+        break;
+    }
+    
+    const success = await saveStepData(step.id, data);
+    if (success) {
+      if (currentStep < STEPS.length - 1) {
+        setCurrentStep(currentStep + 1);
+      } else {
+        // All steps complete - mark onboarding as done
+        await completeOnboarding();
+      }
+    }
+  };
+  
+  const completeOnboarding = async () => {
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.post(`${API_URL}/onboarding/complete`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      toast.success('Onboarding complete! Welcome to SWAVE!', {
+        description: 'Redirecting to your dashboard...'
+      });
+      
+      // Force refresh user data and redirect
+      setTimeout(() => {
+        window.location.href = '/app/dashboard';
+      }, 1500);
+    } catch (error) {
+      console.error('Failed to complete onboarding:', error);
+      toast.error('Failed to complete onboarding');
+    }
+  };
+  
+  const progress = (Object.values(checklist).filter(Boolean).length / STEPS.length) * 100;
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-swave-bg flex items-center justify-center">
+        <Loader2 className="w-10 h-10 animate-spin text-swave-primary" />
+      </div>
+    );
+  }
+  
+  return (
+    <div className="min-h-screen bg-swave-bg">
+      {/* Header */}
+      <header className="bg-swave-surface border-b border-swave-border sticky top-0 z-50">
+        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src="/logo.png" alt="SWAVE" className="h-8" onError={(e) => e.target.style.display = 'none'} />
+            <span className="font-outfit font-bold text-xl text-white">SWAVE</span>
+          </div>
+          <Badge className="bg-swave-primary/20 text-swave-primary">
+            {Math.round(progress)}% Complete
+          </Badge>
+        </div>
+      </header>
+      
+      <main className="max-w-5xl mx-auto px-4 py-8">
+        {/* Progress Header */}
+        <div className="mb-8">
+          <h1 className="text-2xl sm:text-3xl font-bold font-outfit text-white mb-2">
+            Welcome, {user?.business_name || 'there'}! 👋
+          </h1>
+          <p className="text-swave-text-muted">
+            Let's get your account set up. Complete these steps to unlock your dashboard.
+          </p>
+          
+          {/* Progress Bar */}
+          <div className="mt-4">
+            <Progress value={progress} className="h-2" />
+          </div>
+        </div>
+        
+        {/* Steps Navigation */}
+        <div className="flex flex-wrap gap-2 mb-8">
+          {STEPS.map((step, index) => {
+            const isComplete = checklist[step.id];
+            const isCurrent = index === currentStep;
+            const Icon = step.icon;
+            
+            return (
+              <button
+                key={step.id}
+                onClick={() => setCurrentStep(index)}
+                disabled={!isComplete && index > currentStep}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${
+                  isCurrent 
+                    ? 'bg-swave-primary/20 border border-swave-primary text-white' 
+                    : isComplete 
+                    ? 'bg-green-500/20 border border-green-500/30 text-green-400'
+                    : 'bg-swave-surface border border-swave-border text-swave-text-muted opacity-50'
+                }`}
+              >
+                {isComplete ? (
+                  <Check className="w-4 h-4 text-green-400" />
+                ) : (
+                  <Icon className={`w-4 h-4 ${isCurrent ? step.color : ''}`} />
+                )}
+                <span className="text-sm font-medium hidden sm:inline">{step.title}</span>
+                <span className="text-sm font-medium sm:hidden">{index + 1}</span>
+              </button>
+            );
+          })}
+        </div>
+        
+        {/* Current Step Content */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentStep}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Card className="bg-swave-surface border-swave-border">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className={`w-12 h-12 rounded-xl ${STEPS[currentStep].bgColor} flex items-center justify-center`}>
+                    {(() => {
+                      const Icon = STEPS[currentStep].icon;
+                      return <Icon className={`w-6 h-6 ${STEPS[currentStep].color}`} />;
+                    })()}
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl">{STEPS[currentStep].title}</CardTitle>
+                    <CardDescription>{STEPS[currentStep].description}</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              
+              <CardContent className="space-y-6">
+                {/* Step 1: Business Info */}
+                {currentStep === 0 && (
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Business Name *</Label>
+                      <Input 
+                        value={businessInfo.business_name}
+                        onChange={(e) => setBusinessInfo({...businessInfo, business_name: e.target.value})}
+                        placeholder="Your Business Name"
+                        className="mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label>Industry</Label>
+                      <select 
+                        value={businessInfo.industry}
+                        onChange={(e) => setBusinessInfo({...businessInfo, industry: e.target.value})}
+                        className="w-full mt-1 bg-swave-bg border border-swave-border rounded-lg px-3 py-2"
+                      >
+                        <option value="">Select industry</option>
+                        <option value="retail">Retail & E-commerce</option>
+                        <option value="food">Food & Beverage</option>
+                        <option value="health">Health & Wellness</option>
+                        <option value="beauty">Beauty & Fashion</option>
+                        <option value="tech">Technology</option>
+                        <option value="professional">Professional Services</option>
+                        <option value="hospitality">Hospitality & Tourism</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <Label>Business Description</Label>
+                      <Textarea 
+                        value={businessInfo.description}
+                        onChange={(e) => setBusinessInfo({...businessInfo, description: e.target.value})}
+                        placeholder="Tell us about your business..."
+                        className="mt-1"
+                        rows={3}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <Label>Website</Label>
+                        <Input 
+                          value={businessInfo.website}
+                          onChange={(e) => setBusinessInfo({...businessInfo, website: e.target.value})}
+                          placeholder="https://..."
+                          className="mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label>Phone</Label>
+                        <Input 
+                          value={businessInfo.phone}
+                          onChange={(e) => setBusinessInfo({...businessInfo, phone: e.target.value})}
+                          placeholder="+1 (758) 123-4567"
+                          className="mt-1"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Step 2: Brand Assets */}
+                {currentStep === 1 && (
+                  <div className="space-y-6">
+                    <div>
+                      <Label>Logo</Label>
+                      <div className="mt-2 border-2 border-dashed border-swave-border rounded-xl p-8 text-center hover:border-swave-primary/50 transition-colors cursor-pointer">
+                        <Upload className="w-10 h-10 text-swave-text-muted mx-auto mb-3" />
+                        <p className="text-sm text-swave-text-muted mb-2">
+                          Drag & drop your logo or click to upload
+                        </p>
+                        <p className="text-xs text-swave-text-muted">PNG, JPG up to 5MB</p>
+                        <input type="file" className="hidden" accept="image/*" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Primary Color</Label>
+                        <div className="flex items-center gap-2 mt-2">
+                          <input 
+                            type="color" 
+                            value={brandAssets.primary_color}
+                            onChange={(e) => setBrandAssets({...brandAssets, primary_color: e.target.value})}
+                            className="w-12 h-12 rounded-lg cursor-pointer"
+                          />
+                          <Input 
+                            value={brandAssets.primary_color}
+                            onChange={(e) => setBrandAssets({...brandAssets, primary_color: e.target.value})}
+                            className="flex-1"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label>Secondary Color</Label>
+                        <div className="flex items-center gap-2 mt-2">
+                          <input 
+                            type="color" 
+                            value={brandAssets.secondary_color}
+                            onChange={(e) => setBrandAssets({...brandAssets, secondary_color: e.target.value})}
+                            className="w-12 h-12 rounded-lg cursor-pointer"
+                          />
+                          <Input 
+                            value={brandAssets.secondary_color}
+                            onChange={(e) => setBrandAssets({...brandAssets, secondary_color: e.target.value})}
+                            className="flex-1"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <Label>Brand Voice</Label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+                        {['professional', 'friendly', 'bold', 'playful'].map(voice => (
+                          <button
+                            key={voice}
+                            onClick={() => setBrandAssets({...brandAssets, brand_voice: voice})}
+                            className={`px-4 py-2 rounded-lg border transition-all capitalize ${
+                              brandAssets.brand_voice === voice 
+                                ? 'border-swave-primary bg-swave-primary/20 text-white' 
+                                : 'border-swave-border text-swave-text-muted hover:border-swave-primary/50'
+                            }`}
+                          >
+                            {voice}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Step 3: Social Accounts */}
+                {currentStep === 2 && (
+                  <div className="space-y-4">
+                    <p className="text-sm text-swave-text-muted">
+                      Enter your social media handles. We'll use these to manage your content.
+                    </p>
+                    {PLATFORMS.map(platform => {
+                      const Icon = platform.icon;
+                      return (
+                        <div key={platform.id} className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-lg bg-swave-bg flex items-center justify-center ${platform.color}`}>
+                            <Icon className="w-5 h-5" />
+                          </div>
+                          <div className="flex-1">
+                            <Input 
+                              value={socialAccounts[platform.id]?.handle || ''}
+                              onChange={(e) => setSocialAccounts({
+                                ...socialAccounts, 
+                                [platform.id]: { ...socialAccounts[platform.id], handle: e.target.value }
+                              })}
+                              placeholder={`@your${platform.name.toLowerCase()}`}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                
+                {/* Step 4: Posting Preferences */}
+                {currentStep === 3 && (
+                  <div className="space-y-6">
+                    <div>
+                      <Label>Posting Frequency</Label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+                        {POSTING_FREQUENCIES.map(freq => (
+                          <button
+                            key={freq.id}
+                            onClick={() => setPostingPreferences({...postingPreferences, frequency: freq.id})}
+                            className={`p-3 rounded-lg border text-center transition-all ${
+                              postingPreferences.frequency === freq.id 
+                                ? 'border-swave-primary bg-swave-primary/20' 
+                                : 'border-swave-border hover:border-swave-primary/50'
+                            }`}
+                          >
+                            <p className="font-medium">{freq.label}</p>
+                            <p className="text-xs text-swave-text-muted">{freq.posts}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <Label>Preferred Posting Times</Label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+                        {POSTING_TIMES.map(time => (
+                          <button
+                            key={time.id}
+                            onClick={() => {
+                              const times = postingPreferences.preferred_times.includes(time.id)
+                                ? postingPreferences.preferred_times.filter(t => t !== time.id)
+                                : [...postingPreferences.preferred_times, time.id];
+                              setPostingPreferences({...postingPreferences, preferred_times: times});
+                            }}
+                            className={`p-3 rounded-lg border text-center transition-all ${
+                              postingPreferences.preferred_times.includes(time.id) 
+                                ? 'border-swave-primary bg-swave-primary/20' 
+                                : 'border-swave-border hover:border-swave-primary/50'
+                            }`}
+                          >
+                            <Clock className="w-4 h-4 mx-auto mb-1" />
+                            <p className="font-medium text-sm">{time.label}</p>
+                            <p className="text-xs text-swave-text-muted">{time.time}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <Label>Content Types</Label>
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {[
+                          { id: 'image', label: 'Images', icon: ImageIcon },
+                          { id: 'carousel', label: 'Carousels', icon: FileText },
+                          { id: 'reel', label: 'Reels/Videos', icon: Sparkles }
+                        ].map(type => (
+                          <button
+                            key={type.id}
+                            onClick={() => {
+                              const types = postingPreferences.content_types.includes(type.id)
+                                ? postingPreferences.content_types.filter(t => t !== type.id)
+                                : [...postingPreferences.content_types, type.id];
+                              setPostingPreferences({...postingPreferences, content_types: types});
+                            }}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-all ${
+                              postingPreferences.content_types.includes(type.id)
+                                ? 'border-swave-primary bg-swave-primary/20'
+                                : 'border-swave-border hover:border-swave-primary/50'
+                            }`}
+                          >
+                            <type.icon className="w-4 h-4" />
+                            {type.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Step 5: Approve Plan */}
+                {currentStep === 4 && (
+                  <div className="space-y-6">
+                    <div className="p-4 bg-swave-bg rounded-xl">
+                      <h3 className="font-semibold mb-3">Your Plan Summary</h3>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-swave-text-muted">Plan</span>
+                          <span className="font-medium capitalize">{user?.tier || 'Growth'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-swave-text-muted">Posting Frequency</span>
+                          <span className="font-medium">
+                            {POSTING_FREQUENCIES.find(f => f.id === postingPreferences.frequency)?.label || '3x/week'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-swave-text-muted">Content Types</span>
+                          <span className="font-medium">
+                            {postingPreferences.content_types.length > 0 
+                              ? postingPreferences.content_types.map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(', ')
+                              : 'Images, Carousels'
+                            }
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-swave-text-muted">Platforms</span>
+                          <span className="font-medium">
+                            {Object.entries(socialAccounts)
+                              .filter(([_, v]) => v.handle)
+                              .map(([k]) => k.charAt(0).toUpperCase() + k.slice(1))
+                              .join(', ') || 'Instagram'
+                            }
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="p-4 border border-green-500/30 bg-green-500/10 rounded-xl">
+                      <div className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-green-400 mt-0.5" />
+                        <div>
+                          <p className="font-medium text-green-400">Ready to Go!</p>
+                          <p className="text-sm text-swave-text-muted mt-1">
+                            By clicking "Complete Setup", you approve the above plan and agree to let our team 
+                            start creating content for your business.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Navigation Buttons */}
+                <div className="flex items-center justify-between pt-6 border-t border-swave-border">
+                  <Button
+                    variant="outline"
+                    onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
+                    disabled={currentStep === 0 || saving}
+                    className="border-swave-border"
+                  >
+                    <ChevronLeft className="w-4 h-4 mr-1" />
+                    Back
+                  </Button>
+                  
+                  <Button
+                    onClick={handleStepComplete}
+                    disabled={saving}
+                    className="bg-swave-primary hover:bg-swave-primary/90 text-white"
+                  >
+                    {saving ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : null}
+                    {currentStep === STEPS.length - 1 ? 'Complete Setup' : 'Continue'}
+                    {currentStep < STEPS.length - 1 && <ChevronRight className="w-4 h-4 ml-1" />}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+}
