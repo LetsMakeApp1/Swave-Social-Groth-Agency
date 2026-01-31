@@ -107,7 +107,7 @@ export default function AssessmentResultsPage() {
 
   const loadResult = async () => {
     try {
-      const res = await axios.get(`${API_URL}/assessment/result/${resultId}`);
+      const res = await axios.get(`${API_URL}/quiz/result/${resultId}`);
       setResult(res.data);
     } catch (err) {
       console.error('Failed to load assessment result:', err);
