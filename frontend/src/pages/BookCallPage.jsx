@@ -24,15 +24,17 @@ const timeSlots = [
 export default function BookCallPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { resultId, tier } = location.state || {};
+  // Support both assessment and legacy quiz references
+  const { assessmentId, resultId, tier, email: passedEmail, business_name: passedBusiness, contact_name, phone: passedPhone } = location.state || {};
+  const effectiveResultId = assessmentId || resultId;
   
   const [step, setStep] = useState(1);
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState('');
   const [formData, setFormData] = useState({
-    email: '',
-    business_name: '',
-    phone: '',
+    email: passedEmail || '',
+    business_name: passedBusiness || '',
+    phone: passedPhone || '',
     notes: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,14 +61,19 @@ export default function BookCallPage() {
 
     setIsSubmitting(true);
     try {
-      // Use the new schedule-call endpoint that sends emails
-      await axios.post(`${API_URL}/schedule-call`, {
+      // Use assessment endpoint if we have an assessment ID
+      const endpoint = assessmentId 
+        ? `${API_URL}/assessment/result/${assessmentId}/schedule-call`
+        : `${API_URL}/schedule-call`;
+      
+      await axios.post(endpoint, {
         date: format(selectedDate, 'yyyy-MM-dd'),
         time_slot: selectedTime,
         name: formData.business_name,
         email: formData.email,
         phone: formData.phone,
         notes: formData.notes,
+        // Legacy support
         quiz_result_id: resultId
       });
 
