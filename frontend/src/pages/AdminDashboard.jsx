@@ -666,7 +666,10 @@ export default function AdminDashboard() {
 
   const updatePostStatus = async (postId, status) => {
     try {
-      await axios.put(`${API_URL}/admin/content/${postId}`, { status });
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/admin/content/${postId}`, { status }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Post updated');
       loadAllData();
     } catch (error) {
