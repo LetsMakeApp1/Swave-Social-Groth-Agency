@@ -56,12 +56,9 @@ export function AdminGuard({ children }) {
   const { user, loading, isAuthenticated } = useAuth();
   const location = useLocation();
   
-  console.log('AdminGuard check:', { loading, isAuthenticated, user: user ? { role: user.role, is_team_member: user.is_team_member, is_admin: user.is_admin } : null });
-  
   if (loading) return <LoadingScreen />;
   
   if (!isAuthenticated) {
-    console.log('AdminGuard: Not authenticated, redirecting to login');
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
   
@@ -69,15 +66,11 @@ export function AdminGuard({ children }) {
   const teamRoles = ['admin', 'content_manager', 'account_manager', 'viewer'];
   const isTeamMember = user?.is_team_member || teamRoles.includes(user?.role);
   
-  console.log('AdminGuard: isTeamMember =', isTeamMember, 'user.is_admin =', user?.is_admin);
-  
   if (!isTeamMember && !user?.is_admin) {
     // Client trying to access admin - redirect to their dashboard
-    console.log('AdminGuard: Not a team member, redirecting to client dashboard');
     return <Navigate to="/app/dashboard" replace />;
   }
   
-  console.log('AdminGuard: Allowing access');
   return children;
 }
 
