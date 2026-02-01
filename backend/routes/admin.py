@@ -1699,7 +1699,72 @@ async def invite_team_member(invite: TeamMemberInvite, admin: dict = Depends(req
     await db.team_invites.insert_one(invite_doc)
     
     invite_link = f"{FRONTEND_URL}/join-team?token={invite_token}"
-    return {"status": "invited", "invite_id": invite_doc["id"], "invite_link": invite_link, "expires_at": invite_doc["expires_at"]}
+    
+    # Send invitation email
+    email_sent = False
+    if RESEND_API_KEY:
+        try:
+            role_name = TEAM_ROLES.get(invite.role, {}).get("label", invite.role.replace("_", " ").title())
+            admin_name = admin.get("business_name", admin.get("email", "SWAVE Admin"))
+            
+            email_html = f"""
+            <html>
+            <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0A0B10; padding: 40px 20px; color: #ffffff;">
+                <div style="max-width: 500px; margin: 0 auto; background: linear-gradient(135deg, #14151F 0%, #1C1D2A 100%); border-radius: 16px; padding: 40px; border: 1px solid rgba(255,255,255,0.1);">
+                    <div style="text-align: center; margin-bottom: 30px;">
+                        <h1 style="margin: 0; font-size: 28px; background: linear-gradient(90deg, #00F0FF, #7C3AED); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                            SWAVE
+                        </h1>
+                        <p style="color: #888; margin-top: 5px; font-size: 14px;">Growth Operating System</p>
+                    </div>
+                    
+                    <h2 style="color: #ffffff; margin-bottom: 20px; font-size: 22px;">You've been invited to join SWAVE!</h2>
+                    
+                    <p style="color: #a0a0b0; line-height: 1.6; margin-bottom: 20px;">
+                        <strong style="color: #ffffff;">{admin_name}</strong> has invited you to join the SWAVE team as a <strong style="color: #00F0FF;">{role_name}</strong>.
+                    </p>
+                    
+                    {f'<p style="color: #a0a0b0; margin-bottom: 25px;">Name: <strong style="color: #ffffff;">{invite.name}</strong></p>' if invite.name else ''}
+                    
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="{invite_link}" style="display: inline-block; padding: 14px 32px; background: linear-gradient(90deg, #00F0FF, #7C3AED); color: #000; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
+                            Accept Invitation
+                        </a>
+                    </div>
+                    
+                    <p style="color: #666; font-size: 13px; margin-top: 30px;">
+                        This invitation will expire in 7 days. If you didn't expect this invitation, you can safely ignore this email.
+                    </p>
+                    
+                    <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 30px 0;">
+                    
+                    <p style="color: #666; font-size: 12px; text-align: center;">
+                        Can't click the button? Copy this link:<br>
+                        <span style="color: #00F0FF; word-break: break-all;">{invite_link}</span>
+                    </p>
+                </div>
+            </body>
+            </html>
+            """
+            
+            resend.Emails.send({
+                "from": SENDER_EMAIL,
+                "to": invite.email,
+                "subject": f"🚀 You're invited to join SWAVE as {role_name}",
+                "html": email_html
+            })
+            email_sent = True
+            logger.info(f"Team invitation email sent to {invite.email}")
+        except Exception as e:
+            logger.error(f"Failed to send team invitation email: {e}")
+    
+    return {
+        "status": "invited", 
+        "invite_id": invite_doc["id"], 
+        "invite_link": invite_link, 
+        "expires_at": invite_doc["expires_at"],
+        "email_sent": email_sent
+    }
 
 @router.delete("/admin/team/invite/{invite_id}")
 async def cancel_team_invite(invite_id: str, admin: dict = Depends(require_admin)):
