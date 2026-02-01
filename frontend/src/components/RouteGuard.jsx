@@ -48,7 +48,7 @@ export function PublicOnlyGuard({ children }) {
   return children;
 }
 
-// Admin Route Guard - Only admins can access
+// Admin Route Guard - Only admins and team members can access
 export function AdminGuard({ children }) {
   const { user, loading, isAuthenticated } = useAuth();
   const location = useLocation();
@@ -59,8 +59,12 @@ export function AdminGuard({ children }) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
   
-  if (user?.role !== 'admin' && !user?.is_admin) {
-    // Non-admin trying to access admin - redirect to their dashboard
+  // Allow admin role, is_admin flag, or team roles
+  const teamRoles = ['admin', 'content_manager', 'account_manager', 'viewer'];
+  const isTeamMember = teamRoles.includes(user?.role);
+  
+  if (!isTeamMember && !user?.is_admin) {
+    // Client trying to access admin - redirect to their dashboard
     return <Navigate to="/app/dashboard" replace />;
   }
   
