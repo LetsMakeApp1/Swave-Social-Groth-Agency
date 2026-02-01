@@ -799,7 +799,7 @@ export default function AdminDashboard() {
         content_type: newPost.content_type || 'image',
         topic: aiTopic || null,
         tone: aiTone
-      });
+      }, { headers: { Authorization: `Bearer ${token}` } });
       
       if (res.data.success && res.data.data) {
         const generated = res.data.data;
