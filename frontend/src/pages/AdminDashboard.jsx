@@ -879,10 +879,13 @@ export default function AdminDashboard() {
       return;
     }
     try {
-      const res = await axios.post(`${API_URL}/admin/team/invite`, newTeamInvite);
+      const token = localStorage.getItem('swave_token');
+      const headers = { Authorization: `Bearer ${token}` };
+      const res = await axios.post(`${API_URL}/admin/team/invite`, newTeamInvite, { headers });
       toast.success(`Invitation sent! Link: ${res.data.invite_link}`);
-      navigator.clipboard.writeText(res.data.invite_link);
-      toast.info('Invite link copied to clipboard');
+      navigator.clipboard.writeText(res.data.invite_link).catch(() => {
+        toast.info(`Invite link: ${res.data.invite_link}`);
+      });
       setNewTeamInvite({ email: '', name: '', role: 'content_manager' });
       loadAllData();
     } catch (error) {
@@ -892,7 +895,10 @@ export default function AdminDashboard() {
 
   const cancelInvite = async (inviteId) => {
     try {
-      await axios.delete(`${API_URL}/admin/team/invite/${inviteId}`);
+      const token = localStorage.getItem('swave_token');
+      await axios.delete(`${API_URL}/admin/team/invite/${inviteId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Invitation cancelled');
       loadAllData();
     } catch (error) {
@@ -903,7 +909,10 @@ export default function AdminDashboard() {
   const removeTeamMember = async (userId) => {
     if (!window.confirm('Remove this team member?')) return;
     try {
-      await axios.delete(`${API_URL}/admin/team/${userId}`);
+      const token = localStorage.getItem('swave_token');
+      await axios.delete(`${API_URL}/admin/team/${userId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Team member removed');
       loadAllData();
     } catch (error) {
@@ -918,10 +927,11 @@ export default function AdminDashboard() {
       return;
     }
     try {
+      const token = localStorage.getItem('swave_token');
       await axios.post(`${API_URL}/admin/invoices`, {
         ...newInvoice,
         amount: parseFloat(newInvoice.amount)
-      });
+      }, { headers: { Authorization: `Bearer ${token}` } });
       toast.success('Invoice created and sent to client');
       setNewInvoice({ client_id: '', amount: '', description: '', type: 'monthly', due_date: '' });
       loadAllData();
@@ -932,7 +942,10 @@ export default function AdminDashboard() {
 
   const updateInvoiceStatus = async (invoiceId, status) => {
     try {
-      await axios.put(`${API_URL}/admin/invoices/${invoiceId}/status?status=${status}`);
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/admin/invoices/${invoiceId}/status?status=${status}`, null, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Invoice updated');
       loadAllData();
     } catch (error) {
@@ -943,7 +956,10 @@ export default function AdminDashboard() {
   const deleteInvoice = async (invoiceId) => {
     if (!window.confirm('Delete this invoice?')) return;
     try {
-      await axios.delete(`${API_URL}/admin/invoices/${invoiceId}`);
+      const token = localStorage.getItem('swave_token');
+      await axios.delete(`${API_URL}/admin/invoices/${invoiceId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Invoice deleted');
       loadAllData();
     } catch (error) {
