@@ -881,7 +881,10 @@ export default function AdminDashboard() {
   // Notification actions
   const dismissNotification = async (notifId) => {
     try {
-      await axios.delete(`${API_URL}/admin/notifications/${notifId}`);
+      const token = localStorage.getItem('swave_token');
+      await axios.delete(`${API_URL}/admin/notifications/${notifId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setNotifications(prev => prev.filter(n => n.id !== notifId));
     } catch (error) {
       // Ignore - some notifications are system-generated
