@@ -47,17 +47,20 @@ import {
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
-// Setup axios interceptor to always include auth token
-axios.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('swave_token');
-    if (token && !config.headers.Authorization) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+// Setup axios interceptor to always include auth token (only once)
+if (!axios.defaults._swaveInterceptorAdded) {
+  axios.interceptors.request.use(
+    (config) => {
+      const token = localStorage.getItem('swave_token');
+      if (token && !config.headers.Authorization) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      return config;
+    },
+    (error) => Promise.reject(error)
+  );
+  axios.defaults._swaveInterceptorAdded = true;
+}
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
