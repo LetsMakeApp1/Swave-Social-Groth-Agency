@@ -35,9 +35,12 @@ export function PublicOnlyGuard({ children }) {
   
   // If authenticated, redirect based on role
   if (isAuthenticated && user) {
-    if (user.role === 'admin') {
+    // Team members (admin, content_manager, etc) go to admin dashboard
+    const teamRoles = ['admin', 'content_manager', 'account_manager', 'viewer'];
+    if (user.is_admin || teamRoles.includes(user.role)) {
       return <Navigate to="/admin" replace />;
     }
+    
     // Client - check onboarding status
     if (!user.onboarding_complete) {
       return <Navigate to="/app/onboarding" replace />;
