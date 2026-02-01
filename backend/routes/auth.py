@@ -265,16 +265,26 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
     user_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     
+    # Use tier from assessment if provided
+    tier = user_data.recommended_tier or user_data.tier
+    
+    # Fetch assessment data if available to pre-populate onboarding
+    assessment_data = None
+    if user_data.assessment_id:
+        assessment_data = await db.assessment_results.find_one({"id": user_data.assessment_id}, {"_id": 0})
+    
     user_doc = {
         "id": user_id,
         "email": user_data.email,
         "password_hash": hash_password(user_data.password),
         "business_name": user_data.business_name,
         "phone": user_data.phone,
-        "tier": user_data.tier,
+        "tier": tier,
         "role": user_data.role,
         "is_admin": False,
         "created_at": now,
+        # Assessment linkage
+        "assessment_id": user_data.assessment_id,
         # Onboarding Status (quiz_started → quiz_completed → call_requested → converted → onboarding_complete)
         "onboarding_status": "converted",  # New users start as converted (they registered)
         "onboarding_complete": False,
@@ -294,12 +304,41 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
     
     await db.users.insert_one(user_doc)
     
+    # If we have assessment data, pre-populate onboarding checklist data
+    if assessment_data:
+        submission = assessment_data.get("submission", {})
+        business_types = submission.get("business_type", [])
+        social_platforms = submission.get("social_platforms", [])
+        
+        # Pre-seed onboarding checklist data from assessment
+        onboarding_seed = {
+            "user_id": user_id,
+            "created_at": now,
+            "business_info": {
+                "business_name": user_data.business_name,
+                "industry": business_types[0] if business_types else "",
+                "description": "",
+                "website": "",
+                "phone": user_data.phone or ""
+            },
+            "social_accounts": {p: {"handle": "", "connected": False} for p in social_platforms} if social_platforms else {},
+            "source": "assessment",
+            "assessment_id": user_data.assessment_id
+        }
+        await db.onboarding_checklist_data.insert_one(onboarding_seed)
+        
+        # Update lead status if exists
+        await db.leads.update_one(
+            {"email": user_data.email},
+            {"$set": {"converted": True, "user_id": user_id, "converted_at": now}}
+        )
+    
     # Create welcome notification
     await db.client_notifications.insert_one({
         "id": str(uuid.uuid4()),
         "user_id": user_id,
         "type": "welcome",
-        "message": f"Welcome to SWAVE! Let's get your {user_data.tier} system set up.",
+        "message": f"Welcome to SWAVE! Let's get your {tier} system set up.",
         "read": False,
         "created_at": now
     })
@@ -310,7 +349,7 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
         user_data.email,
         user_data.business_name,
         user_data.password,  # Send the plain password they used to register
-        user_data.tier
+        tier
     )
     
     token = create_token(user_id, user_data.email)
@@ -324,7 +363,7 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
             "business_name": user_data.business_name,
             "phone": user_data.phone,
             "created_at": now,
-            "tier": user_data.tier,
+            "tier": tier,
             "role": user_data.role,
             "onboarding_status": "converted",
             "onboarding_complete": False,
