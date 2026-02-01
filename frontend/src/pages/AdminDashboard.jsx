@@ -614,7 +614,10 @@ export default function AdminDashboard() {
   // Client actions
   const updateClientStatus = async (clientId, status) => {
     try {
-      await axios.put(`${API_URL}/admin/clients/${clientId}/status?status=${status}`);
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/admin/clients/${clientId}/status?status=${status}`, null, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Status updated');
       loadAllData();
     } catch (error) {
@@ -624,7 +627,10 @@ export default function AdminDashboard() {
 
   const loadClientDetails = async (clientId) => {
     try {
-      const res = await axios.get(`${API_URL}/admin/clients/${clientId}`);
+      const token = localStorage.getItem('swave_token');
+      const res = await axios.get(`${API_URL}/admin/clients/${clientId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setSelectedClient(res.data);
     } catch (error) {
       toast.error('Failed to load client details');
