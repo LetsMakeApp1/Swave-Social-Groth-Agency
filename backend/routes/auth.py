@@ -381,6 +381,7 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "tier": current_user.get("tier"),
         "role": current_user.get("role", "client"),
         "is_admin": current_user.get("is_admin", False),
+        "is_team_member": current_user.get("is_team_member", False),
         "onboarding_status": current_user.get("onboarding_status", "converted"),
         "onboarding_complete": current_user.get("onboarding_complete", False),
         "onboarding_checklist": current_user.get("onboarding_checklist", {}),
