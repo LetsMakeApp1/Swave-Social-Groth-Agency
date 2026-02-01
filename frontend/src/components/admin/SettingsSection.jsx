@@ -555,6 +555,107 @@ export const SettingsSection = ({
             </CardContent>
           </Card>
 
+          {/* Add-On Services */}
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle className="font-outfit text-base flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-yellow-400" />
+                Add-On Services
+              </CardTitle>
+              <CardDescription>Configure pricing for additional services and packages</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {[
+                { key: 'logo_brand_kit', label: 'Logo + Brand Kit', color: 'text-yellow-400', bg: 'bg-yellow-500/10', desc: 'Professional logo and complete brand identity', hasMonthly: false },
+                { key: 'social_graphics', label: 'Social Media Graphics Pack', color: 'text-pink-400', bg: 'bg-pink-500/10', desc: '10-30 branded templates for marketing', hasMonthly: false },
+                { key: 'lead_automation', label: 'Smart Lead & Client Automation', color: 'text-cyan-400', bg: 'bg-cyan-500/10', desc: 'CRM, follow-ups, booking reminders', hasMonthly: true },
+                { key: 'sales_funnel', label: 'Sales & Marketing Funnel', color: 'text-purple-400', bg: 'bg-purple-500/10', desc: 'Landing pages, lead magnets, email sequences', hasMonthly: false },
+                { key: 'business_ops', label: 'Business Operations Automation', color: 'text-orange-400', bg: 'bg-orange-500/10', desc: 'Invoicing, customer records, dashboards', hasMonthly: false },
+                { key: 'content_retainer', label: 'Content Retainer', color: 'text-green-400', bg: 'bg-green-500/10', desc: 'Monthly content creation and management', hasMonthly: true },
+                { key: 'ad_management', label: 'Ad Campaign Management', color: 'text-red-400', bg: 'bg-red-500/10', desc: 'Meta & Google Ads setup and optimization', hasMonthly: true },
+                { key: 'seo_package', label: 'SEO Package', color: 'text-blue-400', bg: 'bg-blue-500/10', desc: 'Search engine optimization services', hasMonthly: true },
+                { key: 'email_marketing', label: 'Email Marketing Setup', color: 'text-indigo-400', bg: 'bg-indigo-500/10', desc: 'Email sequences, newsletters, automation', hasMonthly: true },
+                { key: 'consultation', label: 'Strategy Consultation', color: 'text-teal-400', bg: 'bg-teal-500/10', desc: 'Hourly or package-based consulting', hasMonthly: false }
+              ].map((addon) => {
+                const addonData = adminSettings?.pricing?.addons?.[addon.key] || {};
+                return (
+                  <div key={addon.key} className={`p-4 rounded-lg ${addon.bg} border border-swave-border`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className={`font-semibold ${addon.color}`}>{addon.label}</span>
+                    </div>
+                    <p className="text-xs text-swave-text-muted mb-4">{addon.desc}</p>
+                    <div className={`grid ${addon.hasMonthly ? 'sm:grid-cols-4' : 'sm:grid-cols-2'} gap-4`}>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Setup Min (EC$)</Label>
+                        <Input
+                          type="number"
+                          value={addonData.setup_min || 0}
+                          onChange={(e) => {
+                            const newPricing = { ...adminSettings.pricing };
+                            if (!newPricing.addons) newPricing.addons = {};
+                            if (!newPricing.addons[addon.key]) newPricing.addons[addon.key] = {};
+                            newPricing.addons[addon.key].setup_min = parseInt(e.target.value) || 0;
+                            updateSettings({ pricing: newPricing });
+                          }}
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Setup Max (EC$)</Label>
+                        <Input
+                          type="number"
+                          value={addonData.setup_max || 0}
+                          onChange={(e) => {
+                            const newPricing = { ...adminSettings.pricing };
+                            if (!newPricing.addons) newPricing.addons = {};
+                            if (!newPricing.addons[addon.key]) newPricing.addons[addon.key] = {};
+                            newPricing.addons[addon.key].setup_max = parseInt(e.target.value) || 0;
+                            updateSettings({ pricing: newPricing });
+                          }}
+                          className="bg-swave-bg border-swave-border mt-1"
+                        />
+                      </div>
+                      {addon.hasMonthly && (
+                        <>
+                          <div>
+                            <Label className="text-xs text-swave-text-muted">Monthly Min (EC$)</Label>
+                            <Input
+                              type="number"
+                              value={addonData.monthly_min || 0}
+                              onChange={(e) => {
+                                const newPricing = { ...adminSettings.pricing };
+                                if (!newPricing.addons) newPricing.addons = {};
+                                if (!newPricing.addons[addon.key]) newPricing.addons[addon.key] = {};
+                                newPricing.addons[addon.key].monthly_min = parseInt(e.target.value) || 0;
+                                updateSettings({ pricing: newPricing });
+                              }}
+                              className="bg-swave-bg border-swave-border mt-1"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs text-swave-text-muted">Monthly Max (EC$)</Label>
+                            <Input
+                              type="number"
+                              value={addonData.monthly_max || 0}
+                              onChange={(e) => {
+                                const newPricing = { ...adminSettings.pricing };
+                                if (!newPricing.addons) newPricing.addons = {};
+                                if (!newPricing.addons[addon.key]) newPricing.addons[addon.key] = {};
+                                newPricing.addons[addon.key].monthly_max = parseInt(e.target.value) || 0;
+                                updateSettings({ pricing: newPricing });
+                              }}
+                              className="bg-swave-bg border-swave-border mt-1"
+                            />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+
           {/* Save Button */}
           <div className="flex justify-end">
             <Button
