@@ -93,6 +93,51 @@ const APP_PACKAGES = {
   }
 };
 
+// Business type personalization for results page
+const BUSINESS_TYPE_RESULTS_COPY = {
+  service: {
+    heroTitle: "Your Service Business Growth Plan",
+    heroSubtitle: "We've analyzed your service business needs and created a personalized roadmap.",
+    ctaText: "Let's build your booking system"
+  },
+  ecommerce: {
+    heroTitle: "Your E-Commerce Growth Plan",
+    heroSubtitle: "Here's how we can help your online store scale.",
+    ctaText: "Let's optimize your store"
+  },
+  local: {
+    heroTitle: "Your Local Business Growth Plan",
+    heroSubtitle: "Get found by more customers in your area.",
+    ctaText: "Let's boost your local presence"
+  },
+  creator: {
+    heroTitle: "Your Creator Growth Plan",
+    heroSubtitle: "Build your personal brand and monetize your audience.",
+    ctaText: "Let's grow your audience"
+  },
+  startup: {
+    heroTitle: "Your Startup Growth Plan",
+    heroSubtitle: "Launch and scale with the right digital foundation.",
+    ctaText: "Let's accelerate your startup"
+  },
+  agency: {
+    heroTitle: "Your Agency Growth Plan",
+    heroSubtitle: "Scale your agency with better systems and client management.",
+    ctaText: "Let's streamline your agency"
+  },
+  other: {
+    heroTitle: "Your Custom Growth Plan",
+    heroSubtitle: "Based on your unique needs, here's our recommendation.",
+    ctaText: "Let's get started"
+  }
+};
+
+const getBusinessTypeCopy = (submission) => {
+  const types = submission?.business_type || [];
+  const primaryType = types[0] || 'other';
+  return BUSINESS_TYPE_RESULTS_COPY[primaryType] || BUSINESS_TYPE_RESULTS_COPY.other;
+};
+
 export default function AssessmentResultsPage() {
   const { resultId } = useParams();
   const navigate = useNavigate();
