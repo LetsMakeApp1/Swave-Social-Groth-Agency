@@ -970,12 +970,13 @@ export default function AdminDashboard() {
   const updateInvoice = async () => {
     if (!editingInvoice) return;
     try {
+      const token = localStorage.getItem('swave_token');
       await axios.put(`${API_URL}/admin/invoices/${editingInvoice.id}`, {
         amount: parseFloat(editingInvoice.amount),
         description: editingInvoice.description,
         type: editingInvoice.type,
         due_date: editingInvoice.due_date
-      });
+      }, { headers: { Authorization: `Bearer ${token}` } });
       toast.success('Invoice updated');
       setEditingInvoice(null);
       loadAllData();
@@ -988,7 +989,10 @@ export default function AdminDashboard() {
   const updateSettings = async (section, data) => {
     setSavingSettings(true);
     try {
-      await axios.put(`${API_URL}/admin/settings/${section}`, data);
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/admin/settings/${section}`, data, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Settings saved');
       setAdminSettings(prev => ({
         ...prev,
@@ -1005,7 +1009,10 @@ export default function AdminDashboard() {
     if (!window.confirm('Reset all settings to defaults? This cannot be undone.')) return;
     setSavingSettings(true);
     try {
-      const res = await axios.post(`${API_URL}/admin/settings/reset`);
+      const token = localStorage.getItem('swave_token');
+      const res = await axios.post(`${API_URL}/admin/settings/reset`, null, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setAdminSettings(res.data.settings);
       toast.success('Settings reset to defaults');
     } catch (error) {
