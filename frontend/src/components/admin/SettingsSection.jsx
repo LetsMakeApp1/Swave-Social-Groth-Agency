@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { 
   DollarSign, FileText, Settings, Globe, Bell, CreditCard, Eye, Zap, Mail,
   Check, CheckCircle2, Loader2, AlertTriangle, Smartphone, PauseCircle, PlayCircle,
-  Sun, Moon, Palette
+  Sun, Moon, Palette, Sparkles
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
