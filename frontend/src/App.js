@@ -53,6 +53,9 @@ function App() {
                 <Route path="/assessment" element={<GrowthAssessmentPage />} />
                 <Route path="/assessment/results/:resultId" element={<AssessmentResultsPage />} />
                 
+                {/* Team Invitation - Must be before auth routes */}
+                <Route path="/join-team" element={<JoinTeamPage />} />
+                
                 {/* Auth Routes */}
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
