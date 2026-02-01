@@ -203,6 +203,7 @@ class UserResponse(BaseModel):
     subscription_status: Optional[str] = "pending"
     organization_status: Optional[str] = "onboarding"
     is_admin: Optional[bool] = False
+    is_team_member: Optional[bool] = False
 
 class TokenResponse(BaseModel):
     access_token: str
