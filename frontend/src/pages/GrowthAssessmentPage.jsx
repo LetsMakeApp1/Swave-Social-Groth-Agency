@@ -528,6 +528,7 @@ export default function GrowthAssessmentPage() {
         );
         
       case 'goals':
+        const goalCopy = getAdaptiveCopy(data.business_type);
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
@@ -539,9 +540,9 @@ export default function GrowthAssessmentPage() {
               </p>
             </div>
             
-            {/* Primary Goal */}
+            {/* Primary Goal - Adaptive header */}
             <div>
-              <Label className="text-sm font-medium mb-3 block">What's your #1 goal right now? *</Label>
+              <Label className="text-sm font-medium mb-3 block">{goalCopy.goalHeader} *</Label>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {PRIMARY_GOALS.map((goal) => {
                   const isSelected = data.primary_goal === goal.value;
@@ -566,10 +567,10 @@ export default function GrowthAssessmentPage() {
               </div>
             </div>
             
-            {/* Challenges */}
+            {/* Challenges - Adaptive header */}
             <div>
               <Label className="text-sm font-medium mb-3 block">
-                What challenges are you facing? * <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+                {goalCopy.challengeHeader} * <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
               </Label>
               <div className="grid sm:grid-cols-2 gap-3">
                 {CHALLENGES.map((challenge) => {
