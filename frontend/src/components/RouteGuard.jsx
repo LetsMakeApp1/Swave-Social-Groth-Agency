@@ -37,7 +37,7 @@ export function PublicOnlyGuard({ children }) {
   if (isAuthenticated && user) {
     // Team members (admin, content_manager, etc) go to admin dashboard
     const teamRoles = ['admin', 'content_manager', 'account_manager', 'viewer'];
-    if (user.is_admin || teamRoles.includes(user.role)) {
+    if (user.is_admin || user.is_team_member || teamRoles.includes(user.role)) {
       return <Navigate to="/admin" replace />;
     }
     
