@@ -37,10 +37,8 @@ export default function LoginPage() {
       // Use state-driven redirect logic
       const redirectPath = getPostLoginRedirect(userData);
       
-      // Small delay to ensure state is updated before navigation
-      setTimeout(() => {
-        navigate(redirectPath);
-      }, 100);
+      // Use window.location for hard redirect to ensure new page loads with fresh auth state
+      window.location.href = redirectPath;
     } catch (error) {
       console.error('Login error:', error);
       toast.error(error.response?.data?.detail || 'Invalid credentials');
