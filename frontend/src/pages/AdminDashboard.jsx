@@ -680,7 +680,10 @@ export default function AdminDashboard() {
   const deletePost = async (postId) => {
     if (!window.confirm('Delete this post?')) return;
     try {
-      await axios.delete(`${API_URL}/admin/content/${postId}`);
+      const token = localStorage.getItem('swave_token');
+      await axios.delete(`${API_URL}/admin/content/${postId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Post deleted');
       // Update local state immediately for instant feedback
       setContent(prev => prev.filter(p => p.id !== postId));
