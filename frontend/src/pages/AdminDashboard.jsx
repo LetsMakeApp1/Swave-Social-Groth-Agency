@@ -168,7 +168,11 @@ export default function AdminDashboard() {
       navigate('/login');
       return;
     }
-    if (user && user.role !== 'admin') {
+    // Allow admin role, is_admin flag, or team member roles
+    const teamRoles = ['admin', 'content_manager', 'account_manager', 'viewer'];
+    const isTeamMember = user?.is_team_member || teamRoles.includes(user?.role) || user?.is_admin;
+    
+    if (user && !isTeamMember) {
       toast.error('Admin access required');
       navigate('/dashboard');
       return;
@@ -177,7 +181,11 @@ export default function AdminDashboard() {
 
   // Load data
   useEffect(() => {
-    if (isAuthenticated && user?.role === 'admin') {
+    // Allow all team members to load data
+    const teamRoles = ['admin', 'content_manager', 'account_manager', 'viewer'];
+    const isTeamMember = user?.is_team_member || teamRoles.includes(user?.role) || user?.is_admin;
+    
+    if (isAuthenticated && isTeamMember) {
       loadAllData();
     }
   }, [isAuthenticated, user]);
