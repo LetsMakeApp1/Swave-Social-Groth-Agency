@@ -3,8 +3,6 @@ import { Toaster } from "./components/ui/sonner";
 import ScrollToTop from "./components/ScrollToTop";
 import ErrorBoundary from "./components/ErrorBoundary";
 import HomePage from "./pages/HomePage";
-import QuizEditPage from "./pages/QuizEditPage";
-import ResultsPage from "./pages/ResultsPage";
 import BookCallPage from "./pages/BookCallPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import OnboardingSuccessPage from "./pages/OnboardingSuccessPage";
@@ -44,12 +42,14 @@ function App() {
               <Routes>
                 {/* Public Routes */}
                 <Route path="/" element={<HomePage />} />
+                {/* Legacy quiz routes - redirect to assessment */}
                 <Route path="/quiz" element={<Navigate to="/assessment" replace />} />
-                <Route path="/quiz/edit" element={<QuizEditPage />} />
-                <Route path="/results/:resultId" element={<ResultsPage />} />
+                <Route path="/quiz/edit" element={<Navigate to="/assessment" replace />} />
+                <Route path="/results/:resultId" element={<Navigate to="/assessment" replace />} />
                 <Route path="/book-call" element={<BookCallPage />} />
                 <Route path="/onboarding" element={<OnboardingPage />} />
                 <Route path="/onboarding/success" element={<OnboardingSuccessPage />} />
+                {/* Primary Assessment Flow */}
                 <Route path="/assessment" element={<GrowthAssessmentPage />} />
                 <Route path="/assessment/results/:resultId" element={<AssessmentResultsPage />} />
                 
