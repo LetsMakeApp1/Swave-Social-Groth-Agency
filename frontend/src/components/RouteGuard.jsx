@@ -149,8 +149,9 @@ export function AuthGuard({ children }) {
 export function getPostLoginRedirect(user) {
   if (!user) return '/login';
   
-  // Admin users go to admin dashboard
-  if (user.role === 'admin' || user.is_admin) {
+  // Admin users and team members go to admin dashboard
+  const teamRoles = ['admin', 'content_manager', 'account_manager', 'viewer'];
+  if (user.role === 'admin' || user.is_admin || user.is_team_member || teamRoles.includes(user.role)) {
     return '/admin';
   }
   
@@ -165,7 +166,7 @@ export function getPostLoginRedirect(user) {
     return '/app/billing';
   }
   
-  // All good - go to dashboard
+  // All good - go to client dashboard
   return '/app/dashboard';
 }
 
