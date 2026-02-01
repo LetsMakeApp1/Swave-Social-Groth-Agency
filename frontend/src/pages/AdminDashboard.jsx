@@ -721,7 +721,10 @@ export default function AdminDashboard() {
     const text = replyContent || replyText;
     if (!text?.trim()) return;
     try {
-      await axios.put(`${API_URL}/admin/messages/${messageId}/reply?reply=${encodeURIComponent(text)}`);
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/admin/messages/${messageId}/reply?reply=${encodeURIComponent(text)}`, null, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       toast.success('Reply sent');
       setReplyText('');
       setSelectedMessage(null);
@@ -738,6 +741,7 @@ export default function AdminDashboard() {
     
     setUploadingMedia(true);
     const uploadedMedia = [...newPost.media_urls];
+    const token = localStorage.getItem('swave_token');
     
     for (const file of files) {
       try {
@@ -745,7 +749,10 @@ export default function AdminDashboard() {
         formData.append('file', file);
         
         const res = await axios.post(`${API_URL}/upload/media`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
+          headers: { 
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${token}`
+          }
         });
         
         uploadedMedia.push({
@@ -783,6 +790,7 @@ export default function AdminDashboard() {
     
     setAiGenerating(true);
     try {
+      const token = localStorage.getItem('swave_token');
       const platform = newPost.platforms[0];
       const res = await axios.post(`${API_URL}/ai/generate-content`, {
         client_id: newPost.client_id,
