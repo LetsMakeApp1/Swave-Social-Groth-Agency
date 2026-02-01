@@ -62,9 +62,9 @@ export function AdminGuard({ children }) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
   
-  // Allow admin role, is_admin flag, or team roles
+  // Allow admin role, is_admin flag, is_team_member flag, or team roles
   const teamRoles = ['admin', 'content_manager', 'account_manager', 'viewer'];
-  const isTeamMember = teamRoles.includes(user?.role);
+  const isTeamMember = user?.is_team_member || teamRoles.includes(user?.role);
   
   if (!isTeamMember && !user?.is_admin) {
     // Client trying to access admin - redirect to their dashboard
