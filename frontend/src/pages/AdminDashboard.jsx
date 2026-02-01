@@ -301,21 +301,24 @@ export default function AdminDashboard() {
   const loadAllData = async () => {
     setLoading(true);
     try {
+      const token = localStorage.getItem('swave_token');
+      const headers = { Authorization: `Bearer ${token}` };
+      
       const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes, notifsRes, teamRes, invoicesRes, settingsRes, reviewsRes, upgradeReqRes, serviceReqRes] = await Promise.all([
-        axios.get(`${API_URL}/admin/stats`).catch(() => ({ data: {} })),
-        axios.get(`${API_URL}/admin/clients`).catch(() => ({ data: { clients: [] } })),
-        axios.get(`${API_URL}/admin/leads`).catch(() => ({ data: { leads: [] } })),
-        axios.get(`${API_URL}/admin/bookings`).catch(() => ({ data: { bookings: [] } })),
-        axios.get(`${API_URL}/admin/messages`).catch(() => ({ data: { messages: [] } })),
-        axios.get(`${API_URL}/admin/content`).catch(() => ({ data: { posts: [] } })),
-        axios.get(`${API_URL}/admin/quiz-results`).catch(() => ({ data: { results: [] } })),
-        axios.get(`${API_URL}/admin/notifications`).catch(() => ({ data: { notifications: [] } })),
-        axios.get(`${API_URL}/admin/team`).catch(() => ({ data: { team: [], pending_invites: [] } })),
-        axios.get(`${API_URL}/admin/invoices`).catch(() => ({ data: { invoices: [] } })),
-        axios.get(`${API_URL}/admin/settings`).catch(() => ({ data: null })),
-        axios.get(`${API_URL}/admin/reviews`).catch(() => ({ data: { reviews: [] } })),
-        axios.get(`${API_URL}/admin/upgrade-requests`).catch(() => ({ data: { requests: [] } })),
-        axios.get(`${API_URL}/admin/service-requests`).catch(() => ({ data: { requests: [] } })),
+        axios.get(`${API_URL}/admin/stats`, { headers }).catch(() => ({ data: {} })),
+        axios.get(`${API_URL}/admin/clients`, { headers }).catch(() => ({ data: { clients: [] } })),
+        axios.get(`${API_URL}/admin/leads`, { headers }).catch(() => ({ data: { leads: [] } })),
+        axios.get(`${API_URL}/admin/bookings`, { headers }).catch(() => ({ data: { bookings: [] } })),
+        axios.get(`${API_URL}/admin/messages`, { headers }).catch(() => ({ data: { messages: [] } })),
+        axios.get(`${API_URL}/admin/content`, { headers }).catch(() => ({ data: { posts: [] } })),
+        axios.get(`${API_URL}/admin/quiz-results`, { headers }).catch(() => ({ data: { results: [] } })),
+        axios.get(`${API_URL}/admin/notifications`, { headers }).catch(() => ({ data: { notifications: [] } })),
+        axios.get(`${API_URL}/admin/team`, { headers }).catch(() => ({ data: { team: [], pending_invites: [] } })),
+        axios.get(`${API_URL}/admin/invoices`, { headers }).catch(() => ({ data: { invoices: [] } })),
+        axios.get(`${API_URL}/admin/settings`, { headers }).catch(() => ({ data: null })),
+        axios.get(`${API_URL}/admin/reviews`, { headers }).catch(() => ({ data: { reviews: [] } })),
+        axios.get(`${API_URL}/admin/upgrade-requests`, { headers }).catch(() => ({ data: { requests: [] } })),
+        axios.get(`${API_URL}/admin/service-requests`, { headers }).catch(() => ({ data: { requests: [] } })),
       ]);
       
       setStats(statsRes.data);
@@ -333,7 +336,7 @@ export default function AdminDashboard() {
       
       // Load templates separately
       try {
-        const templatesRes = await axios.get(`${API_URL}/admin/templates`);
+        const templatesRes = await axios.get(`${API_URL}/admin/templates`, { headers });
         setTemplates(templatesRes.data.templates || []);
       } catch (e) {
         console.log('Templates not loaded:', e);
