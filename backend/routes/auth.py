@@ -182,6 +182,8 @@ class UserCreate(BaseModel):
     phone: Optional[str] = None
     role: str = "client"
     tier: str = "starter"
+    assessment_id: Optional[str] = None
+    recommended_tier: Optional[str] = None
 
 class UserLogin(BaseModel):
     email: EmailStr
