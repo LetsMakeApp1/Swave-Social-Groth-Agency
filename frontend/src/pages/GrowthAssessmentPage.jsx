@@ -604,6 +604,7 @@ export default function GrowthAssessmentPage() {
         );
         
       case 'digital':
+        const digitalCopy = getAdaptiveCopy(data.business_type);
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
@@ -655,11 +656,12 @@ export default function GrowthAssessmentPage() {
               </div>
             </div>
             
-            {/* Social Platforms */}
+            {/* Social Platforms - With adaptive hint */}
             <div>
-              <Label className="text-sm font-medium mb-3 block">
+              <Label className="text-sm font-medium mb-2 block">
                 Which social platforms do you use? * <span className="text-swave-text-muted font-normal">(Select all)</span>
               </Label>
+              <p className="text-xs text-swave-text-muted mb-3">{digitalCopy.socialHint}</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {SOCIAL_PLATFORMS.map((platform) => {
                   const isSelected = data.social_platforms.includes(platform.value);
