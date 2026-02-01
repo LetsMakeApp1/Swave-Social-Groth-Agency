@@ -791,6 +791,7 @@ export default function GrowthAssessmentPage() {
         );
         
       case 'operations':
+        const opsCopy = getAdaptiveCopy(data.business_type);
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
@@ -802,10 +803,10 @@ export default function GrowthAssessmentPage() {
               </p>
             </div>
             
-            {/* Relies on Bookings */}
+            {/* Relies on Bookings - Adaptive question */}
             <div>
               <Label className="text-sm font-medium mb-3 block">
-                Does your business rely on appointments, bookings, or reservations? *
+                {opsCopy.bookingQuestion} *
               </Label>
               <div className="grid sm:grid-cols-3 gap-3">
                 {[
