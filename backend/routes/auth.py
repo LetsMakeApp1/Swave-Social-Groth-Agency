@@ -363,6 +363,7 @@ async def login(request: Request, credentials: UserLogin):
             "tier": user.get("tier", "starter"),
             "role": user.get("role", "client"),
             "is_admin": user.get("is_admin", False),
+            "is_team_member": user.get("is_team_member", False),
             "onboarding_status": user.get("onboarding_status", "converted"),
             "onboarding_complete": user.get("onboarding_complete", False),
             "onboarding_checklist": user.get("onboarding_checklist", {}),
