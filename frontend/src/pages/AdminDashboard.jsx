@@ -641,6 +641,9 @@ export default function AdminDashboard() {
       return;
     }
     try {
+      const token = localStorage.getItem('swave_token');
+      const headers = { Authorization: `Bearer ${token}` };
+      
       // Extract just the URLs from media_urls (which may be objects or strings)
       const mediaUrls = newPost.media_urls.map(m => typeof m === 'string' ? m : m.url).filter(Boolean);
       
@@ -649,14 +652,15 @@ export default function AdminDashboard() {
           ...newPost,
           platform: platform,
           media_urls: mediaUrls
-        });
+        }, { headers });
       }
       toast.success(`Post created for ${newPost.platforms.length} platform(s)`);
       setNewPost({ client_id: '', title: '', content: '', platforms: ['instagram'], status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
       setPostValidation({ client_id: false, title: false, content: false, platforms: false });
       loadAllData();
     } catch (error) {
-      toast.error('Failed to create post');
+      console.error('Create post error:', error.response?.data || error.message);
+      toast.error(error.response?.data?.detail || 'Failed to create post');
     }
   };
 
