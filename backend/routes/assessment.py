@@ -381,3 +381,341 @@ async def get_assessment_result(result_id: str):
 async def get_assessment_pricing():
     """Get current pricing configuration (public endpoint for assessment)"""
     return await get_pricing_config()
+
+
+# ============== CTA ENDPOINTS ==============
+
+@router.post("/result/{result_id}/email-estimate")
+async def email_assessment_estimate(result_id: str):
+    """Send the assessment estimate to the user's email"""
+    import resend
+    import os
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    result = await db.assessment_results.find_one({"id": result_id}, {"_id": 0})
+    if not result:
+        raise HTTPException(status_code=404, detail="Assessment result not found")
+    
+    email = result.get("email")
+    if not email:
+        raise HTTPException(status_code=400, detail="No email associated with this assessment")
+    
+    RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
+    SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'hello@swaveservices.com')
+    
+    if not RESEND_API_KEY:
+        raise HTTPException(status_code=500, detail="Email service not configured")
+    
+    resend.api_key = RESEND_API_KEY
+    
+    # Build email content
+    tier_name = result.get("tier_details", {}).get("name", "Growth")
+    business_name = result.get("business_name", "Your Business")
+    contact_name = result.get("contact_name", "there")
+    setup_min = result.get("setup_investment", {}).get("min", 1500)
+    setup_max = result.get("setup_investment", {}).get("max", 3000)
+    monthly_min = result.get("monthly_investment", {}).get("min", 250)
+    monthly_max = result.get("monthly_investment", {}).get("max", 500)
+    features = result.get("tier_details", {}).get("features", [])
+    insights = result.get("insights", [])
+    
+    features_html = "".join([f"<li style='margin: 8px 0; color: #a0a0b0;'>✓ {f}</li>" for f in features])
+    
+    insights_html = ""
+    for insight in insights[:5]:
+        icon = "💡" if insight.get("priority") == "high" else "📊"
+        insights_html += f"<p style='margin: 10px 0; padding: 10px; background: #252540; border-radius: 8px; color: #a0a0b0;'>{icon} {insight.get('description', insight.get('text', ''))}</p>"
+    
+    html_content = f"""
+    <html>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; margin: 0; padding: 0;">
+        <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="color: #00d4aa; margin: 0; font-size: 28px;">Your Growth Assessment Results</h1>
+                <p style="color: #a0a0b0; margin-top: 10px;">for {business_name}</p>
+            </div>
+            
+            <div style="background: linear-gradient(135deg, #252540, #1a1a2e); border: 1px solid #00d4aa; border-radius: 16px; padding: 30px; margin-bottom: 30px;">
+                <h2 style="color: #00d4aa; margin: 0 0 20px 0; font-size: 22px;">Recommended: {tier_name} Tier</h2>
+                
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap;">
+                    <div style="text-align: center; padding: 15px; background: #1a1a2e; border-radius: 10px; flex: 1; margin: 5px;">
+                        <p style="color: #a0a0b0; margin: 0 0 5px 0; font-size: 12px;">Setup Investment</p>
+                        <p style="color: #ffffff; margin: 0; font-size: 20px; font-weight: bold;">EC${setup_min:,} - EC${setup_max:,}</p>
+                    </div>
+                    <div style="text-align: center; padding: 15px; background: #1a1a2e; border-radius: 10px; flex: 1; margin: 5px;">
+                        <p style="color: #a0a0b0; margin: 0 0 5px 0; font-size: 12px;">Monthly</p>
+                        <p style="color: #ffffff; margin: 0; font-size: 20px; font-weight: bold;">EC${monthly_min:,} - EC${monthly_max:,}/mo</p>
+                    </div>
+                </div>
+                
+                <h3 style="color: #ffffff; margin: 20px 0 10px 0; font-size: 16px;">What's Included:</h3>
+                <ul style="list-style: none; padding: 0; margin: 0;">
+                    {features_html}
+                </ul>
+            </div>
+            
+            {f'<div style="background: #252540; border-radius: 16px; padding: 25px; margin-bottom: 30px;"><h3 style="color: #ffffff; margin: 0 0 15px 0; font-size: 18px;">Key Insights</h3>{insights_html}</div>' if insights_html else ''}
+            
+            <div style="text-align: center; padding: 30px 0;">
+                <a href="https://swaveservices.com/book-call?ref={result_id}" 
+                   style="display: inline-block; background: linear-gradient(135deg, #00d4aa, #00b896); color: white; padding: 16px 40px; border-radius: 30px; text-decoration: none; font-weight: bold; font-size: 16px;">
+                    Schedule a Free Call
+                </a>
+                <p style="color: #a0a0b0; margin-top: 15px; font-size: 14px;">
+                    Let's discuss how we can help {business_name} grow.
+                </p>
+            </div>
+            
+            <div style="text-align: center; padding-top: 30px; border-top: 1px solid #333;">
+                <p style="color: #666; font-size: 12px; margin: 0;">
+                    SWAVE Growth Services | Caribbean Digital Growth Experts
+                </p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    
+    try:
+        resend.Emails.send({
+            "from": SENDER_EMAIL,
+            "to": email,
+            "subject": f"Your SWAVE Growth Assessment - {tier_name} Tier",
+            "html": html_content
+        })
+        
+        await db.email_logs.insert_one({
+            "id": str(uuid.uuid4()),
+            "type": "assessment_estimate_email",
+            "result_id": result_id,
+            "email": email,
+            "tier": result.get("recommended_tier"),
+            "sent_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        logger.info(f"Assessment estimate email sent to {email} for result {result_id}")
+        return {"status": "sent", "message": f"Estimate sent to {email}"}
+        
+    except Exception as e:
+        logger.error(f"Failed to send assessment estimate email: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
+
+
+@router.post("/result/{result_id}/create-lead")
+async def create_lead_from_assessment(result_id: str):
+    """Create a lead from assessment result"""
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    result = await db.assessment_results.find_one({"id": result_id}, {"_id": 0})
+    if not result:
+        raise HTTPException(status_code=404, detail="Assessment result not found")
+    
+    email = result.get("email")
+    if not email:
+        raise HTTPException(status_code=400, detail="No email associated with this assessment")
+    
+    # Check if user already exists
+    existing_user = await db.users.find_one({"email": email})
+    if existing_user:
+        return {
+            "status": "exists",
+            "message": "An account with this email already exists. Please login.",
+            "user_id": existing_user.get("id")
+        }
+    
+    # Check if lead already exists
+    existing_lead = await db.leads.find_one({"email": email})
+    if existing_lead:
+        # Update existing lead with latest assessment
+        await db.leads.update_one(
+            {"email": email},
+            {"$set": {
+                "assessment_result_id": result_id,
+                "recommended_tier": result.get("recommended_tier"),
+                "readiness_score": result.get("readiness_score"),
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        return {
+            "status": "updated",
+            "message": "Your information has been updated.",
+            "lead_id": existing_lead.get("id")
+        }
+    
+    # Create new lead
+    now = datetime.now(timezone.utc).isoformat()
+    lead_id = str(uuid.uuid4())
+    
+    # Extract business type for personalization
+    business_types = result.get("submission", {}).get("business_type", [])
+    primary_business_type = business_types[0] if business_types else "other"
+    
+    lead_doc = {
+        "id": lead_id,
+        "email": email,
+        "contact_name": result.get("contact_name", ""),
+        "business_name": result.get("business_name", ""),
+        "phone": result.get("phone", ""),
+        "business_type": primary_business_type,
+        "recommended_tier": result.get("recommended_tier", "growth"),
+        "readiness_score": result.get("readiness_score", 50),
+        "role": "lead",
+        "is_admin": False,
+        "created_at": now,
+        "onboarding_status": "assessment_completed",
+        "onboarding_complete": False,
+        "subscription_status": "pending",
+        "organization_status": "lead",
+        "assessment_result_id": result_id,
+        "source": "assessment"
+    }
+    
+    await db.leads.insert_one(lead_doc)
+    
+    # Create admin notification
+    try:
+        from routes.push_notifications import create_admin_notification
+        await create_admin_notification(
+            notification_type="new_lead",
+            title="New Lead from Assessment",
+            message=f"{result.get('business_name', email)} completed the growth assessment. Recommended: {result.get('tier_details', {}).get('name', 'Growth')}",
+            data={
+                "lead_id": lead_id,
+                "email": email,
+                "business_name": result.get("business_name"),
+                "contact_name": result.get("contact_name"),
+                "recommended_tier": result.get("recommended_tier"),
+                "readiness_score": result.get("readiness_score"),
+                "result_id": result_id
+            },
+            priority="high"
+        )
+    except Exception as e:
+        logger.warning(f"Could not create admin notification: {e}")
+    
+    return {
+        "status": "created",
+        "message": "Lead created successfully",
+        "lead_id": lead_id,
+        "next_step": "register"
+    }
+
+
+@router.post("/result/{result_id}/schedule-call")
+async def schedule_call_from_assessment(
+    result_id: str,
+    date: str,
+    time_slot: str,
+    name: Optional[str] = None,
+    phone: Optional[str] = None,
+    notes: Optional[str] = None
+):
+    """Schedule a consultation call from assessment results"""
+    import resend
+    import os
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    result = await db.assessment_results.find_one({"id": result_id}, {"_id": 0})
+    if not result:
+        raise HTTPException(status_code=404, detail="Assessment result not found")
+    
+    email = result.get("email")
+    business_name = result.get("business_name", "")
+    contact_name = name or result.get("contact_name", "")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    booking_id = str(uuid.uuid4())
+    
+    booking_doc = {
+        "id": booking_id,
+        "type": "growth_consultation",
+        "name": contact_name,
+        "email": email,
+        "phone": phone or result.get("phone", ""),
+        "business_name": business_name,
+        "date": date,
+        "time": time_slot,
+        "notes": notes,
+        "status": "scheduled",
+        "source": "assessment_result",
+        "assessment_result_id": result_id,
+        "recommended_tier": result.get("recommended_tier"),
+        "readiness_score": result.get("readiness_score"),
+        "created_at": now
+    }
+    
+    await db.bookings.insert_one(booking_doc)
+    
+    # Update assessment result
+    await db.assessment_results.update_one(
+        {"id": result_id},
+        {"$set": {"call_scheduled": True, "booking_id": booking_id}}
+    )
+    
+    # Create admin notification
+    try:
+        from routes.push_notifications import create_admin_notification
+        await create_admin_notification(
+            notification_type="call_booked",
+            title="New Consultation Scheduled",
+            message=f"{business_name or email} scheduled a growth consultation for {date} at {time_slot}",
+            data={
+                "booking_id": booking_id,
+                "email": email,
+                "business_name": business_name,
+                "date": date,
+                "time": time_slot,
+                "recommended_tier": result.get("recommended_tier")
+            },
+            priority="high"
+        )
+    except Exception as e:
+        logger.warning(f"Could not create admin notification: {e}")
+    
+    # Send confirmation email
+    try:
+        RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
+        SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'hello@swaveservices.com')
+        
+        if RESEND_API_KEY and email:
+            resend.api_key = RESEND_API_KEY
+            tier_name = result.get("tier_details", {}).get("name", "Growth")
+            resend.Emails.send({
+                "from": SENDER_EMAIL,
+                "to": email,
+                "subject": "Your SWAVE Consultation is Confirmed! 📅",
+                "html": f"""
+                <html>
+                <body style="font-family: sans-serif; background: #1a1a2e; color: #fff; padding: 40px;">
+                    <div style="max-width: 500px; margin: 0 auto; background: #252540; border-radius: 16px; padding: 30px;">
+                        <h1 style="color: #00d4aa; margin: 0 0 20px 0;">Consultation Confirmed! 🎉</h1>
+                        <p style="color: #a0a0b0;">Hi {contact_name or 'there'},</p>
+                        <p style="color: #a0a0b0;">Your growth consultation has been scheduled.</p>
+                        
+                        <div style="background: #1a1a2e; border-radius: 10px; padding: 20px; margin: 20px 0;">
+                            <p style="margin: 0;"><strong>📅 Date:</strong> {date}</p>
+                            <p style="margin: 10px 0 0 0;"><strong>⏰ Time:</strong> {time_slot}</p>
+                        </div>
+                        
+                        <p style="color: #a0a0b0;">We'll discuss your {tier_name} plan and how we can help {business_name or 'your business'} grow.</p>
+                        
+                        <p style="color: #666; font-size: 12px; margin-top: 30px;">
+                            Need to reschedule? Reply to this email or call us.
+                        </p>
+                    </div>
+                </body>
+                </html>
+                """
+            })
+    except Exception as e:
+        logger.warning(f"Could not send confirmation email: {e}")
+    
+    return {
+        "status": "scheduled",
+        "message": f"Consultation scheduled for {date} at {time_slot}",
+        "booking_id": booking_id
+    }
