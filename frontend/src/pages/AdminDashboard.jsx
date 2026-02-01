@@ -834,13 +834,14 @@ export default function AdminDashboard() {
     
     setAiGenerating(true);
     try {
+      const token = localStorage.getItem('swave_token');
       const client = clients.find(c => c.id === newPost.client_id);
       const res = await axios.post(`${API_URL}/ai/generate-hashtags`, {
         caption: newPost.content,
         platform: newPost.platforms?.[0] || 'instagram',
         industry: client?.industry || 'general',
         count: 15
-      });
+      }, { headers: { Authorization: `Bearer ${token}` } });
       
       if (res.data.hashtags) {
         setNewPost(prev => ({
@@ -858,12 +859,13 @@ export default function AdminDashboard() {
 
   const suggestBestTime = async () => {
     try {
+      const token = localStorage.getItem('swave_token');
       const client = clients.find(c => c.id === newPost.client_id);
       const res = await axios.post(`${API_URL}/ai/suggest-best-time`, {
         platform: newPost.platforms?.[0] || 'instagram',
         industry: client?.industry || 'general',
         goal: aiOptimizeFor
-      });
+      }, { headers: { Authorization: `Bearer ${token}` } });
       
       if (res.data.best_time) {
         toast.success(`Best time for ${aiOptimizeFor}: ${res.data.best_time}`, {
