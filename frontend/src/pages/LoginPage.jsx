@@ -35,12 +35,12 @@ export default function LoginPage() {
       const userData = await login(formData.email, formData.password);
       toast.success('Welcome back!');
       // Use state-driven redirect logic
-      console.log('Login userData:', userData);
-      console.log('userData.role:', userData?.role);
-      console.log('userData.is_team_member:', userData?.is_team_member);
       const redirectPath = getPostLoginRedirect(userData);
-      console.log('Redirect path:', redirectPath);
-      navigate(redirectPath);
+      
+      // Small delay to ensure state is updated before navigation
+      setTimeout(() => {
+        navigate(redirectPath);
+      }, 100);
     } catch (error) {
       console.error('Login error:', error);
       toast.error(error.response?.data?.detail || 'Invalid credentials');
