@@ -29,20 +29,68 @@ const PHASES = [
   { id: 'contact', title: 'Get Results', icon: Star }
 ];
 
-// Business type options with icons
+// Business type options - Simplified categories per v1 spec
 const BUSINESS_TYPES = [
-  { value: 'hair_beauty', label: 'Hair & Beauty', icon: '💇', desc: 'Salon, barbershop, spa, aesthetics' },
-  { value: 'fitness_wellness', label: 'Fitness & Wellness', icon: '💪', desc: 'Gym, yoga, personal training' },
-  { value: 'rentals', label: 'Rentals & Events', icon: '🚗', desc: 'Cars, equipment, venues, party' },
-  { value: 'food_beverage', label: 'Food & Beverage', icon: '🍽️', desc: 'Restaurant, catering, bar' },
-  { value: 'professional_services', label: 'Professional Services', icon: '💼', desc: 'Consulting, legal, accounting' },
-  { value: 'retail_ecommerce', label: 'Retail & E-commerce', icon: '🛍️', desc: 'Store, online shop, boutique' },
-  { value: 'healthcare', label: 'Healthcare', icon: '⚕️', desc: 'Medical, dental, therapy' },
-  { value: 'education', label: 'Education & Training', icon: '📚', desc: 'Tutoring, courses, workshops' },
-  { value: 'construction_trades', label: 'Construction & Trades', icon: '🔧', desc: 'Contractor, plumber, electrician' },
-  { value: 'creative_agency', label: 'Creative & Agency', icon: '🎨', desc: 'Design, marketing, media' },
+  { value: 'service', label: 'Service Business', icon: '✂️', desc: 'Salons, fitness, healthcare, consulting' },
+  { value: 'ecommerce', label: 'E-commerce', icon: '🛒', desc: 'Online store, retail, products' },
+  { value: 'local', label: 'Local Business', icon: '📍', desc: 'Restaurant, retail, trades' },
+  { value: 'creator', label: 'Creator/Influencer', icon: '🎬', desc: 'Content creator, personal brand' },
+  { value: 'startup', label: 'Startup', icon: '🚀', desc: 'Tech, SaaS, innovation' },
+  { value: 'agency', label: 'Agency', icon: '🏢', desc: 'Marketing, design, consulting firm' },
   { value: 'other', label: 'Other', icon: '✨', desc: 'Something unique' }
 ];
+
+// Business type specific copy adaptations
+const BUSINESS_TYPE_COPY = {
+  service: {
+    goalHeader: "What's your biggest priority right now?",
+    challengeHeader: "What's holding your service business back?",
+    bookingQuestion: "How important are appointments/bookings?",
+    socialHint: "Visual platforms like Instagram work great for service businesses"
+  },
+  ecommerce: {
+    goalHeader: "What's your main e-commerce goal?",
+    challengeHeader: "What's limiting your online sales?",
+    bookingQuestion: "Do you offer any services alongside products?",
+    socialHint: "Instagram Shopping and TikTok Shop can drive direct sales"
+  },
+  local: {
+    goalHeader: "What does your local business need most?",
+    challengeHeader: "What's your biggest local challenge?",
+    bookingQuestion: "Do customers need to book or reserve?",
+    socialHint: "Google Business and Facebook are key for local visibility"
+  },
+  creator: {
+    goalHeader: "What's your content creation goal?",
+    challengeHeader: "What's blocking your growth?",
+    bookingQuestion: "Do you offer services or collaborations?",
+    socialHint: "Multi-platform presence helps creators reach wider audiences"
+  },
+  startup: {
+    goalHeader: "What's your startup's priority?",
+    challengeHeader: "What's your biggest growth blocker?",
+    bookingQuestion: "Do you need demo scheduling or onboarding?",
+    socialHint: "LinkedIn and Twitter/X are great for B2B startups"
+  },
+  agency: {
+    goalHeader: "What does your agency need?",
+    challengeHeader: "What's limiting agency growth?",
+    bookingQuestion: "Do clients book consultations or services?",
+    socialHint: "Portfolio and case studies drive agency leads"
+  },
+  other: {
+    goalHeader: "What's your main goal?",
+    challengeHeader: "What challenges are you facing?",
+    bookingQuestion: "Does your business rely on bookings?",
+    socialHint: "Choose platforms where your audience spends time"
+  }
+};
+
+// Get adaptive copy based on selected business type
+const getAdaptiveCopy = (businessTypes) => {
+  const primaryType = businessTypes[0] || 'other';
+  return BUSINESS_TYPE_COPY[primaryType] || BUSINESS_TYPE_COPY.other;
+};
 
 // Business stage options
 const BUSINESS_STAGES = [
