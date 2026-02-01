@@ -85,20 +85,22 @@ export default function JoinTeamPage() {
       });
 
       if (response.data.status === 'joined') {
-        // Save the token and redirect
+        // Save the token
         localStorage.setItem('swave_token', response.data.access_token);
+        
+        // Set axios default header immediately
+        axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.access_token}`;
+        
         toast.success('Welcome to SWAVE! Your account has been created.');
         
-        // Redirect based on role
-        if (response.data.user?.role === 'admin') {
-          navigate('/admin');
-        } else {
-          navigate('/admin'); // Team members go to admin dashboard
-        }
+        // Small delay to ensure token is saved before redirect
+        setTimeout(() => {
+          // Redirect to admin for team members
+          window.location.href = '/admin';
+        }, 500);
       }
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Failed to join team');
-    } finally {
       setSubmitting(false);
     }
   };
