@@ -262,6 +262,7 @@ export default function AssessmentResultsPage() {
 
   const tier = TIER_CONFIG[result.recommended_tier] || TIER_CONFIG.growth;
   const TierIcon = tier.icon;
+  const businessTypeCopy = getBusinessTypeCopy(result.submission);
 
   return (
     <div className="min-h-screen bg-swave-bg">
@@ -282,7 +283,7 @@ export default function AssessmentResultsPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
+      {/* Hero Section - Personalized by business type */}
       <section className="relative overflow-hidden">
         <div className={`absolute inset-0 bg-gradient-to-br ${tier.color} opacity-10`} />
         <div className="max-w-6xl mx-auto px-4 py-12 relative">
@@ -293,7 +294,7 @@ export default function AssessmentResultsPage() {
           >
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-swave-surface border border-swave-border mb-6">
               <Sparkles className="w-4 h-4 text-swave-secondary" />
-              <span className="text-sm">Your Personalized Growth Plan</span>
+              <span className="text-sm">{businessTypeCopy.heroTitle}</span>
             </div>
             
             <h1 className="font-outfit text-3xl md:text-5xl font-bold mb-4">
@@ -301,7 +302,7 @@ export default function AssessmentResultsPage() {
             </h1>
             
             <p className="text-lg text-swave-text-muted max-w-2xl mx-auto mb-8">
-              Based on your assessment, we&apos;ve created a customized growth strategy for{' '}
+              {businessTypeCopy.heroSubtitle}{' '}
               <span className="text-white font-medium">{result.business_name || 'your business'}</span>
             </p>
             
