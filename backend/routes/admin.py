@@ -1771,6 +1771,27 @@ async def cancel_team_invite(invite_id: str, admin: dict = Depends(require_admin
     await db.team_invites.delete_one({"id": invite_id})
     return {"status": "cancelled"}
 
+@router.get("/team/invite/verify")
+async def verify_team_invite(token: str):
+    """Verify a team invitation token - public endpoint for the join-team page"""
+    invite = await db.team_invites.find_one({"token": token, "status": "pending"}, {"_id": 0})
+    
+    if not invite:
+        return {"valid": False, "message": "Invalid or already used invitation"}
+    
+    expires_at = datetime.fromisoformat(invite["expires_at"].replace("Z", "+00:00"))
+    if expires_at < datetime.now(timezone.utc):
+        return {"valid": False, "message": "Invitation has expired"}
+    
+    return {
+        "valid": True,
+        "email": invite.get("email"),
+        "name": invite.get("name"),
+        "role": invite.get("role"),
+        "invited_at": invite.get("invited_at"),
+        "expires_at": invite.get("expires_at")
+    }
+
 @router.put("/admin/team/{user_id}/role")
 async def update_team_member_role(user_id: str, role: str, admin: dict = Depends(require_admin)):
     valid_roles = ["admin", "content_manager", "account_manager", "viewer"]
