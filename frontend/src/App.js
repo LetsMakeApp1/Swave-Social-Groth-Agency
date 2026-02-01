@@ -18,6 +18,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import GrowthAssessmentPage from "./pages/GrowthAssessmentPage";
 import AssessmentResultsPage from "./pages/AssessmentResultsPage";
 import ClientOnboardingChecklist from "./pages/ClientOnboardingChecklist";
+import JoinTeamPage from "./pages/JoinTeamPage";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { 
