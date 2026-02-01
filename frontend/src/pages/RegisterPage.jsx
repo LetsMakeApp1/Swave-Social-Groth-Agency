@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Loader2, Eye, EyeOff, CheckCircle2, ArrowRight } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -13,14 +13,19 @@ const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { register } = useAuth();
   
+  // Pre-populate from assessment data if available
+  const assessmentData = location.state || {};
+  const fromAssessment = assessmentData.from_assessment || assessmentData.from_quiz;
+  
   const [formData, setFormData] = useState({
-    email: '',
+    email: assessmentData.email || '',
     password: '',
     confirmPassword: '',
-    business_name: '',
-    phone: ''
+    business_name: assessmentData.business_name || '',
+    phone: assessmentData.phone || ''
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -51,10 +56,18 @@ export default function RegisterPage() {
 
     setIsLoading(true);
     try {
-      await register(formData.email, formData.password, formData.business_name, formData.phone);
-      toast.success('Account created! Let\'s learn about your business.');
-      // Redirect to assessment instead of dashboard - they need to complete onboarding
-      navigate('/assessment');
+      // Pass assessment_id if coming from assessment
+      await register(
+        formData.email, 
+        formData.password, 
+        formData.business_name, 
+        formData.phone,
+        assessmentData.assessment_id,
+        assessmentData.tier
+      );
+      toast.success('Account created! Let\'s complete your setup.');
+      // If from assessment, go to onboarding; otherwise to assessment
+      navigate(fromAssessment ? '/app/onboarding' : '/assessment');
     } catch (error) {
       console.error('Registration error:', error);
       toast.error(error.response?.data?.detail || 'Registration failed');
