@@ -320,20 +320,20 @@ export default function AdminDashboard() {
       const headers = { Authorization: `Bearer ${token}` };
       
       const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes, notifsRes, teamRes, invoicesRes, settingsRes, reviewsRes, upgradeReqRes, serviceReqRes] = await Promise.all([
-        axios.get(`${API_URL}/admin/stats`, { headers }).catch(() => ({ data: {} })),
-        axios.get(`${API_URL}/admin/clients`, { headers }).catch(() => ({ data: { clients: [] } })),
-        axios.get(`${API_URL}/admin/leads`, { headers }).catch(() => ({ data: { leads: [] } })),
-        axios.get(`${API_URL}/admin/bookings`, { headers }).catch(() => ({ data: { bookings: [] } })),
-        axios.get(`${API_URL}/admin/messages`, { headers }).catch(() => ({ data: { messages: [] } })),
-        axios.get(`${API_URL}/admin/content`, { headers }).catch(() => ({ data: { posts: [] } })),
-        axios.get(`${API_URL}/admin/quiz-results`, { headers }).catch(() => ({ data: { results: [] } })),
-        axios.get(`${API_URL}/admin/notifications`, { headers }).catch(() => ({ data: { notifications: [] } })),
-        axios.get(`${API_URL}/admin/team`, { headers }).catch(() => ({ data: { team: [], pending_invites: [] } })),
-        axios.get(`${API_URL}/admin/invoices`, { headers }).catch(() => ({ data: { invoices: [] } })),
-        axios.get(`${API_URL}/admin/settings`, { headers }).catch(() => ({ data: null })),
-        axios.get(`${API_URL}/admin/reviews`, { headers }).catch(() => ({ data: { reviews: [] } })),
-        axios.get(`${API_URL}/admin/upgrade-requests`, { headers }).catch(() => ({ data: { requests: [] } })),
-        axios.get(`${API_URL}/admin/service-requests`, { headers }).catch(() => ({ data: { requests: [] } })),
+        axios.get(`${API_URL}/admin/stats`, { headers }).catch(e => { console.error('Stats fetch error:', e); return { data: {} }; }),
+        axios.get(`${API_URL}/admin/clients`, { headers }).catch(e => { console.error('Clients fetch error:', e); return { data: { clients: [] } }; }),
+        axios.get(`${API_URL}/admin/leads`, { headers }).catch(e => { console.error('Leads fetch error:', e); return { data: { leads: [] } }; }),
+        axios.get(`${API_URL}/admin/bookings`, { headers }).catch(e => { console.error('Bookings fetch error:', e); return { data: { bookings: [] } }; }),
+        axios.get(`${API_URL}/admin/messages`, { headers }).catch(e => { console.error('Messages fetch error:', e); return { data: { messages: [] } }; }),
+        axios.get(`${API_URL}/admin/content`, { headers }).catch(e => { console.error('Content fetch error:', e); return { data: { posts: [] } }; }),
+        axios.get(`${API_URL}/admin/quiz-results`, { headers }).catch(e => { console.error('Quiz fetch error:', e); return { data: { results: [] } }; }),
+        axios.get(`${API_URL}/admin/notifications`, { headers }).catch(e => { console.error('Notifications fetch error:', e); return { data: { notifications: [] } }; }),
+        axios.get(`${API_URL}/admin/team`, { headers }).catch(e => { console.error('Team fetch error:', e); return { data: { team: [], pending_invites: [] } }; }),
+        axios.get(`${API_URL}/admin/invoices`, { headers }).catch(e => { console.error('Invoices fetch error:', e); return { data: { invoices: [] } }; }),
+        axios.get(`${API_URL}/admin/settings`, { headers }).catch(e => { console.error('Settings fetch error:', e); return { data: null }; }),
+        axios.get(`${API_URL}/admin/reviews`, { headers }).catch(e => { console.error('Reviews fetch error:', e); return { data: { reviews: [] } }; }),
+        axios.get(`${API_URL}/admin/upgrade-requests`, { headers }).catch(e => { console.error('Upgrade requests fetch error:', e); return { data: { requests: [] } }; }),
+        axios.get(`${API_URL}/admin/service-requests`, { headers }).catch(e => { console.error('Service requests fetch error:', e); return { data: { requests: [] } }; }),
       ]);
       
       setStats(statsRes.data);
