@@ -107,7 +107,8 @@ export default function AssessmentResultsPage() {
 
   const loadResult = async () => {
     try {
-      const res = await axios.get(`${API_URL}/quiz/result/${resultId}`);
+      // Use assessment endpoint (not quiz)
+      const res = await axios.get(`${API_URL}/assessment/result/${resultId}`);
       setResult(res.data);
     } catch (err) {
       console.error('Failed to load assessment result:', err);
@@ -132,7 +133,8 @@ export default function AssessmentResultsPage() {
     
     setSendingEmail(true);
     try {
-      await axios.post(`${API_URL}/quiz/result/${resultId}/email-estimate`);
+      // Use assessment endpoint (not quiz)
+      await axios.post(`${API_URL}/assessment/result/${resultId}/email-estimate`);
       setEmailSent(true);
       toast.success('Estimate sent!', {
         description: `Check your inbox at ${result.email}`
@@ -148,29 +150,37 @@ export default function AssessmentResultsPage() {
   };
 
   const handleStartOnboarding = async () => {
-    // Create lead account first
+    // Create lead from assessment result
     try {
-      const leadRes = await axios.post(`${API_URL}/quiz/result/${resultId}/create-lead`);
+      // Use assessment endpoint (not quiz)
+      const leadRes = await axios.post(`${API_URL}/assessment/result/${resultId}/create-lead`);
       if (leadRes.data.status === 'exists') {
         toast.info('Account exists', { description: 'Redirecting to login...' });
         navigate('/login', { state: { email: result.email } });
       } else {
-        toast.success('Account created!', { description: 'Redirecting to registration...' });
+        toast.success('Let\'s get you set up!', { description: 'Redirecting to registration...' });
+        // Pass assessment data to registration
         navigate('/register', { state: { 
           email: result.email, 
           business_name: result.business_name,
+          contact_name: result.contact_name,
+          phone: result.phone,
           tier: result.recommended_tier,
-          from_quiz: true
+          assessment_id: resultId,
+          from_assessment: true
         }});
       }
     } catch (error) {
       console.error('Failed to create lead:', error);
-      // Still redirect to register
+      // Still redirect to register with assessment data
       navigate('/register', { state: { 
         email: result.email, 
         business_name: result.business_name,
+        contact_name: result.contact_name,
+        phone: result.phone,
         tier: result.recommended_tier,
-        from_quiz: true
+        assessment_id: resultId,
+        from_assessment: true
       }});
     }
   };
