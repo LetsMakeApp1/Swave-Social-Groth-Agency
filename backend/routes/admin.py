@@ -1817,6 +1817,8 @@ async def accept_team_invite(token: str, password: str, name: Optional[str] = No
         raise HTTPException(status_code=400, detail="Invitation has expired")
     
     user_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
     user_doc = {
         "id": user_id,
         "email": invite["email"],
@@ -1824,14 +1826,29 @@ async def accept_team_invite(token: str, password: str, name: Optional[str] = No
         "business_name": name or invite.get("name") or "Team Member",
         "role": invite["role"],
         "is_admin": invite["role"] == "admin",
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "is_team_member": True,  # Mark as team member
+        "onboarding_complete": True,  # Team members don't need client onboarding
+        "onboarding_status": "complete",
+        "organization_status": "active",
+        "subscription_status": "active",  # Team members have full access
+        "created_at": now,
+        "last_active_at": now
     }
     await db.users.insert_one(user_doc)
     
-    await db.team_invites.update_one({"id": invite["id"]}, {"$set": {"status": "accepted", "accepted_at": datetime.now(timezone.utc).isoformat()}})
+    await db.team_invites.update_one({"id": invite["id"]}, {"$set": {"status": "accepted", "accepted_at": now}})
     
     access_token = create_token(user_id, invite["email"], is_admin=invite["role"] == "admin", role=invite["role"])
-    return {"status": "joined", "access_token": access_token, "user": {"id": user_id, "email": invite["email"], "role": invite["role"]}}
+    return {
+        "status": "joined", 
+        "access_token": access_token, 
+        "user": {
+            "id": user_id, 
+            "email": invite["email"], 
+            "role": invite["role"],
+            "is_team_member": True
+        }
+    }
 
 @router.get("/admin/roles")
 async def get_team_roles(admin: dict = Depends(require_team_member)):
