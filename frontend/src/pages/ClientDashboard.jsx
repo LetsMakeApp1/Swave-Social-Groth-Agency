@@ -824,6 +824,35 @@ export default function DashboardPage() {
           </div>
         </header>
         
+        {/* Onboarding Reminder Banner - Shows for skipped onboarding clients */}
+        {user?.onboarding_skipped && !user?.onboarding_complete && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mx-3 sm:mx-4 lg:mx-8 mt-3 sm:mt-4 p-4 rounded-xl bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/30"
+          >
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+                  <AlertCircle className="w-5 h-5 text-amber-500" />
+                </div>
+                <div>
+                  <p className="font-medium text-amber-100">Complete your onboarding to unlock your full growth plan</p>
+                  <p className="text-sm text-amber-200/70">Set up your brand assets, connect social accounts, and configure preferences.</p>
+                </div>
+              </div>
+              <Button
+                onClick={() => navigate('/app/onboarding')}
+                className="bg-amber-500 hover:bg-amber-600 text-black font-medium rounded-full"
+                data-testid="complete-onboarding-btn"
+              >
+                Complete Onboarding
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </div>
+          </motion.div>
+        )}
+        
         {/* Content Area */}
         <div className="p-3 sm:p-4 lg:p-8">
           {/* ============== GROWTH HUB (NEW) ============== */}
