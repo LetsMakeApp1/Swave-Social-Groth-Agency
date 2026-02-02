@@ -49,6 +49,17 @@ const platformIcons = {
   linkedin: { icon: Linkedin, color: 'text-blue-600', bg: 'bg-blue-600/10' },
 };
 
+// Business type options
+const businessTypes = [
+  { value: 'service', label: 'Service Business' },
+  { value: 'ecommerce', label: 'E-commerce' },
+  { value: 'local', label: 'Local Business' },
+  { value: 'creator', label: 'Creator/Influencer' },
+  { value: 'startup', label: 'Startup' },
+  { value: 'agency', label: 'Agency' },
+  { value: 'other', label: 'Other' },
+];
+
 export const ClientsSection = ({
   clients,
   filteredClients,
