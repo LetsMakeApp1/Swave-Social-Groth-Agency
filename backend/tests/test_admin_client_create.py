@@ -29,7 +29,8 @@ class TestAdminClientCreate:
             "password": ADMIN_PASSWORD
         })
         assert response.status_code == 200, f"Admin login failed: {response.text}"
-        return response.json().get("token")
+        data = response.json()
+        return data.get("access_token") or data.get("token")
     
     def test_admin_login(self, admin_token):
         """Verify admin can login"""
@@ -148,7 +149,7 @@ class TestAdminCreatedClientLogin:
         assert response.status_code == 200, f"Client login failed: {response.text}"
         data = response.json()
         
-        assert "token" in data
+        assert "access_token" in data or "token" in data, f"No token in response: {data}"
         assert "user" in data
         
         user = data["user"]
@@ -161,7 +162,7 @@ class TestAdminCreatedClientLogin:
         print(f"  - onboarding_complete: {user.get('onboarding_complete')}")
         print(f"  - organization_status: {user.get('organization_status')}")
         
-        self.__class__.client_token = data["token"]
+        self.__class__.client_token = data.get("access_token") or data.get("token")
     
     def test_admin_created_client_can_access_profile(self):
         """Test that admin-created client can access their profile (not forced to onboarding)"""
@@ -206,7 +207,8 @@ class TestLogoUpload:
             "password": TEST_CLIENT_PASSWORD
         })
         if response.status_code == 200:
-            return response.json().get("token")
+            data = response.json()
+            return data.get("access_token") or data.get("token")
         pytest.skip("Client login failed")
     
     def test_upload_logo_success(self, client_token):
@@ -299,7 +301,8 @@ class TestOnboardingStatus:
             "password": TEST_CLIENT_PASSWORD
         })
         if response.status_code == 200:
-            return response.json().get("token")
+            data = response.json()
+            return data.get("access_token") or data.get("token")
         pytest.skip("Client login failed")
     
     def test_get_onboarding_status(self, client_token):
@@ -327,7 +330,8 @@ class TestAdminClientsEndpoint:
             "password": ADMIN_PASSWORD
         })
         if response.status_code == 200:
-            return response.json().get("token")
+            data = response.json()
+            return data.get("access_token") or data.get("token")
         pytest.skip("Admin login failed")
     
     def test_get_all_clients(self, admin_token):
