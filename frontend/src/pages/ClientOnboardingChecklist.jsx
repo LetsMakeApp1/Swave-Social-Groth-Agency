@@ -454,13 +454,41 @@ export default function ClientOnboardingChecklist() {
                   <div className="space-y-6">
                     <div>
                       <Label>Logo</Label>
-                      <div className="mt-2 border-2 border-dashed border-swave-border rounded-xl p-8 text-center hover:border-swave-primary/50 transition-colors cursor-pointer">
-                        <Upload className="w-10 h-10 text-swave-text-muted mx-auto mb-3" />
-                        <p className="text-sm text-swave-text-muted mb-2">
-                          Drag & drop your logo or click to upload
-                        </p>
-                        <p className="text-xs text-swave-text-muted">PNG, JPG up to 5MB</p>
-                        <input type="file" className="hidden" accept="image/*" />
+                      <div 
+                        className="mt-2 border-2 border-dashed border-swave-border rounded-xl p-8 text-center hover:border-swave-primary/50 transition-colors cursor-pointer relative"
+                        onClick={() => document.getElementById('logo-upload').click()}
+                      >
+                        {uploadingLogo ? (
+                          <div className="flex flex-col items-center">
+                            <Loader2 className="w-10 h-10 text-swave-primary animate-spin mb-3" />
+                            <p className="text-sm text-swave-text-muted">Uploading...</p>
+                          </div>
+                        ) : brandAssets.logo_url ? (
+                          <div className="flex flex-col items-center">
+                            <img 
+                              src={brandAssets.logo_url} 
+                              alt="Logo" 
+                              className="max-h-24 max-w-48 object-contain mb-3 rounded"
+                            />
+                            <p className="text-sm text-swave-primary">Click to change logo</p>
+                          </div>
+                        ) : (
+                          <>
+                            <Upload className="w-10 h-10 text-swave-text-muted mx-auto mb-3" />
+                            <p className="text-sm text-swave-text-muted mb-2">
+                              Drag & drop your logo or click to upload
+                            </p>
+                            <p className="text-xs text-swave-text-muted">PNG, JPG up to 5MB</p>
+                          </>
+                        )}
+                        <input 
+                          id="logo-upload"
+                          type="file" 
+                          className="hidden" 
+                          accept="image/*"
+                          onChange={handleLogoUpload}
+                          data-testid="logo-upload-input"
+                        />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
