@@ -92,7 +92,10 @@ export function ClientGuard({ children, requireOnboarding = true, allowedStatuse
   }
   
   // Check onboarding status
-  if (requireOnboarding && !user?.onboarding_complete) {
+  // Allow access if:
+  // 1. Onboarding is complete, OR
+  // 2. Onboarding was skipped by admin (user can access but sees reminder)
+  if (requireOnboarding && !user?.onboarding_complete && !user?.onboarding_skipped) {
     // Only allow access to onboarding page
     if (location.pathname !== '/app/onboarding') {
       return <Navigate to="/app/onboarding" replace />;
