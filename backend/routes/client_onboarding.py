@@ -402,6 +402,12 @@ async def upload_brand_asset(
     if len(contents) > 10 * 1024 * 1024:  # 10MB limit
         raise HTTPException(status_code=400, detail="File too large. Maximum size: 10MB")
     
+    # Encode to base64
+    base64_data = base64.b64encode(contents).decode()
+    
+    # Create data URL for immediate display
+    data_url = f"data:{file.content_type};base64,{base64_data}"
+    
     # Store as base64 (in production, use cloud storage like S3)
     file_data = {
         "id": str(uuid.uuid4()),
@@ -409,7 +415,8 @@ async def upload_brand_asset(
         "filename": file.filename,
         "content_type": file.content_type,
         "size": len(contents),
-        "data": base64.b64encode(contents).decode(),
+        "data": base64_data,
+        "url": data_url,  # Store URL for later retrieval
         "uploaded_at": now
     }
     
@@ -432,7 +439,8 @@ async def upload_brand_asset(
         "status": "uploaded",
         "asset_id": file_data["id"],
         "filename": file.filename,
-        "type": asset_type
+        "type": asset_type,
+        "url": data_url  # Return URL for frontend display
     }
 
 
