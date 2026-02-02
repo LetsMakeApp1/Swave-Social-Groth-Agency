@@ -407,6 +407,7 @@ async def login(request: Request, credentials: UserLogin):
             "is_team_member": user.get("is_team_member", False),
             "onboarding_status": user.get("onboarding_status", "converted"),
             "onboarding_complete": user.get("onboarding_complete", False),
+            "onboarding_skipped": user.get("onboarding_skipped", False),
             "onboarding_checklist": user.get("onboarding_checklist", {}),
             "subscription_status": user.get("subscription_status", "pending"),
             "organization_status": user.get("organization_status", "onboarding")
