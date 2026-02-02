@@ -287,6 +287,27 @@ export default function ClientOnboardingChecklist() {
     }
   };
   
+  const skipOnboarding = async () => {
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.post(`${API_URL}/onboarding/skip`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      toast.info('Onboarding skipped', {
+        description: 'You can complete it anytime from your dashboard.'
+      });
+      
+      // Force refresh user data and redirect to billing (since subscription_status is still pending)
+      setTimeout(() => {
+        window.location.href = '/app/billing';
+      }, 1000);
+    } catch (error) {
+      console.error('Failed to skip onboarding:', error);
+      toast.error('Failed to skip onboarding');
+    }
+  };
+  
   const progress = (Object.values(checklist).filter(Boolean).length / STEPS.length) * 100;
   
   if (loading) {
