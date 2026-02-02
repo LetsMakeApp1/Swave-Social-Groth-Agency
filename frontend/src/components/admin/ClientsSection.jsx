@@ -224,7 +224,159 @@ export const ClientsSection = ({
               <SelectItem value="live">Live</SelectItem>
             </SelectContent>
           </Select>
+          <Button 
+            onClick={() => setShowAddClient(true)}
+            className="bg-swave-secondary hover:bg-swave-secondary-glow"
+            data-testid="add-client-btn"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Client
+          </Button>
         </div>
+
+        {/* Add Client Modal */}
+        {showAddClient && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={closeAddClientModal}>
+            <Card className="w-full max-w-md bg-swave-surface border-swave-border" onClick={e => e.stopPropagation()}>
+              <CardHeader className="border-b border-swave-border">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Add Client</CardTitle>
+                    <CardDescription>Create a new client directly (skips assessment)</CardDescription>
+                  </div>
+                  <button onClick={closeAddClientModal} className="p-2 hover:bg-swave-bg rounded-lg">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6">
+                {createdClient ? (
+                  // Success state - show credentials
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3 text-green-500">
+                      <div className="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center">
+                        <Check className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="font-semibold">Client Created!</p>
+                        <p className="text-sm text-swave-text-muted">Share these credentials with the client</p>
+                      </div>
+                    </div>
+                    
+                    <div className="p-4 bg-swave-bg rounded-xl space-y-3">
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Email</Label>
+                        <p className="font-mono text-sm">{createdClient.email}</p>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Temporary Password</Label>
+                        <p className="font-mono text-sm bg-swave-surface px-2 py-1 rounded">{createdClient.temp_password}</p>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Tier</Label>
+                        <p className="text-sm capitalize">{createdClient.tier}</p>
+                      </div>
+                    </div>
+                    
+                    <p className="text-xs text-amber-500">
+                      ⚠️ A welcome email with login details has been sent to the client.
+                    </p>
+                    
+                    <Button onClick={closeAddClientModal} className="w-full">
+                      Done
+                    </Button>
+                  </div>
+                ) : (
+                  // Form state
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Email *</Label>
+                      <Input
+                        type="email"
+                        value={newClient.email}
+                        onChange={(e) => setNewClient({...newClient, email: e.target.value})}
+                        placeholder="client@example.com"
+                        className="mt-1"
+                        data-testid="add-client-email"
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label>Business Name *</Label>
+                      <Input
+                        value={newClient.business_name}
+                        onChange={(e) => setNewClient({...newClient, business_name: e.target.value})}
+                        placeholder="Acme Corp"
+                        className="mt-1"
+                        data-testid="add-client-business"
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label>Business Type</Label>
+                      <Select 
+                        value={newClient.business_type} 
+                        onValueChange={(v) => setNewClient({...newClient, business_type: v})}
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {businessTypes.map(t => (
+                            <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <Label>Assigned Tier</Label>
+                      <Select 
+                        value={newClient.tier} 
+                        onValueChange={(v) => setNewClient({...newClient, tier: v})}
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="starter">Starter</SelectItem>
+                          <SelectItem value="growth">Growth</SelectItem>
+                          <SelectItem value="scale">Scale</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <Label>Notes (Admin only)</Label>
+                      <Textarea
+                        value={newClient.notes}
+                        onChange={(e) => setNewClient({...newClient, notes: e.target.value})}
+                        placeholder="Internal notes about this client..."
+                        className="mt-1"
+                        rows={2}
+                      />
+                    </div>
+                    
+                    <div className="flex gap-3 pt-2">
+                      <Button variant="outline" onClick={closeAddClientModal} className="flex-1">
+                        Cancel
+                      </Button>
+                      <Button 
+                        onClick={handleAddClient} 
+                        disabled={addingClient}
+                        className="flex-1 bg-swave-secondary"
+                        data-testid="add-client-submit"
+                      >
+                        {addingClient ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                        Add Client
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Client List */}
         {filteredClients.length > 0 ? (
