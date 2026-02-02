@@ -922,4 +922,135 @@ BACKUP_RETENTION_DAYS=30
 1. **S3 Backups:** Configure AWS credentials to enable cloud backups
 2. **Sentry (Optional):** Set `SENTRY_DSN` for external error tracking
 3. **Error Logs UI:** Consider adding admin UI tab for viewing error logs
+
+
+---
+
+## PRODUCTION V1 LAUNCH PREPARATION - COMPLETE ✅ (February 1, 2026)
+
+### Questionnaire → Onboarding Flow Audit & Fixes
+
+**Audit Findings:**
+1. Two parallel quiz systems existed (old Quiz vs new Assessment)
+2. AssessmentResultsPage was calling wrong `/api/quiz/*` endpoints
+3. Lead creation was querying wrong collection
+4. No data continuity from Assessment → Registration → Onboarding
+5. Business types were overly granular (11 options)
+
+**Changes Implemented:**
+
+#### 1. Critical Flow Fixes (P0)
+
+| Issue | Solution |
+|-------|----------|
+| AssessmentResultsPage calling `/api/quiz/*` | Changed to `/api/assessment/*` endpoints |
+| No assessment email-estimate endpoint | Created `POST /api/assessment/result/{id}/email-estimate` |
+| No assessment create-lead endpoint | Created `POST /api/assessment/result/{id}/create-lead` |
+| No assessment schedule-call endpoint | Created `POST /api/assessment/result/{id}/schedule-call` |
+| BookCallPage not receiving assessment data | Updated to accept `assessmentId` and pre-populate form |
+| RegisterPage not pre-populating | Added `location.state` reading for email, business_name, phone |
+| AuthContext not passing assessment data | Added `assessmentId`, `recommendedTier` parameters |
+| Backend registration not linking assessment | Added assessment data seeding to onboarding |
+
+#### 2. Business Type Simplification
+
+**Old (11 types):** hair_beauty, fitness_wellness, rentals, food_beverage, professional_services, retail_ecommerce, healthcare, education, construction_trades, creative_agency, other
+
+**New (7 types):**
+| Type | Label | Description |
+|------|-------|-------------|
+| `service` | Service Business | Salons, fitness, healthcare, consulting |
+| `ecommerce` | E-commerce | Online store, retail, products |
+| `local` | Local Business | Restaurant, retail, trades |
+| `creator` | Creator/Influencer | Content creator, personal brand |
+| `startup` | Startup | Tech, SaaS, innovation |
+| `agency` | Agency | Marketing, design, consulting firm |
+| `other` | Other | Something unique |
+
+#### 3. Adaptive Question Copy
+
+Added `BUSINESS_TYPE_COPY` that adjusts:
+- Goal question header (e.g., "What's your biggest priority right now?" → "What's your main e-commerce goal?")
+- Challenge question header
+- Booking relevance question
+- Social platform hints
+
+#### 4. Results Page Personalization
+
+Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
+- Hero title (e.g., "Your Service Business Growth Plan")
+- Hero subtitle
+- CTA text
+
+#### 5. Legacy Quiz Route Deprecation
+
+| Route | Action |
+|-------|--------|
+| `/quiz` | Redirect to `/assessment` |
+| `/quiz/edit` | Redirect to `/assessment` |
+| `/results/:resultId` | Redirect to `/assessment` |
+
+**Files Modified:**
+| File | Changes |
+|------|---------|
+| `/app/backend/routes/assessment.py` | Added email-estimate, create-lead, schedule-call endpoints (+250 lines) |
+| `/app/backend/routes/auth.py` | Added assessment_id, recommended_tier to registration, auto-seed onboarding |
+| `/app/frontend/src/pages/AssessmentResultsPage.jsx` | Fixed to use `/api/assessment/*`, added business type personalization |
+| `/app/frontend/src/pages/GrowthAssessmentPage.jsx` | Simplified BUSINESS_TYPES, added adaptive BUSINESS_TYPE_COPY |
+| `/app/frontend/src/pages/BookCallPage.jsx` | Added assessmentId support, form pre-population |
+| `/app/frontend/src/pages/RegisterPage.jsx` | Added location.state reading for pre-population |
+| `/app/frontend/src/context/AuthContext.jsx` | Extended register() with assessmentId, tier params |
+| `/app/frontend/src/App.js` | Legacy quiz routes now redirect to /assessment |
+
+**Files Created:**
+| File | Description |
+|------|-------------|
+| `/app/backend/tests/test_assessment_flow.py` | 15 pytest tests for assessment flow |
+
+---
+
+### Test Results - Iteration 44
+
+| Category | Result |
+|----------|--------|
+| Backend Tests | 100% (15/15 passed) |
+| Frontend Tests | 100% (all flows verified) |
+| Assessment Submission | ✅ Working |
+| Results Page Load | ✅ Working |
+| Email Estimate CTA | ✅ Working |
+| Create Lead CTA | ✅ Working |
+| Schedule Call CTA | ✅ Working |
+| Business Type Adaptive Copy | ✅ Working |
+| Results Personalization | ✅ Working |
+| Legacy Redirects | ✅ Working |
+
+**Test Report:** `/app/test_reports/iteration_44.json`
+
+---
+
+### Production Readiness Checklist
+
+- [x] Single active quiz system (Assessment only)
+- [x] All assessment CTAs call correct endpoints
+- [x] Data flows: Assessment → Lead → Registration → Onboarding
+- [x] Business type adaptive questions implemented
+- [x] Results page personalized by business type
+- [x] Legacy quiz routes redirect to assessment
+- [x] Backend tests created for regression
+- [x] Session stability (from previous stabilization)
+- [x] Database backups configured (Backblaze B2)
+- [x] Rate limiting on public endpoints
+- [x] Error logging active
+
+---
+
+### Deferred to v1.1
+
+1. **Real Social Listening** - Currently mocked data
+2. **Real AI Strategies** - Currently mocked data
+3. **Client Account Deletion** - Self-service account deletion
+4. **OAuth Social Media Flows** - Direct platform connections
+5. **Automated Weekly Reports** - Email performance reports
+6. **Tier Comparison on Results** - Let users compare all tiers
+7. **Assessment Retake** - Let users modify/retake assessment
 4. **Rate Limits:** Adjust limits based on production traffic patterns
