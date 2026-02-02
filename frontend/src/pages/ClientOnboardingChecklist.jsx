@@ -116,6 +116,48 @@ export default function ClientOnboardingChecklist() {
     secondary_color: '#1A1A2E',
     brand_voice: 'professional'
   });
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  // Handle logo file upload
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    // Validate file
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('File size must be under 5MB');
+      return;
+    }
+    
+    setUploadingLogo(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('asset_type', 'logo');
+      
+      const response = await axios.post(`${API_URL}/onboarding/upload-asset`, formData, {
+        headers: { 
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      
+      if (response.data?.url) {
+        setBrandAssets(prev => ({ ...prev, logo_url: response.data.url }));
+        toast.success('Logo uploaded successfully!');
+      }
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error('Failed to upload logo');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
   
   const [socialAccounts, setSocialAccounts] = useState({
     instagram: { handle: '', connected: false },
