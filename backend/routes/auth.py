@@ -201,6 +201,7 @@ class UserResponse(BaseModel):
     # Onboarding fields for state-driven navigation
     onboarding_status: Optional[str] = "converted"
     onboarding_complete: Optional[bool] = False
+    onboarding_skipped: Optional[bool] = False
     onboarding_checklist: Optional[dict] = {}
     subscription_status: Optional[str] = "pending"
     organization_status: Optional[str] = "onboarding"
