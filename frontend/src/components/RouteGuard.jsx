@@ -159,7 +159,8 @@ export function getPostLoginRedirect(user) {
   }
   
   // Client users - check onboarding status
-  if (!user.onboarding_complete) {
+  // Allow access if onboarding is complete OR was skipped by admin
+  if (!user.onboarding_complete && !user.onboarding_skipped) {
     return '/app/onboarding';
   }
   
