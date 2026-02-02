@@ -680,6 +680,7 @@ def generate_pdf_report(report: dict, user: dict, start, end, leads: list, booki
 @router.post("/support/message")
 async def send_support_message(msg: SupportMessage, current_user: dict = Depends(get_current_user)):
     """Send a support message"""
+    now = datetime.now(timezone.utc).isoformat()
     message_doc = {
         "id": str(uuid.uuid4()),
         "user_id": current_user["id"],
@@ -689,9 +690,28 @@ async def send_support_message(msg: SupportMessage, current_user: dict = Depends
         "message": msg.message,
         "category": msg.category,
         "status": "open",
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "created_at": now
     }
     await db.support_messages.insert_one(message_doc)
+    
+    # Create admin notification so they see the new message
+    try:
+        from routes.push_notifications import create_admin_notification
+        await create_admin_notification(
+            notification_type="support_message",
+            title="New Support Message",
+            message=f"{current_user.get('business_name', current_user['email'])}: {msg.subject}",
+            data={
+                "message_id": message_doc["id"],
+                "user_id": current_user["id"],
+                "user_email": current_user["email"],
+                "subject": msg.subject
+            },
+            priority="high"
+        )
+    except Exception as e:
+        logger.warning(f"Could not create admin notification: {e}")
+    
     return {"status": "sent", "message_id": message_doc["id"]}
 
 @router.get("/support/messages")
