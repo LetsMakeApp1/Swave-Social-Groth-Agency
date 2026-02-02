@@ -327,9 +327,20 @@ export default function ClientOnboardingChecklist() {
             <img src="/logo.png" alt="SWAVE" className="h-8" onError={(e) => e.target.style.display = 'none'} />
             <span className="font-outfit font-bold text-xl text-white">SWAVE</span>
           </div>
-          <Badge className="bg-swave-primary/20 text-swave-primary">
-            {Math.round(progress)}% Complete
-          </Badge>
+          <div className="flex items-center gap-3">
+            <Badge className="bg-swave-primary/20 text-swave-primary">
+              {Math.round(progress)}% Complete
+            </Badge>
+            <Button 
+              variant="ghost" 
+              size="sm"
+              onClick={skipOnboarding}
+              className="text-swave-text-muted hover:text-white"
+              data-testid="skip-onboarding-btn"
+            >
+              Skip for now
+            </Button>
+          </div>
         </div>
       </header>
       
