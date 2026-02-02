@@ -173,7 +173,8 @@ export const AdminHeader = ({
   user,
   clients,
   content,
-  pendingApprovals
+  pendingApprovals,
+  handleLogout
 }) => {
   const { theme, toggleTheme, isDark } = useTheme();
   
