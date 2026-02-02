@@ -820,6 +820,18 @@ export default function DashboardPage() {
                 <RefreshCw className="w-4 h-4 mr-2" />
                 Refresh
               </Button>
+              
+              {/* Mobile Logout Button */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                className="lg:hidden p-2 text-swave-text-muted hover:text-swave-error"
+                data-testid="mobile-logout-btn"
+                title="Sign Out"
+              >
+                <LogOut className="w-4 h-4" />
+              </Button>
             </div>
           </div>
         </header>
