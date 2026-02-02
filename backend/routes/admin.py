@@ -98,6 +98,14 @@ class SettingsUpdate(BaseModel):
     branding: Optional[Dict[str, Any]] = None
     pricing: Optional[Dict[str, Any]] = None
 
+class AdminClientCreate(BaseModel):
+    """Model for admin-created clients (skipping assessment/onboarding)"""
+    email: EmailStr
+    business_name: str
+    business_type: str  # service, ecommerce, local, creator, startup, agency, other
+    tier: str = "starter"  # starter, growth, scale
+    notes: Optional[str] = None
+
 # Default Pricing Configuration (EC$)
 DEFAULT_PRICING = {
     "tiers": {
