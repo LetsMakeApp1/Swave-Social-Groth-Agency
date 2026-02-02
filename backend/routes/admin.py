@@ -88,6 +88,10 @@ class InvoiceUpdate(BaseModel):
     due_date: Optional[str] = None
     status: Optional[str] = None
     line_items: Optional[List[Dict[str, Any]]] = None
+    discount_amount: Optional[float] = None
+    discount_percent: Optional[float] = None
+    discount_reason: Optional[str] = None
+    notes: Optional[str] = None
 
 class SettingsUpdate(BaseModel):
     posting_limits: Optional[Dict[str, Any]] = None
