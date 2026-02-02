@@ -336,6 +336,140 @@ async def get_all_clients(admin: dict = Depends(require_admin)):
     
     return {"clients": enriched_clients}
 
+
+@router.post("/admin/clients/create")
+async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depends(require_admin)):
+    """
+    Admin-only: Create a client directly (skipping assessment/onboarding flow).
+    - Client can log in immediately
+    - Onboarding is skipped but not completed
+    - Client sees reminder banner on every login
+    """
+    import secrets
+    import string
+    
+    # Check if email already exists
+    existing = await db.users.find_one({"email": client_data.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Validate tier
+    valid_tiers = ["starter", "growth", "scale"]
+    if client_data.tier not in valid_tiers:
+        raise HTTPException(status_code=400, detail=f"Invalid tier. Must be one of: {valid_tiers}")
+    
+    # Validate business type
+    valid_types = ["service", "ecommerce", "local", "creator", "startup", "agency", "other"]
+    if client_data.business_type not in valid_types:
+        raise HTTPException(status_code=400, detail=f"Invalid business type. Must be one of: {valid_types}")
+    
+    # Generate temporary password
+    temp_password = ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(12))
+    
+    user_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    user_doc = {
+        "id": user_id,
+        "email": client_data.email,
+        "password_hash": hash_password(temp_password),
+        "business_name": client_data.business_name,
+        "business_type": client_data.business_type,
+        "tier": client_data.tier,
+        "role": "client",
+        "is_admin": False,
+        "created_at": now,
+        "created_by_admin": True,
+        "admin_notes": client_data.notes,
+        
+        # Onboarding status - skipped but not completed
+        "onboarding_complete": False,
+        "onboarding_skipped": True,
+        "onboarding_status": "skipped",
+        
+        # Account is active
+        "subscription_status": "pending",
+        "organization_status": "active",
+        
+        "onboarding_checklist": {
+            "business_info": False,
+            "brand_assets": False,
+            "social_accounts": False,
+            "posting_preferences": False,
+            "plan_approved": False
+        }
+    }
+    
+    await db.users.insert_one(user_doc)
+    
+    # Create admin notification
+    try:
+        from routes.push_notifications import create_admin_notification
+        await create_admin_notification(
+            notification_type="client_created",
+            title="New Client Added",
+            message=f"{admin.get('email')} added {client_data.business_name} ({client_data.tier} tier)",
+            data={
+                "client_id": user_id,
+                "email": client_data.email,
+                "business_name": client_data.business_name,
+                "tier": client_data.tier,
+                "created_by": admin.get("email")
+            },
+            priority="medium"
+        )
+    except Exception as e:
+        logger.warning(f"Could not create admin notification: {e}")
+    
+    # Send welcome email with temporary password
+    if RESEND_API_KEY:
+        try:
+            resend.Emails.send({
+                "from": SENDER_EMAIL,
+                "to": client_data.email,
+                "subject": f"Welcome to SWAVE - Your Account is Ready! 🚀",
+                "html": f"""
+                <html>
+                <body style="font-family: sans-serif; background: #1a1a2e; color: #fff; padding: 40px;">
+                    <div style="max-width: 500px; margin: 0 auto; background: #252540; border-radius: 16px; padding: 30px;">
+                        <h1 style="color: #00d4aa; margin: 0 0 20px 0;">Welcome to SWAVE!</h1>
+                        <p style="color: #a0a0b0;">Hi,</p>
+                        <p style="color: #a0a0b0;">Your SWAVE account has been created for <strong style="color: #fff;">{client_data.business_name}</strong>.</p>
+                        
+                        <div style="background: #1a1a2e; border-radius: 10px; padding: 20px; margin: 20px 0;">
+                            <p style="margin: 0;"><strong>Email:</strong> {client_data.email}</p>
+                            <p style="margin: 10px 0 0 0;"><strong>Temporary Password:</strong> <code style="background: #333; padding: 4px 8px; border-radius: 4px;">{temp_password}</code></p>
+                            <p style="margin: 10px 0 0 0;"><strong>Plan:</strong> {client_data.tier.title()}</p>
+                        </div>
+                        
+                        <p style="color: #ff9800; font-size: 14px;">⚠️ Please change your password after your first login.</p>
+                        
+                        <a href="{FRONTEND_URL}/login" 
+                           style="display: inline-block; background: linear-gradient(135deg, #00d4aa, #00b896); color: white; padding: 14px 30px; border-radius: 30px; text-decoration: none; font-weight: bold; margin-top: 20px;">
+                            Log In Now
+                        </a>
+                        
+                        <p style="color: #666; font-size: 12px; margin-top: 30px;">
+                            Need help? Reply to this email.
+                        </p>
+                    </div>
+                </body>
+                </html>
+                """
+            })
+        except Exception as e:
+            logger.error(f"Failed to send welcome email: {e}")
+    
+    return {
+        "status": "created",
+        "message": f"Client {client_data.business_name} created successfully",
+        "user_id": user_id,
+        "email": client_data.email,
+        "temp_password": temp_password,  # Return for admin reference
+        "tier": client_data.tier
+    }
+
+
 @router.get("/admin/clients/{client_id}")
 async def get_client_details(client_id: str, admin: dict = Depends(require_admin)):
     """Get detailed client info"""
