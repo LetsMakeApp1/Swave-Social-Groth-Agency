@@ -2058,10 +2058,17 @@ async def update_invoice_status(invoice_id: str, status: str, admin: dict = Depe
 
 @router.put("/admin/invoices/{invoice_id}")
 async def update_invoice(invoice_id: str, updates: InvoiceUpdate, admin: dict = Depends(require_admin)):
+    """Update invoice with optional discounts"""
+    # Get current invoice for calculations
+    invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
     update_data = {"updated_at": datetime.now(timezone.utc).isoformat()}
     
     if updates.amount is not None:
         update_data["amount"] = updates.amount
+        update_data["subtotal"] = updates.amount
     if updates.description is not None:
         update_data["description"] = updates.description
     if updates.type is not None:
@@ -2074,11 +2081,40 @@ async def update_invoice(invoice_id: str, updates: InvoiceUpdate, admin: dict = 
             update_data["paid_at"] = datetime.now(timezone.utc).isoformat()
     if updates.line_items is not None:
         update_data["line_items"] = updates.line_items
+    if updates.notes is not None:
+        update_data["notes"] = updates.notes
+    
+    # Handle discounts
+    subtotal = updates.amount if updates.amount is not None else invoice.get("subtotal", invoice.get("amount", 0))
+    discount_amount = 0
+    
+    if updates.discount_percent is not None:
+        update_data["discount_percent"] = updates.discount_percent
+        discount_amount = subtotal * (updates.discount_percent / 100)
+        update_data["discount_amount"] = round(discount_amount, 2)
+    elif updates.discount_amount is not None:
+        update_data["discount_amount"] = updates.discount_amount
+        discount_amount = updates.discount_amount
+        # Calculate percent for display
+        if subtotal > 0:
+            update_data["discount_percent"] = round((discount_amount / subtotal) * 100, 1)
+    
+    if updates.discount_reason is not None:
+        update_data["discount_reason"] = updates.discount_reason
+    
+    # Calculate final amount after discount
+    if discount_amount > 0 or updates.discount_amount == 0:
+        final_amount = subtotal - discount_amount
+        update_data["amount"] = round(final_amount, 2)
+        update_data["subtotal"] = subtotal
     
     result = await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Invoice not found")
-    return {"status": "updated"}
+    
+    # Get updated invoice to return
+    updated_invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
+    return {"status": "updated", "invoice": updated_invoice}
 
 @router.get("/admin/invoices/{invoice_id}")
 async def get_invoice(invoice_id: str, admin: dict = Depends(require_admin)):
