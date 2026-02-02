@@ -1053,4 +1053,57 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 5. **Automated Weekly Reports** - Email performance reports
 6. **Tier Comparison on Results** - Let users compare all tiers
 7. **Assessment Retake** - Let users modify/retake assessment
+
+---
+
+## BUG FIX: Logo Upload + Add Client Feature - COMPLETE ✅ (February 2, 2026)
+
+### Issue 1: Logo Upload in Brand Assets Broken
+**Problem:** File input in brand assets step wasn't connected to any handler - clicking did nothing.
+
+**Solution:**
+- Added `handleLogoUpload` function in `ClientOnboardingChecklist.jsx`
+- Connected file input via `onClick` on parent div
+- Backend `upload-asset` endpoint now returns `url` field (data URL) for immediate display
+- Added upload progress indicator and logo preview
+
+### Issue 2: Admin Add Client Feature
+**Problem:** Admin needed to add offline/in-person clients without going through assessment flow.
+
+**Solution:**
+- Created `POST /api/admin/clients/create` endpoint
+- Added `AdminClientCreate` model with: email, business_name, business_type, tier, notes
+- Client created with:
+  - `onboarding_skipped: true` (bypasses forced onboarding)
+  - `onboarding_complete: false` (still shows reminder)
+  - `organization_status: "active"`
+  - Temporary password (auto-generated, emailed to client)
+- Updated `RouteGuard.jsx`:
+  - `ClientGuard` allows access if `onboarding_skipped=true`
+  - `getPostLoginRedirect` skips onboarding redirect if skipped
+- Added onboarding reminder banner to `ClientDashboard.jsx`
+- Added "Add Client" button + modal to `ClientsSection.jsx`
+
+### Files Modified
+| File | Changes |
+|------|---------|
+| `/app/backend/routes/admin.py` | Added AdminClientCreate model and /admin/clients/create endpoint |
+| `/app/backend/routes/auth.py` | Added onboarding_skipped to UserResponse and login/me responses |
+| `/app/backend/routes/client_onboarding.py` | upload-asset endpoint returns url field |
+| `/app/frontend/src/pages/ClientOnboardingChecklist.jsx` | Added handleLogoUpload, connected file input |
+| `/app/frontend/src/components/admin/ClientsSection.jsx` | Added Add Client button, modal, handlers |
+| `/app/frontend/src/components/RouteGuard.jsx` | Updated ClientGuard and getPostLoginRedirect |
+| `/app/frontend/src/pages/ClientDashboard.jsx` | Added onboarding reminder banner |
+
+### Test Results - Iteration 45
+| Category | Result |
+|----------|--------|
+| Backend Tests | 100% (14/14 passed) |
+| Frontend Tests | 100% (all flows verified) |
+| Admin Create Client | ✅ Working |
+| Logo Upload | ✅ Working |
+| RouteGuard Bypass | ✅ Working |
+| Reminder Banner | ✅ Working |
+
+**Test Report:** `/app/test_reports/iteration_45.json`
 4. **Rate Limits:** Adjust limits based on production traffic patterns
