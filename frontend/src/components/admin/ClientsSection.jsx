@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { 
   Users, Search, Filter, Eye, AlertTriangle, ChevronRight, Trash2, Loader2,
-  Instagram, Facebook, Twitter, Linkedin, Music, Share2, ExternalLink
+  Instagram, Facebook, Twitter, Linkedin, Music, Share2, ExternalLink, Plus, X, Check
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
@@ -11,6 +11,7 @@ import { Badge } from '../ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Progress } from '../ui/progress';
+import { Label } from '../ui/label';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { ClientProfileSection } from './ClientProfileSection';
