@@ -131,6 +131,9 @@ export function OnboardingGuard({ children }) {
     return <Navigate to="/app/dashboard" replace />;
   }
   
+  // If onboarding was skipped by admin, user CAN access onboarding page
+  // to complete it voluntarily, so we allow them through
+  
   return children;
 }
 
