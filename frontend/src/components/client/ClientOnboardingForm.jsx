@@ -657,6 +657,9 @@ export default function ClientOnboardingForm({ onComplete, onSkip }) {
                                   onChange={(e) => setNewAccount(prev => ({ ...prev, email: e.target.value }))}
                                   placeholder="email@example.com"
                                   className="bg-swave-bg border-swave-border"
+                                  autoComplete="off"
+                                  data-lpignore="true"
+                                  data-form-type="other"
                                 />
                               </div>
                               <div className="space-y-2">
@@ -668,13 +671,16 @@ export default function ClientOnboardingForm({ onComplete, onSkip }) {
                                     onChange={(e) => setNewAccount(prev => ({ ...prev, password: e.target.value }))}
                                     placeholder="••••••••"
                                     className="bg-swave-bg border-swave-border pr-10"
+                                    autoComplete="new-password"
+                                    data-lpignore="true"
+                                    data-form-type="other"
                                   />
                                   <button
                                     type="button"
                                     onClick={() => setShowPassword(prev => ({ ...prev, [newAccount.platform]: !prev[newAccount.platform] }))}
                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-swave-text-muted hover:text-white"
                                   >
-                                    {showPassword[newAccount.platform] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                    {showPassword[newAccount.platform] ? <EyeOff className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                                   </button>
                                 </div>
                               </div>
@@ -685,6 +691,7 @@ export default function ClientOnboardingForm({ onComplete, onSkip }) {
                                   onChange={(e) => setNewAccount(prev => ({ ...prev, phone: e.target.value }))}
                                   placeholder="+1 234 567 8900"
                                   className="bg-swave-bg border-swave-border"
+                                  autoComplete="off"
                                 />
                               </div>
                               <div className="space-y-2">
@@ -695,6 +702,8 @@ export default function ClientOnboardingForm({ onComplete, onSkip }) {
                                   onChange={(e) => setNewAccount(prev => ({ ...prev, two_factor_backup: e.target.value }))}
                                   placeholder="Backup codes (if enabled)"
                                   className="bg-swave-bg border-swave-border"
+                                  autoComplete="off"
+                                  data-lpignore="true"
                                 />
                               </div>
                             </div>
