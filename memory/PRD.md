@@ -1098,6 +1098,32 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 ### Test Results - Iteration 45
 | Category | Result |
 |----------|--------|
+
+---
+
+## Additional Fixes - February 2, 2026
+
+### Issue 1: Browser Autofill on Social Credentials Form
+**Problem:** Browser was autofilling SWAVE admin credentials in the client's social account form (security concern).
+
+**Solution:** Added `autoComplete="off"`, `autoComplete="new-password"`, and `data-lpignore="true"` attributes to prevent browser autofill on credential fields in `ClientOnboardingForm.jsx`.
+
+### Issue 2: Client Skip Onboarding Button
+**Problem:** Clients couldn't skip onboarding to explore the app.
+
+**Solution:**
+- Added "Skip for now" button to `ClientOnboardingChecklist.jsx` header
+- Created `POST /api/onboarding/skip` backend endpoint
+- Sets `onboarding_skipped: true` and `organization_status: "active"`
+- Client sees reminder banner on every login until onboarding is completed
+
+### Files Modified
+| File | Changes |
+|------|---------|
+| `/app/frontend/src/components/client/ClientOnboardingForm.jsx` | Added autoComplete attributes to prevent browser autofill |
+| `/app/frontend/src/pages/ClientOnboardingChecklist.jsx` | Added Skip button and skipOnboarding function |
+| `/app/backend/routes/client_onboarding.py` | Added `/onboarding/skip` endpoint |
+
 | Backend Tests | 100% (14/14 passed) |
 | Frontend Tests | 100% (all flows verified) |
 | Admin Create Client | ✅ Working |
