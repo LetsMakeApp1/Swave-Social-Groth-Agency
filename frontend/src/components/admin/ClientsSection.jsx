@@ -78,6 +78,64 @@ export const ClientsSection = ({
 }) => {
   const [deletingClient, setDeletingClient] = useState(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
+  
+  // Add Client Modal State
+  const [showAddClient, setShowAddClient] = useState(false);
+  const [addingClient, setAddingClient] = useState(false);
+  const [newClient, setNewClient] = useState({
+    email: '',
+    business_name: '',
+    business_type: 'service',
+    tier: 'starter',
+    notes: ''
+  });
+  const [createdClient, setCreatedClient] = useState(null);
+
+  const handleAddClient = async () => {
+    if (!newClient.email || !newClient.business_name) {
+      toast.error('Email and business name are required');
+      return;
+    }
+    
+    setAddingClient(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      const response = await axios.post(`${API_URL}/admin/clients/create`, newClient, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      setCreatedClient(response.data);
+      toast.success(`${newClient.business_name} has been added`);
+      
+      // Reset form but keep modal open to show credentials
+      setNewClient({
+        email: '',
+        business_name: '',
+        business_type: 'service',
+        tier: 'starter',
+        notes: ''
+      });
+      
+      if (loadAllData) loadAllData();
+    } catch (error) {
+      console.error('Failed to add client:', error);
+      toast.error(error.response?.data?.detail || 'Failed to add client');
+    } finally {
+      setAddingClient(false);
+    }
+  };
+
+  const closeAddClientModal = () => {
+    setShowAddClient(false);
+    setCreatedClient(null);
+    setNewClient({
+      email: '',
+      business_name: '',
+      business_type: 'service',
+      tier: 'starter',
+      notes: ''
+    });
+  };
 
   const handleDeleteClient = async (clientId, clientName) => {
     setDeletingClient(clientId);
