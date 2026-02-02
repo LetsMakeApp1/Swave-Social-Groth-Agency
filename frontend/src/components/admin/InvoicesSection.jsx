@@ -311,8 +311,22 @@ const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
             <div className="w-72">
               <div className="flex justify-between py-2 text-gray-600">
                 <span>Subtotal</span>
-                <span className="font-medium">EC${subtotal.toFixed(2)}</span>
+                <span className="font-medium">EC${(invoice.subtotal || subtotal).toFixed(2)}</span>
               </div>
+              {invoice.discount_amount > 0 && (
+                <div className="flex justify-between py-2 text-green-600 border-b border-gray-200">
+                  <span>
+                    Discount
+                    {invoice.discount_percent > 0 && <span className="text-xs ml-1">({invoice.discount_percent}%)</span>}
+                  </span>
+                  <span className="font-medium">-EC${invoice.discount_amount.toFixed(2)}</span>
+                </div>
+              )}
+              {invoice.discount_reason && (
+                <div className="text-xs text-gray-500 italic pb-2 border-b border-gray-200">
+                  {invoice.discount_reason}
+                </div>
+              )}
               {tax > 0 && (
                 <div className="flex justify-between py-2 text-gray-600 border-b border-gray-200">
                   <span>Tax</span>
@@ -321,12 +335,12 @@ const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
               )}
               <div className="flex justify-between py-3 text-lg">
                 <span className="font-bold text-gray-900">Total</span>
-                <span className="font-bold text-purple-600">EC${total.toFixed(2)}</span>
+                <span className="font-bold text-purple-600">EC${invoice.amount?.toFixed(2) || total.toFixed(2)}</span>
               </div>
               {invoice.status !== 'paid' && (
                 <div className="flex justify-between py-2 bg-purple-50 rounded-lg px-3 mt-2">
                   <span className="font-semibold text-purple-700">Amount Due</span>
-                  <span className="font-bold text-purple-700">EC${total.toFixed(2)}</span>
+                  <span className="font-bold text-purple-700">EC${invoice.amount?.toFixed(2) || total.toFixed(2)}</span>
                 </div>
               )}
             </div>
