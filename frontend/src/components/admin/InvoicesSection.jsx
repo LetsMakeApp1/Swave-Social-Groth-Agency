@@ -861,26 +861,126 @@ export const InvoicesSection = ({
           {/* Edit Invoice Modal */}
           {editingInvoice && (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setEditingInvoice(null)}>
-              <div className="bg-swave-surface border border-swave-border rounded-xl p-6 w-full max-w-md m-4" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-swave-surface border border-swave-border rounded-xl p-6 w-full max-w-lg m-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 <h3 className="font-outfit font-semibold text-lg mb-4">Edit Invoice</h3>
                 <div className="space-y-4">
-                  <div>
-                    <Label className="text-xs">Invoice Number</Label>
-                    <Input 
-                      value={editingInvoice.invoice_number}
-                      disabled
-                      className="bg-swave-bg border-swave-border mt-1 opacity-50"
-                    />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-xs">Invoice Number</Label>
+                      <Input 
+                        value={editingInvoice.invoice_number}
+                        disabled
+                        className="bg-swave-bg border-swave-border mt-1 opacity-50"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Status</Label>
+                      <Select 
+                        value={editingInvoice.status}
+                        onValueChange={(v) => setEditingInvoice({...editingInvoice, status: v})}
+                      >
+                        <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="draft">Draft</SelectItem>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="sent">Sent</SelectItem>
+                          <SelectItem value="paid">Paid</SelectItem>
+                          <SelectItem value="overdue">Overdue</SelectItem>
+                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                  <div>
-                    <Label className="text-xs">Amount (EC$)</Label>
-                    <Input 
-                      type="number"
-                      value={editingInvoice.amount}
-                      onChange={(e) => setEditingInvoice({...editingInvoice, amount: e.target.value})}
-                      className="bg-swave-bg border-swave-border mt-1"
-                    />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-xs">Subtotal (EC$)</Label>
+                      <Input 
+                        type="number"
+                        value={editingInvoice.subtotal || editingInvoice.amount}
+                        onChange={(e) => {
+                          const subtotal = parseFloat(e.target.value) || 0;
+                          const discount = editingInvoice.discount_amount || 0;
+                          setEditingInvoice({
+                            ...editingInvoice, 
+                            subtotal: subtotal,
+                            amount: subtotal - discount
+                          });
+                        }}
+                        className="bg-swave-bg border-swave-border mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Final Amount (EC$)</Label>
+                      <Input 
+                        type="number"
+                        value={editingInvoice.amount}
+                        disabled
+                        className="bg-swave-bg border-swave-border mt-1 opacity-70 font-semibold text-green-400"
+                      />
+                    </div>
                   </div>
+                  
+                  {/* Discount Section */}
+                  <div className="p-3 bg-swave-bg rounded-lg border border-swave-border/50">
+                    <Label className="text-xs font-semibold text-yellow-500 mb-2 block">💰 Apply Discount</Label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label className="text-xs">Discount Amount (EC$)</Label>
+                        <Input 
+                          type="number"
+                          min="0"
+                          value={editingInvoice.discount_amount || ''}
+                          onChange={(e) => {
+                            const discount = parseFloat(e.target.value) || 0;
+                            const subtotal = editingInvoice.subtotal || editingInvoice.amount || 0;
+                            const percent = subtotal > 0 ? Math.round((discount / subtotal) * 100 * 10) / 10 : 0;
+                            setEditingInvoice({
+                              ...editingInvoice, 
+                              discount_amount: discount,
+                              discount_percent: percent,
+                              amount: subtotal - discount
+                            });
+                          }}
+                          placeholder="0.00"
+                          className="bg-swave-surface border-swave-border mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Discount %</Label>
+                        <Input 
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={editingInvoice.discount_percent || ''}
+                          onChange={(e) => {
+                            const percent = parseFloat(e.target.value) || 0;
+                            const subtotal = editingInvoice.subtotal || editingInvoice.amount || 0;
+                            const discount = Math.round((subtotal * percent / 100) * 100) / 100;
+                            setEditingInvoice({
+                              ...editingInvoice, 
+                              discount_percent: percent,
+                              discount_amount: discount,
+                              amount: subtotal - discount
+                            });
+                          }}
+                          placeholder="0%"
+                          className="bg-swave-surface border-swave-border mt-1"
+                        />
+                      </div>
+                    </div>
+                    <div className="mt-2">
+                      <Label className="text-xs">Discount Reason (optional)</Label>
+                      <Input 
+                        value={editingInvoice.discount_reason || ''}
+                        onChange={(e) => setEditingInvoice({...editingInvoice, discount_reason: e.target.value})}
+                        placeholder="e.g., Loyalty discount, Early payment, Promo code"
+                        className="bg-swave-surface border-swave-border mt-1"
+                      />
+                    </div>
+                  </div>
+                  
                   <div>
                     <Label className="text-xs">Description</Label>
                     <Input 
@@ -889,32 +989,44 @@ export const InvoicesSection = ({
                       className="bg-swave-bg border-swave-border mt-1"
                     />
                   </div>
-                  <div>
-                    <Label className="text-xs">Type</Label>
-                    <Select 
-                      value={editingInvoice.type}
-                      onValueChange={(v) => setEditingInvoice({...editingInvoice, type: v})}
-                    >
-                      <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="setup">Setup Fee</SelectItem>
-                        <SelectItem value="monthly">Monthly Plan</SelectItem>
-                        <SelectItem value="addon">Add-on</SelectItem>
-                        <SelectItem value="custom">Custom</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-xs">Type</Label>
+                      <Select 
+                        value={editingInvoice.type}
+                        onValueChange={(v) => setEditingInvoice({...editingInvoice, type: v})}
+                      >
+                        <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="setup">Setup Fee</SelectItem>
+                          <SelectItem value="monthly">Monthly Plan</SelectItem>
+                          <SelectItem value="addon">Add-on</SelectItem>
+                          <SelectItem value="custom">Custom</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Due Date</Label>
+                      <div className="mt-1">
+                        <DatePicker
+                          date={editingInvoice.due_date ? new Date(editingInvoice.due_date) : undefined}
+                          onDateChange={(date) => setEditingInvoice({...editingInvoice, due_date: date ? date.toISOString().split('T')[0] : ''})}
+                          placeholder="Select due date"
+                        />
+                      </div>
+                    </div>
                   </div>
                   <div>
-                    <Label className="text-xs">Due Date</Label>
-                    <div className="mt-1">
-                      <DatePicker
-                        date={editingInvoice.due_date ? new Date(editingInvoice.due_date) : undefined}
-                        onDateChange={(date) => setEditingInvoice({...editingInvoice, due_date: date ? date.toISOString().split('T')[0] : ''})}
-                        placeholder="Select due date"
-                      />
-                    </div>
+                    <Label className="text-xs">Notes (internal)</Label>
+                    <Textarea 
+                      value={editingInvoice.notes || ''}
+                      onChange={(e) => setEditingInvoice({...editingInvoice, notes: e.target.value})}
+                      placeholder="Internal notes about this invoice..."
+                      className="bg-swave-bg border-swave-border mt-1"
+                      rows={2}
+                    />
                   </div>
                   <div className="flex gap-2 pt-2">
                     <Button onClick={updateInvoice} className="flex-1 bg-swave-primary hover:bg-swave-primary-glow">
