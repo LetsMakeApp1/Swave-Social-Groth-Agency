@@ -720,3 +720,34 @@ async def complete_onboarding_checklist(current_user: dict = Depends(get_current
         "redirect_to": "/app/dashboard"
     }
 
+
+@router.post("/onboarding/skip")
+async def skip_onboarding_checklist(current_user: dict = Depends(get_current_user)):
+    """Allow client to skip onboarding for now - will see reminder on every login"""
+    user_id = current_user["id"]
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Update user status to skipped
+    await db.users.update_one(
+        {"id": user_id},
+        {
+            "$set": {
+                "onboarding_complete": False,
+                "onboarding_skipped": True,
+                "onboarding_status": "skipped",
+                "organization_status": "active",  # Allow dashboard access
+                "onboarding_skipped_at": now,
+                "updated_at": now
+            }
+        }
+    )
+    
+    # Log the skip for tracking
+    logger.info(f"User {user_id} ({current_user.get('email')}) skipped onboarding")
+    
+    return {
+        "status": "skipped",
+        "message": "Onboarding skipped. You can complete it anytime from your dashboard.",
+        "redirect_to": "/app/billing"
+    }
+
