@@ -1118,6 +1118,29 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 - Client sees reminder banner on every login until onboarding is completed
 
 ### Files Modified
+
+### Issue 3: Mobile Logout Button Missing
+**Problem:** On smaller screens, the sidebar is collapsed and logout button isn't accessible.
+
+**Solution:** Added mobile logout button in the header (top right, visible on `lg:hidden` screens).
+
+### Issue 4: Admin Can't Find Support Messages
+**Problem:** Client support messages were being saved but admin couldn't easily find them.
+
+**Solution:**
+- Added "Messages" tab to admin sidebar navigation (`adminConfig.js`)
+- Support messages now create admin notifications with high priority
+- Admin can find messages in the Communications/Messages section
+
+### Issue 5: Invoice Discount Editing
+**Problem:** Admin needed ability to edit invoices with discounts.
+
+**Solution:**
+- Updated `InvoiceUpdate` model with `discount_amount`, `discount_percent`, `discount_reason`, `notes`
+- Enhanced PUT `/api/admin/invoices/{id}` endpoint to calculate final amounts after discount
+- Updated invoice edit modal with discount fields (amount, %, reason)
+- Invoice view modal now displays discount if present
+
 | File | Changes |
 |------|---------|
 | `/app/frontend/src/components/client/ClientOnboardingForm.jsx` | Added autoComplete attributes to prevent browser autofill |
