@@ -1288,6 +1288,7 @@ export default function AdminDashboard() {
           clients={clients}
           content={content}
           pendingApprovals={pendingApprovals}
+          handleLogout={handleLogout}
         />
 
         <div className="p-4 lg:p-6">
