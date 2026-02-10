@@ -268,6 +268,19 @@ export const AdminHeader = ({
               <p className="text-sm font-medium leading-none">{user?.email?.split('@')[0] || 'Admin'}</p>
               <p className="text-xs text-swave-text-muted">Administrator</p>
             </div>
+            {/* Mobile Logout Button */}
+            {handleLogout && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                className="lg:hidden p-2 text-swave-text-muted hover:text-red-400"
+                title="Sign Out"
+                data-testid="admin-mobile-logout-btn"
+              >
+                <LogOut className="w-4 h-4" />
+              </Button>
+            )}
           </div>
         </div>
       </div>
