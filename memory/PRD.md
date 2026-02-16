@@ -1138,6 +1138,13 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 **Solution:**
 - Updated `InvoiceUpdate` model with `discount_amount`, `discount_percent`, `discount_reason`, `notes`
 - Enhanced PUT `/api/admin/invoices/{id}` endpoint to calculate final amounts after discount
+
+### Issue 6: Consistent Logout Buttons (Mobile/Desktop)
+**Solution:**
+- Admin dashboard: Added mobile logout button in AdminHeader (visible on `lg:hidden` screens)
+- Client dashboard: Already has mobile logout in header + sidebar logout for desktop
+- Both dashboards now have consistent logout access on all screen sizes
+
 - Updated invoice edit modal with discount fields (amount, %, reason)
 - Invoice view modal now displays discount if present
 
