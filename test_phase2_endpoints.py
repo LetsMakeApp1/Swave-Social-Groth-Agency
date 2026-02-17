@@ -3,11 +3,17 @@
 import requests
 import json
 import uuid
+import os
+import sys
 
 # Test credentials from the requirements
-TEST_EMAIL = "testclient@swave.com"
-TEST_PASSWORD = "Test1234!"
-BASE_URL = "https://funnel-check.preview.emergentagent.com/api"
+TEST_EMAIL = os.environ.get("TEST_EMAIL")
+TEST_PASSWORD = os.environ.get("TEST_PASSWORD")
+BASE_URL = os.environ.get("BASE_URL", "https://funnel-check.preview.emergentagent.com/api")
+
+if not TEST_EMAIL or not TEST_PASSWORD:
+    print("❌ ERROR: TEST_EMAIL and TEST_PASSWORD environment variables must be set")
+    sys.exit(1)
 
 def get_auth_token():
     """Get authentication token"""
