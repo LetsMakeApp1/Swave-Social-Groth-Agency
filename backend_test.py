@@ -9,6 +9,7 @@ import uuid
 class SWAVEAPITester:
     def __init__(self, base_url="https://funnel-check.preview.emergentagent.com/api"):
         self.base_url = base_url
+        self.session = requests.Session()
         self.token = None
         self.user_id = None
         self.tests_run = 0
@@ -53,13 +54,13 @@ class SWAVEAPITester:
         
         try:
             if method == 'GET':
-                response = requests.get(url, headers=test_headers, timeout=30)
+                response = self.session.get(url, headers=test_headers, timeout=30)
             elif method == 'POST':
-                response = requests.post(url, json=data, headers=test_headers, timeout=30)
+                response = self.session.post(url, json=data, headers=test_headers, timeout=30)
             elif method == 'PUT':
-                response = requests.put(url, json=data, headers=test_headers, timeout=30)
+                response = self.session.put(url, json=data, headers=test_headers, timeout=30)
             elif method == 'DELETE':
-                response = requests.delete(url, headers=test_headers, timeout=30)
+                response = self.session.delete(url, headers=test_headers, timeout=30)
 
             success = response.status_code == expected_status
             
