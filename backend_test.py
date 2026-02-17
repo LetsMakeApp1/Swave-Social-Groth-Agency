@@ -157,15 +157,15 @@ class SWAVEAPITester:
         print("="*50)
         
         # Generate unique test user
-        test_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
+        self.test_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
         test_password = "TestPass123!"
-        test_business = "Test Business Inc"
+        self.test_business = "Test Business Inc"
         
         # Test user registration
         register_data = {
-            "email": test_email,
+            "email": self.test_email,
             "password": test_password,
-            "business_name": test_business,
+            "business_name": self.test_business,
             "phone": "+1234567890"
         }
         
@@ -185,7 +185,7 @@ class SWAVEAPITester:
             
             # Test user login
             login_data = {
-                "email": test_email,
+                "email": self.test_email,
                 "password": test_password
             }
             
@@ -304,14 +304,23 @@ class SWAVEAPITester:
         }
         self.run_test("Invalid Login", "POST", "auth/login", 401, invalid_login)
         
-        # Test duplicate registration
+        # Test duplicate registration (Email)
         if hasattr(self, 'test_email'):
             duplicate_register = {
                 "email": self.test_email,
                 "password": "TestPass123!",
-                "business_name": "Duplicate Business"
+                "business_name": "Different Business"
             }
-            self.run_test("Duplicate Registration", "POST", "auth/register", 400, duplicate_register)
+            self.run_test("Duplicate Email Registration", "POST", "auth/register", 400, duplicate_register)
+
+        # Test duplicate registration (Business Name)
+        if hasattr(self, 'test_business'):
+            duplicate_business = {
+                "email": f"test_{uuid.uuid4().hex[:8]}@example.com",
+                "password": "TestPass123!",
+                "business_name": self.test_business
+            }
+            self.run_test("Duplicate Business Name Registration", "POST", "auth/register", 400, duplicate_business)
 
     def run_all_tests(self):
         """Run all API tests"""
