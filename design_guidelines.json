@@ -1,0 +1,128 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "SWAVE Growth OS",
+      "aesthetic": "Futuristic Hex-Tech",
+      "core_values": ["Premium", "High-Velocity", "Data-Driven", "Immersive"],
+      "emotional_tone": "The feeling of piloting a spaceship. Dark, focused, glowing, and powerful."
+    },
+    "typography": {
+      "font_family": {
+        "headings": "Outfit, sans-serif",
+        "body": "Manrope, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "scale": {
+        "h1": "text-5xl md:text-7xl font-bold tracking-tight",
+        "h2": "text-4xl md:text-5xl font-bold tracking-tight",
+        "h3": "text-2xl md:text-3xl font-semibold",
+        "body_lg": "text-lg leading-relaxed",
+        "body": "text-base leading-relaxed text-slate-400",
+        "caption": "text-xs uppercase tracking-widest text-slate-500"
+      }
+    },
+    "colors": {
+      "palette": {
+        "background": {
+          "default": "#050507",
+          "surface": "#0F0F13",
+          "surface_highlight": "#18181F"
+        },
+        "primary": {
+          "main": "#FF6B6B",
+          "gradient": "linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%)",
+          "glow": "0 0 20px rgba(255, 107, 107, 0.5)"
+        },
+        "secondary": {
+          "main": "#9B59B6",
+          "accent": "#00F0FF"
+        },
+        "text": {
+          "primary": "#FFFFFF",
+          "secondary": "#94A3B8",
+          "muted": "#475569"
+        },
+        "status": {
+          "success": "#00E676",
+          "warning": "#FFC400",
+          "error": "#FF1744"
+        }
+      },
+      "gradients": {
+        "brand": "bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53]",
+        "surface_glass": "bg-white/5 backdrop-blur-xl border-white/10",
+        "glow_text": "bg-clip-text text-transparent bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53]"
+      }
+    },
+    "visual_enhancers": {
+      "shapes": {
+        "hexagon": "clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)",
+        "hexagon_border": "Use a double-layer approach: Outer div with gradient bg, Inner div with solid bg, creating a 1px border effect."
+      },
+      "effects": {
+        "glassmorphism": "backdrop-blur-xl bg-black/40 border border-white/10",
+        "neon_glow": "box-shadow: 0 0 15px rgba(255, 107, 107, 0.3)",
+        "tracing_beam": "Animate a gradient border around cards on hover."
+      },
+      "textures": {
+        "noise": "Overlay a fixed noise texture at 3% opacity to kill digital flatness.",
+        "grid": "Use the existing 'hex-grid' class but reduce opacity to 0.03 for subtlety."
+      }
+    },
+    "layout": {
+      "grid_system": "Bento Grid (CSS Grid)",
+      "spacing": "Generous. Use p-8 or p-12 for containers. Gap-6 or Gap-8 for grids.",
+      "containers": "Rounded-2xl for standard cards, Hexagonal clip-path for icons/avatars."
+    },
+    "components": {
+      "buttons": {
+        "primary": "h-12 px-8 rounded-full bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white font-bold shadow-[0_0_20px_rgba(255,107,107,0.4)] hover:shadow-[0_0_30px_rgba(255,107,107,0.6)] hover:scale-105 transition-all duration-300",
+        "secondary": "h-12 px-8 rounded-full border border-[#FF6B6B]/50 text-[#FF6B6B] hover:bg-[#FF6B6B]/10 transition-all duration-300",
+        "ghost": "text-slate-400 hover:text-white hover:bg-white/5"
+      },
+      "cards": {
+        "dashboard": "bg-[#0F0F13] border border-white/5 rounded-2xl p-6 hover:border-[#FF6B6B]/30 transition-colors duration-300 relative overflow-hidden group",
+        "stat": "flex flex-col gap-2 p-6 bg-white/5 rounded-xl border border-white/5 backdrop-blur-sm"
+      },
+      "inputs": {
+        "default": "bg-black/20 border border-white/10 rounded-lg h-12 px-4 text-white focus:border-[#FF6B6B] focus:ring-1 focus:ring-[#FF6B6B] transition-all"
+      }
+    },
+    "motion": {
+      "transitions": "transition-all duration-300 ease-out",
+      "animations": {
+        "float": "animate-float",
+        "pulse": "animate-pulse-glow",
+        "enter": "animate-in fade-in slide-in-from-bottom-4 duration-500"
+      }
+    },
+    "assets": {
+      "icons": "Lucide React (default). Use 'Hexagon' icon as a container for other icons where possible.",
+      "images": {
+        "hero_bg": "https://images.unsplash.com/photo-1764258559470-9bd6b7ad8f83?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwyfHxhYnN0cmFjdCUyMGZ1dHVyaXN0aWMlMjBkYXJrJTIwYmFja2dyb3VuZCUyMG9yYW5nZSUyMGdsb3d8ZW58MHx8fHwxNzY4OTE3ODU0fDA&ixlib=rb-4.1.0&q=85",
+        "abstract_glow": "https://images.unsplash.com/photo-1762281602428-bd8115636d41?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGZ1dHVyaXN0aWMlMjBkYXJrJTIwYmFja2dyb3VuZCUyMG9yYW5nZSUyMGdsb3d8ZW58MHx8fHwxNzY4OTE3ODU0fDA&ixlib=rb-4.1.0&q=85",
+        "team_avatars": [
+          "https://images.unsplash.com/photo-1588200618450-3a5b1d3b9aa5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBjcmVhdGl2ZSUyMHRlYW0lMjBwb3J0cmFpdHMlMjBkaXZlcnNlfGVufDB8fHx8MTc2ODkxNzg1Nnww&ixlib=rb-4.1.0&q=85",
+          "https://images.unsplash.com/photo-1602566356391-67f94029b0ca?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwzfHxwcm9mZXNzaW9uYWwlMjBjcmVhdGl2ZSUyMHRlYW0lMjBwb3J0cmFpdHMlMjBkaXZlcnNlfGVufDB8fHx8MTc2ODkxNzg1Nnww&ixlib=rb-4.1.0&q=85"
+        ]
+      }
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. UPDATE TAILWIND CONFIG: Replace the existing 'swave' color palette in tailwind.config.js with the new 'colors' defined above. Specifically, change 'primary' to the orange/coral hex codes.",
+    "2. IMPLEMENT HEXAGONS: Create a reusable 'HexagonContainer' component that takes an icon or image and applies the clip-path polygon.",
+    "3. GLOW EFFECTS: Add the 'glow-orange' shadow utility to all primary buttons and active states.",
+    "4. DARK MODE: Ensure 'darkMode: class' is active and the default background is #050507 (Deep Obsidian).",
+    "5. DASHBOARD LAYOUT: Use a Bento Grid layout for the dashboard widgets. Avoid equal-sized squares.",
+    "6. NAVIGATION: Create a floating sidebar with glassmorphism effect.",
+    "7. FONTS: Ensure Outfit (headings) and Manrope (body) are applied globally via index.css.",
+    "8. DATA-TESTID: Add data-testid attributes to all interactive elements (buttons, inputs, links) for testing."
+  ],
+  "universal_guidelines": [
+    "Avoid generic centered layouts. Use asymmetry.",
+    "Use 2-3x more spacing than typical designs.",
+    "Every interaction needs a micro-animation (hover, focus, active).",
+    "Do not use gradients for text unless it is a large headline.",
+    "Use 'sonner' for toast notifications."
+  ]
+}
