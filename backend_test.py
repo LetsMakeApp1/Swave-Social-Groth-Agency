@@ -61,7 +61,10 @@ class SWAVEAPITester:
             elif method == 'DELETE':
                 response = requests.delete(url, headers=test_headers, timeout=30)
 
-            success = response.status_code == expected_status
+            if isinstance(expected_status, (list, tuple)):
+                success = response.status_code in expected_status
+            else:
+                success = response.status_code == expected_status
             
             if success:
                 self.log_test(name, True, f"Status: {response.status_code}", endpoint)
@@ -206,6 +209,9 @@ class SWAVEAPITester:
         print("TESTING LEADS AND BOOKINGS")
         print("="*50)
         
+        lead_id = None
+        booking_id = None
+
         # Test creating a lead
         lead_data = {
             "email": f"lead_{uuid.uuid4().hex[:8]}@example.com",
@@ -219,7 +225,6 @@ class SWAVEAPITester:
         
         success, lead_result = self.run_test("Create Lead", "POST", "leads", 200, lead_data)
         
-        lead_id = None
         if success and lead_result:
             lead_id = lead_result.get('id')
             print(f"   Created lead ID: {lead_id}")
@@ -240,11 +245,20 @@ class SWAVEAPITester:
             success, booking_result = self.run_test("Create Booking", "POST", "bookings", 200, booking_data)
             
             if success and booking_result:
-                print(f"   Created booking ID: {booking_result.get('id')}")
+                booking_id = booking_result.get('id')
+                print(f"   Created booking ID: {booking_id}")
         
         # Test getting bookings (requires auth)
         if self.token:
             self.run_test("Get Bookings", "GET", "bookings", 200)
+
+        # Cleanup
+        print("\n   Cleaning up...")
+        if booking_id:
+            self.run_test("Delete Booking", "DELETE", f"bookings/{booking_id}", [200, 204])
+
+        if lead_id:
+            self.run_test("Delete Lead", "DELETE", f"leads/{lead_id}", [200, 204])
 
     def test_payment_flow(self):
         """Test payment endpoints"""
