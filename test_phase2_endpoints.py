@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 
 import requests
-import json
-import uuid
 
 # Test credentials from the requirements
 TEST_EMAIL = "testclient@swave.com"
@@ -88,7 +86,7 @@ def test_phase2_endpoints():
             results.append({"endpoint": name, "success": False, "error": str(e)})
     
     # Test support message sending
-    print(f"\n🔍 Testing Send Support Message...")
+    print("\n🔍 Testing Send Support Message...")
     try:
         message_data = {
             "subject": "Test Support Message",
@@ -107,6 +105,41 @@ def test_phase2_endpoints():
         print(f"❌ Send Support Message - ERROR: {str(e)}")
         results.append({"endpoint": "Send Support Message", "success": False, "error": str(e)})
     
+    # Test support message sending with large payload
+    print("\n🔍 Testing Send Support Message (Large Payload)...")
+    try:
+        # Create a large payload (2MB)
+        large_message = "A" * (1024 * 1024 * 2)
+        message_data = {
+            "subject": "Test Large Support Message",
+            "message": large_message,
+            "category": "general"
+        }
+
+        # We expect a 413 Payload Too Large or 400 Bad Request
+        # If the API accepts it (200 OK), it means validation is missing
+        try:
+            response = requests.post(f"{BASE_URL}/support/message", json=message_data, headers=headers, timeout=60)
+
+            if response.status_code in [413, 400, 422]:
+                print(f"✅ Send Large Support Message - PASSED (Rejected with {response.status_code})")
+                results.append({"endpoint": "Send Large Support Message", "success": True, "status": response.status_code})
+            elif response.status_code == 200:
+                print("❌ Send Large Support Message - FAILED (Accepted 2MB payload)")
+                results.append({"endpoint": "Send Large Support Message", "success": False, "status": response.status_code, "error": "API accepted 2MB payload without validation"})
+            else:
+                print(f"❌ Send Large Support Message - FAILED (Status: {response.status_code})")
+                results.append({"endpoint": "Send Large Support Message", "success": False, "status": response.status_code, "error": f"Unexpected status: {response.status_code}"})
+
+        except requests.exceptions.ConnectionError:
+            # Server might close connection for large payloads
+            print("✅ Send Large Support Message - PASSED (Connection closed as expected)")
+            results.append({"endpoint": "Send Large Support Message", "success": True, "status": "ConnectionError"})
+
+    except Exception as e:
+        print(f"❌ Send Large Support Message - ERROR: {str(e)}")
+        results.append({"endpoint": "Send Large Support Message", "success": False, "error": str(e)})
+
     # Print summary
     print("\n" + "="*50)
     print("📊 PHASE 2 ENDPOINTS SUMMARY")
