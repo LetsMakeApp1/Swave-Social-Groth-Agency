@@ -146,6 +146,27 @@ class SWAVEAPITester:
             # Test getting quiz result
             if result_id:
                 self.run_test("Get Quiz Result", "GET", f"quiz/result/{result_id}", 200)
+
+                # Test XSS payload in quiz submission
+                print("   Testing XSS Prevention...")
+                xss_payload = "<script>alert('XSS')</script>"
+                xss_data = quiz_data.copy()
+                xss_data["business_name"] = xss_payload
+                xss_data["email"] = f"test_xss_{uuid.uuid4().hex[:8]}@example.com"
+
+                success_xss, result_xss = self.run_test("Submit Quiz (XSS Payload)", "POST", "quiz/submit", 200, xss_data)
+
+                if success_xss and result_xss:
+                    xss_id = result_xss.get("id")
+                    if xss_id:
+                        success_get, result_get = self.run_test("Get Quiz Result (XSS Check)", "GET", f"quiz/result/{xss_id}", 200)
+                        if success_get and result_get:
+                            stored_name = result_get.get("business_name", "")
+                            if xss_payload in stored_name:
+                                self.log_test("XSS Sanitization Verification", False, "CRITICAL: Stored XSS payload returned unsanitized!")
+                            else:
+                                self.log_test("XSS Sanitization Verification", True, "Payload sanitized or rejected")
+
                 return result_id
         
         return None
