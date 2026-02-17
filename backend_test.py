@@ -126,7 +126,7 @@ class SWAVEAPITester:
         
         # Test quiz submission
         quiz_data = {
-            "business_type": "hair_beauty",
+            "business_type": ["hair_beauty"],
             "online_presence": "moderate",
             "booking_needs": "advanced",
             "growth_goals": "aggressive_growth",
@@ -146,6 +146,10 @@ class SWAVEAPITester:
             # Test getting quiz result
             if result_id:
                 self.run_test("Get Quiz Result", "GET", f"quiz/result/{result_id}", 200)
+
+                # Test invalid UUID format
+                self.run_test("Get Quiz Result (Invalid UUID)", "GET", "quiz/result/invalid-uuid-format", 404)
+
                 return result_id
         
         return None
