@@ -253,6 +253,13 @@ class SWAVEAPITester:
         print("="*50)
         
         # Test creating checkout session
+        # Test invalid tier
+        invalid_payment_data = {
+            "tier": "invalid_tier_name",
+            "origin_url": "https://funnel-check.preview.emergentagent.com"
+        }
+        self.run_test("Create Checkout Session (Invalid Tier)", "POST", "payments/checkout", 400, invalid_payment_data)
+
         payment_data = {
             "tier": "growth",
             "origin_url": "https://funnel-check.preview.emergentagent.com"
