@@ -270,6 +270,9 @@ class SWAVEAPITester:
             if session_id:
                 self.run_test("Get Payment Status", "GET", f"payments/status/{session_id}", 200)
 
+            # Test invalid payment status UUID format
+            self.run_test("Invalid Payment Status UUID Format", "GET", "payments/status/invalid-uuid-format", 400)
+
     def test_dashboard_endpoints(self):
         """Test dashboard endpoints (requires auth)"""
         print("\n" + "="*50)
