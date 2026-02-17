@@ -3,11 +3,7 @@
 import requests
 import json
 import uuid
-
-# Test credentials from the requirements
-TEST_EMAIL = "testclient@swave.com"
-TEST_PASSWORD = "Test1234!"
-BASE_URL = "https://funnel-check.preview.emergentagent.com/api"
+from config import BASE_URL, TEST_EMAIL, TEST_PASSWORD
 
 def get_auth_token():
     """Get authentication token"""
