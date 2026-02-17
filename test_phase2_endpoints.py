@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 
 import requests
-import json
-import uuid
+import concurrent.futures
 
 # Test credentials from the requirements
 TEST_EMAIL = "testclient@swave.com"
@@ -62,33 +61,52 @@ def test_phase2_endpoints():
     ]
     
     results = []
-    
-    for name, method, endpoint in endpoints:
+
+    def check_endpoint(endpoint_data):
+        name, method, endpoint = endpoint_data
+        result_info = {"endpoint": name, "success": False}
+        output = []
+
+        output.append(f"\n🔍 Testing {name}...")
+        url = f"{BASE_URL}{endpoint}"
+
+        response = None
         try:
-            print(f"\n🔍 Testing {name}...")
-            url = f"{BASE_URL}{endpoint}"
-            
             if method == "GET":
                 response = requests.get(url, headers=headers, timeout=30)
             elif method == "POST":
                 response = requests.post(url, headers=headers, timeout=30)
             
-            if response.status_code == 200:
-                print(f"✅ {name} - PASSED (Status: {response.status_code})")
-                data = response.json()
-                print(f"   Response keys: {list(data.keys()) if isinstance(data, dict) else 'Non-dict response'}")
-                results.append({"endpoint": name, "success": True, "status": response.status_code})
+            if response is not None:
+                if response.status_code == 200:
+                    output.append(f"✅ {name} - PASSED (Status: {response.status_code})")
+                    data = response.json()
+                    keys_str = list(data.keys()) if isinstance(data, dict) else 'Non-dict response'
+                    output.append(f"   Response keys: {keys_str}")
+                    result_info.update({"success": True, "status": response.status_code})
+                else:
+                    output.append(f"❌ {name} - FAILED (Status: {response.status_code})")
+                    output.append(f"   Error: {response.text[:200]}")
+                    result_info.update({"status": response.status_code, "error": response.text[:200]})
             else:
-                print(f"❌ {name} - FAILED (Status: {response.status_code})")
-                print(f"   Error: {response.text[:200]}")
-                results.append({"endpoint": name, "success": False, "status": response.status_code, "error": response.text[:200]})
-                
+                 output.append(f"❌ {name} - FAILED (No Response)")
+                 result_info.update({"error": "No response returned"})
+
         except Exception as e:
-            print(f"❌ {name} - ERROR: {str(e)}")
-            results.append({"endpoint": name, "success": False, "error": str(e)})
+            output.append(f"❌ {name} - ERROR: {str(e)}")
+            result_info["error"] = str(e)
+
+        return result_info, "\n".join(output)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+        future_to_endpoint = {executor.submit(check_endpoint, ep): ep for ep in endpoints}
+        for future in concurrent.futures.as_completed(future_to_endpoint):
+            res_info, output_text = future.result()
+            print(output_text)
+            results.append(res_info)
     
     # Test support message sending
-    print(f"\n🔍 Testing Send Support Message...")
+    print("\n🔍 Testing Send Support Message...")
     try:
         message_data = {
             "subject": "Test Support Message",
