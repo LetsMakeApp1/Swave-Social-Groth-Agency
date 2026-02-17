@@ -21,9 +21,12 @@ def get_auth_token():
         if response.status_code == 200:
             return response.json().get('access_token')
         else:
-            # Try to register first
+            # Try to register a new user
+            random_suffix = uuid.uuid4().hex[:8]
+            new_email = f"test_{random_suffix}@swave.com"
+
             register_data = {
-                "email": TEST_EMAIL,
+                "email": new_email,
                 "password": TEST_PASSWORD,
                 "business_name": "Test SWAVE Client",
                 "phone": "+1234567890"
@@ -107,6 +110,55 @@ def test_phase2_endpoints():
         print(f"❌ Send Support Message - ERROR: {str(e)}")
         results.append({"endpoint": "Send Support Message", "success": False, "error": str(e)})
     
+    # Test endpoints for unauthorized access
+    print("\n🔐 Testing Unauthorized Access...")
+
+    for name, method, endpoint in endpoints:
+        try:
+            url = f"{BASE_URL}{endpoint}"
+            response = None
+
+            # Request without headers (so no Authorization)
+            if method == "GET":
+                response = requests.get(url, timeout=30)
+            elif method == "POST":
+                response = requests.post(url, timeout=30)
+
+            if response is not None and response.status_code == 401:
+                print(f"✅ {name} (Unauthorized) - PASSED (Status: 401)")
+                results.append({"endpoint": f"{name} (Unauthorized)", "success": True, "status": 401})
+            elif response is not None:
+                print(f"❌ {name} (Unauthorized) - FAILED (Status: {response.status_code})")
+                results.append({"endpoint": f"{name} (Unauthorized)", "success": False, "status": response.status_code, "error": f"Expected 401, got {response.status_code}"})
+            else:
+                print(f"⚠️ {name} (Unauthorized) - SKIPPED (Unsupported method: {method})")
+                results.append({"endpoint": f"{name} (Unauthorized)", "success": False, "error": f"Unsupported method: {method}"})
+
+        except Exception as e:
+            print(f"❌ {name} (Unauthorized) - ERROR: {str(e)}")
+            results.append({"endpoint": f"{name} (Unauthorized)", "success": False, "error": str(e)})
+
+    # Test unauthorized support message sending
+    print(f"\n🔐 Testing Send Support Message (Unauthorized)...")
+    try:
+        message_data = {
+            "subject": "Test Support Message",
+            "message": "This is a test message from the API testing suite.",
+            "category": "general"
+        }
+        # No headers
+        response = requests.post(f"{BASE_URL}/support/message", json=message_data, timeout=30)
+
+        if response.status_code == 401:
+            print(f"✅ Send Support Message (Unauthorized) - PASSED (Status: 401)")
+            results.append({"endpoint": "Send Support Message (Unauthorized)", "success": True, "status": 401})
+        else:
+            print(f"❌ Send Support Message (Unauthorized) - FAILED (Status: {response.status_code})")
+            results.append({"endpoint": "Send Support Message (Unauthorized)", "success": False, "status": response.status_code})
+    except Exception as e:
+        print(f"❌ Send Support Message (Unauthorized) - ERROR: {str(e)}")
+        results.append({"endpoint": "Send Support Message (Unauthorized)", "success": False, "error": str(e)})
+
     # Print summary
     print("\n" + "="*50)
     print("📊 PHASE 2 ENDPOINTS SUMMARY")
