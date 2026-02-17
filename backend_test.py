@@ -2,8 +2,6 @@
 
 import requests
 import sys
-import json
-from datetime import datetime
 import uuid
 
 class SWAVEAPITester:
@@ -67,14 +65,14 @@ class SWAVEAPITester:
                 self.log_test(name, True, f"Status: {response.status_code}", endpoint)
                 try:
                     return True, response.json()
-                except:
+                except Exception:
                     return True, response.text
             else:
                 error_msg = f"Expected {expected_status}, got {response.status_code}"
                 try:
                     error_detail = response.json()
                     error_msg += f" - {error_detail}"
-                except:
+                except Exception:
                     error_msg += f" - {response.text[:200]}"
                 
                 self.log_test(name, False, error_msg, endpoint)
@@ -193,7 +191,7 @@ class SWAVEAPITester:
             
             if success and login_result:
                 self.token = login_result.get('access_token')
-                print(f"   Login successful, token received")
+                print("   Login successful, token received")
                 return True
             else:
                 self.token = old_token  # Restore token if login failed
@@ -304,7 +302,6 @@ class SWAVEAPITester:
         }
         self.run_test("Invalid Login", "POST", "auth/login", 401, invalid_login)
         
-        # Test duplicate registration
         if hasattr(self, 'test_email'):
             duplicate_register = {
                 "email": self.test_email,
@@ -312,6 +309,26 @@ class SWAVEAPITester:
                 "business_name": "Duplicate Business"
             }
             self.run_test("Duplicate Registration", "POST", "auth/register", 400, duplicate_register)
+
+
+    def cleanup_user(self):
+        """Cleanup created user"""
+        print("CLEANUP")
+        print("="*50)
+
+        if not self.token:
+            print("⚠️  Skipping cleanup - no authentication token")
+            return
+
+        # Try to delete current user
+        # Note: This assumes a standard REST endpoint for self-deletion
+        self.run_test("Cleanup User (Self)", "DELETE", "auth/me", 200)
+
+        # If self-deletion failed or not supported, try admin deletion if we have ID
+        if self.user_id:
+            # Note: This might fail if the user doesn't have admin permissions
+            # or if the endpoint is different
+            self.run_test("Cleanup User (ID)", "DELETE", f"users/{self.user_id}", 200)
 
     def run_all_tests(self):
         """Run all API tests"""
@@ -347,6 +364,11 @@ class SWAVEAPITester:
             print("\n⚠️  Testing interrupted by user")
         except Exception as e:
             print(f"\n💥 Unexpected error during testing: {e}")
+        finally:
+            try:
+                self.cleanup_user()
+            except Exception as e:
+                print(f"⚠️  Cleanup failed: {e}")
         
         # Print final results
         self.print_summary()
