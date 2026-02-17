@@ -230,6 +230,15 @@ class SWAVEAPITester:
         
         # Test creating a booking
         if lead_id:
+            # Test creating a booking with invalid date format
+            invalid_booking_data = {
+                "lead_id": lead_id,
+                "date": "invalid-date-format",
+                "time_slot": "10:00 AM",
+                "notes": "Test invalid booking"
+            }
+            self.run_test("Create Booking (Invalid Date)", "POST", "bookings", 422, invalid_booking_data)
+
             booking_data = {
                 "lead_id": lead_id,
                 "date": "2024-12-25",

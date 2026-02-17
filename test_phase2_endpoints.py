@@ -5,7 +5,7 @@ import json
 import uuid
 
 # Test credentials from the requirements
-TEST_EMAIL = "testclient@swave.com"
+TEST_EMAIL = f"testclient_{uuid.uuid4().hex[:8]}@swave.com"
 TEST_PASSWORD = "Test1234!"
 BASE_URL = "https://funnel-check.preview.emergentagent.com/api"
 
