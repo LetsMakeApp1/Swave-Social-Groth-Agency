@@ -161,6 +161,15 @@ class SWAVEAPITester:
         test_password = "TestPass123!"
         test_business = "Test Business Inc"
         
+        # Test weak password registration
+        weak_pass_data = {
+            "email": f"weak_{uuid.uuid4().hex[:8]}@example.com",
+            "password": "123",
+            "business_name": "Weak Pass Business",
+            "phone": "+1234567890"
+        }
+        self.run_test("Weak Password Registration", "POST", "auth/register", 400, weak_pass_data)
+
         # Test user registration
         register_data = {
             "email": test_email,
