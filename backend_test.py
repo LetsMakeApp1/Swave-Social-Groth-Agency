@@ -83,7 +83,7 @@ class SWAVEAPITester:
         except requests.exceptions.Timeout:
             self.log_test(name, False, "Request timeout (30s)", endpoint)
             return False, {}
-        except Exception as e:
+        except requests.exceptions.RequestException as e:
             self.log_test(name, False, f"Request error: {str(e)}", endpoint)
             return False, {}
 
