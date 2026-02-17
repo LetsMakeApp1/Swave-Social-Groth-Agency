@@ -53,17 +53,24 @@ def test_phase2_endpoints():
     }
     
     # Test endpoints
+    message_data = {
+        "subject": "Test Support Message",
+        "message": "This is a test message from the API testing suite.",
+        "category": "general"
+    }
+
     endpoints = [
-        ("Dashboard Analytics", "GET", "/dashboard/analytics"),
-        ("Client Profile", "GET", "/client/profile"),
-        ("Client Invoices", "GET", "/client/invoices"),
-        ("Monthly Report", "GET", "/reports/monthly"),
-        ("Support Messages", "GET", "/support/messages")
+        ("Dashboard Analytics", "GET", "/dashboard/analytics", None),
+        ("Client Profile", "GET", "/client/profile", None),
+        ("Client Invoices", "GET", "/client/invoices", None),
+        ("Monthly Report", "GET", "/reports/monthly", None),
+        ("Support Messages", "GET", "/support/messages", None),
+        ("Send Support Message", "POST", "/support/message", message_data)
     ]
     
     results = []
     
-    for name, method, endpoint in endpoints:
+    for name, method, endpoint, request_data in endpoints:
         try:
             print(f"\n🔍 Testing {name}...")
             url = f"{BASE_URL}{endpoint}"
@@ -71,12 +78,15 @@ def test_phase2_endpoints():
             if method == "GET":
                 response = requests.get(url, headers=headers, timeout=30)
             elif method == "POST":
-                response = requests.post(url, headers=headers, timeout=30)
+                response = requests.post(url, headers=headers, json=request_data, timeout=30)
             
             if response.status_code == 200:
                 print(f"✅ {name} - PASSED (Status: {response.status_code})")
-                data = response.json()
-                print(f"   Response keys: {list(data.keys()) if isinstance(data, dict) else 'Non-dict response'}")
+                try:
+                    response_data = response.json()
+                    print(f"   Response keys: {list(response_data.keys()) if isinstance(response_data, dict) else 'Non-dict response'}")
+                except Exception:
+                    print(f"   Response is not valid JSON or unexpected format")
                 results.append({"endpoint": name, "success": True, "status": response.status_code})
             else:
                 print(f"❌ {name} - FAILED (Status: {response.status_code})")
@@ -86,26 +96,6 @@ def test_phase2_endpoints():
         except Exception as e:
             print(f"❌ {name} - ERROR: {str(e)}")
             results.append({"endpoint": name, "success": False, "error": str(e)})
-    
-    # Test support message sending
-    print(f"\n🔍 Testing Send Support Message...")
-    try:
-        message_data = {
-            "subject": "Test Support Message",
-            "message": "This is a test message from the API testing suite.",
-            "category": "general"
-        }
-        response = requests.post(f"{BASE_URL}/support/message", json=message_data, headers=headers, timeout=30)
-        
-        if response.status_code == 200:
-            print(f"✅ Send Support Message - PASSED (Status: {response.status_code})")
-            results.append({"endpoint": "Send Support Message", "success": True, "status": response.status_code})
-        else:
-            print(f"❌ Send Support Message - FAILED (Status: {response.status_code})")
-            results.append({"endpoint": "Send Support Message", "success": False, "status": response.status_code})
-    except Exception as e:
-        print(f"❌ Send Support Message - ERROR: {str(e)}")
-        results.append({"endpoint": "Send Support Message", "success": False, "error": str(e)})
     
     # Print summary
     print("\n" + "="*50)
