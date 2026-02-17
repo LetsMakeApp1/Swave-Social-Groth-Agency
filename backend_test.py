@@ -10,7 +10,6 @@ class SWAVEAPITester:
     def __init__(self, base_url="https://funnel-check.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
-        self.user_id = None
         self.tests_run = 0
         self.tests_passed = 0
         self.failed_tests = []
@@ -173,8 +172,8 @@ class SWAVEAPITester:
         
         if success and register_result:
             self.token = register_result.get('access_token')
-            self.user_id = register_result.get('user', {}).get('id')
-            print(f"   Registered user ID: {self.user_id}")
+            user_id = register_result.get('user', {}).get('id')
+            print(f"   Registered user ID: {user_id}")
             
             # Test getting current user
             self.run_test("Get Current User", "GET", "auth/me", 200)
