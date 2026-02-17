@@ -106,6 +106,26 @@ def test_phase2_endpoints():
     except Exception as e:
         print(f"❌ Send Support Message - ERROR: {str(e)}")
         results.append({"endpoint": "Send Support Message", "success": False, "error": str(e)})
+
+    # Test support message sending with empty body
+    print(f"\n🔍 Testing Send Support Message (Empty Body)...")
+    try:
+        empty_message_data = {
+            "subject": "Test Support Message",
+            "message": "",
+            "category": "general"
+        }
+        response = requests.post(f"{BASE_URL}/support/message", json=empty_message_data, headers=headers, timeout=30)
+
+        if response.status_code == 400:
+            print(f"✅ Send Support Message (Empty Body) - PASSED (Status: {response.status_code})")
+            results.append({"endpoint": "Send Support Message (Empty Body)", "success": True, "status": response.status_code})
+        else:
+            print(f"❌ Send Support Message (Empty Body) - FAILED (Expected 400, got {response.status_code})")
+            results.append({"endpoint": "Send Support Message (Empty Body)", "success": False, "status": response.status_code})
+    except Exception as e:
+        print(f"❌ Send Support Message (Empty Body) - ERROR: {str(e)}")
+        results.append({"endpoint": "Send Support Message (Empty Body)", "success": False, "error": str(e)})
     
     # Print summary
     print("\n" + "="*50)
