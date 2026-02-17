@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 
 import requests
-import json
-import uuid
 
 # Test credentials from the requirements
 TEST_EMAIL = "testclient@swave.com"
@@ -68,10 +66,15 @@ def test_phase2_endpoints():
             print(f"\n🔍 Testing {name}...")
             url = f"{BASE_URL}{endpoint}"
             
+            response = None
             if method == "GET":
                 response = requests.get(url, headers=headers, timeout=30)
             elif method == "POST":
                 response = requests.post(url, headers=headers, timeout=30)
+            else:
+                print(f"❌ {name} - FAILED (Unsupported method: {method})")
+                results.append({"endpoint": name, "success": False, "status": "Error", "error": f"Unsupported method: {method}"})
+                continue
             
             if response.status_code == 200:
                 print(f"✅ {name} - PASSED (Status: {response.status_code})")
@@ -88,7 +91,7 @@ def test_phase2_endpoints():
             results.append({"endpoint": name, "success": False, "error": str(e)})
     
     # Test support message sending
-    print(f"\n🔍 Testing Send Support Message...")
+    print("\n🔍 Testing Send Support Message...")
     try:
         message_data = {
             "subject": "Test Support Message",
