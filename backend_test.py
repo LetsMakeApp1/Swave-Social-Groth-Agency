@@ -2,8 +2,6 @@
 
 import requests
 import sys
-import json
-from datetime import datetime
 import uuid
 
 class SWAVEAPITester:
@@ -193,7 +191,7 @@ class SWAVEAPITester:
             
             if success and login_result:
                 self.token = login_result.get('access_token')
-                print(f"   Login successful, token received")
+                print("   Login successful, token received")
                 return True
             else:
                 self.token = old_token  # Restore token if login failed
@@ -224,6 +222,13 @@ class SWAVEAPITester:
             lead_id = lead_result.get('id')
             print(f"   Created lead ID: {lead_id}")
         
+        # Test unauthorized access to leads
+        if self.token:
+            old_token = self.token
+            self.token = None
+            self.run_test("Unauthorized Get Leads", "GET", "leads", 401)
+            self.token = old_token
+
         # Test getting leads (requires auth)
         if self.token:
             self.run_test("Get Leads", "GET", "leads", 200)
