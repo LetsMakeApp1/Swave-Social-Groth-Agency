@@ -126,7 +126,7 @@ class SWAVEAPITester:
         
         # Test quiz submission
         quiz_data = {
-            "business_type": "hair_beauty",
+            "business_type": ["hair_beauty"],
             "online_presence": "moderate",
             "booking_needs": "advanced",
             "growth_goals": "aggressive_growth",
@@ -206,6 +206,18 @@ class SWAVEAPITester:
         print("TESTING LEADS AND BOOKINGS")
         print("="*50)
         
+        # Test creating a lead with invalid source
+        invalid_lead_data = {
+            "email": f"lead_invalid_{uuid.uuid4().hex[:8]}@example.com",
+            "business_name": "Invalid Source Business",
+            "phone": "+1987654321",
+            "source": "invalid_source_enum",
+            "tier": "growth",
+            "notes": "Test lead with invalid source"
+        }
+
+        self.run_test("Create Lead (Invalid Source)", "POST", "leads", 422, invalid_lead_data)
+
         # Test creating a lead
         lead_data = {
             "email": f"lead_{uuid.uuid4().hex[:8]}@example.com",
