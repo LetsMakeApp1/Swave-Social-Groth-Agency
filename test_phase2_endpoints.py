@@ -2,7 +2,6 @@
 
 import requests
 import json
-import uuid
 
 # Test credentials from the requirements
 TEST_EMAIL = "testclient@swave.com"
