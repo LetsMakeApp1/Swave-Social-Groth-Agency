@@ -2,8 +2,6 @@
 
 import requests
 import sys
-import json
-from datetime import datetime
 import uuid
 
 class SWAVEAPITester:
@@ -67,15 +65,15 @@ class SWAVEAPITester:
                 self.log_test(name, True, f"Status: {response.status_code}", endpoint)
                 try:
                     return True, response.json()
-                except:
+                except ValueError:
                     return True, response.text
             else:
                 error_msg = f"Expected {expected_status}, got {response.status_code}"
                 try:
                     error_detail = response.json()
                     error_msg += f" - {error_detail}"
-                except:
-                    error_msg += f" - {response.text[:200]}"
+                except ValueError:
+                    error_msg += " - [Raw response content redacted for security]"
                 
                 self.log_test(name, False, error_msg, endpoint)
                 return False, {}
@@ -193,7 +191,7 @@ class SWAVEAPITester:
             
             if success and login_result:
                 self.token = login_result.get('access_token')
-                print(f"   Login successful, token received")
+                print("   Login successful, token received")
                 return True
             else:
                 self.token = old_token  # Restore token if login failed
