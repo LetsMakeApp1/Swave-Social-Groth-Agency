@@ -64,6 +64,13 @@ class SWAVEAPITester:
             success = response.status_code == expected_status
             
             if success:
+                # Verify Content-Type for successful requests
+                if response.status_code != 204:
+                    content_type = response.headers.get('Content-Type', '')
+                    if 'application/json' not in content_type:
+                        self.log_test(name, False, f"Invalid Content-Type: {content_type} (Expected application/json)", endpoint)
+                        return False, {}
+
                 self.log_test(name, True, f"Status: {response.status_code}", endpoint)
                 try:
                     return True, response.json()
