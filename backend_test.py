@@ -161,6 +161,15 @@ class SWAVEAPITester:
         test_password = "TestPass123!"
         test_business = "Test Business Inc"
         
+        # Test invalid email registration
+        invalid_email_data = {
+            "email": "invalid-email-format",
+            "password": "TestPass123!",
+            "business_name": "Test Business Inc",
+            "phone": "+1234567890"
+        }
+        self.run_test("Invalid Email Registration", "POST", "auth/register", 400, invalid_email_data)
+
         # Test user registration
         register_data = {
             "email": test_email,
