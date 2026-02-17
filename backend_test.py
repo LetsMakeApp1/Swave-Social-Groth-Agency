@@ -242,6 +242,12 @@ class SWAVEAPITester:
             if success and booking_result:
                 print(f"   Created booking ID: {booking_result.get('id')}")
         
+        # Test getting bookings (unauthorized)
+        old_token = self.token
+        self.token = None
+        self.run_test("Get Bookings (Unauthorized)", "GET", "bookings", 401)
+        self.token = old_token
+
         # Test getting bookings (requires auth)
         if self.token:
             self.run_test("Get Bookings", "GET", "bookings", 200)
