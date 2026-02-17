@@ -1,40 +1,9 @@
 #!/usr/bin/env python3
 
 import requests
-import json
-import uuid
 
-# Test credentials from the requirements
-TEST_EMAIL = "testclient@swave.com"
-TEST_PASSWORD = "Test1234!"
-BASE_URL = "https://funnel-check.preview.emergentagent.com/api"
-
-def get_auth_token():
-    """Get authentication token"""
-    login_data = {
-        "email": TEST_EMAIL,
-        "password": TEST_PASSWORD
-    }
-    
-    try:
-        response = requests.post(f"{BASE_URL}/auth/login", json=login_data)
-        if response.status_code == 200:
-            return response.json().get('access_token')
-        else:
-            # Try to register first
-            register_data = {
-                "email": TEST_EMAIL,
-                "password": TEST_PASSWORD,
-                "business_name": "Test SWAVE Client",
-                "phone": "+1234567890"
-            }
-            response = requests.post(f"{BASE_URL}/auth/register", json=register_data)
-            if response.status_code == 200:
-                return response.json().get('access_token')
-    except Exception as e:
-        print(f"Auth error: {e}")
-    
-    return None
+from config import BASE_URL
+from api_utils import get_auth_token
 
 def test_phase2_endpoints():
     """Test Phase 2 specific endpoints"""
@@ -88,7 +57,7 @@ def test_phase2_endpoints():
             results.append({"endpoint": name, "success": False, "error": str(e)})
     
     # Test support message sending
-    print(f"\n🔍 Testing Send Support Message...")
+    print("\n🔍 Testing Send Support Message...")
     try:
         message_data = {
             "subject": "Test Support Message",

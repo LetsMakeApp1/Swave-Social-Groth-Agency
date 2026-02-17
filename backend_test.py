@@ -2,12 +2,11 @@
 
 import requests
 import sys
-import json
-from datetime import datetime
 import uuid
+from config import BASE_URL
 
 class SWAVEAPITester:
-    def __init__(self, base_url="https://funnel-check.preview.emergentagent.com/api"):
+    def __init__(self, base_url=BASE_URL):
         self.base_url = base_url
         self.token = None
         self.user_id = None
@@ -193,7 +192,7 @@ class SWAVEAPITester:
             
             if success and login_result:
                 self.token = login_result.get('access_token')
-                print(f"   Login successful, token received")
+                print("   Login successful, token received")
                 return True
             else:
                 self.token = old_token  # Restore token if login failed
