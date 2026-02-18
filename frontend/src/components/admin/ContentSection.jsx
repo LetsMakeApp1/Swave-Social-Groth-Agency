@@ -769,25 +769,40 @@ export const ContentSection = ({
                   </div>
                   
                   {/* Media Preview */}
-                  {selectedPost.media && selectedPost.media.length > 0 && (
+                  {selectedPost.media_urls && selectedPost.media_urls.length > 0 && (
                     <div className="grid grid-cols-2 gap-2">
-                      {selectedPost.media.slice(0, 4).map((media, idx) => (
-                        <div key={idx} className="aspect-square rounded-lg overflow-hidden bg-swave-bg">
-                          {typeof media === 'string' ? (
-                            media.includes('video') || media.endsWith('.mp4') ? (
-                              <video src={media} className="w-full h-full object-cover" controls />
+                      {selectedPost.media_urls.slice(0, 4).map((mediaItem, idx) => {
+                        const mediaUrl = typeof mediaItem === 'string' ? mediaItem : mediaItem?.url;
+                        const isVideo = typeof mediaItem === 'object' 
+                          ? mediaItem?.is_video 
+                          : /\.(mp4|mov|webm)$/i.test(mediaUrl || '');
+                        
+                        if (!mediaUrl) return null;
+                        
+                        return (
+                          <div 
+                            key={idx} 
+                            className="aspect-square rounded-lg overflow-hidden bg-swave-bg cursor-pointer hover:ring-2 hover:ring-swave-primary transition-all"
+                            onClick={() => setPreviewMedia({ url: mediaUrl, isVideo })}
+                          >
+                            {isVideo ? (
+                              <div className="w-full h-full relative flex items-center justify-center bg-black">
+                                <video 
+                                  src={mediaUrl} 
+                                  className="w-full h-full object-cover" 
+                                  muted
+                                  preload="metadata"
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/20 transition-colors">
+                                  <Play className="w-10 h-10 text-white" />
+                                </div>
+                              </div>
                             ) : (
-                              <img src={media} alt="" className="w-full h-full object-cover" />
-                            )
-                          ) : media.url ? (
-                            media.type === 'video' ? (
-                              <video src={media.url} className="w-full h-full object-cover" controls />
-                            ) : (
-                              <img src={media.url} alt="" className="w-full h-full object-cover" />
-                            )
-                          ) : null}
-                        </div>
-                      ))}
+                              <img src={mediaUrl} alt="" className="w-full h-full object-cover" />
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                   
