@@ -671,7 +671,7 @@ export default function AdminDashboard() {
       if (!newPost.content?.trim()) missing.push('Caption');
       if (!newPost.platforms?.length) missing.push('Platform');
       toast.error(`Please fill required fields: ${missing.join(', ')}`);
-      return;
+      return false; // Return false to keep modal open
     }
     try {
       const token = localStorage.getItem('swave_token');
@@ -691,9 +691,11 @@ export default function AdminDashboard() {
       setNewPost({ client_id: '', title: '', content: '', platforms: ['instagram'], status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
       setPostValidation({ client_id: false, title: false, content: false, platforms: false });
       loadAllData();
+      return true; // Return true to close modal
     } catch (error) {
       console.error('Create post error:', error.response?.data || error.message);
       toast.error(error.response?.data?.detail || 'Failed to create post');
+      return false; // Return false to keep modal open
     }
   };
 
