@@ -1148,6 +1148,21 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 - Updated invoice edit modal with discount fields (amount, %, reason)
 - Invoice view modal now displays discount if present
 
+
+### Feature: Persistent Client Messaging System
+**Problem:** Clients could send messages but had no way to see past messages or admin replies.
+
+**Solution:**
+- Rewrote `SupportSection.jsx` with message history view
+- Client can now see:
+  - List of all past messages with status badges
+  - Individual message threads with their original message
+  - Admin replies with timestamps
+- Threaded conversation view (Your message → Admin reply)
+- Status badges: "Awaiting Reply" (yellow), "Replied" (green), "Closed" (gray)
+- Client notifications when admin replies
+- Admin reply endpoint fixed to properly accept body parameter
+
 | File | Changes |
 |------|---------|
 | `/app/frontend/src/components/client/ClientOnboardingForm.jsx` | Added autoComplete attributes to prevent browser autofill |
