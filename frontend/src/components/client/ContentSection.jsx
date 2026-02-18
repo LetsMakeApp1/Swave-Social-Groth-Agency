@@ -172,6 +172,16 @@ export default function ContentSection({
             <span className="hidden sm:inline">Feed</span>
           </Button>
           <Button
+            variant={viewMode === 'list' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setViewMode('list')}
+            className={`text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3 ${viewMode === 'list' ? 'bg-swave-primary' : 'border-swave-border'}`}
+            data-testid="view-mode-list"
+          >
+            <List className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+            <span className="hidden sm:inline">List</span>
+          </Button>
+          <Button
             variant={viewMode === 'grid' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setViewMode('grid')}
