@@ -1428,8 +1428,9 @@ export default function AdminDashboard() {
               showTemplateModal={showTemplateModal}
               setShowTemplateModal={setShowTemplateModal}
               WhatsAppPanel={WhatsAppPanel}
+              loadAllData={loadAllData}
             />
-          )}
+          )}}
 
           {/* Reviews Tab */}
           {activeTab === 'reviews' && (
