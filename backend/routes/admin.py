@@ -2083,55 +2083,94 @@ async def update_invoice_status(invoice_id: str, status: str, admin: dict = Depe
 
 @router.put("/admin/invoices/{invoice_id}")
 async def update_invoice(invoice_id: str, updates: InvoiceUpdate, admin: dict = Depends(require_admin)):
-    """Update invoice with optional discounts"""
+    """Update invoice with optional discounts - maintains audit trail"""
     # Get current invoice for calculations
     invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
     
-    update_data = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    now = datetime.now(timezone.utc).isoformat()
+    update_data = {"updated_at": now}
     
-    if updates.amount is not None:
-        update_data["amount"] = updates.amount
-        update_data["subtotal"] = updates.amount
+    # Track changes for audit
+    changes = []
+    
+    # Handle subtotal update (original price before discount)
+    if updates.subtotal is not None:
+        subtotal = updates.subtotal
+        update_data["subtotal"] = subtotal
+        if invoice.get("subtotal") != subtotal:
+            changes.append(f"Subtotal: EC${invoice.get('subtotal', invoice.get('amount', 0))} → EC${subtotal}")
+    else:
+        subtotal = invoice.get("subtotal", invoice.get("amount", 0))
+    
     if updates.description is not None:
         update_data["description"] = updates.description
+        if invoice.get("description") != updates.description:
+            changes.append(f"Description updated")
     if updates.type is not None:
         update_data["type"] = updates.type
     if updates.due_date is not None:
         update_data["due_date"] = updates.due_date
     if updates.status is not None:
         update_data["status"] = updates.status
+        if invoice.get("status") != updates.status:
+            changes.append(f"Status: {invoice.get('status')} → {updates.status}")
         if updates.status == "paid":
-            update_data["paid_at"] = datetime.now(timezone.utc).isoformat()
+            update_data["paid_at"] = now
     if updates.line_items is not None:
         update_data["line_items"] = updates.line_items
     if updates.notes is not None:
         update_data["notes"] = updates.notes
     
     # Handle discounts
-    subtotal = updates.amount if updates.amount is not None else invoice.get("subtotal", invoice.get("amount", 0))
     discount_amount = 0
+    old_discount = invoice.get("discount_amount", 0)
     
-    if updates.discount_percent is not None:
+    if updates.discount_percent is not None and updates.discount_percent > 0:
         update_data["discount_percent"] = updates.discount_percent
-        discount_amount = subtotal * (updates.discount_percent / 100)
-        update_data["discount_amount"] = round(discount_amount, 2)
+        discount_amount = round(subtotal * (updates.discount_percent / 100), 2)
+        update_data["discount_amount"] = discount_amount
     elif updates.discount_amount is not None:
         update_data["discount_amount"] = updates.discount_amount
         discount_amount = updates.discount_amount
         # Calculate percent for display
         if subtotal > 0:
             update_data["discount_percent"] = round((discount_amount / subtotal) * 100, 1)
+        else:
+            update_data["discount_percent"] = 0
     
     if updates.discount_reason is not None:
         update_data["discount_reason"] = updates.discount_reason
     
+    # Track discount change
+    if discount_amount != old_discount:
+        if discount_amount > 0:
+            changes.append(f"Discount applied: EC${discount_amount}" + (f" ({updates.discount_reason})" if updates.discount_reason else ""))
+        elif old_discount > 0:
+            changes.append(f"Discount removed (was EC${old_discount})")
+    
     # Calculate final amount after discount
-    if discount_amount > 0 or updates.discount_amount == 0:
-        final_amount = subtotal - discount_amount
-        update_data["amount"] = round(final_amount, 2)
-        update_data["subtotal"] = subtotal
+    final_amount = round(subtotal - discount_amount, 2)
+    update_data["amount"] = final_amount
+    update_data["subtotal"] = subtotal
+    
+    # Add to audit history
+    if changes:
+        audit_entry = {
+            "timestamp": now,
+            "changed_by": admin.get("email"),
+            "changes": changes
+        }
+        update_data["$push"] = {"audit_history": audit_entry}
+        # Use separate update for $push
+        await db.invoices.update_one(
+            {"id": invoice_id},
+            {"$push": {"audit_history": audit_entry}}
+        )
+    
+    # Remove $push from set update if present
+    update_data.pop("$push", None)
     
     result = await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
     if result.matched_count == 0:
