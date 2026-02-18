@@ -83,6 +83,7 @@ class InvoiceCreate(BaseModel):
 
 class InvoiceUpdate(BaseModel):
     amount: Optional[float] = None
+    subtotal: Optional[float] = None
     description: Optional[str] = None
     type: Optional[str] = None
     due_date: Optional[str] = None
