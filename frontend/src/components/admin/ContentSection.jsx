@@ -588,52 +588,76 @@ export const ContentSection = ({
         />
       )}
 
-      {/* List View */}
+      {/* List View with Preview Panel */}
       {contentView === 'list' && filteredContent.length > 0 && (
-        <div className="grid gap-3">
-          {filteredContent.map((post) => {
-            const client = clients.find(c => c.id === post.client_id);
-            const status = statusConfig[post.status] || statusConfig.draft;
-            const platform = platformIcons[post.platform];
-            return (
-              <Card 
-                key={post.id} 
-                id={`post-${post.id}`}
-                className={`bg-swave-surface border-swave-border cursor-pointer hover:bg-swave-surface-highlight transition-all ${status.border}`}
-                onClick={() => setEditingPost(post)}
-                data-testid={`content-post-${post.id}`}
-              >
-                <CardContent className="p-4">
-                  <div className="flex flex-col lg:flex-row lg:items-start gap-4">
-                    <div className="flex items-start gap-3 flex-1">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          {/* Post List - Left Side */}
+          <div className="lg:col-span-2 space-y-2 max-h-[70vh] overflow-y-auto pr-2">
+            {filteredContent.map((post) => {
+              const client = clients.find(c => c.id === post.client_id);
+              const status = statusConfig[post.status] || statusConfig.draft;
+              const platform = platformIcons[post.platform];
+              const isSelected = selectedPost?.id === post.id;
+              const isArchived = post.status === 'published' && new Date(post.scheduled_date || post.created_at) < new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+              
+              return (
+                <Card 
+                  key={post.id} 
+                  id={`post-${post.id}`}
+                  className={`bg-swave-surface border-swave-border cursor-pointer transition-all ${status.border} ${
+                    isSelected ? 'ring-2 ring-swave-primary' : 'hover:bg-swave-surface-highlight'
+                  } ${isArchived ? 'opacity-60' : ''}`}
+                  onClick={() => setSelectedPost(post)}
+                  data-testid={`content-post-${post.id}`}
+                >
+                  <CardContent className="p-3">
+                    <div className="flex items-start gap-3">
                       {platform && (
-                        <div className={`w-10 h-10 rounded-lg ${platform.bg} flex items-center justify-center flex-shrink-0`}>
-                          {(() => { const Icon = platform.icon; return <Icon className={`w-5 h-5 ${platform.color}`} />; })()}
+                        <div className={`w-8 h-8 rounded-lg ${platform.bg} flex items-center justify-center flex-shrink-0`}>
+                          {(() => { const Icon = platform.icon; return <Icon className={`w-4 h-4 ${platform.color}`} />; })()}
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <h4 className="font-semibold text-sm">{post.title}</h4>
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${status.bg} ${status.text} font-medium`}>
+                          <h4 className="font-semibold text-sm truncate">{post.title}</h4>
+                          <span className={`text-xs px-1.5 py-0.5 rounded-full ${status.bg} ${status.text} font-medium`}>
                             {status.label}
                           </span>
                         </div>
-                        <p className="text-xs text-swave-text-muted mb-2">
-                          Client: {client?.business_name || 'Unknown'}
-                          {post.scheduled_date && ` • Scheduled: ${new Date(post.scheduled_date).toLocaleDateString()}`}
+                        <p className="text-xs text-swave-text-muted mb-1">
+                          {client?.business_name || 'Unknown'}
                         </p>
-                        <p className="text-sm text-swave-text-muted line-clamp-2">{post.content}</p>
-                        {post.client_feedback && (
-                          <div className="mt-2 p-2 bg-yellow-500/10 rounded text-xs border border-yellow-500/20">
-                            <span className="text-yellow-500 font-medium">Client Feedback:</span> {post.client_feedback}
-                          </div>
+                        <p className="text-xs text-swave-text-muted line-clamp-1">{post.content}</p>
+                        {post.scheduled_date && (
+                          <p className="text-xs text-swave-text-muted mt-1 flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {new Date(post.scheduled_date).toLocaleDateString()}
+                          </p>
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <Select onValueChange={(value) => updatePostStatus(post.id, value)}>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+          
+          {/* Preview Panel - Right Side */}
+          <div className="lg:col-span-3 sticky top-0">
+            {selectedPost ? (
+              <Card className="bg-swave-surface border-swave-border h-full">
+                <CardHeader className="border-b border-swave-border pb-4">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-lg">{selectedPost.title}</CardTitle>
+                      <p className="text-sm text-swave-text-muted mt-1">
+                        {clients.find(c => c.id === selectedPost.client_id)?.business_name || 'Unknown Client'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Select onValueChange={(value) => { updatePostStatus(selectedPost.id, value); setSelectedPost({...selectedPost, status: value}); }}>
                         <SelectTrigger className="w-32 h-8 bg-swave-bg border-swave-border text-xs">
-                          <SelectValue placeholder="Update" />
+                          <SelectValue placeholder={statusConfig[selectedPost.status]?.label || 'Update'} />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="draft">Draft</SelectItem>
@@ -643,18 +667,99 @@ export const ContentSection = ({
                           <SelectItem value="published">Published</SelectItem>
                         </SelectContent>
                       </Select>
-                      <Button variant="ghost" size="sm" className="h-8" onClick={(e) => { e.stopPropagation(); setEditingPost(post); }}>
-                        <Edit className="w-4 h-4 text-blue-500" />
-                      </Button>
-                      <Button variant="ghost" size="sm" className="h-8" onClick={(e) => { e.stopPropagation(); deletePost(post.id); }}>
-                        <Trash2 className="w-4 h-4 text-red-500" />
+                      <Button variant="outline" size="sm" onClick={() => setEditingPost(selectedPost)}>
+                        <Edit className="w-4 h-4 mr-1" />
+                        Edit
                       </Button>
                     </div>
                   </div>
+                </CardHeader>
+                <CardContent className="p-4 space-y-4">
+                  {/* Status & Schedule */}
+                  <div className="flex items-center gap-4 flex-wrap">
+                    <Badge className={`${statusConfig[selectedPost.status]?.bg} ${statusConfig[selectedPost.status]?.text}`}>
+                      {statusConfig[selectedPost.status]?.label}
+                    </Badge>
+                    {selectedPost.platforms && selectedPost.platforms.length > 0 && (
+                      <div className="flex items-center gap-1">
+                        {(selectedPost.platforms || [selectedPost.platform]).map(p => {
+                          const plat = platformIcons[p];
+                          if (!plat) return null;
+                          const Icon = plat.icon;
+                          return <Icon key={p} className={`w-4 h-4 ${plat.color}`} />;
+                        })}
+                      </div>
+                    )}
+                    {selectedPost.scheduled_date && (
+                      <span className="text-sm text-swave-text-muted flex items-center gap-1">
+                        <Clock className="w-4 h-4" />
+                        {new Date(selectedPost.scheduled_date).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                  
+                  {/* Media Preview */}
+                  {selectedPost.media && selectedPost.media.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {selectedPost.media.slice(0, 4).map((media, idx) => (
+                        <div key={idx} className="aspect-square rounded-lg overflow-hidden bg-swave-bg">
+                          {typeof media === 'string' ? (
+                            media.includes('video') || media.endsWith('.mp4') ? (
+                              <video src={media} className="w-full h-full object-cover" controls />
+                            ) : (
+                              <img src={media} alt="" className="w-full h-full object-cover" />
+                            )
+                          ) : media.url ? (
+                            media.type === 'video' ? (
+                              <video src={media.url} className="w-full h-full object-cover" controls />
+                            ) : (
+                              <img src={media.url} alt="" className="w-full h-full object-cover" />
+                            )
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  
+                  {/* Content */}
+                  <div className="p-4 bg-swave-bg rounded-lg">
+                    <p className="whitespace-pre-wrap">{selectedPost.content}</p>
+                    {selectedPost.hashtags && (
+                      <p className="text-swave-primary text-sm mt-2">{selectedPost.hashtags}</p>
+                    )}
+                  </div>
+                  
+                  {/* Client Feedback */}
+                  {selectedPost.client_feedback && (
+                    <div className="p-3 bg-yellow-500/10 rounded-lg border border-yellow-500/20">
+                      <p className="text-sm font-medium text-yellow-500 mb-1">Client Feedback</p>
+                      <p className="text-sm">{selectedPost.client_feedback}</p>
+                    </div>
+                  )}
+                  
+                  {/* Actions */}
+                  <div className="flex gap-2 pt-4 border-t border-swave-border">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="border-red-500/50 text-red-500 hover:bg-red-500/10"
+                      onClick={() => { deletePost(selectedPost.id); setSelectedPost(null); }}
+                    >
+                      <Trash2 className="w-4 h-4 mr-1" />
+                      Delete
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
-            );
-          })}
+            ) : (
+              <Card className="bg-swave-surface border-swave-border h-full flex items-center justify-center min-h-[400px]">
+                <CardContent className="text-center py-12">
+                  <FileText className="w-12 h-12 text-swave-text-muted mx-auto mb-4 opacity-50" />
+                  <p className="text-swave-text-muted">Select a post to preview</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </div>
       )}
 
