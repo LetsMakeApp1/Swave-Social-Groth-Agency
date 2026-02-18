@@ -436,6 +436,8 @@ export const ContentSection = ({
   setContentView,
   contentFilter,
   setContentFilter,
+  contentSort,
+  setContentSort,
   clientFilter,
   setClientFilter,
   filteredContent,
@@ -455,6 +457,7 @@ export const ContentSection = ({
 }) => {
   const [previewMedia, setPreviewMedia] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [selectedPost, setSelectedPost] = useState(null); // For preview panel
   
   return (
     <div className="space-y-4">
