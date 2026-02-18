@@ -463,17 +463,31 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
   };
   
   const handleSave = async () => {
-    if (!selectedClientId || items.length === 0 || subtotal === 0) return;
+    // Validate: need client and at least one item with a valid rate
+    const validItems = items.filter(item => 
+      (item.service_id || item.is_custom) && item.rate > 0
+    );
+    
+    if (!selectedClientId || validItems.length === 0) return;
     
     setSaving(true);
     try {
       await onSave({
         client_id: selectedClientId,
-        items: items.filter(item => item.service_id && item.rate > 0),
+        items: validItems.map(item => ({
+          ...item,
+          description: item.is_custom 
+            ? (item.custom_name || 'Custom Service')
+            : (SERVICE_CATALOG.find(s => s.id === item.service_id)?.name || item.description)
+        })),
         amount: subtotal,
         due_date: dueDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         notes,
-        description: items.map(i => SERVICE_CATALOG.find(s => s.id === i.service_id)?.name || i.description).filter(Boolean).join(', ')
+        description: validItems.map(i => 
+          i.is_custom 
+            ? (i.custom_name || 'Custom Service')
+            : (SERVICE_CATALOG.find(s => s.id === i.service_id)?.name || i.description)
+        ).filter(Boolean).join(', ')
       });
       onClose();
     } catch (error) {
