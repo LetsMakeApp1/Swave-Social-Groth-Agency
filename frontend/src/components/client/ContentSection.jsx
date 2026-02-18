@@ -313,6 +313,143 @@ export default function ContentSection({
         />
       )}
 
+      {/* List View - All Posts with Filters */}
+      {viewMode === 'list' && (
+        <div className="space-y-4">
+          {/* Filters & Sort */}
+          <div className="flex flex-wrap items-center gap-3 p-3 bg-swave-surface rounded-xl border border-swave-border">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-swave-text-muted">Status:</span>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-32 h-8 bg-swave-bg border-swave-border text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Posts</SelectItem>
+                  <SelectItem value="draft">Drafts</SelectItem>
+                  <SelectItem value="pending_review">Pending</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="scheduled">Scheduled</SelectItem>
+                  <SelectItem value="published">Published</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-swave-text-muted">Sort:</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSortOrder(prev => prev === 'newest' ? 'oldest' : 'newest')}
+                className="h-8 border-swave-border text-xs gap-1"
+              >
+                {sortOrder === 'newest' ? <ArrowDown className="w-3 h-3" /> : <ArrowUp className="w-3 h-3" />}
+                {sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}
+              </Button>
+            </div>
+            <div className="ml-auto text-xs text-swave-text-muted">
+              {filteredPosts.length} post{filteredPosts.length !== 1 ? 's' : ''}
+            </div>
+          </div>
+          
+          {/* Posts List */}
+          {filteredPosts.length > 0 ? (
+            <div className="space-y-2">
+              {filteredPosts.map((post) => {
+                const platform = platformConfig[post.platform] || platformConfig.instagram;
+                const PlatformIcon = platform.icon;
+                const status = statusConfig[post.status] || statusConfig.draft;
+                const mediaUrl = post.media_urls?.[0];
+                const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
+                const isPending = post.status === 'pending_review';
+                
+                return (
+                  <Card 
+                    key={post.id}
+                    className={`bg-swave-surface border-swave-border hover:bg-swave-surface/80 transition-all cursor-pointer border-l-4 ${
+                      post.status === 'approved' ? 'border-l-green-500' :
+                      post.status === 'pending_review' ? 'border-l-yellow-500' :
+                      post.status === 'published' ? 'border-l-emerald-500' :
+                      post.status === 'scheduled' ? 'border-l-blue-500' :
+                      'border-l-gray-500'
+                    }`}
+                    onClick={() => setPreviewPost(post)}
+                    data-testid={`list-post-${post.id}`}
+                  >
+                    <CardContent className="p-3 sm:p-4">
+                      <div className="flex items-start gap-3">
+                        {/* Thumbnail */}
+                        {imageUrl ? (
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden bg-swave-bg flex-shrink-0">
+                            <img src={imageUrl} alt="" className="w-full h-full object-cover" />
+                          </div>
+                        ) : (
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-swave-bg flex items-center justify-center flex-shrink-0">
+                            <FileText className="w-6 h-6 text-swave-text-muted" />
+                          </div>
+                        )}
+                        
+                        {/* Content */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2 mb-1">
+                            <h4 className="font-semibold text-sm sm:text-base truncate">{post.title || 'Untitled Post'}</h4>
+                            <Badge className={`${status.bg} ${status.text} flex-shrink-0 text-[10px] sm:text-xs`}>
+                              {status.label}
+                            </Badge>
+                          </div>
+                          <p className="text-xs sm:text-sm text-swave-text-muted line-clamp-2 mb-2">{post.content}</p>
+                          <div className="flex items-center gap-3 text-xs text-swave-text-muted">
+                            <div className="flex items-center gap-1">
+                              <PlatformIcon className={`w-3 h-3 ${platform.color}`} />
+                              <span className="capitalize">{post.platform}</span>
+                            </div>
+                            {post.scheduled_date && (
+                              <div className="flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                <span>{new Date(post.scheduled_date).toLocaleDateString()}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Quick Actions */}
+                        <div className="flex flex-col gap-2 flex-shrink-0">
+                          {isPending && (
+                            <Button
+                              onClick={(e) => { e.stopPropagation(); handleApprovePost(post.id); }}
+                              size="sm"
+                              className="bg-green-500 hover:bg-green-600 h-8 text-xs"
+                            >
+                              <CheckCircle2 className="w-3 h-3 mr-1" />
+                              Approve
+                            </Button>
+                          )}
+                          <Button
+                            onClick={(e) => { e.stopPropagation(); setPreviewPost(post); }}
+                            variant="outline"
+                            size="sm"
+                            className="border-swave-border h-8 text-xs"
+                          >
+                            <Eye className="w-3 h-3 mr-1" />
+                            View
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          ) : (
+            <Card className="bg-swave-surface border-swave-border">
+              <CardContent className="py-12 text-center">
+                <FileText className="w-12 h-12 text-swave-text-muted mx-auto mb-4 opacity-50" />
+                <p className="text-swave-text-muted">No posts found with the selected filter</p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
       {/* Feed View */}
       {viewMode === 'feed' && pendingApprovals.length > 0 && (
         <div className="max-w-xl mx-auto space-y-4 sm:space-y-6">
