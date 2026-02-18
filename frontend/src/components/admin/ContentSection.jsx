@@ -803,17 +803,34 @@ export const ContentSection = ({
                   </Select>
                 </div>
                 <div>
-                  <Label className="text-xs">Platform</Label>
-                  <Select value={editingPost.platform} onValueChange={(v) => setEditingPost({...editingPost, platform: v})}>
-                    <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(platformIcons).map(([key, p]) => (
-                        <SelectItem key={key} value={key}>{p.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label className="text-xs">Platforms (select multiple)</Label>
+                  <div className="flex flex-wrap gap-2 mt-1">
+                    {Object.entries(platformIcons).map(([key, p]) => {
+                      const Icon = p.icon;
+                      const isSelected = (editingPost.platforms || [editingPost.platform]).includes(key);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            const currentPlatforms = editingPost.platforms || [editingPost.platform].filter(Boolean);
+                            const newPlatforms = isSelected
+                              ? currentPlatforms.filter(pl => pl !== key)
+                              : [...currentPlatforms, key];
+                            setEditingPost({...editingPost, platforms: newPlatforms, platform: newPlatforms[0] || key});
+                          }}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-lg border transition-all ${
+                            isSelected 
+                              ? `${p.bg} border-current ${p.color}` 
+                              : 'border-swave-border text-swave-text-muted hover:border-swave-border/80'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                          <span className="text-xs">{p.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
               <div>
