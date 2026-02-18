@@ -20,8 +20,49 @@ import { toast } from 'sonner';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
-// Video Thumbnail Component
-const VideoThumbnail = ({ src, onClick, onRemove, showRemove = true }) => {
+// Video Preview Modal Component
+const VideoPreviewModal = ({ src, isOpen, onClose }) => {
+  if (!isOpen || !src) return null;
+  
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.9, opacity: 0 }}
+          className="relative max-w-4xl w-full max-h-[80vh]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={onClose}
+            className="absolute -top-10 right-0 text-white hover:text-gray-300 transition-colors"
+          >
+            <X className="w-8 h-8" />
+          </button>
+          <video
+            src={src}
+            controls
+            autoPlay
+            className="w-full h-full max-h-[70vh] rounded-xl"
+            style={{ objectFit: 'contain' }}
+          >
+            Your browser does not support video playback.
+          </video>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
+
+// Video Thumbnail Component with Preview
+const VideoThumbnail = ({ src, onClick, onRemove, showRemove = true, onPreview }) => {
   const [thumbnail, setThumbnail] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -67,11 +108,20 @@ const VideoThumbnail = ({ src, onClick, onRemove, showRemove = true }) => {
     };
   }, [src]);
 
+  const handleClick = () => {
+    if (onPreview) {
+      onPreview(src);
+    } else if (onClick) {
+      onClick();
+    }
+  };
+
   return (
     <div className="relative group">
       <div 
         className="w-20 h-20 rounded-lg overflow-hidden bg-swave-bg border border-swave-border hover:border-swave-primary transition-colors cursor-pointer flex items-center justify-center"
-        onClick={onClick}
+        onClick={handleClick}
+        title="Click to preview video"
       >
         {loading ? (
           <Loader2 className="w-5 h-5 animate-spin text-swave-text-muted" />
@@ -80,8 +130,8 @@ const VideoThumbnail = ({ src, onClick, onRemove, showRemove = true }) => {
         ) : (
           <Play className="w-6 h-6 text-swave-text-muted" />
         )}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-          <div className="bg-black/70 px-1.5 py-0.5 rounded text-[10px] text-white font-medium">VIDEO</div>
+        <div className="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/50 transition-colors">
+          <Play className="w-8 h-8 text-white opacity-80" />
         </div>
       </div>
       {showRemove && (
