@@ -733,14 +733,16 @@ export default function AdminDashboard() {
     if (!text?.trim()) return;
     try {
       const token = localStorage.getItem('swave_token');
-      await axios.put(`${API_URL}/admin/messages/${messageId}/reply?reply=${encodeURIComponent(text)}`, null, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await axios.put(`${API_URL}/admin/messages/${messageId}/reply`, 
+        { reply: text },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
       toast.success('Reply sent');
       setReplyText('');
       setSelectedMessage(null);
       loadAllData();
     } catch (error) {
+      console.error('Reply error:', error);
       toast.error('Failed to send reply');
     }
   };
