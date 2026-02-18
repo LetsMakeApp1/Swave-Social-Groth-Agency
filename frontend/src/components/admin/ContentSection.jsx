@@ -408,7 +408,14 @@ const CreatePostModal = ({
           {/* Footer */}
           <div className="sticky bottom-0 bg-swave-surface border-t border-swave-border px-6 py-4 flex justify-end gap-3">
             <Button variant="outline" onClick={onClose} className="border-swave-border">Cancel</Button>
-            <Button onClick={() => { createPost(); onClose(); }} className="bg-gradient-to-r from-swave-primary to-swave-secondary hover:opacity-90">
+            <Button 
+              onClick={async () => { 
+                const success = await createPost(); 
+                if (success) onClose(); 
+              }} 
+              className="bg-gradient-to-r from-swave-primary to-swave-secondary hover:opacity-90"
+              data-testid="create-post-submit"
+            >
               <Plus className="w-4 h-4 mr-2" />
               Create Post
             </Button>
