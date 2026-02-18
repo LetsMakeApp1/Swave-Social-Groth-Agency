@@ -722,6 +722,61 @@ async def get_support_messages(current_user: dict = Depends(get_current_user)):
     ).sort("created_at", -1).to_list(50)
     return {"messages": messages}
 
+class MessageReply(BaseModel):
+    content: str
+
+@router.post("/support/messages/{message_id}/reply")
+async def client_reply_to_message(message_id: str, reply: MessageReply, current_user: dict = Depends(get_current_user)):
+    """Client replies to a support conversation"""
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Verify message belongs to this user
+    message = await db.support_messages.find_one({"id": message_id, "user_id": current_user["id"]})
+    if not message:
+        raise HTTPException(status_code=404, detail="Message not found")
+    
+    # Create the reply object
+    reply_obj = {
+        "id": str(uuid.uuid4()),
+        "content": reply.content,
+        "sender": "client",
+        "sender_id": current_user["id"],
+        "sender_name": current_user.get("business_name") or current_user.get("email", "Client"),
+        "created_at": now
+    }
+    
+    # Update the message: push to replies array and update status back to open
+    await db.support_messages.update_one(
+        {"id": message_id},
+        {
+            "$push": {"replies": reply_obj},
+            "$set": {
+                "status": "open",  # Reopen for admin to see new reply
+                "last_reply_at": now,
+                "last_reply_by": "client"
+            }
+        }
+    )
+    
+    # Create notification for admins
+    try:
+        admins = await db.users.find({"role": "admin"}, {"id": 1}).to_list(10)
+        for admin in admins:
+            await db.notifications.insert_one({
+                "id": str(uuid.uuid4()),
+                "user_id": admin["id"],
+                "type": "client_reply",
+                "title": "New Client Reply",
+                "message": f"Client replied to: {message.get('subject')}",
+                "read": False,
+                "created_at": now,
+                "data": {"message_id": message_id}
+            })
+    except Exception as e:
+        logger.warning(f"Could not create admin notification: {e}")
+    
+    return {"status": "sent", "reply_id": reply_obj["id"]}
+
 # ============== CLIENT CONTENT ==============
 
 @router.get("/client/usage")
