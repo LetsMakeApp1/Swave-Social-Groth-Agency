@@ -1004,15 +1004,22 @@ export default function AdminDashboard() {
     try {
       const token = localStorage.getItem('swave_token');
       await axios.put(`${API_URL}/admin/invoices/${editingInvoice.id}`, {
-        amount: parseFloat(editingInvoice.amount),
+        amount: parseFloat(editingInvoice.amount) || 0,
+        subtotal: parseFloat(editingInvoice.subtotal) || parseFloat(editingInvoice.amount) || 0,
         description: editingInvoice.description,
         type: editingInvoice.type,
-        due_date: editingInvoice.due_date
+        due_date: editingInvoice.due_date,
+        status: editingInvoice.status,
+        discount_amount: parseFloat(editingInvoice.discount_amount) || 0,
+        discount_percent: parseFloat(editingInvoice.discount_percent) || 0,
+        discount_reason: editingInvoice.discount_reason || '',
+        notes: editingInvoice.notes || ''
       }, { headers: { Authorization: `Bearer ${token}` } });
       toast.success('Invoice updated');
       setEditingInvoice(null);
       loadAllData();
     } catch (error) {
+      console.error('Invoice update error:', error);
       toast.error('Failed to update invoice');
     }
   };
