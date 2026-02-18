@@ -1100,11 +1100,50 @@ export const ContentSection = ({
                   onClick={async () => {
                     try {
                       const mediaUrls = (editingPost.media_urls || []).map(m => typeof m === 'string' ? m : m.url).filter(Boolean);
-                      await axios.put(`${API_URL}/admin/content/${editingPost.id}`, { ...editingPost, media_urls: mediaUrls });
-                      toast.success('Post updated!');
-                      loadAllData();
+                      const originalPlatform = editingPost.platform;
+                      const newPlatforms = editingPost.platforms || [originalPlatform];
+                      
+                      // Update the existing post (keep original platform)
+                      await axios.put(`${API_URL}/admin/content/${editingPost.id}`, { 
+                        ...editingPost, 
+                        platform: originalPlatform,
+                        media_urls: mediaUrls 
+                      });
+                      
+                      // Create new posts for any newly added platforms
+                      const additionalPlatforms = newPlatforms.filter(p => p !== originalPlatform);
+                      let newPostsCreated = 0;
+                      
+                      for (const platform of additionalPlatforms) {
+                        try {
+                          await axios.post(`${API_URL}/admin/content`, {
+                            client_id: editingPost.client_id,
+                            title: editingPost.title,
+                            content: editingPost.content,
+                            platform: platform,
+                            status: editingPost.status || 'draft',
+                            scheduled_date: editingPost.scheduled_date || '',
+                            media_urls: mediaUrls,
+                            hashtags: editingPost.hashtags || '',
+                            cta: editingPost.cta || '',
+                            content_type: editingPost.content_type || 'image'
+                          });
+                          newPostsCreated++;
+                        } catch (err) {
+                          console.error(`Failed to create post for ${platform}:`, err);
+                        }
+                      }
+                      
+                      if (newPostsCreated > 0) {
+                        toast.success(`Post updated + ${newPostsCreated} new post(s) created for additional platforms!`);
+                      } else {
+                        toast.success('Post updated!');
+                      }
+                      
+                      await loadAllData();
                       setEditingPost(null);
                     } catch (err) {
+                      console.error('Update error:', err);
                       toast.error('Failed to update post');
                     }
                   }} 
