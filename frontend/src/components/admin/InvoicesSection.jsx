@@ -442,6 +442,7 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({ client: false, items: false });
   
   const selectedClient = clients.find(c => c.id === selectedClientId);
   const subtotal = items.reduce((sum, item) => sum + ((item.quantity || 1) * (item.rate || 0)), 0);
@@ -454,6 +455,8 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
     const newItems = [...items];
     newItems[index] = updatedItem;
     setItems(newItems);
+    // Clear items error when user makes changes
+    if (errors.items) setErrors(e => ({ ...e, items: false }));
   };
   
   const removeItem = (index) => {
@@ -462,13 +465,35 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
     }
   };
   
-  const handleSave = async () => {
-    // Validate: need client and at least one item with a valid rate
+  const validateForm = () => {
     const validItems = items.filter(item => 
       (item.service_id || item.is_custom) && item.rate > 0
     );
     
-    if (!selectedClientId || validItems.length === 0) return;
+    const newErrors = {
+      client: !selectedClientId,
+      items: validItems.length === 0
+    };
+    
+    setErrors(newErrors);
+    
+    if (newErrors.client || newErrors.items) {
+      const missing = [];
+      if (newErrors.client) missing.push('Client');
+      if (newErrors.items) missing.push('at least one service with a rate');
+      toast.error(`Please fill required fields: ${missing.join(', ')}`);
+      return false;
+    }
+    
+    return true;
+  };
+  
+  const handleSave = async () => {
+    if (!validateForm()) return;
+    
+    const validItems = items.filter(item => 
+      (item.service_id || item.is_custom) && item.rate > 0
+    );
     
     setSaving(true);
     try {
@@ -492,6 +517,7 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
       onClose();
     } catch (error) {
       console.error('Failed to create invoice:', error);
+      toast.error('Failed to create invoice. Please try again.');
     } finally {
       setSaving(false);
     }
