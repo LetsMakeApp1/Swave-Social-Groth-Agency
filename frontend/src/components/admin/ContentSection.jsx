@@ -436,7 +436,11 @@ const CreatePostModal = ({
                       return (
                         <div key={index} className="relative group">
                           {isVideo ? (
-                            <VideoThumbnail src={mediaUrl} onRemove={() => setNewPost({...newPost, media_urls: newPost.media_urls.filter((_, i) => i !== index)})} />
+                            <VideoThumbnail 
+                              src={mediaUrl} 
+                              onRemove={() => setNewPost({...newPost, media_urls: newPost.media_urls.filter((_, i) => i !== index)})} 
+                              onPreview={(url) => setVideoPreviewUrl(url)}
+                            />
                           ) : (
                             <div className="relative">
                               <img src={mediaUrl} alt="" className="w-16 h-16 object-cover rounded-lg border border-swave-border" />
@@ -456,6 +460,13 @@ const CreatePostModal = ({
               </div>
             </div>
           </div>
+          
+          {/* Video Preview Modal */}
+          <VideoPreviewModal 
+            src={videoPreviewUrl} 
+            isOpen={!!videoPreviewUrl} 
+            onClose={() => setVideoPreviewUrl(null)} 
+          />
           
           {/* Footer */}
           <div className="sticky bottom-0 bg-swave-surface border-t border-swave-border px-6 py-4 flex justify-end gap-3">
