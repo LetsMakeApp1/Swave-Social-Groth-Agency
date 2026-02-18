@@ -1,18 +1,29 @@
 // ContentSection.jsx - Content Hub for Client Dashboard
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Clock, CheckCircle2, Globe, FileText, Activity, PieChart, Calendar,
   Bell, Zap, ThumbsUp, ThumbsDown, Heart, MessageCircle, Send, Bookmark,
-  Play, Image, Eye, Loader2, ChevronRight
+  Play, Image, Eye, Loader2, ChevronRight, List, ArrowUp, ArrowDown
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { toast } from 'sonner';
 import { ContentCalendar } from './ContentCalendar';
 import { platformConfig } from './constants';
+
+// Status configuration for visual styling
+const statusConfig = {
+  draft: { bg: 'bg-gray-500/10', text: 'text-gray-400', label: 'Draft' },
+  pending_review: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending' },
+  approved: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Approved' },
+  scheduled: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Scheduled' },
+  published: { bg: 'bg-emerald-500/10', text: 'text-emerald-500', label: 'Published' },
+  revision_requested: { bg: 'bg-orange-500/10', text: 'text-orange-500', label: 'Revisions' },
+};
 
 export default function ContentSection({
   user,
@@ -32,8 +43,31 @@ export default function ContentSection({
   const [selectedPost, setSelectedPost] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [sendingFeedback, setSendingFeedback] = useState(false);
+  
+  // New state for list view filtering & sorting
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortOrder, setSortOrder] = useState('newest');
 
   const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+  
+  // Filtered and sorted posts for list view
+  const filteredPosts = useMemo(() => {
+    let result = [...contentPosts];
+    
+    // Filter by status
+    if (statusFilter !== 'all') {
+      result = result.filter(p => p.status === statusFilter);
+    }
+    
+    // Sort by date
+    result.sort((a, b) => {
+      const dateA = new Date(a.created_at || a.scheduled_date || 0);
+      const dateB = new Date(b.created_at || b.scheduled_date || 0);
+      return sortOrder === 'newest' ? dateB - dateA : dateA - dateB;
+    });
+    
+    return result;
+  }, [contentPosts, statusFilter, sortOrder]);
 
   const togglePostSelection = (postId) => {
     setSelectedPostIds(prev => 
