@@ -1,9 +1,11 @@
+import { useState, useEffect, useRef } from 'react';
 import { 
-  Inbox, MessageCircle, Copy, Send, Plus, Edit, Trash2
+  Inbox, MessageCircle, Copy, Send, Plus, Edit, Trash2, ArrowLeft, Clock, User
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
 import { Badge } from '../ui/badge';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -27,16 +29,226 @@ export const CommunicationsSection = ({
   showTemplateModal,
   setShowTemplateModal,
   WhatsAppPanel,
+  loadAllData,
 }) => {
+  const [selectedMessage, setSelectedMessage] = useState(null);
+  const [replyText, setReplyText] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
+  const messagesEndRef = useRef(null);
+  
   // Default to inbox if no valid sub-tab selected
   const currentSubTab = ['inbox', 'whatsapp', 'templates'].includes(clientDetailTab) ? clientDetailTab : 'inbox';
+
+  // Auto-scroll to bottom when viewing a thread
+  useEffect(() => {
+    if (selectedMessage && messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [selectedMessage]);
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+    
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString();
+  };
+
+  const getClientName = (userId) => {
+    const client = clients.find(c => c.id === userId);
+    return client?.business_name || client?.email || 'Unknown Client';
+  };
+
+  const handleSendReply = async () => {
+    if (!replyText.trim() || !selectedMessage) return;
+    
+    try {
+      setSendingReply(true);
+      await replyToMessage(selectedMessage.id, replyText.trim());
+      
+      toast.success('Reply sent!');
+      setReplyText('');
+      
+      // Reload data and update selected message
+      if (loadAllData) await loadAllData();
+      
+      // Find updated message
+      setTimeout(() => {
+        const updatedMsg = messages.find(m => m.id === selectedMessage.id);
+        if (updatedMsg) {
+          setSelectedMessage(updatedMsg);
+        }
+      }, 500);
+    } catch (err) {
+      toast.error('Failed to send reply');
+      console.error('Reply error:', err);
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
+  // Build conversation thread from original message + replies array
+  const buildConversation = (msg) => {
+    const clientName = getClientName(msg.user_id);
+    const thread = [{
+      id: 'original',
+      content: msg.message,
+      sender: 'client',
+      sender_name: clientName,
+      created_at: msg.created_at
+    }];
+    
+    // Add legacy admin_reply if exists and no replies array
+    if (msg.admin_reply && (!msg.replies || msg.replies.length === 0)) {
+      thread.push({
+        id: 'legacy-reply',
+        content: msg.admin_reply,
+        sender: 'admin',
+        sender_name: 'Admin',
+        created_at: msg.replied_at
+      });
+    }
+    
+    // Add all replies from the replies array
+    if (msg.replies && msg.replies.length > 0) {
+      thread.push(...msg.replies.map(r => ({
+        ...r,
+        sender_name: r.sender === 'admin' ? (r.sender_name || 'Admin') : clientName
+      })));
+    }
+    
+    return thread;
+  };
+
+  // Message Detail View - Conversation Thread
+  if (selectedMessage && currentSubTab === 'inbox') {
+    const conversation = buildConversation(selectedMessage);
+    const clientName = getClientName(selectedMessage.user_id);
+    
+    return (
+      <div className="space-y-4">
+        <Button 
+          variant="ghost" 
+          onClick={() => { setSelectedMessage(null); if (loadAllData) loadAllData(); }}
+          className="text-swave-text-muted hover:text-white"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Inbox
+        </Button>
+
+        <Card className="bg-swave-surface border-swave-border">
+          <CardHeader className="border-b border-swave-border">
+            <div className="flex items-start justify-between">
+              <div>
+                <CardTitle className="font-outfit text-lg">{selectedMessage.subject}</CardTitle>
+                <CardDescription className="flex items-center gap-2 mt-1">
+                  <User className="w-3 h-3" />
+                  {clientName}
+                  <span className="text-swave-text-muted">•</span>
+                  <Clock className="w-3 h-3" />
+                  {formatDate(selectedMessage.created_at)}
+                  {selectedMessage.category && (
+                    <Badge variant="outline" className="ml-2 text-xs">{selectedMessage.category}</Badge>
+                  )}
+                </CardDescription>
+              </div>
+              <Badge className={`${
+                selectedMessage.status === 'open' 
+                  ? 'bg-yellow-500/20 text-yellow-500 border-yellow-500/30'
+                  : selectedMessage.last_reply_by === 'client'
+                    ? 'bg-orange-500/20 text-orange-400 border-orange-500/30'
+                    : 'bg-green-500/20 text-green-400 border-green-500/30'
+              }`}>
+                {selectedMessage.last_reply_by === 'client' ? 'Client Replied' : 
+                 selectedMessage.status === 'open' ? 'Awaiting Reply' : 'Replied'}
+              </Badge>
+            </div>
+          </CardHeader>
+          
+          {/* Conversation Thread */}
+          <CardContent className="p-0">
+            <div className="max-h-[400px] overflow-y-auto p-4 space-y-3">
+              {conversation.map((msg, idx) => (
+                <div 
+                  key={msg.id || idx}
+                  className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div className={`max-w-[80%]`}>
+                    <div className={`flex items-center gap-2 mb-1 ${msg.sender === 'admin' ? 'flex-row-reverse' : ''}`}>
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                        msg.sender === 'admin' 
+                          ? 'bg-green-500/20' 
+                          : 'bg-blue-500/20'
+                      }`}>
+                        <span className={`text-xs font-semibold ${
+                          msg.sender === 'admin' ? 'text-green-400' : 'text-blue-400'
+                        }`}>
+                          {msg.sender === 'admin' ? 'A' : 'C'}
+                        </span>
+                      </div>
+                      <span className="text-xs text-swave-text-muted">{msg.sender_name}</span>
+                      <span className="text-xs text-swave-text-muted">{formatDate(msg.created_at)}</span>
+                    </div>
+                    <div className={`p-3 rounded-lg ${
+                      msg.sender === 'admin'
+                        ? 'bg-green-500/10 border border-green-500/20'
+                        : 'bg-blue-500/10 border border-blue-500/20'
+                    }`}>
+                      <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
+            
+            {/* Reply Input - Always visible */}
+            <div className="border-t border-swave-border p-4">
+              <div className="flex gap-2">
+                <Textarea
+                  placeholder="Type your reply..."
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  className="input-swave flex-1 min-h-[60px] max-h-[120px] resize-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendReply();
+                    }
+                  }}
+                  data-testid="admin-reply-input"
+                />
+                <Button
+                  onClick={handleSendReply}
+                  disabled={!replyText.trim() || sendingReply}
+                  className="bg-swave-primary hover:bg-swave-primary-glow self-end"
+                  data-testid="admin-reply-send"
+                >
+                  <Send className="w-4 h-4" />
+                </Button>
+              </div>
+              <p className="text-xs text-swave-text-muted mt-2">Press Enter to send, Shift+Enter for new line</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       {/* Sub-tabs for Communications */}
       <div className="flex flex-wrap gap-2 border-b border-swave-border pb-4">
         {[
-          { id: 'inbox', label: 'Support Inbox', icon: Inbox, count: messages.filter(m => m.status === 'open').length },
+          { id: 'inbox', label: 'Support Inbox', icon: Inbox, count: messages.filter(m => m.status === 'open' || m.last_reply_by === 'client').length },
           { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, count: 0 },
           { id: 'templates', label: 'Templates', icon: Copy, count: templates.length },
         ].map((tab) => (
@@ -50,16 +262,16 @@ export const CommunicationsSection = ({
             <tab.icon className="w-4 h-4 mr-2" />
             {tab.label}
             {tab.count > 0 && (
-              <span className="ml-2 bg-white/20 px-1.5 py-0.5 rounded text-xs">{tab.count}</span>
+              <Badge className="ml-2 bg-red-500 text-white text-xs">{tab.count}</Badge>
             )}
           </Button>
         ))}
       </div>
 
-      {/* Support Inbox Sub-tab */}
+      {/* Support Inbox */}
       {currentSubTab === 'inbox' && (
         <div className="space-y-4">
-          {/* Stats */}
+          {/* Stats Row */}
           <div className="grid grid-cols-3 gap-4">
             <Card className="bg-swave-surface border-swave-border">
               <CardContent className="p-4 text-center">
@@ -69,129 +281,78 @@ export const CommunicationsSection = ({
             </Card>
             <Card className="bg-swave-surface border-swave-border">
               <CardContent className="p-4 text-center">
-                <p className="text-2xl font-bold text-yellow-500">{messages.filter(m => m.status === 'open').length}</p>
-                <p className="text-xs text-swave-text-muted">Awaiting Reply</p>
+                <p className="text-2xl font-bold text-yellow-500">
+                  {messages.filter(m => m.status === 'open' || m.last_reply_by === 'client').length}
+                </p>
+                <p className="text-xs text-swave-text-muted">Need Response</p>
               </CardContent>
             </Card>
             <Card className="bg-swave-surface border-swave-border">
               <CardContent className="p-4 text-center">
-                <p className="text-2xl font-bold text-green-500">{messages.filter(m => m.status === 'replied').length}</p>
-                <p className="text-xs text-swave-text-muted">Replied</p>
+                <p className="text-2xl font-bold text-green-500">{messages.filter(m => m.status === 'replied' && m.last_reply_by !== 'client').length}</p>
+                <p className="text-xs text-swave-text-muted">Resolved</p>
               </CardContent>
             </Card>
           </div>
-
+          
           {/* Messages List */}
           <Card className="bg-swave-surface border-swave-border">
-            <CardHeader>
-              <CardTitle className="font-outfit text-base flex items-center gap-2">
-                <Inbox className="w-5 h-5 text-blue-400" />
+            <CardHeader className="border-b border-swave-border">
+              <CardTitle className="text-lg font-outfit flex items-center gap-2">
+                <Inbox className="w-5 h-5" />
                 Client Support Messages
               </CardTitle>
-              <CardDescription>Support requests from your clients</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-4">
               {messages.length > 0 ? (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {messages.map((msg) => {
-                    const client = clients.find(c => c.email === msg.user_email || c.id === msg.client_id);
-                    const clientName = msg.business_name || client?.business_name || msg.user_email?.split('@')[0] || 'Client';
-                    const avatarInitial = clientName.charAt(0).toUpperCase();
+                    const clientName = getClientName(msg.user_id);
+                    const needsResponse = msg.status === 'open' || msg.last_reply_by === 'client';
                     
                     return (
                       <div 
                         key={msg.id} 
-                        className={`p-4 rounded-lg border ${msg.status === 'open' ? 'border-yellow-500/30 bg-yellow-500/5' : 'border-swave-border bg-swave-bg'}`}
+                        className={`p-4 rounded-lg border cursor-pointer transition-all hover:border-swave-primary/50 ${
+                          needsResponse
+                            ? 'bg-yellow-500/5 border-yellow-500/30' 
+                            : 'bg-swave-bg border-swave-border'
+                        }`}
+                        onClick={() => setSelectedMessage(msg)}
+                        data-testid={`admin-message-${msg.id}`}
                       >
-                        <div className="flex items-start gap-3 mb-3">
-                          <div className="w-10 h-10 rounded-full bg-swave-primary/20 flex items-center justify-center flex-shrink-0">
-                            <span className="text-sm font-semibold text-swave-primary">{avatarInitial}</span>
-                          </div>
+                        <div className="flex items-start justify-between gap-3">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="font-semibold">{clientName}</p>
-                                <p className="text-xs text-swave-text-muted">{msg.user_email}</p>
-                              </div>
-                              <Badge variant="outline" className={`${msg.status === 'open' ? 'border-yellow-500/50 text-yellow-500' : 'border-green-500/50 text-green-500'}`}>
-                                {msg.status === 'open' ? 'Awaiting Reply' : 'Replied'}
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-semibold">{clientName}</span>
+                              <Badge className={`${
+                                msg.last_reply_by === 'client'
+                                  ? 'bg-orange-500/20 text-orange-400 border-orange-500/30'
+                                  : msg.status === 'open' 
+                                    ? 'bg-yellow-500/20 text-yellow-500 border-yellow-500/30' 
+                                    : 'bg-green-500/20 text-green-400 border-green-500/30'
+                              }`}>
+                                {msg.last_reply_by === 'client' ? 'New Reply' : 
+                                 msg.status === 'open' ? 'Awaiting Reply' : 'Replied'}
                               </Badge>
                             </div>
-                            <p className="text-sm font-medium text-swave-primary mt-1">{msg.subject}</p>
-                          </div>
-                        </div>
-                        
-                        {/* Conversation Thread */}
-                        <div className="ml-13 space-y-3">
-                          {/* Original Message */}
-                          <div className="bg-swave-surface rounded-lg p-3 border border-swave-border">
-                            <div className="flex items-center gap-2 mb-1">
-                              <div className="w-6 h-6 rounded-full bg-swave-primary/20 flex items-center justify-center">
-                                <span className="text-xs font-semibold text-swave-primary">{avatarInitial}</span>
-                              </div>
-                              <span className="text-xs font-medium">{clientName}</span>
-                              <span className="text-xs text-swave-text-muted">
-                                {new Date(msg.created_at).toLocaleString()}
-                              </span>
-                            </div>
-                            <p className="text-sm pl-8">{msg.message}</p>
-                          </div>
-                          
-                          {/* Admin Reply */}
-                          {msg.admin_reply && (
-                            <div className="bg-green-500/10 rounded-lg p-3 border border-green-500/30">
-                              <div className="flex items-center gap-2 mb-1">
-                                <div className="w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center">
-                                  <span className="text-xs font-semibold text-green-500">A</span>
-                                </div>
-                                <span className="text-xs font-medium text-green-400">Admin (You)</span>
-                                <span className="text-xs text-swave-text-muted">
-                                  {msg.replied_at ? new Date(msg.replied_at).toLocaleString() : 'Just now'}
+                            <p className="font-medium text-sm mb-1">{msg.subject}</p>
+                            <p className="text-sm text-swave-text-muted truncate">
+                              {msg.last_reply_by === 'client' && msg.replies?.length > 0
+                                ? `💬 Client: ${msg.replies[msg.replies.length - 1]?.content?.substring(0, 50)}...`
+                                : msg.message.substring(0, 60)}...
+                            </p>
+                            <div className="flex items-center gap-3 text-xs text-swave-text-muted mt-2">
+                              <span>{formatDate(msg.last_reply_at || msg.created_at)}</span>
+                              {msg.category && <Badge variant="outline" className="text-xs">{msg.category}</Badge>}
+                              {msg.replies?.length > 0 && (
+                                <span className="flex items-center gap-1">
+                                  <MessageCircle className="w-3 h-3" />
+                                  {msg.replies.length + 1} messages
                                 </span>
-                              </div>
-                              <p className="text-sm pl-8">{msg.admin_reply}</p>
+                              )}
                             </div>
-                          )}
-                          
-                          {/* Reply Input */}
-                          {msg.status === 'open' && (
-                            <div className="flex gap-2">
-                              <Input
-                                placeholder="Type your reply..."
-                                className="input-swave flex-1"
-                                id={`reply-${msg.id}`}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' && !e.shiftKey) {
-                                    e.preventDefault();
-                                    const input = document.getElementById(`reply-${msg.id}`);
-                                    if (input && input.value) {
-                                      replyToMessage(msg.id, input.value);
-                                      input.value = '';
-                                    }
-                                  }
-                                }}
-                              />
-                              <Button
-                                size="sm"
-                                className="bg-swave-primary hover:bg-swave-primary-glow"
-                                onClick={async () => {
-                                  const input = document.getElementById(`reply-${msg.id}`);
-                                  if (input && input.value) {
-                                    await replyToMessage(msg.id, input.value);
-                                    input.value = '';
-                                  }
-                                }}
-                              >
-                                <Send className="w-4 h-4" />
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                        
-                        {/* Category & Date Footer */}
-                        <div className="flex items-center justify-between text-xs text-swave-text-muted mt-3 pt-2 border-t border-swave-border/50">
-                          <span>{new Date(msg.created_at).toLocaleDateString()}</span>
-                          {msg.category && <Badge variant="outline" className="text-xs">{msg.category}</Badge>}
+                          </div>
                         </div>
                       </div>
                     );
@@ -208,144 +369,66 @@ export const CommunicationsSection = ({
           </Card>
         </div>
       )}
-
-      {/* WhatsApp Sub-tab */}
-      {currentSubTab === 'whatsapp' && (
-        <WhatsAppPanel />
-      )}
-
-      {/* Templates Sub-tab */}
+      
+      {/* WhatsApp Panel */}
+      {currentSubTab === 'whatsapp' && WhatsAppPanel && <WhatsAppPanel />}
+      
+      {/* Templates Section */}
       {currentSubTab === 'templates' && (
-        <div className="space-y-4">
-          {/* Header */}
-          <div className="flex items-center justify-between">
+        <Card className="bg-swave-surface border-swave-border">
+          <CardHeader className="flex flex-row items-center justify-between border-b border-swave-border">
             <div>
-              <h3 className="font-outfit text-lg font-semibold">Message Templates</h3>
-              <p className="text-sm text-swave-text-muted">Reusable templates for WhatsApp and emails</p>
+              <CardTitle className="text-lg font-outfit">Message Templates</CardTitle>
+              <CardDescription>Quick responses for common questions</CardDescription>
             </div>
-            <Button 
-              onClick={() => {
-                setEditingTemplate(null);
-                setNewTemplate({ name: '', category: 'welcome', content: '' });
-                setShowTemplateModal(true);
-              }}
-              className="bg-swave-primary hover:bg-swave-primary-glow"
-              data-testid="create-template-btn"
-            >
+            <Button size="sm" className="bg-swave-primary" onClick={() => setShowTemplateModal(true)}>
               <Plus className="w-4 h-4 mr-2" />
-              Create Template
+              Add Template
             </Button>
-          </div>
-
-          {/* Category Filters */}
-          <div className="flex flex-wrap gap-2">
-            {['all', 'welcome', 'follow_up', 'reminder', 'promotion', 'custom'].map((cat) => (
-              <Button
-                key={cat}
-                variant={filterStatus === cat ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setFilterStatus(cat)}
-                className={filterStatus === cat ? 'bg-swave-primary' : 'border-swave-border'}
-              >
-                {cat === 'all' ? 'All' : cat.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-              </Button>
-            ))}
-          </div>
-
-          {/* Templates Grid */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {templates
-              .filter(t => filterStatus === 'all' || t.category === filterStatus)
-              .map((template) => (
-              <Card key={template.id} className="bg-swave-surface border-swave-border hover:border-swave-primary/50 transition-colors">
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <CardTitle className="font-outfit text-sm">{template.name}</CardTitle>
-                      <Badge variant="outline" className="mt-1 text-xs capitalize">
-                        {template.category.replace('_', ' ')}
-                      </Badge>
-                    </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setEditingTemplate(template);
-                          setNewTemplate({
-                            name: template.name,
-                            category: template.category,
-                            content: template.content
-                          });
-                          setShowTemplateModal(true);
-                        }}
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={async () => {
-                          if (window.confirm('Delete this template?')) {
-                            try {
-                              await axios.delete(`${API_URL}/admin/templates/${template.id}`);
-                              setTemplates(prev => prev.filter(t => t.id !== template.id));
-                              toast.success('Template deleted');
-                            } catch (e) {
-                              toast.error('Failed to delete template');
-                            }
+          </CardHeader>
+          <CardContent className="p-4">
+            {templates.length > 0 ? (
+              <div className="grid gap-3">
+                {templates.map((template) => (
+                  <div key={template.id} className="p-4 rounded-lg bg-swave-bg border border-swave-border">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h4 className="font-medium">{template.name}</h4>
+                        <p className="text-sm text-swave-text-muted mt-1">{template.content.substring(0, 100)}...</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="ghost" onClick={() => setEditingTemplate(template)}>
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" className="text-red-400" onClick={async () => {
+                          try {
+                            const token = localStorage.getItem('swave_token');
+                            await axios.delete(`${API_URL}/admin/templates/${template.id}`, {
+                              headers: { Authorization: `Bearer ${token}` }
+                            });
+                            setTemplates(templates.filter(t => t.id !== template.id));
+                          } catch (err) {
+                            console.error('Delete template error:', err);
                           }
-                        }}
-                      >
-                        <Trash2 className="w-4 h-4 text-red-500" />
-                      </Button>
+                        }}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-swave-text-muted line-clamp-3 mb-3">
-                    {template.content}
-                  </p>
-                  {template.variables?.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {template.variables.map((v, i) => (
-                        <span key={i} className="text-xs bg-swave-primary/10 text-swave-primary px-2 py-0.5 rounded">
-                          {`{{${v}}}`}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full mt-3 border-swave-border"
-                    onClick={() => {
-                      navigator.clipboard.writeText(template.content);
-                      toast.success('Template copied to clipboard');
-                    }}
-                  >
-                    <Copy className="w-4 h-4 mr-2" />
-                    Copy Template
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          {templates.length === 0 && (
-            <Card className="bg-swave-surface border-swave-border">
-              <CardContent className="py-12 text-center">
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
                 <Copy className="w-12 h-12 mx-auto mb-4 text-swave-text-muted opacity-50" />
-                <h3 className="font-semibold mb-2">No Templates Yet</h3>
-                <p className="text-sm text-swave-text-muted mb-4">Create reusable message templates for WhatsApp and emails</p>
-                <Button onClick={() => setShowTemplateModal(true)} className="bg-swave-primary">
-                  <Plus className="w-4 h-4 mr-2" />
+                <p className="text-swave-text-muted">No templates yet</p>
+                <Button className="mt-4 bg-swave-primary" onClick={() => setShowTemplateModal(true)}>
                   Create Your First Template
                 </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
     </div>
   );
