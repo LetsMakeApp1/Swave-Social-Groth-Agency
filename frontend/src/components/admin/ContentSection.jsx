@@ -189,6 +189,8 @@ const CreatePostModal = ({
   handleMediaUpload,
   uploadingMedia
 }) => {
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState(null);
+  
   if (!isOpen) return null;
   
   return (
