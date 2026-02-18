@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Clock, CheckCircle2, Globe, FileText, Activity, PieChart, Calendar,
   Bell, Zap, ThumbsUp, ThumbsDown, Heart, MessageCircle, Send, Bookmark,
-  Play, Image, Eye, Loader2, ChevronRight, List, ArrowUp, ArrowDown
+  Play, Image, Eye, Loader2, ChevronRight, List, ArrowUp, ArrowDown, X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Badge } from '../ui/badge';
