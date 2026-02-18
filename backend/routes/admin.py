@@ -1,5 +1,5 @@
 # Admin Routes - Clients, Leads, Bookings, Team, Invoices, Settings, Storage, Notifications
-from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Request
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Request, Body
 from pydantic import BaseModel, EmailStr
 from typing import Optional, List, Dict, Any
 import uuid
