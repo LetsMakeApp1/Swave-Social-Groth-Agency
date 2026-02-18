@@ -361,6 +361,9 @@ export default function ContentSection({
                 const status = statusConfig[post.status] || statusConfig.draft;
                 const mediaUrl = post.media_urls?.[0];
                 const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
+                const isVideo = typeof mediaUrl === 'object' 
+                  ? mediaUrl?.is_video 
+                  : imageUrl?.match(/\.(mp4|mov|webm)$/i);
                 const isPending = post.status === 'pending_review';
                 
                 return (
@@ -380,8 +383,23 @@ export default function ContentSection({
                       <div className="flex items-start gap-3">
                         {/* Thumbnail */}
                         {imageUrl ? (
-                          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden bg-swave-bg flex-shrink-0">
-                            <img src={imageUrl} alt="" className="w-full h-full object-cover" />
+                          <div 
+                            className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden bg-swave-bg flex-shrink-0 relative cursor-pointer hover:ring-2 hover:ring-swave-primary transition-all"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMediaPreview({ url: imageUrl, isVideo: !!isVideo });
+                            }}
+                          >
+                            {isVideo ? (
+                              <>
+                                <video src={imageUrl} className="w-full h-full object-cover" preload="metadata" />
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/20 transition-colors">
+                                  <Play className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
+                                </div>
+                              </>
+                            ) : (
+                              <img src={imageUrl} alt="" className="w-full h-full object-cover" />
+                            )}
                           </div>
                         ) : (
                           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-swave-bg flex items-center justify-center flex-shrink-0">
