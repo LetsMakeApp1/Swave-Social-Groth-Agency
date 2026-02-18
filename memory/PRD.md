@@ -1194,4 +1194,92 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 | Reminder Banner | ✅ Working |
 
 **Test Report:** `/app/test_reports/iteration_45.json`
-4. **Rate Limits:** Adjust limits based on production traffic patterns
+
+---
+
+## Post Management Overhaul - COMPLETE ✅ (February 18, 2026)
+
+### Issues Resolved (All P0):
+
+#### Issue 1: Posts Approved by Clients Disappearing
+**Problem:** Approved posts were not visible in content views.
+
+**Solution:** Verified that the `contentFilter` default is 'all' and approved status is included in filter options. Posts with all statuses (draft, pending_review, approved, scheduled, published) now display correctly.
+
+#### Issue 2: Multi-Platform Selection in Edit Post
+**Problem:** Editing a post only allowed selecting a single platform.
+
+**Solution:**
+- Frontend edit modal already had multi-platform selection UI (Instagram, Facebook, TikTok, Twitter/X, LinkedIn, YouTube)
+- Added `platforms: Optional[List[str]]` to backend `ContentPostUpdate` model in `/app/backend/routes/admin.py`
+
+#### Issue 3: Admin Post Preview Panel
+**Problem:** Admins couldn't view posts with the same large preview as clients.
+
+**Solution:** Admin ContentSection already has a split-pane layout with list on left and preview panel on right. The preview shows: title, client, status dropdown, edit button, scheduled date, content, client feedback, and delete button.
+
+#### Issue 4: Client List View for Posts
+**Problem:** Clients only had Feed/Grid/Calendar views - no list view to see all posts at once.
+
+**Solution:**
+- Added **List** view button with `data-testid="view-mode-list"` to client ContentSection
+- Created new list view component showing ALL posts (not just pending)
+- Each post card displays: thumbnail, title, content preview, platform icon, status badge, and View button
+- Added **status filter dropdown**: All Posts, Drafts, Pending, Approved, Scheduled, Published
+- Added **sort toggle button**: Newest First / Oldest First
+- Shows post count ("8 posts")
+
+#### Issue 5: Sorting Functionality
+**Problem:** Posts were not sortable.
+
+**Solution:**
+- Admin: Sort dropdown with "Newest First", "Oldest First", "By Schedule" options
+- Client: Sort toggle button that switches between Newest First and Oldest First
+- Sorting implemented with `useMemo` in both admin and client dashboards
+
+### Files Modified
+| File | Changes |
+|------|---------|
+| `/app/backend/routes/admin.py` | Added `platforms: Optional[List[str]]` to ContentPostUpdate model |
+| `/app/frontend/src/components/client/ContentSection.jsx` | Added List view mode, status filter, sort button, filteredPosts useMemo |
+
+### Test Results - Iteration 46
+| Feature | Result |
+|---------|--------|
+| Admin list view with preview panel | ✅ PASS |
+| Admin approved posts visible | ✅ PASS |
+| Admin sorting (newest/oldest/scheduled) | ✅ PASS |
+| Admin status filter (includes approved) | ✅ PASS |
+| Admin edit modal multi-platform | ✅ PASS |
+| Client list view button | ✅ PASS |
+| Client list shows ALL posts | ✅ PASS |
+| Client status filter dropdown | ✅ PASS |
+| Client sort button | ✅ PASS |
+| Client approved posts visible | ✅ PASS |
+| Password reset link on login | ✅ PASS |
+| Password reset page loads | ✅ PASS |
+
+**Test Report:** `/app/test_reports/iteration_46.json`
+
+---
+
+## Current Backlog
+
+### P1 - Priority
+- [ ] Verify full password reset flow end-to-end (link exists, page loads - need to test full email → reset flow)
+
+### P2 - Future
+- [ ] Real social listening integration (replace mock data)
+- [ ] Enhanced AI Strategies with real data
+- [ ] Client account deletion option
+- [ ] OAuth flows for social media platforms
+- [ ] Automated weekly performance reports
+- [ ] Email status updates for upgrade/service requests
+
+---
+
+## Notes for Production Deployment
+1. **S3 Backups:** Configure AWS credentials to enable cloud backups
+2. **Sentry (Optional):** Set `SENTRY_DSN` for external error tracking
+3. **Rate Limits:** Adjust limits based on production traffic patterns
+4. **Password Reset:** Verify email delivery for reset links
