@@ -680,17 +680,27 @@ export default function AdminDashboard() {
       // Extract just the URLs from media_urls (which may be objects or strings)
       const mediaUrls = newPost.media_urls.map(m => typeof m === 'string' ? m : m.url).filter(Boolean);
       
+      const createdPosts = [];
       for (const platform of newPost.platforms) {
-        await axios.post(`${API_URL}/admin/content`, {
+        const response = await axios.post(`${API_URL}/admin/content`, {
           ...newPost,
           platform: platform,
           media_urls: mediaUrls
         }, { headers });
+        if (response.data) {
+          createdPosts.push(response.data);
+        }
       }
+      
       toast.success(`Post created for ${newPost.platforms.length} platform(s)`);
+      
+      // Reset form
       setNewPost({ client_id: '', title: '', content: '', platforms: ['instagram'], status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
       setPostValidation({ client_id: false, title: false, content: false, platforms: false });
-      loadAllData();
+      
+      // Refresh data to show new posts
+      await loadAllData();
+      
       return true; // Return true to close modal
     } catch (error) {
       console.error('Create post error:', error.response?.data || error.message);
