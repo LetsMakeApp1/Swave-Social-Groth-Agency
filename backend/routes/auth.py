@@ -439,9 +439,9 @@ async def get_me(current_user: dict = Depends(get_current_user)):
 
 @router.post("/forgot-password")
 @limiter.limit("10/minute")  # More restrictive for sensitive endpoint
-async def forgot_password(http_request: Request, request: ForgotPasswordRequest, background_tasks: BackgroundTasks):
+async def forgot_password(request: Request, body: ForgotPasswordRequest, background_tasks: BackgroundTasks):
     """Send password reset email"""
-    user = await db.users.find_one({"email": request.email})
+    user = await db.users.find_one({"email": body.email})
     
     # Always return success to prevent email enumeration
     if not user:
@@ -456,7 +456,7 @@ async def forgot_password(http_request: Request, request: ForgotPasswordRequest,
     await db.password_resets.insert_one({
         "id": str(uuid.uuid4()),
         "user_id": user["id"],
-        "email": request.email,
+        "email": body.email,
         "token": reset_token,
         "expires_at": expires_at.isoformat(),
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -470,7 +470,7 @@ async def forgot_password(http_request: Request, request: ForgotPasswordRequest,
         try:
             resend.Emails.send({
                 "from": SENDER_EMAIL,
-                "to": request.email,
+                "to": body.email,
                 "subject": "Reset Your SWAVE Password",
                 "html": f"""
                 <html><body style="font-family: sans-serif; padding: 20px; background: #1a1a2e; color: #fff;">
@@ -485,7 +485,7 @@ async def forgot_password(http_request: Request, request: ForgotPasswordRequest,
                 </body></html>
                 """
             })
-            logger.info(f"Password reset email sent to {request.email}")
+            logger.info(f"Password reset email sent to {body.email}")
         except Exception as e:
             logger.error(f"Failed to send reset email: {e}")
     
