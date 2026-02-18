@@ -48,83 +48,143 @@ const statusConfig = {
   draft: { bg: 'bg-purple-500/10', text: 'text-purple-400', label: 'Draft', icon: FileText },
 };
 
-// Invoice Line Item Component
+// Invoice Line Item Component with Custom Service Support
 const InvoiceLineItem = ({ item, index, onUpdate, onRemove, isEditable = true }) => {
   const selectedService = SERVICE_CATALOG.find(s => s.id === item.service_id);
+  const isCustom = item.service_id === 'custom' || item.is_custom;
   
   return (
-    <div className="flex flex-col sm:flex-row gap-3 p-3 bg-swave-bg rounded-lg border border-swave-border/50">
-      <div className="flex-1">
-        <Select 
-          value={item.service_id} 
-          onValueChange={(value) => {
-            const service = SERVICE_CATALOG.find(s => s.id === value);
-            onUpdate(index, { 
-              service_id: value, 
-              description: service?.name || '',
-              rate: service?.rate || 0,
-              quantity: item.quantity || 1
-            });
-          }}
-          disabled={!isEditable}
-        >
-          <SelectTrigger className="bg-swave-surface border-swave-border">
-            <SelectValue placeholder="Select service..." />
-          </SelectTrigger>
-          <SelectContent>
-            {['Subscription', 'Setup', 'Add-on', 'Campaign', 'Content', 'Other'].map(category => (
-              <div key={category}>
-                <div className="px-2 py-1.5 text-xs font-semibold text-swave-text-muted bg-swave-bg">{category}</div>
-                {SERVICE_CATALOG.filter(s => s.category === category).map(service => (
-                  <SelectItem key={service.id} value={service.id}>
-                    <div className="flex justify-between items-center w-full">
-                      <span>{service.name}</span>
-                      <span className="text-swave-text-muted ml-2">EC${service.rate}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </div>
-            ))}
-          </SelectContent>
-        </Select>
-        {selectedService && (
-          <p className="text-xs text-swave-text-muted mt-1">{selectedService.description}</p>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <div className="w-20">
-          <Label className="text-xs text-swave-text-muted">Qty</Label>
-          <Input
-            type="number"
-            min="1"
-            value={item.quantity || 1}
-            onChange={(e) => onUpdate(index, { ...item, quantity: parseInt(e.target.value) || 1 })}
-            className="bg-swave-surface border-swave-border text-center"
-            disabled={!isEditable}
-          />
-        </div>
-        <div className="w-24">
-          <Label className="text-xs text-swave-text-muted">Rate</Label>
-          <Input
-            type="number"
-            value={item.rate || 0}
-            onChange={(e) => onUpdate(index, { ...item, rate: parseFloat(e.target.value) || 0 })}
-            className="bg-swave-surface border-swave-border"
-            disabled={!isEditable}
-          />
-        </div>
-        <div className="w-24">
-          <Label className="text-xs text-swave-text-muted">Amount</Label>
-          <div className="h-9 flex items-center justify-end px-3 bg-swave-surface/50 rounded-md border border-swave-border/50 font-semibold">
-            EC${((item.quantity || 1) * (item.rate || 0)).toFixed(2)}
+    <div className="flex flex-col gap-3 p-3 bg-swave-bg rounded-lg border border-swave-border/50">
+      <div className="flex flex-col sm:flex-row gap-3">
+        {/* Service Selection or Custom Toggle */}
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <Label className="text-xs text-swave-text-muted">Service</Label>
+            <button 
+              type="button"
+              onClick={() => onUpdate(index, { 
+                ...item, 
+                is_custom: !isCustom, 
+                service_id: !isCustom ? 'custom' : '',
+                description: !isCustom ? item.description : '',
+                rate: !isCustom ? item.rate : 0
+              })}
+              className={`text-[10px] px-2 py-0.5 rounded-full transition-colors ${
+                isCustom 
+                  ? 'bg-purple-500/20 text-purple-400' 
+                  : 'bg-swave-bg border border-swave-border text-swave-text-muted hover:border-swave-primary'
+              }`}
+              disabled={!isEditable}
+            >
+              {isCustom ? '✓ Custom' : 'Custom Entry'}
+            </button>
           </div>
+          
+          {isCustom ? (
+            <Input
+              value={item.custom_name || ''}
+              onChange={(e) => onUpdate(index, { 
+                ...item, 
+                custom_name: e.target.value,
+                description: e.target.value
+              })}
+              placeholder="Enter custom service name..."
+              className="bg-swave-surface border-swave-border"
+              disabled={!isEditable}
+            />
+          ) : (
+            <Select 
+              value={item.service_id} 
+              onValueChange={(value) => {
+                const service = SERVICE_CATALOG.find(s => s.id === value);
+                onUpdate(index, { 
+                  service_id: value, 
+                  description: service?.name || '',
+                  rate: service?.rate || 0,
+                  quantity: item.quantity || 1,
+                  is_custom: value === 'custom',
+                  custom_name: ''
+                });
+              }}
+              disabled={!isEditable}
+            >
+              <SelectTrigger className="bg-swave-surface border-swave-border">
+                <SelectValue placeholder="Select service..." />
+              </SelectTrigger>
+              <SelectContent>
+                {['Subscription', 'Setup', 'Add-on', 'Campaign', 'Content', 'Other'].map(category => (
+                  <div key={category}>
+                    <div className="px-2 py-1.5 text-xs font-semibold text-swave-text-muted bg-swave-bg">{category}</div>
+                    {SERVICE_CATALOG.filter(s => s.category === category).map(service => (
+                      <SelectItem key={service.id} value={service.id}>
+                        <div className="flex justify-between items-center w-full">
+                          <span>{service.name}</span>
+                          <span className="text-swave-text-muted ml-2">EC${service.rate}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </div>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {!isCustom && selectedService && (
+            <p className="text-xs text-swave-text-muted mt-1">{selectedService.description}</p>
+          )}
         </div>
-        {isEditable && (
-          <Button variant="ghost" size="sm" onClick={() => onRemove(index)} className="text-red-500 hover:text-red-400 mt-5">
-            <Trash2 className="w-4 h-4" />
-          </Button>
-        )}
+        
+        {/* Quantity, Rate, Amount */}
+        <div className="flex items-end gap-2">
+          <div className="w-16">
+            <Label className="text-xs text-swave-text-muted">Qty</Label>
+            <Input
+              type="number"
+              min="1"
+              value={item.quantity || 1}
+              onChange={(e) => onUpdate(index, { ...item, quantity: parseInt(e.target.value) || 1 })}
+              className="bg-swave-surface border-swave-border text-center"
+              disabled={!isEditable}
+            />
+          </div>
+          <div className="w-28">
+            <Label className="text-xs text-swave-text-muted">Rate (EC$)</Label>
+            <Input
+              type="number"
+              step="0.01"
+              value={item.rate || 0}
+              onChange={(e) => onUpdate(index, { ...item, rate: parseFloat(e.target.value) || 0 })}
+              className="bg-swave-surface border-swave-border"
+              disabled={!isEditable}
+              placeholder="0.00"
+            />
+          </div>
+          <div className="w-24">
+            <Label className="text-xs text-swave-text-muted">Amount</Label>
+            <div className="h-9 flex items-center justify-end px-3 bg-swave-surface/50 rounded-md border border-swave-border/50 font-semibold">
+              EC${((item.quantity || 1) * (item.rate || 0)).toFixed(2)}
+            </div>
+          </div>
+          {isEditable && (
+            <Button variant="ghost" size="sm" onClick={() => onRemove(index)} className="text-red-500 hover:text-red-400">
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          )}
+        </div>
       </div>
+      
+      {/* Custom Description Field for Custom Services */}
+      {isCustom && (
+        <div>
+          <Label className="text-xs text-swave-text-muted">Description (optional)</Label>
+          <Input
+            value={item.custom_description || ''}
+            onChange={(e) => onUpdate(index, { ...item, custom_description: e.target.value })}
+            placeholder="Add details about this service..."
+            className="bg-swave-surface border-swave-border mt-1"
+            disabled={!isEditable}
+          />
+        </div>
+      )}
     </div>
   );
 };
