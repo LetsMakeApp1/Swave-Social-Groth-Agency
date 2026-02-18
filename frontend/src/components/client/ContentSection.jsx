@@ -776,6 +776,51 @@ export default function ContentSection({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Media Preview Modal */}
+      <AnimatePresence>
+        {mediaPreview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setMediaPreview(null)}
+          >
+            <button 
+              onClick={() => setMediaPreview(null)}
+              className="absolute top-4 right-4 text-white hover:text-gray-300 z-10"
+            >
+              <X className="w-8 h-8" />
+            </button>
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="max-w-4xl w-full max-h-[80vh]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {mediaPreview.isVideo ? (
+                <video
+                  src={mediaPreview.url}
+                  controls
+                  autoPlay
+                  className="w-full h-full max-h-[70vh] rounded-xl"
+                  style={{ objectFit: 'contain' }}
+                >
+                  Your browser does not support video playback.
+                </video>
+              ) : (
+                <img 
+                  src={mediaPreview.url} 
+                  alt="Preview" 
+                  className="w-full h-full max-h-[70vh] rounded-xl object-contain"
+                />
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
