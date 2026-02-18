@@ -1163,6 +1163,23 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 - Client notifications when admin replies
 - Admin reply endpoint fixed to properly accept body parameter
 
+
+### Fix: Invoice Discounts Not Saving
+**Problem:** Discounts were applied in UI but not saved to database.
+
+**Solution:**
+- Fixed `updateInvoice` function to send all discount fields (subtotal, discount_amount, discount_percent, discount_reason)
+- Added `subtotal` field to InvoiceUpdate model to track original price
+- Invoice now stores: subtotal (original), discount_amount, discount_percent, discount_reason, amount (final)
+- Added **audit_history** array to track all invoice changes with timestamps and who made them
+
+### Fix: Admin Message Reply Failing
+**Problem:** Reply button showed "Failed to send reply" error.
+
+**Solution:**
+- Fixed frontend to send reply in request body (`{ reply: text }`) instead of query parameter
+- Backend now properly expects `Body(..., embed=True)` for reply content
+
 | File | Changes |
 |------|---------|
 | `/app/frontend/src/components/client/ClientOnboardingForm.jsx` | Added autoComplete attributes to prevent browser autofill |
