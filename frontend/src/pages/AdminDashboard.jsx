@@ -1221,7 +1221,8 @@ export default function AdminDashboard() {
   }, [clients, searchTerm, filterStatus]);
 
   const filteredContent = useMemo(() => {
-    let result = content;
+    let result = [...content]; // Clone to avoid mutation
+    
     // Filter by client
     if (clientFilter && clientFilter !== 'all') {
       result = result.filter(p => p.client_id === clientFilter);
@@ -1237,8 +1238,25 @@ export default function AdminDashboard() {
     if (contentFilter !== 'all') {
       result = result.filter(p => p.status === contentFilter);
     }
+    
+    // Sort results
+    result.sort((a, b) => {
+      const dateA = new Date(a.created_at || a.scheduled_time || 0);
+      const dateB = new Date(b.created_at || b.scheduled_time || 0);
+      if (contentSort === 'newest') {
+        return dateB - dateA;
+      } else if (contentSort === 'oldest') {
+        return dateA - dateB;
+      } else if (contentSort === 'scheduled') {
+        const schedA = new Date(a.scheduled_time || '9999-12-31');
+        const schedB = new Date(b.scheduled_time || '9999-12-31');
+        return schedA - schedB;
+      }
+      return 0;
+    });
+    
     return result;
-  }, [content, clientFilter, searchTerm, contentFilter]);
+  }, [content, clientFilter, searchTerm, contentFilter, contentSort]);
 
   if (authLoading || loading) {
     return (
