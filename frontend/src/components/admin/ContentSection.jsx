@@ -550,6 +550,17 @@ export const ContentSection = ({
               <SelectItem value="published">Published</SelectItem>
             </SelectContent>
           </Select>
+          {/* Sort Order */}
+          <Select value={contentSort || 'newest'} onValueChange={setContentSort}>
+            <SelectTrigger className="w-36 bg-swave-bg border-swave-border">
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">Newest First</SelectItem>
+              <SelectItem value="oldest">Oldest First</SelectItem>
+              <SelectItem value="scheduled">By Schedule</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
