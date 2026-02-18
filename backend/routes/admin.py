@@ -639,17 +639,42 @@ async def get_all_support_messages(admin: dict = Depends(require_admin)):
     return {"messages": messages}
 
 @router.put("/admin/messages/{message_id}/reply")
-async def reply_to_message(message_id: str, reply: str, admin: dict = Depends(require_admin)):
-    await db.support_messages.update_one(
+async def reply_to_message(message_id: str, reply: str = Body(..., embed=True), admin: dict = Depends(require_admin)):
+    """Reply to a client support message"""
+    # Update the message with admin reply
+    result = await db.support_messages.update_one(
         {"id": message_id},
         {"$set": {
             "admin_reply": reply,
             "replied_by": admin["id"],
+            "replied_by_email": admin.get("email"),
             "replied_at": datetime.now(timezone.utc).isoformat(),
             "status": "replied"
         }}
     )
-    return {"status": "replied"}
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Message not found")
+    
+    # Get the message to notify the client
+    message = await db.support_messages.find_one({"id": message_id}, {"_id": 0})
+    if message:
+        # Create notification for the client
+        try:
+            await db.client_notifications.insert_one({
+                "id": str(uuid.uuid4()),
+                "user_id": message.get("user_id"),
+                "type": "support_reply",
+                "title": "Support Reply Received",
+                "message": f"SWAVE support replied to: {message.get('subject')}",
+                "read": False,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "data": {"message_id": message_id}
+            })
+        except Exception as e:
+            logger.warning(f"Could not create client notification: {e}")
+    
+    return {"status": "replied", "message_id": message_id}
 
 # ============== CONTENT MANAGEMENT ==============
 
