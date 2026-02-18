@@ -56,9 +56,13 @@ class ContentPostUpdate(BaseModel):
     title: Optional[str] = None
     content: Optional[str] = None
     platform: Optional[str] = None
+    platforms: Optional[List[str]] = None  # Support multi-platform posts
     scheduled_date: Optional[str] = None
     status: Optional[str] = None
     media_urls: Optional[List[str]] = None
+    hashtags: Optional[str] = None
+    cta: Optional[str] = None
+    content_type: Optional[str] = None
 
 class NotificationCreate(BaseModel):
     title: str
