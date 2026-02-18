@@ -1263,6 +1263,33 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 
 ---
 
+## Bug Fixes - February 18, 2026 (Continued)
+
+### Issue 1: Create Post Modal Closes on Validation Error
+**Problem:** When clicking "Create Post" without filling required fields, the modal would close and show a toast error. This was confusing UX.
+
+**Solution:**
+- Modified `createPost()` in `AdminDashboard.jsx` to return `true` on success and `false` on failure
+- Updated Create Post button in `ContentSection.jsx` to only call `onClose()` if `createPost()` returns true
+- Modal now stays open with validation errors highlighted, toast shows which fields are missing
+
+### Issue 2: Videos Not Playable in Post Creation
+**Problem:** Videos uploaded to posts showed a static "VIDEO" badge but couldn't be previewed to verify correct selection.
+
+**Solution:**
+- Added `VideoPreviewModal` component that displays video in a fullscreen modal with playback controls
+- Updated `VideoThumbnail` component to accept `onPreview` prop
+- When clicking a video thumbnail, opens the modal with video player
+- Play icon overlay on thumbnails indicates videos can be clicked to preview
+
+### Files Modified
+| File | Changes |
+|------|---------|
+| `/app/frontend/src/pages/AdminDashboard.jsx` | `createPost()` now returns boolean |
+| `/app/frontend/src/components/admin/ContentSection.jsx` | Added VideoPreviewModal, updated VideoThumbnail, fixed Create Post button |
+
+---
+
 ## Current Backlog
 
 ### P1 - Priority
