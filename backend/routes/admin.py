@@ -645,17 +645,34 @@ async def get_all_support_messages(admin: dict = Depends(require_admin)):
 
 @router.put("/admin/messages/{message_id}/reply")
 async def reply_to_message(message_id: str, reply: str = Body(..., embed=True), admin: dict = Depends(require_admin)):
-    """Reply to a client support message"""
-    # Update the message with admin reply
+    """Reply to a client support message - adds to conversation thread"""
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Create the reply object
+    reply_obj = {
+        "id": str(uuid.uuid4()),
+        "content": reply,
+        "sender": "admin",
+        "sender_id": admin["id"],
+        "sender_name": admin.get("business_name") or admin.get("email", "Admin"),
+        "created_at": now
+    }
+    
+    # Update the message: push to replies array and update status
     result = await db.support_messages.update_one(
         {"id": message_id},
-        {"$set": {
-            "admin_reply": reply,
-            "replied_by": admin["id"],
-            "replied_by_email": admin.get("email"),
-            "replied_at": datetime.now(timezone.utc).isoformat(),
-            "status": "replied"
-        }}
+        {
+            "$push": {"replies": reply_obj},
+            "$set": {
+                "admin_reply": reply,  # Keep for backwards compatibility
+                "replied_by": admin["id"],
+                "replied_by_email": admin.get("email"),
+                "replied_at": now,
+                "status": "replied",
+                "last_reply_at": now,
+                "last_reply_by": "admin"
+            }
+        }
     )
     
     if result.matched_count == 0:
@@ -673,7 +690,7 @@ async def reply_to_message(message_id: str, reply: str = Body(..., embed=True), 
                 "title": "Support Reply Received",
                 "message": f"SWAVE support replied to: {message.get('subject')}",
                 "read": False,
-                "created_at": datetime.now(timezone.utc).isoformat(),
+                "created_at": now,
                 "data": {"message_id": message_id}
             })
         except Exception as e:
