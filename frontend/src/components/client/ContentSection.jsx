@@ -43,6 +43,7 @@ export default function ContentSection({
   const [selectedPost, setSelectedPost] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [sendingFeedback, setSendingFeedback] = useState(false);
+  const [mediaPreview, setMediaPreview] = useState(null); // For video/image preview modal
   
   // New state for list view filtering & sorting
   const [statusFilter, setStatusFilter] = useState('all');
