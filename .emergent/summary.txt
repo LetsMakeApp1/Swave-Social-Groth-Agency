@@ -1,178 +1,228 @@
-<analysis>**original_problem_statement:** The user wants to rebuild their SWAVE Growth Operating System into a scalable, production-ready SaaS application. They have provided a comprehensive architecture specification detailing new data models, API contracts, and wireframes for both the Admin and Client dashboards. The project is being executed in phases. The immediate goal was to complete Phase 1 (Admin Dashboard Rebuild) and Phase 2 (Client Dashboard Rebuild). The user also requested the implementation of a campaign performance notifications system.
+<analysis>**original_problem_statement:** The initial goal was to rebuild the SWAVE SaaS application. This shifted to a **STABILIZATION MODE** to harden the existing codebase for launch. After a major audit, the user has been providing feedback and requesting iterative fixes and features to prepare for a v1 launch.
+
+The most recent user requests include:
+1.  **Post Management Overhaul:**
+    *   Admin post view should match the client's large preview.
+    *   Clients need a list view of their posts.
+    *   All posts (past, present, future, approved) must remain visible.
+    *   Posts should be sortable (newest to oldest).
+    *   Editing a post must allow selecting multiple platforms.
+    *   Posts approved by the client are disappearing.
+2.  **Password Reset:** All users must have a way to reset their password.
+3.  **UI/UX Fixes:** Consistent logout button placement across admin and client dashboards.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The project has completed two major phases of a full-stack rebuild.
-*   **Phase 1 (Admin Dashboard Rebuild) is complete.** This includes a new modular backend structure, a new primary dashboard UI (), dedicated sections for  and , an enhanced 7-tab  page, and an admin-facing  system with a notification bell in the header.
-*   **Phase 2 (Client Dashboard Rebuild) is complete.** The old client dashboard has been replaced with a new Growth Hub (). This new interface is driven by a dedicated backend API () and features gamification elements (streaks, achievements), data visualizations (engagement heatmap), ROI tracking, and AI-powered growth tips.
-*   **A new real-time, cross-platform notification system has been initiated.** A backend service () and a shared frontend component () have been created and integrated into the Client Dashboard header, replacing the old notification UI. A placeholder for an  component has also been created.
+The application is a full-stack SaaS platform (React, FastAPI, MongoDB) featuring a marketing questionnaire, a client dashboard, and an admin panel. Recent work has significantly improved its stability and feature set.
+
+Completed features include:
+- A comprehensive, threaded messaging system for client-admin communication.
+- Invoice editing with discount application and a financial audit trail.
+- A Skip Onboarding option for clients.
+- An Add Client feature for admins to bypass the standard onboarding flow.
+- A complete, audited, and fixed user acquisition funnel ().
+- Adaptive questions in the assessment based on the user's selected business type.
 
 **Last working item**:
-- **Last item agent was working:** The agent was building a new, unified real-time notification system. This involved creating the backend service (), the shared frontend  component, and integrating it into the . The agent had just invoked the testing agent to validate this new system.
-- **Status:** IN PROGRESS
-- **Agent Testing Done:** Y
-- **Which testing method agent to use?** NA (Agent needs to review the pending test report from )
-- **User Testing Done:** N
+-   **Last item agent was working:** The agent was in the middle of a major overhaul of the post management system based on a batch of user requests. The immediate last action was editing the Edit Post modal in  to allow for multiple platform selection, which was only one part of the larger task.
+-   **Status:** IN PROGRESS
+-   **Agent Testing Done:** N
+-   **Which testing method agent to use?** frontend testing agent (To test the entire content section overhaul for both admin and client).
+-   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: Resend Domain Verification Failure** (Priority: P0 - BLOCKER)
--   **Issue 2: Full Automation Rules Engine Implementation** (Priority: P1)
--   **Issue 3: Enhanced Analytics Dashboard Implementation** (Priority: P2)
+-   **Issue 1: Posts approved by clients are disappearing from view (P0)**
+-   **Issue 2: Editing a post does not allow for multiple platforms to be selected (P0)**
+-   **Issue 3: Admins cannot view posts with the same large preview as clients (P0)**
+-   **Issue 4: Clients do not have a list view of their posts (P0)**
+-   **Issue 5: Posts are not sortable (P0)**
+-   **Issue 6: A full password reset flow is not implemented or verified (P1)**
 
 **Issues Detail:**
--   **Issue 1: Resend Domain Verification Failure**
-    -   **Attempted fixes:** None. This is a persistent environmental issue requiring user intervention.
-    -   **Next debug checklist:** The agent **MUST** immediately inform the user that their sending domain () is not verified in their Resend account. This is a P0 blocker that renders all email-dependent features (welcome emails, password resets, performance reports, email automations) completely non-functional. The user must log in to  to verify their domain or provide a new, verified sender email.
-    -   **Why fix this issue and what will be achieved with the fix?** Unblocks all email functionality, which is a core part of the application for both client communication and admin alerts.
-    -   **Status:** BLOCKED
-    -   **Is recurring issue?** Y
-    -   **Should Test frontend/backend/both after fix?** backend
-    -   **Blocked on other issue:** User action required.
--   **Issue 2: Full Automation Rules Engine Implementation**
-    -   **Attempted fixes:** A foundational system exists, and a new notification service has been created.
+-   **Issue 1: Posts approved by clients are disappearing from view (P0)**
+    -   **Attempted fixes:** The agent started modifying the  logic in  to change how posts are filtered by status but did not complete or test the fix. The current filter likely removes posts with approved status from the default view.
     -   **Next debug checklist:**
-        1.  Integrate the automation engine in  with the new notification service in .
-        2.  Implement additional action types in , such as  (which will be blocked by Issue 1), , and .
-        3.  Create a scheduled background task (using APScheduler) to periodically run the automation rules engine.
-    -   **Why fix this issue and what will be achieved with the fix?** It will enable proactive, automated workflows like sending churn-risk alerts, upgrade suggestions, and billing reminders, a core value proposition of the SWAVE platform.
+        1.  Examine  logic in .
+        2.  Ensure the default filter is 'all' or that the 'approved' status is included in the main view.
+        3.  Apply the same logic to the client-side post view.
+        4.  Create a test case where a client approves a post and verify it remains visible to both admin and client.
+    -   **Why fix this issue and what will be achieved with the fix?** This is a critical bug. Clients and admins lose visibility of approved work, breaking the content management workflow.
     -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** backend
-    -   **Blocked on other issue:** None (though email actions are blocked by Issue 1).
--   **Issue 3: Enhanced Analytics Dashboard Implementation**
-    -   **Attempted fixes:** A placeholder component  has been created.
-    -   **Next debug checklist:**
-        1.  Design and build the UI for the enhanced analytics dashboard within the placeholder component.
-        2.  Create the necessary backend API endpoints to supply data for engagement charts and trend visualizations.
-        3.  Integrate the component into the Admin and/or Client dashboards where appropriate.
-    -   **Why fix this issue and what will be achieved with the fix?** It will provide users with powerful data visualization tools to understand campaign performance and ROI.
-    -   **Status:** NOT STARTED
-    -   **Is recurring issue?** N
     -   **Should Test frontend/backend/both after fix?** both
-    -   **Blocked on other issue:** None.
+-   **Issue 2: Editing a post does not allow for multiple platforms to be selected (P0)**
+    -   **Attempted fixes:** The agent modified the Edit Post modal in  to use a multi-select component for platforms.
+    -   **Next debug checklist:**
+        1.  Verify the  state is correctly updated when multiple platforms are selected in the UI.
+        2.  Check the  function to ensure it sends the array of platforms to the backend.
+        3.  Test the feature by editing a post, adding multiple platforms, saving, and then re-opening the edit modal to see if the selections persisted.
+    -   **Why fix this issue and what will be achieved with the fix?** The current implementation limits marketing campaigns to a single platform per post, which is a major functional limitation.
+    -   **Status:** IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?** frontend
+-   **Issue 3: Admins cannot view posts with the same large preview as clients (P0)**
+    -   **Attempted fixes:** The agent added a split-pane layout to  to create a preview panel.
+    -   **Next debug checklist:**
+        1.  Complete the implementation of the preview panel, ensuring it displays the selected post's details (image, caption, etc.).
+        2.  Wire up the  state to update when a post is clicked in the list view.
+        3.  Style the preview panel to match the client's view for consistency.
+    -   **Why fix this issue and what will be achieved with the fix?** This will improve the admin's workflow, allowing them to review posts exactly as the client sees them without extra clicks.
+    -   **Status:** IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?** frontend
+-   **Issue 4: Clients do not have a list view of their posts (P0)**
+    -   **Attempted fixes:** None yet. The focus was on the admin view.
+    -   **Next debug checklist:**
+        1.  Create a new view/mode within the client's content section ( or a sub-component).
+        2.  Implement a toggle between the current calendar/card view and a new list view.
+        3.  The list view should display key post details (thumbnail, title, status, date) and be sortable.
+    -   **Why fix this issue and what will be achieved with the fix?** This provides clients with a more scannable and organized way to see all their past and upcoming content.
+    -   **Status:** NOT STARTED
+    -   **Should Test frontend/backend/both after fix?** frontend
+-   **Issue 5: Posts are not sortable (P0)**
+    -   **Attempted fixes:** The agent added state (, ) to  and passed props to . A UI dropdown for sorting was also added.
+    -   **Next debug checklist:**
+        1.  Implement the sorting logic within the  memoized calculation in .
+        2.  Ensure the  function correctly orders posts by date (newest to oldest by default).
+        3.  Connect the  handler of the sort dropdown to .
+    -   **Why fix this issue and what will be achieved with the fix?** Sorting is a basic requirement for managing a list of content, making it easier for admins to find recent posts.
+    -   **Status:** IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?** frontend
+-   **Issue 6: A full password reset flow is not implemented or verified (P1)**
+    -   **Attempted fixes:** The agent identified that  and the backend endpoint  exist. No end-to-end testing was performed.
+    -   **Next debug checklist:**
+        1.  Add a Forgot Password? link to .
+        2.  Test the full flow: user requests reset, receives email (mocked or real), clicks link, enters new password on  page.
+        3.  Verify the backend correctly updates the user's password hash.
+        4.  Ensure the reset token is single-use and expires.
+    -   **Why fix this issue and what will be achieved with the fix?** This is a fundamental feature for any application with user accounts, ensuring users can regain access if they lose their password.
+    -   **Status:** NOT STARTED
+    -   **Should Test frontend/backend/both after fix?** both
 
 **In progress Task List**:
--   **Task 1: Analyze Test Report and Finalize Notification System** (Priority: P0)
-    -   **Where to resume:** Read the test report at  to identify any issues found by the testing agent regarding the new .
-    -   **What will be achieved with this?** A stable, tested, and working real-time notification system that can be used by other parts of the application, like the automation engine.
+-   **Task 1: Complete Post Management Overhaul (P0)**
+    -   **Where to resume:**  and .
+    -   **What will be achieved with this?** A fully functional, user-friendly content management system for both admins and clients, resolving all post-related issues.
     -   **Status:** IN PROGRESS
     -   **Should Test frontend/backend/both after fix?** both
     -   **Blocked on something:** None.
 
 **Upcoming and Future Tasks**
 *   **Upcoming Tasks:**
-    *   **(P1) Verify Feature Porting:** Systematically test and confirm that all pre-rebuild features are still functional after the major refactor. This includes the emoji picker, scroll-to-top fix, client content filter, AI functions in the edit post modal, and client deletion.
-*   **Future Tasks:**
-    *   **(P2)** Implement real social listening to replace the current mock data generator.
-    *   **(P2)** Enhance the AI Strategies feature with real data.
-    *   **(P2)** Implement a password reset via email flow (blocked by Resend issue).
-    -   **(P2)** Add an option for clients to delete their own accounts.
+    *   (P1) Implement and test the full password reset flow.
+*   **Future Tasks (Post-Launch / v1.1):**
+    *   Implement real social listening to replace mock data.
+    *   Enhance the AI Strategies feature with real data.
+    *   Add an option for clients to delete their own accounts.
+    *   Implement OAuth flows for social media platforms.
+    *   Create and send automated weekly performance reports to clients.
+    *   Add automatic email status updates for upgrade/service requests.
 
 **Completed work in this session**
--   **Admin Dashboard (Phase 1) Completion:**
-    -   Implemented the **Campaigns & Automations** admin sections.
-    -   Built and integrated the **Enhanced Client Profile** page with a 7-tab interface.
-    -   Implemented the **Campaign Performance Notifications** system for admins.
--   **Client Dashboard (Phase 2) Completion:**
-    -   Built the new **Growth Hub UI**, featuring gamification, an engagement heatmap, and AI-powered tips.
-    -   Created and integrated the **Growth Hub Backend API** to provide persistent data for streaks, achievements, and stats.
--   **Notification System Foundation:**
-    -   Created the backend service () and shared frontend component ().
-    -   Integrated the new  into the client dashboard header.
+- **Persistent Messaging System:** Implemented a threaded messaging view for clients () and fixed admin reply functionality.
+- **Invoice Discount & Audit Trail:** Fixed invoice updates to correctly save discounts and added a  array to the invoice document for financial tracking.
+- **Mobile UI/UX Consistency:** Placed logout buttons consistently in the header for mobile views on both admin and client dashboards.
+- **Admin Communications Tab:** Added a dedicated tab to the admin sidebar to make support messages easy to find.
+- **Bug Fix: Onboarding Autofill:** Prevented browser autofill from populating sensitive credential fields in the onboarding form.
+- **Bug Fix: Add Client Admin Feature:** Resolved errors and streamlined the admin Add Client flow.
+- **Client Skip Onboarding Button:** Added a button allowing clients to skip onboarding and access the dashboard immediately.
+- **Assessment Funnel Hardening:** Fixed critical API endpoint mismatches, pre-populated registration/onboarding forms with assessment data, and implemented adaptive questions.
+- **Comprehensive Audit:** Performed a detailed audit of the  funnel, identifying numerous bugs and data continuity gaps that were subsequently fixed.
 
 **Earlier issues found/mentioned but not fixed**
--   The critical **Resend domain verification issue** is a recurring P0 blocker that prevents all email functionality from working. This has been mentioned in previous forks but requires immediate user notification and action.
+- All issues are captured in the All Pending/In progress Issue list section above.
 
 **Known issue recurrence from previous fork**
--   **Resend email sending issues:** An issue related to Resend configuration has occurred in previous forks. The current unverified domain is a continuation of this.
--   **Recurrence count:** 4
--   **Status:** BLOCKED
+- None.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **SaaS Re-architecture:** A planned, phased rebuild of the application towards a scalable, API-driven design.
--   **Gamification:** Using streaks, achievements, and milestones to drive user engagement in the client dashboard.
--   **Real-time Notifications:** Building a centralized system for delivering both admin and client-facing notifications.
--   **Automation Engine:** A rules-based system for triggering actions based on application events and data.
+-   **React State Management for Complex UI:** Using ,  for client-side filtering and sorting of content in .
+-   **Conditional Rendering:** Used extensively to create adaptive questions in the assessment and to show/hide UI elements like the onboarding banner.
+-   **Component-Based Architecture:** Features like messaging and post management are encapsulated in dedicated React components (, ).
+-   **Financial Data Integrity:** Added a  array to the  MongoDB collection to create an immutable audit log for any changes (e.g., applying a discount).
+-   **Password Reset Flow:** Involves generating a secure, single-use token, sending it via email, and providing an interface for the user to update their password.
 
 **key DB schema**
--   The core schemas are in .
--   New schemas for , , and  have been defined implicitly within their respective route files (, ) and should be centralized in .
+-   ** collection:** A  array has been added to each document. Each entry in the array is an object with a ,  (e.g., Discount applied), and . The  field was also added to distinguish from the final .
+-   ** collection:** The  field has been added to differentiate users created by an admin from those who go through the standard flow.
 
 **changes in tech stack**
--   None.
+- None in this session.
 
 **All files of reference**
-*   **/app/memory/PRD.md**: The source of truth for all features and architecture.
-*   **/app/test_reports/iteration_36.json**: The latest test report that needs to be reviewed.
-*   **/app/backend/routes/automations.py**: The target for implementing the full rules engine.
-*   **/app/backend/routes/push_notifications.py**: The new real-time notification service.
-*   **/app/frontend/src/components/shared/NotificationCenter.jsx**: The new shared notification UI component.
-*   **/app/backend/.env**: Contains the  that is causing the email blockage.
+*   **For pending post-management tasks:**
+    *   
+    *   
+    *   
+*   **For password reset task:**
+    *   
+    *   
+    *   
 
 **Areas that need refactoring**:
--   The Pydantic models for new features (, , ) are currently defined within their route files. They should be moved to  to maintain a clean and centralized data model structure.
+- None identified.
 
 **key api endpoints**
-*   : Provides all data for the client Growth Hub (streaks, achievements, stats, heatmap).
-*   : Gets admin-facing notifications for campaigns.
-*   : Triggers on-demand performance analysis for a campaign.
-*   : Gets all notifications for a specific user (client or admin).
-*   : Marks a user's notifications as read.
+*   : Creates a new client, skipping the onboarding flow.
+*   : Updated to accept discount information and log changes to invoice history.
+*   : Fixed to accept reply content in the request body.
+*   : Allows a client to skip the onboarding checklist.
+*   : Fetches a client's message history.
+*   : Initiates the password reset flow.
+*   : Completes the password reset flow with a new password.
 
 **Critical Info for New Agent**
-*   **Address the Blocker First:** Your absolute first priority is to use  to inform the user about the **Resend domain verification failure**. This is a P0 blocker preventing ALL email functionality and requires their immediate action.
-*   **Review the Latest Test Report:** Before writing any code, you must read the test report at  to see the results of the last test run on the new notification system and address any discovered issues.
-*   **Complete the Automation Engine:** The main task is to complete the automation rules engine. This means connecting it to the new notification system and implementing a scheduled job to run it.
-*   **Refactor Models:** As you work, move the new Pydantic models for , , and  from the route files into the central  file to improve code organization.
+*   **PRIORITIZE POST MANAGEMENT:** Your immediate task is to complete the post management overhaul. The user has requested several related features and bug fixes. Much of the groundwork (state, UI components) has been laid, but the logic needs to be completed and tested end-to-end. Refer to the All Pending/In progress Issue list for a detailed checklist.
+*   **VERIFY PASSWORD RESET:** After fixing the post management issues, implement and test the full password reset flow. The frontend page and backend endpoint exist but are not linked or verified.
+*   **Incremental Work:** The agent was in the middle of a large set of changes when the fork was requested. Review the recent edits in  and  to understand the current state before continuing.
 
 **documents and test reports created in this job**
-*   
-*   
-*   
-*   
-*   
-*   
+*   /app/test_reports/iteration_45.json
+*   /app/test_reports/iteration_44.json
+*   /app/backend/tests/test_assessment_flow.py
+*   /app/memory/PRD.md (Updated)
 
 **Last 10 User Messages and any pending HUMAN messages**
-10. : User approved moving forward after the Growth Hub backend was completed.
-9. **Agent:** Proposed building the full automation engine, push notifications, and an enhanced analytics dashboard.
-8. : User approved the start of the Client Dashboard rebuild.
-7. **Agent:** Finished the Client Profile and Campaign Notifications, completing Phase 1.
-6. : User approved continuing after the Campaigns & Automations sections were built.
-5. **Agent:** Finished implementing Campaigns and Automations UI.
-4. : User approved the agent's plan to build out the remaining admin sections.
-3. **Agent:** Proposed a plan to the user, starting with the client profile and campaigns.
-2. : User gave the agent autonomy to decide the implementation order.
-1. **Agent:** Used  to present the plan after the initial handoff.
+1.  **User:** Reports issues with invoice discounts not saving and admin message replies failing. **(RESOLVED)**
+2.  **User:** Creates a feature request for a persistent, threaded messaging system for clients. **(RESOLVED)**
+3.  **User:** Reports inconsistent logout button placement on mobile vs. desktop for admin and client. **(RESOLVED)**
+4.  **User:** Reports that support messages sent by clients are not visible to the admin. **(RESOLVED)**
+5.  **User:** Requests the ability to make minor edits to invoices, such as adding a discount. **(RESOLVED)**
+6.  **User:** Reports three issues: a client-side skip button is needed for onboarding, the Add Client admin button gives an error, and sensitive credentials are being autofilled in the onboarding form. **(RESOLVED)**
+7.  **User:** Reports a file upload bug for the logo in brand assets and requests a minimal Add Client feature for admins. **(RESOLVED)**
+8.  **Agent:** Finishes the assessment flow fixes and provides a summary. **(Handled)**
+9.  **User:** Provides detailed requirements for fixing the assessment flow, adding adaptive questions, and personalizing results. **(RESOLVED)**
+10. **Agent:** Provides a comprehensive audit of the  flow, identifying several critical bugs. **(Handled)**
 
 **Project Health Check:**
 *   **Broken:**
-    *   **All Email Functionality:** All features relying on email (welcome messages, reports, password reset, email automations) are completely broken due to an unverified sender domain in Resend.
+    *   **Post Management:** Several key features are half-implemented or buggy (filtering, sorting, editing, preview).
+    *   **Password Reset:** The flow is incomplete and not accessible to users.
 *   **Mocked:**
-    *   **Social Listening Data:** This feature still relies on a mock data generator.
+    *   Social Listening Data
+    *   AI Strategies Data
 
 **3rd Party Integrations**
-*   **Stripe (Payments):** Active (Test Mode).
-*   **PayPal (Payments):** Active (Sandbox Mode).
-*   **Resend (Email):** **BROKEN**.
-*   **Twilio (WhatsApp):** Active.
-*   **OpenAI GPT-5.2 (Text Generation):** Active, uses **Emergent LLM Key**.
-*   **APScheduler (Background Tasks):** Active.
+*   **Backblaze B2:** (Database Backups via )
+*   **Stripe:** (Payments, Test Mode)
+*   **PayPal:** (Payments, Sandbox Mode)
+*   **Resend:** (Email)
+*   **Twilio:** (WhatsApp)
+*   **OpenAI GPT-5.2:** (Text Generation, uses **Emergent LLM Key**)
+*   **APScheduler:** (Background Tasks)
+*    (Rate Limiting)
 
 **Testing status**
--   **Testing agent used after significant changes:** YES. The agent has used the testing agent frequently after each major feature implementation. The last run created .
+-   **Testing agent used after significant changes:** YES. However, the most recent changes to the post management system have **NOT** been tested.
 -   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** Yes, the testing agent has created and maintained backend and frontend test suites in  and .
--   **Known regressions:** None confirmed, but the risk is high due to the ongoing refactor. A full verification pass of old features is on the upcoming task list.
+-   **Test files created:** []
+-   **Known regressions:** Posts approved by clients are now disappearing, which is a regression from previous states.
 
 **Credentials to test flow:**
 *   **Admin User:**  / 
 *   **Client User:**  / 
 
 **What agent forgot to execute**
--   The agent has consistently failed to notify the user about the critical **Resend domain verification issue**, which is a recurring P0 blocker. This communication is essential as it requires user action to resolve.
--   The Pydantic models for new features were created in route files instead of the central . This needs refactoring.</analysis>
+- The agent started the large task of overhauling the post management system but did not complete it before the session ended. Key pieces like client-side list view, full implementation of sorting, and end-to-end testing of all changes are still pending.
+- The password reset flow was identified as a need and the existing files were located, but the implementation (linking from login, testing the flow) was not started.</analysis>
