@@ -3,6 +3,7 @@ import { Toaster } from "./components/ui/sonner";
 import ScrollToTop from "./components/ScrollToTop";
 import ErrorBoundary from "./components/ErrorBoundary";
 import HomePage from "./pages/HomePage";
+import ServicesPage from "./pages/ServicesPage";
 import BookCallPage from "./pages/BookCallPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import OnboardingSuccessPage from "./pages/OnboardingSuccessPage";
