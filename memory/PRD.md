@@ -1290,9 +1290,43 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 
 ---
 
+## Invoice Validation Fix - COMPLETE ✅ (February 25, 2026)
+
+### Issue: Invoice Creation Modal Closes on Validation Error
+**Problem:** When trying to create an invoice without filling required fields, the modal would close and display an error toast, causing users to lose all entered data.
+
+**Solution:**
+- Added `toast` import from sonner for error notifications
+- Enhanced client selection dropdown with red border and inline error message when validation fails
+- Added inline error banner for services/items section
+- Updated save button to not be disabled by validation state (allows clicking to show errors)
+- Validation now prevents save and shows inline errors without closing the modal
+- Error messages clear as user corrects the fields
+
+### Files Modified
+| File | Changes |
+|------|---------|
+| `/app/frontend/src/components/admin/InvoicesSection.jsx` | Added toast import, inline validation errors with visual indicators |
+
+### Test Results - Iteration 47
+| Feature | Result |
+|---------|--------|
+| Modal stays open on validation failure | ✅ PASS |
+| Inline error for missing client | ✅ PASS |
+| Inline error for missing services | ✅ PASS |
+| Toast notification displays required fields | ✅ PASS |
+| Client error clears on selection | ✅ PASS |
+| Items error clears on service selection | ✅ PASS |
+| Invoice creates with valid data | ✅ PASS |
+
+**Test Report:** `/app/test_reports/iteration_47.json`
+
+---
+
 ## Current Backlog
 
 ### P1 - Priority
+- [x] ~~Invoice creation modal validation~~ ✅ COMPLETE
 - [ ] Verify full password reset flow end-to-end (link exists, page loads - need to test full email → reset flow)
 
 ### P2 - Future
