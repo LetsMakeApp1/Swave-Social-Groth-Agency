@@ -12,6 +12,7 @@ import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { DatePicker } from '../ui/date-picker';
+import { toast } from 'sonner';
 
 // SWAVE Logo
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
@@ -560,8 +561,21 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
           <div className="grid md:grid-cols-2 gap-4">
             <div>
               <Label className="text-sm font-medium">Client *</Label>
-              <Select value={selectedClientId} onValueChange={setSelectedClientId}>
-                <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+              <Select 
+                value={selectedClientId} 
+                onValueChange={(value) => {
+                  setSelectedClientId(value);
+                  if (errors.client) setErrors(e => ({ ...e, client: false }));
+                }}
+              >
+                <SelectTrigger 
+                  className={`bg-swave-bg mt-1 ${
+                    errors.client 
+                      ? 'border-red-500 ring-1 ring-red-500' 
+                      : 'border-swave-border'
+                  }`}
+                  data-testid="invoice-client-select"
+                >
                   <SelectValue placeholder="Select a client..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -575,7 +589,13 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
                   ))}
                 </SelectContent>
               </Select>
-              {selectedClient && (
+              {errors.client && (
+                <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  Please select a client
+                </p>
+              )}
+              {selectedClient && !errors.client && (
                 <p className="text-xs text-swave-text-muted mt-1">{selectedClient.email}</p>
               )}
             </div>
@@ -595,12 +615,18 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
           {/* Line Items */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <Label className="text-sm font-medium">Services & Items</Label>
+              <Label className="text-sm font-medium">Services & Items *</Label>
               <Button variant="outline" size="sm" onClick={addItem} className="border-swave-border">
                 <Plus className="w-4 h-4 mr-1" />
                 Add Item
               </Button>
             </div>
+            {errors.items && (
+              <div className="mb-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg flex items-center gap-2 text-red-400 text-sm">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>Please add at least one service with a valid rate (greater than $0)</span>
+              </div>
+            )}
             <div className="space-y-3">
               {items.map((item, index) => (
                 <InvoiceLineItem
