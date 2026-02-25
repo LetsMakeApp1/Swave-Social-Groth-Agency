@@ -668,13 +668,14 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
         
         {/* Footer */}
         <div className="sticky bottom-0 bg-swave-surface border-t border-swave-border px-6 py-4 flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose} className="border-swave-border">
+          <Button variant="outline" onClick={onClose} className="border-swave-border" data-testid="invoice-cancel-btn">
             Cancel
           </Button>
           <Button 
             onClick={handleSave}
-            disabled={!selectedClientId || subtotal === 0 || saving}
+            disabled={saving}
             className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+            data-testid="invoice-save-btn"
           >
             {saving ? (
               <>
