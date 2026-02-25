@@ -43,6 +43,9 @@ function App() {
               <Routes>
                 {/* Public Routes */}
                 <Route path="/" element={<HomePage />} />
+                {/* Services Pages */}
+                <Route path="/services" element={<ServicesPage />} />
+                <Route path="/services/:serviceId" element={<ServicesPage />} />
                 {/* Legacy quiz routes - redirect to assessment */}
                 <Route path="/quiz" element={<Navigate to="/assessment" replace />} />
                 <Route path="/quiz/edit" element={<Navigate to="/assessment" replace />} />
