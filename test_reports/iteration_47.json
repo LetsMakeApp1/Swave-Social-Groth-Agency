@@ -1,0 +1,56 @@
+{
+  "summary": "Tested invoice creation modal validation fix. ALL TESTS PASSED. The modal now stays open when validation fails, displays inline error messages with red borders, shows toast notifications listing required fields, and errors clear when user corrects the input.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    ".screenshots/invoice_modal_empty.png",
+    ".screenshots/invoice_validation_errors.png",
+    ".screenshots/invoice_client_selected.png",
+    ".screenshots/invoice_service_selected.png",
+    ".screenshots/invoice_final_state.png"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend-only testing)",
+    "frontend": "100%"
+  },
+  "test_credentials": {
+    "Admin": "admin@swave.com / demoadmin"
+  },
+  "seed_data_creation": "",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Invoice validation fix verified and working. Modal stays open on validation failure, inline errors shown, toast notifications work.",
+  "features_verified": {
+    "modal_stays_open_on_validation_failure": "PASS - Modal does NOT close when validation fails",
+    "inline_error_for_missing_client": "PASS - 'Please select a client' message shown with red border on client select field",
+    "inline_error_for_missing_services": "PASS - 'Please add at least one service with a valid rate (greater than $0)' shown in red box",
+    "toast_notification_displays_required_fields": "PASS - Toast shows 'Please fill required fields: Client, at least one service with a rate'",
+    "client_error_clears_on_selection": "PASS - Client error disappears when user selects a client",
+    "items_error_clears_on_service_selection": "PASS - Items error disappears when user adds a service with valid rate",
+    "invoice_creates_with_valid_data": "PASS - Invoice created successfully with client and service selected, modal closed"
+  },
+  "tested_flows": {
+    "empty_form_submission": {
+      "steps": "Opened modal, clicked 'Create & Send Invoice' without filling any fields",
+      "result": "Modal stayed open, both client and items errors displayed, toast notification shown"
+    },
+    "partial_form_correction": {
+      "steps": "Selected client, verified client error cleared, items error remained visible",
+      "result": "Client error cleared, items error still shown as expected"
+    },
+    "complete_form_submission": {
+      "steps": "Selected client, selected 'Starter Plan - Monthly' service (EC$150), clicked save",
+      "result": "Invoice created successfully, modal closed, redirect to billing section"
+    }
+  }
+}
