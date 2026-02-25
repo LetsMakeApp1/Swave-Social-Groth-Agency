@@ -6,7 +6,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-posts-fix.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-payment-polish.preview.emergentagent.com')
 
 class TestPaymentEndpoints:
     """Test payment-related API endpoints"""
@@ -149,7 +149,7 @@ class TestPaymentEndpoints:
             f"{BASE_URL}/api/payments/invoice-checkout",
             json={
                 "invoice_id": pending_invoice["id"],
-                "origin_url": "https://swave-posts-fix.preview.emergentagent.com"
+                "origin_url": "https://swave-payment-polish.preview.emergentagent.com"
             },
             headers=self.client_headers
         )
