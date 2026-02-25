@@ -1290,36 +1290,74 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 
 ---
 
-## Invoice Validation Fix - COMPLETE ✅ (February 25, 2026)
+## Homepage & Public Funnel Restructure - COMPLETE ✅ (February 25, 2026)
 
-### Issue: Invoice Creation Modal Closes on Validation Error
-**Problem:** When trying to create an invoice without filling required fields, the modal would close and display an error toast, causing users to lose all entered data.
+### Overview
+Completely rebuilt the SWAVE homepage and public-facing funnel to align with a solution-first, strategy-led conversion model.
 
-**Solution:**
-- Added `toast` import from sonner for error notifications
-- Enhanced client selection dropdown with red border and inline error message when validation fails
-- Added inline error banner for services/items section
-- Updated save button to not be disabled by validation state (allows clicking to show errors)
-- Validation now prevents save and shows inline errors without closing the modal
-- Error messages clear as user corrects the fields
+### New Homepage Structure (7 Sections)
 
-### Files Modified
-| File | Changes |
-|------|---------|
-| `/app/frontend/src/components/admin/InvoicesSection.jsx` | Added toast import, inline validation errors with visual indicators |
+| Section | Content |
+|---------|---------|
+| **1. Hero** | Strong problem-solving headline ("Stop guessing. Start growing."), dual CTAs ("Build My Growth Plan" + "View Services") |
+| **2. Before & After Proof** | Growth chart visualization, 4 stat blocks (Reach +2900%, Engagement +4700%, Revenue +35%, Content 15x more) |
+| **3. Testimonials** | Client quotes with business type, result achieved, and star ratings. Auto-rotating carousel |
+| **4. How It Works** | 4-step process: Build Growth Plan → Receive Strategy → Review & Align → Launch & Scale |
+| **5. Services Overview** | 8 service cards in a grid, each with "Learn More" linking to dedicated service detail pages |
+| **6. Final CTA** | "Start My Growth Plan" + "Book a Call" buttons |
+| **7. Footer** | Navigation links, Services links, Contact info, Social icons, Legal links |
 
-### Test Results - Iteration 47
-| Feature | Result |
-|---------|--------|
-| Modal stays open on validation failure | ✅ PASS |
-| Inline error for missing client | ✅ PASS |
-| Inline error for missing services | ✅ PASS |
-| Toast notification displays required fields | ✅ PASS |
-| Client error clears on selection | ✅ PASS |
-| Items error clears on service selection | ✅ PASS |
-| Invoice creates with valid data | ✅ PASS |
+### New Public Funnel Flow
 
-**Test Report:** `/app/test_reports/iteration_47.json`
+```
+Homepage
+  ↓
+"Build My Growth Plan" CTA
+  ↓
+/assessment (Growth Assessment Questionnaire)
+  ↓
+/assessment/results/:resultId (Results Page)
+  ↓
+Choose:
+  • "Email Me This Plan"
+  • "Book Strategy Call"  
+  • "Start Now"
+```
+
+### New Routes Added
+
+| Route | Page | Description |
+|-------|------|-------------|
+| `/services` | ServicesPage | Services overview (defaults to first service) |
+| `/services/:serviceId` | ServicesPage | Detailed service page with features, pricing, platforms |
+
+### Services Pages Available
+
+1. `/services/social_management` - Social Media Management
+2. `/services/content_creation` - Content Creation
+3. `/services/website_development` - Website Development
+4. `/services/app_development` - App Development
+5. `/services/paid_advertising` - Paid Advertising
+6. `/services/brand_strategy` - Brand Strategy
+7. `/services/video_production` - Video Production
+8. `/services/analytics_reporting` - Analytics & Reporting
+
+### Files Created/Modified
+
+| File | Action | Description |
+|------|--------|-------------|
+| `/app/frontend/src/pages/HomePage.jsx` | REWRITTEN | Complete homepage rebuild with 7 sections |
+| `/app/frontend/src/pages/ServicesPage.jsx` | NEW | Dedicated service detail pages |
+| `/app/frontend/src/App.js` | MODIFIED | Added `/services` and `/services/:serviceId` routes |
+
+### Confirmation: No Existing Logic Broken
+
+- ✅ Assessment flow still works (`/assessment` → `/assessment/results/:resultId`)
+- ✅ Authentication routes preserved (`/login`, `/register`, `/forgot-password`)
+- ✅ Client dashboard routes preserved (`/app/dashboard`, `/app/onboarding`)
+- ✅ Admin dashboard routes preserved (`/admin/*`)
+- ✅ Book call route preserved (`/book-call`)
+- ✅ Legacy redirects still work (`/quiz` → `/assessment`)
 
 ---
 
@@ -1327,7 +1365,8 @@ Added `BUSINESS_TYPE_RESULTS_COPY` with personalized:
 
 ### P1 - Priority
 - [x] ~~Invoice creation modal validation~~ ✅ COMPLETE
-- [ ] Verify full password reset flow end-to-end (link exists, page loads - need to test full email → reset flow)
+- [x] ~~Homepage & public funnel restructure~~ ✅ COMPLETE
+- [ ] Verify full password reset flow end-to-end (email delivery → reset)
 
 ### P2 - Future
 - [ ] Real social listening integration (replace mock data)
