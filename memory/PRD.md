@@ -1489,12 +1489,78 @@ Plan       ↓          ↓
 
 ---
 
+## Phase 3: Admin Client Control + Rate Card Authority - COMPLETE ✅ (February 26, 2026)
+
+### Overview
+Implemented admin operational flexibility and centralized pricing authority for stable production launch.
+
+### 1. Admin "Add Client" Feature (Enhanced)
+
+**Location:** `/admin/clients` → "Add Client" button
+
+**New Form Fields:**
+| Field | Type | Description |
+|-------|------|-------------|
+| Name | Text | Contact name |
+| Email * | Email | Client email (required) |
+| Phone | Text | Phone number |
+| Business Name * | Text | Business name (required) |
+| Business Type | Select | service, ecommerce, local, creator, startup, agency, other |
+| Tier | Select | starter, growth, scale |
+| Assigned Services | Multi-select | Services from Rate Card (with pricing shown) |
+| Subscription Status | Select | Pending (payment required) / Active (ready to go) |
+| Skip Onboarding | Checkbox | If checked, client accesses dashboard immediately |
+
+**When Created:**
+- User record created with assigned services
+- If "Skip Onboarding" checked: `onboarding_status = "skipped"`, client sees banner encouraging onboarding
+
+### 2. Rate Card as System Authority
+
+**Location:** `/admin/settings/rate-card`
+
+**Editable Sections:**
+- Tier Bundles (Starter/Growth/Scale) - Monthly cost, Setup cost, Posts/month
+- Individual Services - Name, Description, Category, Setup cost, Monthly cost
+- Upgrade Pricing - Auto-calculated from tier differences
+
+**All pricing reads from rate card:**
+- Assessment results, Services page, Invoice generation, Admin views
+
+### New API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/rate-card/` | GET/PUT | Full rate card CRUD |
+| `/api/rate-card/services` | GET/POST | Services CRUD |
+| `/api/rate-card/services/{id}` | PUT/DELETE | Individual service CRUD |
+| `/api/rate-card/tiers/{id}` | PUT | Update tier pricing |
+
+### Files Created/Modified
+
+| File | Action |
+|------|--------|
+| `/app/backend/routes/rate_card.py` | NEW |
+| `/app/backend/routes/admin.py` | MODIFIED (AdminClientCreate) |
+| `/app/frontend/src/components/admin/ClientsSection.jsx` | MODIFIED (Add Client form) |
+| `/app/frontend/src/components/admin/SettingsSection.jsx` | MODIFIED (RateCardEditor) |
+| `/app/frontend/src/pages/ServicesPage.jsx` | MODIFIED (reads from API) |
+
+### Production Safety Rules Followed
+
+- ✅ No automation, AI, new subscription models, or upsell triggers added
+- ✅ Assessment scoring unchanged
+- ✅ Only pricing centralization + manual admin control
+
+---
+
 ## Current Backlog
 
 ### P1 - Priority
 - [x] ~~Invoice creation modal validation~~ ✅ COMPLETE
 - [x] ~~Homepage & public funnel restructure~~ ✅ COMPLETE
 - [x] ~~Strategy-led conversion engine~~ ✅ COMPLETE
+- [x] ~~Admin client control + Rate card authority~~ ✅ COMPLETE
 - [ ] Verify full password reset flow end-to-end (email delivery → reset)
 
 ### P2 - Future
@@ -1513,3 +1579,4 @@ Plan       ↓          ↓
 3. **Rate Limits:** Adjust limits based on production traffic patterns
 4. **Password Reset:** Verify email delivery for reset links
 5. **Strategy Call Reminders:** Ensure APScheduler is running to process scheduled reminders
+6. **Rate Card:** Initialize rate card on first launch (auto-creates defaults)
