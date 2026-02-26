@@ -495,7 +495,7 @@ export default function ServicesPage() {
               >
                 <h2 className="font-outfit text-2xl font-bold mb-6">What's Included</h2>
                 <ul className="space-y-3">
-                  {service.features.map((feature, i) => (
+                  {(service?.features || []).map((feature, i) => (
                     <li key={i} className="flex items-start gap-3">
                       <CheckCircle2 className="w-5 h-5 text-swave-success flex-shrink-0 mt-0.5" />
                       <span className="text-swave-text-body">{feature}</span>
@@ -507,7 +507,7 @@ export default function ServicesPage() {
                 <div className="mt-6 pt-6 border-t border-swave-border/30">
                   <h3 className="text-sm font-medium text-swave-text-muted mb-3">Platforms</h3>
                   <div className="flex flex-wrap gap-2">
-                    {service.platforms.map((platform, i) => (
+                    {(service?.platforms || []).map((platform, i) => (
                       <span key={i} className="text-xs px-3 py-1 rounded-full bg-swave-primary/10 text-swave-primary">
                         {platform}
                       </span>
@@ -525,7 +525,7 @@ export default function ServicesPage() {
               >
                 <h2 className="font-outfit text-2xl font-bold mb-6">Pricing</h2>
                 <div className="space-y-4">
-                  {service.pricing.map((tier, i) => (
+                  {(service?.pricing || []).map((tier, i) => (
                     <div 
                       key={i} 
                       className={`p-4 rounded-lg border transition-all cursor-pointer hover:border-swave-primary/50 ${
