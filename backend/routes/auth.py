@@ -287,6 +287,10 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
         "created_at": now,
         # Assessment linkage
         "assessment_id": user_data.assessment_id,
+        # Strategy call requirement (for "Start Now" users)
+        "requires_strategy_call": user_data.requires_strategy_call,
+        "strategy_call_completed": False,
+        "service_activation_approved": not user_data.requires_strategy_call,  # If no call required, auto-approve
         # Onboarding Status (quiz_started → quiz_completed → call_requested → converted → onboarding_complete)
         "onboarding_status": "converted",  # New users start as converted (they registered)
         "onboarding_complete": False,
