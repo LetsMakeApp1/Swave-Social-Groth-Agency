@@ -258,13 +258,51 @@ export default function ServicesPage() {
   const [searchParams] = useSearchParams();
   const { isAuthenticated, user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [services, setServices] = useState([]);
+  const [tiers, setTiers] = useState({});
   
+  // Fetch rate card on mount
+  useEffect(() => {
+    loadRateCard();
+  }, []);
+
+  const loadRateCard = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/rate-card/`);
+      const rateCard = res.data;
+      
+      // Convert services array to map for easier lookup
+      const servicesMap = {};
+      (rateCard.services || []).forEach(svc => {
+        if (svc.active !== false) {
+          const iconData = SERVICE_ICONS[svc.id] || SERVICE_ICONS[svc.category] || { icon: Star, color: 'from-gray-500 to-gray-400' };
+          servicesMap[svc.id] = {
+            ...svc,
+            icon: iconData.icon,
+            color: iconData.color,
+            tagline: svc.description,
+            cta: `Get ${svc.name}`
+          };
+        }
+      });
+      
+      setServices(Object.values(servicesMap));
+      setTiers(rateCard.tiers || {});
+    } catch (error) {
+      console.error('Failed to load rate card:', error);
+      // Use fallback
+      setServices(Object.values(FALLBACK_SERVICES));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Get active service from URL or default to first
   const activeServiceId = serviceId || searchParams.get('service') || 'social_management';
-  const service = SERVICES_DATA[activeServiceId] || SERVICES_DATA.social_management;
+  const service = services.find(s => s.id === activeServiceId) || services[0] || FALLBACK_SERVICES.social_management;
   
-  const servicesList = Object.values(SERVICES_DATA);
-  const currentIndex = servicesList.findIndex(s => s.id === service.id);
+  const currentIndex = services.findIndex(s => s.id === service?.id);
 
   const handleDashboardClick = () => {
     if (user?.role === 'admin') {
@@ -279,14 +317,35 @@ export default function ServicesPage() {
   };
 
   const nextService = () => {
-    const nextIndex = (currentIndex + 1) % servicesList.length;
-    navigateToService(servicesList[nextIndex].id);
+    const nextIndex = (currentIndex + 1) % services.length;
+    navigateToService(services[nextIndex]?.id);
   };
 
   const prevService = () => {
-    const prevIndex = (currentIndex - 1 + servicesList.length) % servicesList.length;
-    navigateToService(servicesList[prevIndex].id);
+    const prevIndex = (currentIndex - 1 + services.length) % services.length;
+    navigateToService(services[prevIndex]?.id);
   };
+
+  // Build pricing display from tier data
+  const getPricing = () => {
+    return Object.entries(tiers).map(([id, tier]) => ({
+      tier: tier.name,
+      price: tier.monthly_cost,
+      posts: tier.limits?.posts_per_month === -1 ? 'Unlimited' : `${tier.limits?.posts_per_month || 0} posts/mo`,
+      platforms: `${tier.limits?.platforms === -1 ? 'All' : tier.limits?.platforms || 0} platforms`
+    }));
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-swave-bg flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-swave-primary" />
+      </div>
+    );
+  }
+
+  // Get icon component
+  const ServiceIcon = service?.icon || Star;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep">
