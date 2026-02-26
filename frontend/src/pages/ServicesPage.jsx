@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import axios from 'axios';
 import { 
   ChevronRight, 
   ChevronLeft,
@@ -19,17 +20,48 @@ import {
   Phone,
   Star,
   Zap,
-  TrendingUp
+  TrendingUp,
+  Loader2
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
 
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 // Animation variants
 const fadeInUp = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
+};
+
+// Service icons mapping
+const SERVICE_ICONS = {
+  social_management: { icon: Share2, color: 'from-purple-500 to-pink-500' },
+  content_creation: { icon: Camera, color: 'from-blue-500 to-cyan-500' },
+  content: { icon: Camera, color: 'from-blue-500 to-cyan-500' },
+  website_development: { icon: Globe, color: 'from-green-500 to-emerald-500' },
+  development: { icon: Globe, color: 'from-green-500 to-emerald-500' },
+  app_development: { icon: Smartphone, color: 'from-orange-500 to-red-500' },
+  paid_advertising: { icon: Megaphone, color: 'from-yellow-500 to-orange-500' },
+  advertising: { icon: Megaphone, color: 'from-yellow-500 to-orange-500' },
+  brand_strategy: { icon: PenTool, color: 'from-indigo-500 to-purple-500' },
+  branding: { icon: PenTool, color: 'from-indigo-500 to-purple-500' },
+  video_production: { icon: Video, color: 'from-pink-500 to-rose-500' },
+  analytics_reporting: { icon: BarChart3, color: 'from-teal-500 to-cyan-500' },
+  analytics: { icon: BarChart3, color: 'from-teal-500 to-cyan-500' },
+  consulting: { icon: Zap, color: 'from-yellow-500 to-amber-500' }
+};
+
+// Fallback services data (used while rate card loads)
+const FALLBACK_SERVICES = {
+  social_management: {
+    id: 'social_management',
+    name: 'Social Media Management',
+    description: 'Consistent content & engagement across platforms',
+    features: ['Content calendar', 'Daily posting', 'Community management', 'Monthly reports'],
+    platforms: ['Instagram', 'Facebook', 'TikTok', 'LinkedIn']
+  }
 };
 
 // Full services data with details
