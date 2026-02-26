@@ -1522,6 +1522,14 @@ export default function AdminDashboard() {
             <RequestsSection />
           )}
 
+          {/* Proposals Tab */}
+          {activeTab === 'proposals' && (
+            <ProposalsSection 
+              clients={clients}
+              loadAllData={loadAllData}
+            />
+          )}
+
           {/* Team Tab */}
           {activeTab === 'team' && (
             <TeamSection
