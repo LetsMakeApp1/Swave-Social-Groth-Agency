@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { 
   DollarSign, FileText, Settings, Globe, Bell, CreditCard, Eye, Zap, Mail,
   Check, CheckCircle2, Loader2, AlertTriangle, Smartphone, PauseCircle, PlayCircle,
-  Sun, Moon, Palette, Sparkles
+  Sun, Moon, Palette, Sparkles, Plus, Trash2, Edit, Save, X, Package
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
@@ -10,11 +10,516 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Switch } from '../ui/switch';
+import { Textarea } from '../ui/textarea';
 import { DripCampaignsPanel } from './DripCampaignsPanel';
 import { EmailPreviewModal } from './EmailPreviewModal';
 import { useTheme } from '../../context/ThemeContext';
 import { toast } from 'sonner';
 import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+
+// ============== RATE CARD EDITOR COMPONENT ==============
+// System Authority for Pricing - All pricing reads from this configuration
+
+const RateCardEditor = () => {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [rateCard, setRateCard] = useState(null);
+  const [editingService, setEditingService] = useState(null);
+  const [editingTier, setEditingTier] = useState(null);
+  const [showAddService, setShowAddService] = useState(false);
+  const [newService, setNewService] = useState({
+    id: '',
+    name: '',
+    description: '',
+    category: 'social_management',
+    setup_cost: 0,
+    monthly_cost: 0,
+    is_one_time: false,
+    features: [],
+    active: true
+  });
+
+  useEffect(() => {
+    loadRateCard();
+  }, []);
+
+  const loadRateCard = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/rate-card/`);
+      setRateCard(res.data);
+    } catch (error) {
+      console.error('Failed to load rate card:', error);
+      toast.error('Failed to load rate card');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const saveRateCard = async (updates) => {
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/rate-card/`, updates, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Rate card updated');
+      loadRateCard();
+    } catch (error) {
+      console.error('Failed to save rate card:', error);
+      toast.error('Failed to save rate card');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateService = async (serviceId, updates) => {
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/rate-card/services/${serviceId}`, updates, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Service updated');
+      setEditingService(null);
+      loadRateCard();
+    } catch (error) {
+      console.error('Failed to update service:', error);
+      toast.error('Failed to update service');
+    }
+  };
+
+  const addService = async () => {
+    if (!newService.name) {
+      toast.error('Service name is required');
+      return;
+    }
+    
+    try {
+      const token = localStorage.getItem('swave_token');
+      const serviceToAdd = {
+        ...newService,
+        id: newService.id || newService.name.toLowerCase().replace(/\s+/g, '_')
+      };
+      await axios.post(`${API_URL}/rate-card/services`, serviceToAdd, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Service added');
+      setShowAddService(false);
+      setNewService({
+        id: '',
+        name: '',
+        description: '',
+        category: 'social_management',
+        setup_cost: 0,
+        monthly_cost: 0,
+        is_one_time: false,
+        features: [],
+        active: true
+      });
+      loadRateCard();
+    } catch (error) {
+      console.error('Failed to add service:', error);
+      toast.error(error.response?.data?.detail || 'Failed to add service');
+    }
+  };
+
+  const deleteService = async (serviceId) => {
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.delete(`${API_URL}/rate-card/services/${serviceId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Service deactivated');
+      loadRateCard();
+    } catch (error) {
+      console.error('Failed to delete service:', error);
+      toast.error('Failed to delete service');
+    }
+  };
+
+  const updateTier = async (tierId, updates) => {
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/rate-card/tiers/${tierId}`, updates, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Tier updated');
+      setEditingTier(null);
+      loadRateCard();
+    } catch (error) {
+      console.error('Failed to update tier:', error);
+      toast.error('Failed to update tier');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-swave-primary" />
+      </div>
+    );
+  }
+
+  const services = rateCard?.services || [];
+  const tiers = rateCard?.tiers || {};
+  const categories = [...new Set(services.map(s => s.category))];
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <Card className="bg-swave-surface border-swave-border">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="font-outfit text-lg flex items-center gap-2">
+                <Package className="w-5 h-5 text-swave-primary" />
+                Rate Card - System Pricing Authority
+              </CardTitle>
+              <CardDescription>
+                All pricing throughout the app reads from this configuration. Changes apply immediately to assessment results, services page, invoice generation, and billing.
+              </CardDescription>
+            </div>
+            <div className="text-sm text-swave-text-muted">
+              Currency: {rateCard?.currency || 'XCD'}
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* Tier Bundles */}
+      <Card className="bg-swave-surface border-swave-border">
+        <CardHeader>
+          <CardTitle className="font-outfit text-base flex items-center gap-2">
+            <DollarSign className="w-5 h-5 text-swave-secondary" />
+            Tier Bundles
+          </CardTitle>
+          <CardDescription>Monthly subscription packages with included services</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {Object.entries(tiers).map(([tierId, tier]) => (
+            <div key={tierId} className={`p-4 rounded-lg border border-swave-border ${
+              tierId === 'starter' ? 'bg-blue-500/5' : tierId === 'growth' ? 'bg-purple-500/5' : 'bg-orange-500/5'
+            }`}>
+              {editingTier === tierId ? (
+                // Edit mode
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Input
+                      value={tier.name}
+                      onChange={(e) => setRateCard({
+                        ...rateCard,
+                        tiers: { ...tiers, [tierId]: { ...tier, name: e.target.value }}
+                      })}
+                      className="bg-swave-bg border-swave-border w-48"
+                    />
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={() => updateTier(tierId, tier)}>
+                        <Save className="w-4 h-4 mr-1" /> Save
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setEditingTier(null)}>
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="grid sm:grid-cols-4 gap-3">
+                    <div>
+                      <Label className="text-xs">Monthly Cost (EC$)</Label>
+                      <Input
+                        type="number"
+                        value={tier.monthly_cost || 0}
+                        onChange={(e) => setRateCard({
+                          ...rateCard,
+                          tiers: { ...tiers, [tierId]: { ...tier, monthly_cost: parseInt(e.target.value) || 0 }}
+                        })}
+                        className="bg-swave-bg border-swave-border mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Setup Min (EC$)</Label>
+                      <Input
+                        type="number"
+                        value={tier.setup_cost_min || 0}
+                        onChange={(e) => setRateCard({
+                          ...rateCard,
+                          tiers: { ...tiers, [tierId]: { ...tier, setup_cost_min: parseInt(e.target.value) || 0 }}
+                        })}
+                        className="bg-swave-bg border-swave-border mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Setup Max (EC$)</Label>
+                      <Input
+                        type="number"
+                        value={tier.setup_cost_max || 0}
+                        onChange={(e) => setRateCard({
+                          ...rateCard,
+                          tiers: { ...tiers, [tierId]: { ...tier, setup_cost_max: parseInt(e.target.value) || 0 }}
+                        })}
+                        className="bg-swave-bg border-swave-border mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Posts/Month (-1 = unlimited)</Label>
+                      <Input
+                        type="number"
+                        value={tier.limits?.posts_per_month ?? 0}
+                        onChange={(e) => setRateCard({
+                          ...rateCard,
+                          tiers: { ...tiers, [tierId]: { ...tier, limits: { ...tier.limits, posts_per_month: parseInt(e.target.value) || 0 }}}
+                        })}
+                        className="bg-swave-bg border-swave-border mt-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                // View mode
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className={`font-semibold text-lg ${
+                      tierId === 'starter' ? 'text-blue-400' : tierId === 'growth' ? 'text-purple-400' : 'text-orange-400'
+                    }`}>
+                      {tier.name}
+                    </h3>
+                    <p className="text-sm text-swave-text-muted">{tier.description}</p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                      <p className="text-2xl font-bold">EC${tier.monthly_cost}</p>
+                      <p className="text-xs text-swave-text-muted">per month</p>
+                    </div>
+                    <div className="text-right text-sm">
+                      <p>Setup: EC${tier.setup_cost_min} - {tier.setup_cost_max}</p>
+                      <p className="text-swave-text-muted">{tier.limits?.posts_per_month === -1 ? 'Unlimited' : tier.limits?.posts_per_month} posts/mo</p>
+                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => setEditingTier(tierId)}>
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* Individual Services */}
+      <Card className="bg-swave-surface border-swave-border">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="font-outfit text-base flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-swave-cta" />
+                Individual Services
+              </CardTitle>
+              <CardDescription>One-time and monthly add-on services</CardDescription>
+            </div>
+            <Button size="sm" onClick={() => setShowAddService(true)}>
+              <Plus className="w-4 h-4 mr-1" /> Add Service
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Add Service Form */}
+          {showAddService && (
+            <div className="p-4 rounded-lg border border-swave-primary/50 bg-swave-primary/5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-medium">Add New Service</h4>
+                <Button size="sm" variant="ghost" onClick={() => setShowAddService(false)}>
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">Service Name *</Label>
+                  <Input
+                    value={newService.name}
+                    onChange={(e) => setNewService({ ...newService, name: e.target.value })}
+                    placeholder="e.g., Advanced SEO"
+                    className="bg-swave-bg border-swave-border mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Category</Label>
+                  <Select 
+                    value={newService.category}
+                    onValueChange={(v) => setNewService({ ...newService, category: v })}
+                  >
+                    <SelectTrigger className="mt-1 bg-swave-bg border-swave-border">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="social_management">Social Management</SelectItem>
+                      <SelectItem value="content">Content</SelectItem>
+                      <SelectItem value="development">Development</SelectItem>
+                      <SelectItem value="advertising">Advertising</SelectItem>
+                      <SelectItem value="branding">Branding</SelectItem>
+                      <SelectItem value="analytics">Analytics</SelectItem>
+                      <SelectItem value="consulting">Consulting</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs">Description</Label>
+                <Input
+                  value={newService.description}
+                  onChange={(e) => setNewService({ ...newService, description: e.target.value })}
+                  placeholder="Brief description"
+                  className="bg-swave-bg border-swave-border mt-1"
+                />
+              </div>
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-xs">Setup Cost (EC$)</Label>
+                  <Input
+                    type="number"
+                    value={newService.setup_cost}
+                    onChange={(e) => setNewService({ ...newService, setup_cost: parseInt(e.target.value) || 0 })}
+                    className="bg-swave-bg border-swave-border mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Monthly Cost (EC$)</Label>
+                  <Input
+                    type="number"
+                    value={newService.monthly_cost}
+                    onChange={(e) => setNewService({ ...newService, monthly_cost: parseInt(e.target.value) || 0 })}
+                    className="bg-swave-bg border-swave-border mt-1"
+                  />
+                </div>
+                <div className="flex items-end gap-2 pb-1">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newService.is_one_time}
+                      onChange={(e) => setNewService({ ...newService, is_one_time: e.target.checked })}
+                      className="rounded"
+                    />
+                    <span className="text-sm">One-time service</span>
+                  </label>
+                </div>
+              </div>
+              <Button onClick={addService} className="bg-swave-primary">
+                <Plus className="w-4 h-4 mr-1" /> Add Service
+              </Button>
+            </div>
+          )}
+
+          {/* Services List by Category */}
+          {categories.map((category) => {
+            const categoryServices = services.filter(s => s.category === category && s.active !== false);
+            if (categoryServices.length === 0) return null;
+            
+            return (
+              <div key={category}>
+                <h4 className="text-sm font-medium text-swave-text-muted mb-2 capitalize">
+                  {category.replace(/_/g, ' ')}
+                </h4>
+                <div className="space-y-2">
+                  {categoryServices.map((service) => (
+                    <div key={service.id} className="flex items-center justify-between p-3 rounded-lg bg-swave-bg border border-swave-border">
+                      {editingService === service.id ? (
+                        <div className="flex-1 grid sm:grid-cols-4 gap-2 items-center">
+                          <Input
+                            value={service.name}
+                            onChange={(e) => {
+                              const updated = services.map(s => s.id === service.id ? { ...s, name: e.target.value } : s);
+                              setRateCard({ ...rateCard, services: updated });
+                            }}
+                            className="bg-swave-surface border-swave-border text-sm"
+                          />
+                          <Input
+                            type="number"
+                            value={service.setup_cost || 0}
+                            onChange={(e) => {
+                              const updated = services.map(s => s.id === service.id ? { ...s, setup_cost: parseInt(e.target.value) || 0 } : s);
+                              setRateCard({ ...rateCard, services: updated });
+                            }}
+                            className="bg-swave-surface border-swave-border text-sm"
+                            placeholder="Setup"
+                          />
+                          <Input
+                            type="number"
+                            value={service.monthly_cost || 0}
+                            onChange={(e) => {
+                              const updated = services.map(s => s.id === service.id ? { ...s, monthly_cost: parseInt(e.target.value) || 0 } : s);
+                              setRateCard({ ...rateCard, services: updated });
+                            }}
+                            className="bg-swave-surface border-swave-border text-sm"
+                            placeholder="Monthly"
+                          />
+                          <div className="flex gap-1">
+                            <Button size="sm" onClick={() => updateService(service.id, service)}>
+                              <Save className="w-3 h-3" />
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => setEditingService(null)}>
+                              <X className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex-1">
+                            <p className="font-medium text-sm">{service.name}</p>
+                            <p className="text-xs text-swave-text-muted">{service.description}</p>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="text-right text-sm">
+                              {service.is_one_time ? (
+                                <span>EC${service.setup_cost || 0} (one-time)</span>
+                              ) : (
+                                <>
+                                  {service.setup_cost > 0 && <span className="text-swave-text-muted mr-2">Setup: EC${service.setup_cost}</span>}
+                                  <span>EC${service.monthly_cost || 0}/mo</span>
+                                </>
+                              )}
+                            </div>
+                            <Button size="sm" variant="ghost" onClick={() => setEditingService(service.id)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => deleteService(service.id)} className="text-red-400 hover:text-red-300">
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      {/* Upgrade Pricing */}
+      <Card className="bg-swave-surface border-swave-border">
+        <CardHeader>
+          <CardTitle className="font-outfit text-base flex items-center gap-2">
+            <Zap className="w-5 h-5 text-yellow-500" />
+            Upgrade Pricing
+          </CardTitle>
+          <CardDescription>Pricing for tier upgrades (auto-calculated based on tier differences)</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid sm:grid-cols-3 gap-4">
+            {Object.entries(rateCard?.upgrade_pricing || {}).map(([key, upgrade]) => (
+              <div key={key} className="p-3 rounded-lg bg-swave-bg border border-swave-border">
+                <p className="text-sm font-medium capitalize">{key.replace(/_/g, ' ')}</p>
+                <p className="text-xs text-swave-text-muted mb-2">
+                  {upgrade.from_tier} → {upgrade.to_tier}
+                </p>
+                <p className="text-lg font-bold">+EC${upgrade.monthly_difference}/mo</p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
