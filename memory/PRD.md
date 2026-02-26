@@ -1361,11 +1361,140 @@ Choose:
 
 ---
 
+## Strategy-Led Conversion Engine - COMPLETE ✅ (February 25, 2026)
+
+### Overview
+Implemented a structured post-assessment strategy model with call-based closing workflow.
+
+### 1. Results Page → "Your Growth Plan"
+
+The assessment results page was completely redesigned:
+
+| Section | Content |
+|---------|---------|
+| **A. Identified Business Gaps** | High-priority insights extracted from assessment, displayed as alert cards |
+| **B. Recommended Services** | Services from Rate Card relevant to the user, with features list |
+| **C. Expected Outcomes** | Non-promissory language about typical results (Reach, Engagement, Consistency, Efficiency) |
+| **D. Next Step Options** | Three CTAs: Email My Plan, Book Strategy Call (recommended), Start Now |
+| **Bundle & Save Options** | Shows tier bundles only if relevant to recommended services |
+
+### 2. Strategy Call Workflow
+
+**Booking Flow:**
+- Schedule call with date/time selection
+- Confirmation email sent automatically
+- Reminders scheduled: 24 hours before, 1 hour before
+
+**Admin Outcome Marking:**
+- `Approved` → Auto-generate invoice, create payment link, send onboarding invite
+- `Follow Up` → Send follow-up scheduling link, add admin reminder
+- `Not Interested` → Send thank-you email with entry-level/one-time options
+
+### 3. Start Now Flow (Self-Initiated)
+
+Users who click "Start Now" instead of booking a call:
+- Account created with `requires_strategy_call: true`
+- Login credentials sent
+- Onboarding accessible BUT dashboard shows: **"Strategy Call Required Before Activation"**
+- Service activation only happens after strategy call + admin approval
+
+### 4. Follow-Up Logic
+
+| Outcome | Actions |
+|---------|---------|
+| **Not Interested** | Thank-you email with: Starter Package option, One-time services, Callback request link |
+| **Follow Up** | Follow-up scheduling link, Admin reminder notification |
+
+### New API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/strategy-calls/schedule` | POST | Schedule a strategy call |
+| `/api/strategy-calls/{call_id}` | GET | Get call details |
+| `/api/strategy-calls/` | GET | List all calls (admin) |
+| `/api/strategy-calls/{call_id}/outcome` | POST | Set call outcome (admin) |
+| `/api/strategy-calls/{call_id}/send-reminder` | POST | Manually send reminder |
+
+### State Transition Diagram
+
+```
+Assessment Complete
+       ↓
+  Results Page ("Your Growth Plan")
+       ↓
+   ┌───┴───┬──────────┐
+   ↓       ↓          ↓
+Email   Book Call   Start Now
+Plan       ↓          ↓
+   ↓    Scheduled  Account Created
+   ↓       ↓       (requires_call: true)
+   ↓    Call Done      ↓
+   ↓       ↓       Dashboard shows
+   ↓   ┌───┴───┐   "Call Required"
+   ↓   ↓   ↓   ↓       ↓
+   ↓  ✓   →   ✗     Book Call
+   ↓ Approved Follow Not        ↓
+   ↓    ↓     Up  Interested  Scheduled
+   ↓ Invoice  ↓       ↓          ↓
+   ↓ Created Email  Thank-you  Call Done
+   ↓    ↓   Sent    Email         ↓
+   ↓ Payment  ↓       ↓      (Same flow)
+   ↓  Link  Admin     ↓
+   ↓    ↓  Reminder   ↓
+   ↓ Onboarding    [End]
+   ↓  Invite
+   ↓    ↓
+  [Active Client]
+```
+
+### Email Trigger Logic Map
+
+| Trigger | Email Sent | Content |
+|---------|------------|---------|
+| Call Scheduled | Confirmation | Date, time, what to expect |
+| 24h Before Call | Reminder | Date, time, "We'll be calling you" |
+| 1h Before Call | Reminder | Urgent reminder with call details |
+| Outcome: Approved | Onboarding Invite | Payment link, next steps, dashboard access |
+| Outcome: Follow Up | Follow-up Link | Rescheduling link, "we understand you need time" |
+| Outcome: Not Interested | Thank You | Alternative options: Starter, one-time services |
+
+### Files Created/Modified
+
+| File | Action | Description |
+|------|--------|-------------|
+| `/app/backend/routes/strategy_calls.py` | NEW | Full strategy call workflow backend |
+| `/app/backend/server.py` | MODIFIED | Added strategy_calls router |
+| `/app/backend/routes/auth.py` | MODIFIED | Added `requires_strategy_call` field to user registration |
+| `/app/frontend/src/pages/AssessmentResultsPage.jsx` | REWRITTEN | New "Your Growth Plan" page |
+| `/app/frontend/src/context/AuthContext.jsx` | MODIFIED | Register function accepts `requiresStrategyCall` param |
+| `/app/frontend/src/pages/RegisterPage.jsx` | MODIFIED | Passes `requires_strategy_call` from assessment state |
+| `/app/frontend/src/components/client/GrowthHub.jsx` | MODIFIED | Added "Strategy Call Required" action item |
+
+### Production Rules Followed
+
+- ✅ No AI automation added
+- ✅ No new upsell triggers added
+- ✅ Assessment scoring logic unchanged
+- ✅ Rate card structure unchanged
+- ✅ No new subscription engine introduced
+- ✅ Only call-based closing workflow implemented
+
+### Confirmation: No Unrelated Systems Modified
+
+- ✅ Admin dashboard unchanged
+- ✅ Content management unchanged
+- ✅ Billing/invoicing system unchanged (only auto-generation on approval added)
+- ✅ Messaging system unchanged
+- ✅ Analytics unchanged
+
+---
+
 ## Current Backlog
 
 ### P1 - Priority
 - [x] ~~Invoice creation modal validation~~ ✅ COMPLETE
 - [x] ~~Homepage & public funnel restructure~~ ✅ COMPLETE
+- [x] ~~Strategy-led conversion engine~~ ✅ COMPLETE
 - [ ] Verify full password reset flow end-to-end (email delivery → reset)
 
 ### P2 - Future
@@ -1383,3 +1512,4 @@ Choose:
 2. **Sentry (Optional):** Set `SENTRY_DSN` for external error tracking
 3. **Rate Limits:** Adjust limits based on production traffic patterns
 4. **Password Reset:** Verify email delivery for reset links
+5. **Strategy Call Reminders:** Ensure APScheduler is running to process scheduled reminders
