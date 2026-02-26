@@ -112,12 +112,10 @@ async def schedule_strategy_call(request: ScheduleCallRequest):
     # Parse the scheduled datetime
     try:
         # Combine date and time for scheduling
-        date_str = request.date  # YYYY-MM-DD
-        time_str = request.time_slot  # e.g., "10:00 AM"
-        # For reminder scheduling, we'll use the date directly
-        call_datetime_str = f"{date_str} {time_str}"
+        # date_str is YYYY-MM-DD, time_str is e.g. "10:00 AM"
+        pass  # Datetime parsing handled below for reminders
     except Exception:
-        call_datetime_str = f"{request.date} {request.time_slot}"
+        pass
     
     # Create strategy call record
     call_doc = {
