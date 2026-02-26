@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Users, Search, Filter, Eye, AlertTriangle, ChevronRight, Trash2, Loader2,
-  Instagram, Facebook, Twitter, Linkedin, Music, Share2, ExternalLink, Plus, X, Check
+  Instagram, Facebook, Twitter, Linkedin, Music, Share2, ExternalLink, Plus, X, Check,
+  Phone, Mail, Building2, CheckCircle2
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
@@ -12,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Progress } from '../ui/progress';
 import { Label } from '../ui/label';
+import { Checkbox } from '../ui/checkbox';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { ClientProfileSection } from './ClientProfileSection';
@@ -38,6 +40,7 @@ const statusConfig = {
   approved: { label: 'Approved', text: 'text-green-500', bg: 'bg-green-500/10' },
   scheduled: { label: 'Scheduled', text: 'text-blue-500', bg: 'bg-blue-500/10' },
   published: { label: 'Published', text: 'text-swave-primary', bg: 'bg-swave-primary/10' },
+  skipped: { label: 'Skipped', text: 'text-yellow-500', bg: 'bg-yellow-500/10' },
 };
 
 // Platform icons configuration
@@ -79,17 +82,59 @@ export const ClientsSection = ({
   const [deletingClient, setDeletingClient] = useState(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
   
-  // Add Client Modal State
+  // Add Client Modal State - Enhanced for Phase 3
   const [showAddClient, setShowAddClient] = useState(false);
   const [addingClient, setAddingClient] = useState(false);
+  const [availableServices, setAvailableServices] = useState([]);
+  const [loadingServices, setLoadingServices] = useState(false);
   const [newClient, setNewClient] = useState({
     email: '',
+    name: '',
     business_name: '',
+    phone: '',
     business_type: 'service',
     tier: 'starter',
+    assigned_services: [],
+    subscription_status: 'pending',
+    skip_onboarding: false,
     notes: ''
   });
   const [createdClient, setCreatedClient] = useState(null);
+
+  // Load available services from rate card
+  useEffect(() => {
+    if (showAddClient && availableServices.length === 0) {
+      loadServices();
+    }
+  }, [showAddClient]);
+
+  const loadServices = async () => {
+    setLoadingServices(true);
+    try {
+      const res = await axios.get(`${API_URL}/rate-card/services`);
+      setAvailableServices(res.data.services || []);
+    } catch (error) {
+      console.error('Failed to load services:', error);
+      // Use fallback services
+      setAvailableServices([
+        { id: 'social_management', name: 'Social Media Management', monthly_cost: 150 },
+        { id: 'content_creation', name: 'Content Creation', monthly_cost: 100 },
+        { id: 'website_rapid', name: 'Website - Rapid Launch', setup_cost: 1000, is_one_time: true },
+        { id: 'paid_ads_management', name: 'Paid Advertising', monthly_cost: 100 }
+      ]);
+    } finally {
+      setLoadingServices(false);
+    }
+  };
+
+  const toggleService = (serviceId) => {
+    setNewClient(prev => ({
+      ...prev,
+      assigned_services: prev.assigned_services.includes(serviceId)
+        ? prev.assigned_services.filter(id => id !== serviceId)
+        : [...prev.assigned_services, serviceId]
+    }));
+  };
 
   const handleAddClient = async () => {
     if (!newClient.email || !newClient.business_name) {
@@ -107,15 +152,6 @@ export const ClientsSection = ({
       setCreatedClient(response.data);
       toast.success(`${newClient.business_name} has been added`);
       
-      // Reset form but keep modal open to show credentials
-      setNewClient({
-        email: '',
-        business_name: '',
-        business_type: 'service',
-        tier: 'starter',
-        notes: ''
-      });
-      
       if (loadAllData) loadAllData();
     } catch (error) {
       console.error('Failed to add client:', error);
@@ -130,9 +166,14 @@ export const ClientsSection = ({
     setCreatedClient(null);
     setNewClient({
       email: '',
+      name: '',
       business_name: '',
+      phone: '',
       business_type: 'service',
       tier: 'starter',
+      assigned_services: [],
+      subscription_status: 'pending',
+      skip_onboarding: false,
       notes: ''
     });
   };
