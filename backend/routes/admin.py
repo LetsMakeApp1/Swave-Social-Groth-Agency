@@ -114,6 +114,12 @@ class AdminClientCreate(BaseModel):
     business_type: str  # service, ecommerce, local, creator, startup, agency, other
     tier: str = "starter"  # starter, growth, scale
     notes: Optional[str] = None
+    # New fields for Phase 3
+    name: Optional[str] = None  # Contact name
+    phone: Optional[str] = None
+    assigned_services: Optional[List[str]] = []  # Service IDs from rate card
+    subscription_status: str = "pending"  # pending, active
+    skip_onboarding: bool = False  # If true, onboarding_status = "skipped"
 
 # Default Pricing Configuration (EC$)
 DEFAULT_PRICING = {
