@@ -533,22 +533,6 @@ export const ClientsSection = ({
                     </div>
                   </div>
                 )}
-                    <div className="flex gap-3 pt-2">
-                      <Button variant="outline" onClick={closeAddClientModal} className="flex-1">
-                        Cancel
-                      </Button>
-                      <Button 
-                        onClick={handleAddClient} 
-                        disabled={addingClient}
-                        className="flex-1 bg-swave-secondary"
-                        data-testid="add-client-submit"
-                      >
-                        {addingClient ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
-                        Add Client
-                      </Button>
-                    </div>
-                  </div>
-                )}
               </CardContent>
             </Card>
           </div>
