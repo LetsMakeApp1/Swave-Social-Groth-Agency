@@ -171,14 +171,15 @@ export function AuthProvider({ children }) {
     return userData;
   };
 
-  const register = async (email, password, businessName, phone, assessmentId = null, recommendedTier = null) => {
+  const register = async (email, password, businessName, phone, assessmentId = null, recommendedTier = null, requiresStrategyCall = false) => {
     const response = await axios.post(`${API_URL}/auth/register`, {
       email,
       password,
       business_name: businessName,
       phone,
       assessment_id: assessmentId,
-      recommended_tier: recommendedTier
+      recommended_tier: recommendedTier,
+      requires_strategy_call: requiresStrategyCall
     });
     const { access_token, user: userData } = response.data;
     localStorage.setItem('swave_token', access_token);
