@@ -6,7 +6,7 @@ import {
   Calendar, BarChart3, Activity, Zap, Crown, Gift, Star,
   ArrowUpRight, ChevronRight, Heart, Eye, MessageCircle,
   Share2, Users, DollarSign, Flame, Trophy, Medal, Rocket,
-  ArrowRight, X, Phone
+  ArrowRight, X, Phone, FileText
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Badge } from '../ui/badge';
@@ -15,6 +15,7 @@ import { Button } from '../ui/button';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { API_URL, tierConfig, platformConfig } from './constants';
+import { RequestProposalButton } from '../CustomProposalModal';
 
 // Value Delivered Card
 const ValueDeliveredCard = ({ stats, tier }) => {
