@@ -567,7 +567,7 @@ export default function ServicesPage() {
             </div>
             
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {servicesList.filter(s => s.id !== service.id).slice(0, 4).map((s) => (
+              {services.filter(s => s.id !== service.id).slice(0, 4).map((s) => (
                 <motion.div
                   key={s.id}
                   whileHover={{ scale: 1.02 }}
