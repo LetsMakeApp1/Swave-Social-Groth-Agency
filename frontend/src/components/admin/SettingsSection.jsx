@@ -160,7 +160,8 @@ export const SettingsSection = ({
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'appearance', label: 'Appearance', icon: Palette },
-          { id: 'pricing', label: 'Pricing', icon: DollarSign },
+          { id: 'rate-card', label: 'Rate Card', icon: DollarSign },
+          { id: 'pricing', label: 'Legacy Pricing', icon: DollarSign },
           { id: 'posting', label: 'Posting Limits', icon: FileText },
           { id: 'system', label: 'System Rules', icon: Settings },
           { id: 'business', label: 'Business Info', icon: Globe },
@@ -182,6 +183,11 @@ export const SettingsSection = ({
           </Button>
         ))}
       </div>
+
+      {/* Rate Card Section - System Authority for Pricing */}
+      {settingsTab === 'rate-card' && (
+        <RateCardEditor />
+      )}
 
       {/* Appearance Section */}
       {settingsTab === 'appearance' && (
