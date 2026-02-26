@@ -317,10 +317,16 @@ export const ClientsSection = ({
                         <Label className="text-xs text-swave-text-muted">Tier</Label>
                         <p className="text-sm capitalize">{createdClient.tier}</p>
                       </div>
+                      {createdClient.skip_onboarding && (
+                        <div className="text-xs text-yellow-500 flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4" />
+                          Onboarding skipped - client can access dashboard immediately
+                        </div>
+                      )}
                     </div>
                     
                     <p className="text-xs text-amber-500">
-                      ⚠️ A welcome email with login details has been sent to the client.
+                      A welcome email with login details has been sent to the client.
                     </p>
                     
                     <Button onClick={closeAddClientModal} className="w-full">
@@ -328,67 +334,179 @@ export const ClientsSection = ({
                     </Button>
                   </div>
                 ) : (
-                  // Form state
-                  <div className="space-y-4">
-                    <div>
-                      <Label>Email *</Label>
-                      <Input
-                        type="email"
-                        value={newClient.email}
-                        onChange={(e) => setNewClient({...newClient, email: e.target.value})}
-                        placeholder="client@example.com"
-                        className="mt-1"
-                        data-testid="add-client-email"
-                      />
+                  // Enhanced Form - Phase 3
+                  <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+                    {/* Contact Info */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="col-span-2">
+                        <Label>Email *</Label>
+                        <div className="relative mt-1">
+                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-swave-text-muted" />
+                          <Input
+                            type="email"
+                            value={newClient.email}
+                            onChange={(e) => setNewClient({...newClient, email: e.target.value})}
+                            placeholder="client@example.com"
+                            className="pl-9"
+                            data-testid="add-client-email"
+                          />
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <Label>Contact Name</Label>
+                        <Input
+                          value={newClient.name}
+                          onChange={(e) => setNewClient({...newClient, name: e.target.value})}
+                          placeholder="John Doe"
+                          className="mt-1"
+                        />
+                      </div>
+                      
+                      <div>
+                        <Label>Phone</Label>
+                        <div className="relative mt-1">
+                          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-swave-text-muted" />
+                          <Input
+                            value={newClient.phone}
+                            onChange={(e) => setNewClient({...newClient, phone: e.target.value})}
+                            placeholder="+1 767 xxx xxxx"
+                            className="pl-9"
+                          />
+                        </div>
+                      </div>
                     </div>
                     
+                    {/* Business Info */}
                     <div>
                       <Label>Business Name *</Label>
-                      <Input
-                        value={newClient.business_name}
-                        onChange={(e) => setNewClient({...newClient, business_name: e.target.value})}
-                        placeholder="Acme Corp"
-                        className="mt-1"
-                        data-testid="add-client-business"
-                      />
+                      <div className="relative mt-1">
+                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-swave-text-muted" />
+                        <Input
+                          value={newClient.business_name}
+                          onChange={(e) => setNewClient({...newClient, business_name: e.target.value})}
+                          placeholder="Acme Corp"
+                          className="pl-9"
+                          data-testid="add-client-business"
+                        />
+                      </div>
                     </div>
                     
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label>Business Type</Label>
+                        <Select 
+                          value={newClient.business_type} 
+                          onValueChange={(v) => setNewClient({...newClient, business_type: v})}
+                        >
+                          <SelectTrigger className="mt-1">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {businessTypes.map(t => (
+                              <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      <div>
+                        <Label>Tier</Label>
+                        <Select 
+                          value={newClient.tier} 
+                          onValueChange={(v) => setNewClient({...newClient, tier: v})}
+                        >
+                          <SelectTrigger className="mt-1">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="starter">Starter</SelectItem>
+                            <SelectItem value="growth">Growth</SelectItem>
+                            <SelectItem value="scale">Scale</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    
+                    {/* Assigned Services - Multi-select from Rate Card */}
                     <div>
-                      <Label>Business Type</Label>
-                      <Select 
-                        value={newClient.business_type} 
-                        onValueChange={(v) => setNewClient({...newClient, business_type: v})}
-                      >
-                        <SelectTrigger className="mt-1">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {businessTypes.map(t => (
-                            <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                      <Label>Assigned Services</Label>
+                      <p className="text-xs text-swave-text-muted mb-2">Select services from the rate card</p>
+                      {loadingServices ? (
+                        <div className="flex items-center justify-center py-4">
+                          <Loader2 className="w-5 h-5 animate-spin text-swave-primary" />
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2 bg-swave-bg rounded-lg border border-swave-border">
+                          {availableServices.filter(s => s.active !== false).map((service) => (
+                            <label
+                              key={service.id}
+                              className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-all ${
+                                newClient.assigned_services.includes(service.id)
+                                  ? 'bg-swave-primary/20 border border-swave-primary/50'
+                                  : 'hover:bg-swave-surface border border-transparent'
+                              }`}
+                            >
+                              <Checkbox
+                                checked={newClient.assigned_services.includes(service.id)}
+                                onCheckedChange={() => toggleService(service.id)}
+                              />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-medium truncate">{service.name}</p>
+                                <p className="text-xs text-swave-text-muted">
+                                  {service.is_one_time 
+                                    ? `EC$${service.setup_cost || 0}` 
+                                    : `EC$${service.monthly_cost || 0}/mo`}
+                                </p>
+                              </div>
+                            </label>
                           ))}
-                        </SelectContent>
-                      </Select>
+                        </div>
+                      )}
+                      {newClient.assigned_services.length > 0 && (
+                        <p className="text-xs text-swave-primary mt-2">
+                          {newClient.assigned_services.length} service{newClient.assigned_services.length > 1 ? 's' : ''} selected
+                        </p>
+                      )}
                     </div>
                     
+                    {/* Subscription Status */}
                     <div>
-                      <Label>Assigned Tier</Label>
+                      <Label>Subscription Status</Label>
                       <Select 
-                        value={newClient.tier} 
-                        onValueChange={(v) => setNewClient({...newClient, tier: v})}
+                        value={newClient.subscription_status} 
+                        onValueChange={(v) => setNewClient({...newClient, subscription_status: v})}
                       >
                         <SelectTrigger className="mt-1">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="starter">Starter</SelectItem>
-                          <SelectItem value="growth">Growth</SelectItem>
-                          <SelectItem value="scale">Scale</SelectItem>
+                          <SelectItem value="pending">Pending (Payment required)</SelectItem>
+                          <SelectItem value="active">Active (Ready to go)</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     
+                    {/* Skip Onboarding Checkbox */}
+                    <div className="p-3 bg-swave-bg rounded-lg border border-swave-border">
+                      <label className="flex items-start gap-3 cursor-pointer">
+                        <Checkbox
+                          checked={newClient.skip_onboarding}
+                          onCheckedChange={(checked) => setNewClient({...newClient, skip_onboarding: checked})}
+                          className="mt-0.5"
+                        />
+                        <div>
+                          <p className="font-medium text-sm">Skip Onboarding</p>
+                          <p className="text-xs text-swave-text-muted">
+                            Client can access dashboard immediately. They&apos;ll see a banner encouraging them to complete onboarding.
+                          </p>
+                        </div>
+                      </label>
+                    </div>
+                    
+                    {/* Notes */}
                     <div>
-                      <Label>Notes (Admin only)</Label>
+                      <Label>Admin Notes</Label>
                       <Textarea
                         value={newClient.notes}
                         onChange={(e) => setNewClient({...newClient, notes: e.target.value})}
@@ -398,6 +516,23 @@ export const ClientsSection = ({
                       />
                     </div>
                     
+                    {/* Actions */}
+                    <div className="flex gap-3 pt-2 sticky bottom-0 bg-swave-surface pb-2">
+                      <Button variant="outline" onClick={closeAddClientModal} className="flex-1">
+                        Cancel
+                      </Button>
+                      <Button 
+                        onClick={handleAddClient} 
+                        disabled={addingClient}
+                        className="flex-1 bg-swave-secondary"
+                        data-testid="add-client-submit"
+                      >
+                        {addingClient ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                        Add Client
+                      </Button>
+                    </div>
+                  </div>
+                )}
                     <div className="flex gap-3 pt-2">
                       <Button variant="outline" onClick={closeAddClientModal} className="flex-1">
                         Cancel
