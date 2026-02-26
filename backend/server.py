@@ -265,6 +265,7 @@ api_router.include_router(push_notifications_router)
 api_router.include_router(client_onboarding_router)
 api_router.include_router(strategy_calls_router)
 api_router.include_router(rate_card_router)
+api_router.include_router(proposals_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
