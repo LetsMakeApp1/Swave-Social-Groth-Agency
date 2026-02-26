@@ -443,15 +443,15 @@ export default function ServicesPage() {
               variants={fadeInUp}
               className="text-center md:text-left"
             >
-              <div className={`hex-soft w-20 h-20 bg-gradient-to-br ${service.color} flex items-center justify-center mb-6 mx-auto md:mx-0`}>
-                <service.icon className="w-10 h-10 text-white" />
+              <div className={`hex-soft w-20 h-20 bg-gradient-to-br ${service?.color || 'from-purple-500 to-pink-500'} flex items-center justify-center mb-6 mx-auto md:mx-0`}>
+                <ServiceIcon className="w-10 h-10 text-white" />
               </div>
               
               <h1 className="font-outfit text-4xl md:text-5xl font-bold mb-4">
-                {service.name}
+                {service?.name}
               </h1>
               <p className="text-xl text-swave-text-body mb-6 max-w-2xl">
-                {service.description}
+                {service?.description}
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
@@ -459,7 +459,7 @@ export default function ServicesPage() {
                   onClick={() => navigate('/assessment')}
                   className="btn-cta text-base"
                 >
-                  {service.cta}
+                  {service?.cta || 'Get Started'}
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
                 <Button 
