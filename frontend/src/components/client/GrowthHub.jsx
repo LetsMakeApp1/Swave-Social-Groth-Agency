@@ -377,6 +377,22 @@ export default function GrowthHub({
   const getActionItems = () => {
     const items = [];
     
+    // Check if strategy call is required (for Start Now users)
+    // This flag should be set when user registered from assessment without booking a call
+    const requiresStrategyCall = user?.requires_strategy_call && !user?.strategy_call_completed;
+    
+    if (requiresStrategyCall) {
+      items.push({
+        id: 'strategy-call-required',
+        title: 'Strategy Call Required Before Activation',
+        description: 'Book a strategy call with our team to activate your services and align on your growth goals',
+        priority: 'high',
+        icon: Phone,
+        action: () => window.location.href = '/book-call?type=strategy',
+        buttonText: 'Book Strategy Call'
+      });
+    }
+    
     // Check onboarding status
     if (!onboardingStatus?.status || onboardingStatus?.status === 'not_started') {
       items.push({
