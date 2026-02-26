@@ -57,13 +57,17 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       // Pass assessment_id if coming from assessment
+      // Set requires_strategy_call if coming from "Start Now" flow
+      const requiresStrategyCall = assessmentData.requires_strategy_call || false;
+      
       await register(
         formData.email, 
         formData.password, 
         formData.business_name, 
         formData.phone,
         assessmentData.assessment_id,
-        assessmentData.tier
+        assessmentData.tier,
+        requiresStrategyCall
       );
       toast.success('Account created! Let\'s complete your setup.');
       // If from assessment, go to onboarding; otherwise to assessment
