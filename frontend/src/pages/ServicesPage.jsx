@@ -284,12 +284,18 @@ export default function ServicesPage() {
       (rateCard.services || []).forEach(svc => {
         if (svc.active !== false) {
           const iconData = SERVICE_ICONS[svc.id] || SERVICE_ICONS[svc.category] || { icon: Star, color: 'from-gray-500 to-gray-400' };
+          // Merge with SERVICES_DATA for features/platforms/pricing if not present
+          const staticData = SERVICES_DATA[svc.id] || {};
           servicesMap[svc.id] = {
+            ...staticData,
             ...svc,
             icon: iconData.icon,
             color: iconData.color,
-            tagline: svc.description,
-            cta: `Get ${svc.name}`
+            tagline: svc.description || staticData.tagline,
+            cta: `Get ${svc.name}`,
+            features: svc.features || staticData.features || [],
+            platforms: svc.platforms || staticData.platforms || [],
+            pricing: svc.pricing || staticData.pricing || []
           };
         }
       });
