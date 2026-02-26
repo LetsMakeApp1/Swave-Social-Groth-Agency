@@ -42,7 +42,8 @@ import {
   MasterDashboard,
   CampaignsSection,
   AutomationsSection,
-  RequestsSection
+  RequestsSection,
+  ProposalsSection
 } from '../components/admin';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
