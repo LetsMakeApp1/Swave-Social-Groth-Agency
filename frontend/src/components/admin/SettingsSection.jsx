@@ -521,8 +521,6 @@ const RateCardEditor = () => {
   );
 };
 
-const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-
 // Tier Configuration
 const tierConfig = {
   starter: { label: 'Starter', color: 'text-blue-400', bg: 'bg-blue-500/10' },
