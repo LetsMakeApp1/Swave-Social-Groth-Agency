@@ -357,8 +357,9 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
     """
     Admin-only: Create a client directly (skipping assessment/onboarding flow).
     - Client can log in immediately
-    - Onboarding is skipped but not completed
-    - Client sees reminder banner on every login
+    - Supports assigned services from rate card
+    - Subscription status can be set to pending or active
+    - Skip onboarding option available
     """
     import secrets
     import string
@@ -378,11 +379,29 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
     if client_data.business_type not in valid_types:
         raise HTTPException(status_code=400, detail=f"Invalid business type. Must be one of: {valid_types}")
     
+    # Validate subscription status
+    valid_statuses = ["pending", "active"]
+    if client_data.subscription_status not in valid_statuses:
+        raise HTTPException(status_code=400, detail=f"Invalid subscription status. Must be one of: {valid_statuses}")
+    
     # Generate temporary password
     temp_password = ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(12))
     
     user_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
+    
+    # Determine onboarding status
+    onboarding_status = "skipped" if client_data.skip_onboarding else "pending"
+    
+    # Calculate service pricing if services assigned
+    assigned_services = client_data.assigned_services or []
+    service_totals = {"total_setup": 0, "total_monthly": 0}
+    if assigned_services:
+        try:
+            from routes.rate_card import calculate_total_for_services
+            service_totals = await calculate_total_for_services(assigned_services)
+        except Exception as e:
+            logger.warning(f"Could not calculate service totals: {e}")
     
     user_doc = {
         "id": user_id,
@@ -390,28 +409,41 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
         "password_hash": hash_password(temp_password),
         "business_name": client_data.business_name,
         "business_type": client_data.business_type,
+        "contact_name": client_data.name,
+        "phone": client_data.phone,
         "tier": client_data.tier,
         "role": "client",
         "is_admin": False,
         "created_at": now,
         "created_by_admin": True,
+        "created_by": admin.get("id"),
         "admin_notes": client_data.notes,
         
-        # Onboarding status - skipped but not completed
-        "onboarding_complete": False,
-        "onboarding_skipped": True,
-        "onboarding_status": "skipped",
+        # Assigned services from rate card
+        "assigned_services": assigned_services,
+        "service_setup_total": service_totals.get("total_setup", 0),
+        "service_monthly_total": service_totals.get("total_monthly", 0),
         
-        # Account is active
-        "subscription_status": "pending",
-        "organization_status": "active",
+        # Onboarding status
+        "onboarding_complete": False,
+        "onboarding_skipped": client_data.skip_onboarding,
+        "onboarding_status": onboarding_status,
+        
+        # Account status
+        "subscription_status": client_data.subscription_status,
+        "organization_status": "active" if client_data.subscription_status == "active" else "onboarding",
+        
+        # Service activation (requires strategy call if not skipping)
+        "requires_strategy_call": not client_data.skip_onboarding,
+        "strategy_call_completed": client_data.skip_onboarding,  # Skip if onboarding skipped
+        "service_activation_approved": client_data.skip_onboarding,  # Auto-approve if skipping
         
         "onboarding_checklist": {
-            "business_info": False,
+            "business_info": client_data.skip_onboarding,  # Mark as done if skipping
             "brand_assets": False,
             "social_accounts": False,
             "posting_preferences": False,
-            "plan_approved": False
+            "plan_approved": client_data.skip_onboarding
         }
     }
     
