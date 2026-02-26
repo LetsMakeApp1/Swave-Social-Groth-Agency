@@ -62,7 +62,12 @@ const FALLBACK_SERVICES = {
     name: 'Social Media Management',
     description: 'Consistent content & engagement across platforms',
     features: ['Content calendar', 'Daily posting', 'Community management', 'Monthly reports'],
-    platforms: ['Instagram', 'Facebook', 'TikTok', 'LinkedIn']
+    platforms: ['Instagram', 'Facebook', 'TikTok', 'LinkedIn'],
+    pricing: [
+      { tier: 'Starter', price: 150, posts: '8-12 posts/month', platforms: '2 platforms' },
+      { tier: 'Growth', price: 250, posts: '15-30 posts/month', platforms: '3 platforms' },
+      { tier: 'Scale', price: 400, posts: '30+ posts/month', platforms: 'Unlimited platforms' }
+    ]
   }
 };
 
