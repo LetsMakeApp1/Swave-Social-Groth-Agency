@@ -184,6 +184,7 @@ class UserCreate(BaseModel):
     tier: str = "starter"
     assessment_id: Optional[str] = None
     recommended_tier: Optional[str] = None
+    requires_strategy_call: Optional[bool] = False  # Set to True for "Start Now" users
 
 class UserLogin(BaseModel):
     email: EmailStr
