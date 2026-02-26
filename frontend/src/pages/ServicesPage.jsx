@@ -21,10 +21,12 @@ import {
   Star,
   Zap,
   TrendingUp,
-  Loader2
+  Loader2,
+  FileText
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
+import { RequestProposalButton } from '../components/CustomProposalModal';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
