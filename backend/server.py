@@ -47,6 +47,7 @@ from routes.growth_hub import router as growth_hub_router
 from routes.push_notifications import router as push_notifications_router
 from routes.client_onboarding import router as client_onboarding_router
 from routes.strategy_calls import router as strategy_calls_router
+from routes.rate_card import router as rate_card_router
 
 # Import error logger
 from middleware.error_logger import log_error, log_frontend_error, get_error_stats, init_sentry
