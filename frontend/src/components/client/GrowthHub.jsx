@@ -6,7 +6,7 @@ import {
   Calendar, BarChart3, Activity, Zap, Crown, Gift, Star,
   ArrowUpRight, ChevronRight, Heart, Eye, MessageCircle,
   Share2, Users, DollarSign, Flame, Trophy, Medal, Rocket,
-  ArrowRight, X
+  ArrowRight, X, Phone
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Badge } from '../ui/badge';
