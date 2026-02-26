@@ -525,6 +525,18 @@ export default function AssessmentResultsPage() {
                   <strong className="text-white">Note:</strong> Service activation requires a strategy call with our team to ensure we&apos;re aligned on your goals and can deliver the best results.
                 </p>
               </div>
+              
+              {/* Custom Proposal Option */}
+              <div className="mt-6 pt-6 border-t border-swave-border/30 text-center">
+                <p className="text-sm text-swave-text-muted mb-3">
+                  Need something different? Have specific requirements?
+                </p>
+                <RequestProposalButton 
+                  assessmentId={resultId}
+                  variant="outline"
+                  className="border-swave-border hover:border-swave-primary/50"
+                />
+              </div>
             </CardContent>
           </Card>
         </motion.section>
