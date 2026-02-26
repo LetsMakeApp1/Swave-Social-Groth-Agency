@@ -1561,6 +1561,56 @@ Implemented admin operational flexibility and centralized pricing authority for 
 - [x] ~~Homepage & public funnel restructure~~ ✅ COMPLETE
 - [x] ~~Strategy-led conversion engine~~ ✅ COMPLETE
 - [x] ~~Admin client control + Rate card authority~~ ✅ COMPLETE
+- [x] ~~Lightweight Custom Proposal Flow~~ ✅ COMPLETE
+
+---
+
+## PHASE 4: LIGHTWEIGHT CUSTOM PROPOSAL FLOW - COMPLETE ✅ (February 26, 2026)
+
+### What's Implemented:
+
+1. **Backend API** (`/app/backend/routes/proposals.py`):
+   - `POST /api/proposals/request` - Submit proposal with FormData (supports file attachments)
+   - `GET /api/proposals/` - List proposals with status counts and filtering
+   - `GET /api/proposals/{id}` - Get full proposal details
+   - `PUT /api/proposals/{id}/status` - Update status (new/reviewing/converted/closed) with admin notes
+   - `PUT /api/proposals/{id}/link-invoice` - Link invoice to converted proposal
+   - `GET /api/proposals/{id}/attachment/{index}` - Download individual attachments
+   - Confirmation email sent to client on submission (via Resend)
+   - Admin notification email sent on new proposal
+
+2. **Frontend - Proposal Request Form** (`/app/frontend/src/components/CustomProposalModal.jsx`):
+   - `CustomProposalModal` - Full form with name, email, business name, description, file attachments
+   - `RequestProposalButton` - Reusable button component that triggers the modal
+   - File upload: images/PDFs, max 5MB each, up to 5 files
+   - Client-side validation with inline error messages
+   - Success confirmation state after submission
+
+3. **Frontend - Admin Proposals Section** (`/app/frontend/src/components/admin/ProposalsSection.jsx`):
+   - Split-view layout: proposal list + detail panel
+   - Status filter tabs (All, New, Reviewing, Converted, Closed) with counts
+   - Search by name, email, or business
+   - Detail panel shows full contact info, description, attachments, admin notes
+   - Status change actions: Mark as Reviewing, Convert to Invoice, Close
+   - Email client link
+   - Convert to Invoice modal: links to existing client or creates new one
+
+4. **Integration Points**:
+   - Services Page (`ServicesPage.jsx`) - Request Custom Proposal button
+   - Assessment Results Page (`AssessmentResultsPage.jsx`) - Request Custom Proposal button
+   - Client Dashboard / GrowthHub (`GrowthHub.jsx`) - Request Custom Proposal card
+
+5. **DB Schema** - `proposals` collection:
+   - `id`, `name`, `email`, `business_name`, `description`, `attachments[]`
+   - `status` (new/reviewing/converted/closed), `admin_notes`, `reviewed_by`, `reviewed_at`
+   - `user_id` (optional), `linked_assessment_id` (optional), `converted_invoice_id`
+   - `created_at`, `updated_at`
+
+### Bug Fixes Applied:
+- Fixed `servicesList` undefined variable in ServicesPage.jsx (changed to `services`)
+- Added null safety for `service.features`, `service.platforms`, `service.pricing` arrays
+- Merged rate card API data with static SERVICES_DATA for complete service info
+- Added pricing data to FALLBACK_SERVICES
 - [ ] Verify full password reset flow end-to-end (email delivery → reset)
 
 ### P2 - Future
