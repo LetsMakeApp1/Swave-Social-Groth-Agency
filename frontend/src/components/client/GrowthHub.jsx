@@ -831,6 +831,29 @@ export default function GrowthHub({
         
         {/* Right Column */}
         <div className="space-y-6">
+          {/* Request Custom Proposal Card */}
+          <Card className="bg-gradient-to-br from-swave-primary/5 to-swave-cta/5 border-swave-primary/20">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-swave-primary/20 to-swave-cta/20 flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-swave-primary" />
+                </div>
+                <div>
+                  <h3 className="font-outfit font-semibold">Need Something Custom?</h3>
+                  <p className="text-xs text-swave-text-muted">Get a tailored proposal</p>
+                </div>
+              </div>
+              <p className="text-sm text-swave-text-muted mb-4">
+                Have specific requirements beyond your current plan? Request a custom proposal.
+              </p>
+              <RequestProposalButton 
+                user={user}
+                variant="outline"
+                className="w-full border-swave-primary/30 hover:border-swave-primary/50 hover:bg-swave-primary/10"
+              />
+            </CardContent>
+          </Card>
+          
           {/* Streak */}
           <GrowthStreak streak={streak} longestStreak={longestStreak} />
           
