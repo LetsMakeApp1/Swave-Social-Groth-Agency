@@ -592,15 +592,22 @@ export default function ServicesPage() {
               <div className="absolute inset-0 bg-gradient-to-br from-swave-primary/10 to-swave-cta/10 pointer-events-none" />
               <div className="relative z-10">
                 <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-4">
-                  Ready to get started with {service.name}?
+                  Ready to get started with {service?.name}?
                 </h2>
                 <p className="text-swave-text-body mb-6">
                   Build your personalized growth plan and see exactly how we can help your business.
                 </p>
-                <Button onClick={() => navigate('/assessment')} className="btn-cta text-lg px-8 py-4">
-                  Build My Growth Plan
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                  <Button onClick={() => navigate('/assessment')} className="btn-cta text-lg px-8 py-4">
+                    Build My Growth Plan
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                  </Button>
+                  <RequestProposalButton 
+                    variant="outline"
+                    size="lg"
+                    className="border-swave-border hover:border-swave-primary/50 text-lg px-8 py-4"
+                  />
+                </div>
               </div>
             </div>
           </div>
