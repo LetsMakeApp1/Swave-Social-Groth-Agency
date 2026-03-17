@@ -1627,12 +1627,17 @@ Implemented admin operational flexibility and centralized pricing authority for 
 ### Post-Launch Fixes (March 2026):
 - **Fixed Convert to Invoice flow**: Replaced broken "go to Billing section" toast with a proper 2-step inline invoice creation modal
 - **Added Client Proposal Tracking**: New `MyProposalsTracker` component in client GrowthHub dashboard showing submitted proposals and their statuses
-- [ ] Verify full password reset flow end-to-end (email delivery → reset)
+
+### Client Archive/Delete Management (March 2026):
+- **Archive clients**: `PUT /api/admin/clients/{id}/archive` - Hides from active views, preserves all data, stores pre-archive status for restoration
+- **Reactivate clients**: `PUT /api/admin/clients/{id}/reactivate` - Restores archived client to active status with original subscription_status
+- **Delete clients permanently**: `DELETE /api/admin/clients/{id}` - Erases ALL associated data across 15+ collections (user, posts, invoices, payments, proposals, strategy calls, social accounts/insights, notifications, messages, onboarding, leads, streaks, assets, drip campaigns, password resets)
+- **Admin UI**: Archive/Delete buttons on each client card, confirmation modals, "Archived" filter in dropdown, green "Reactivate" button for archived clients
+- **DB changes**: `users` collection: added `archived: bool`, `archived_at`, `archived_by`, `pre_archive_status` fields
 
 ### P2 - Future
 - [ ] Real social listening integration (replace mock data)
 - [ ] Enhanced AI Strategies with real data
-- [ ] Client account deletion option
 - [ ] OAuth flows for social media platforms
 - [ ] Automated weekly performance reports
 - [ ] Email status updates for upgrade/service requests
