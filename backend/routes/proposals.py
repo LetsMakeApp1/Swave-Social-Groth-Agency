@@ -263,6 +263,17 @@ async def list_proposals(
     }
 
 
+@router.get("/my-proposals")
+async def get_my_proposals(email: str):
+    """Get proposals by email (client-facing) - excludes attachment data"""
+    proposals = await db.proposals.find(
+        {"email": {"$regex": f"^{email}$", "$options": "i"}},
+        {"_id": 0, "attachments.data": 0}
+    ).sort("created_at", -1).to_list(50)
+    return {"proposals": proposals}
+
+
+
 @router.get("/{proposal_id}")
 async def get_proposal(proposal_id: str):
     """Get a specific proposal with full details"""
@@ -351,3 +362,5 @@ async def get_proposal_attachment(proposal_id: str, index: int):
         "size": attachment.get("size"),
         "data": attachment.get("data")  # Base64 encoded
     }
+
+

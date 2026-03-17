@@ -425,33 +425,62 @@ export const ProposalsSection = ({ clients, loadAllData }) => {
   );
 };
 
-// Convert to Invoice Modal - Reuses existing invoice system
-const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAllData }) => {
-  const [selectedClientId, setSelectedClientId] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [createNewClient, setCreateNewClient] = useState(false);
+// Service catalog for invoice line items
+const SERVICE_CATALOG = [
+  { id: 'starter_monthly', name: 'Starter Plan - Monthly', category: 'Subscription', rate: 150 },
+  { id: 'growth_monthly', name: 'Growth Plan - Monthly', category: 'Subscription', rate: 250 },
+  { id: 'scale_monthly', name: 'Scale Plan - Monthly', category: 'Subscription', rate: 400 },
+  { id: 'onboarding_starter', name: 'Onboarding Fee - Starter', category: 'Setup', rate: 100 },
+  { id: 'onboarding_growth', name: 'Onboarding Fee - Growth', category: 'Setup', rate: 150 },
+  { id: 'onboarding_scale', name: 'Onboarding Fee - Scale', category: 'Setup', rate: 200 },
+  { id: 'extra_post', name: 'Additional Post', category: 'Add-on', rate: 15 },
+  { id: 'video_content', name: 'Video Content Package', category: 'Add-on', rate: 100 },
+  { id: 'ad_campaign', name: 'Ad Campaign Setup', category: 'Campaign', rate: 150 },
+  { id: 'photography', name: 'Photo Shoot Session', category: 'Content', rate: 250 },
+  { id: 'consultation', name: 'Strategy Consultation', category: 'Other', rate: 75 },
+  { id: 'custom', name: 'Custom Service', category: 'Other', rate: 0 },
+];
 
-  // Try to find existing client by email
+// Convert to Invoice Modal - Full inline invoice creation
+const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAllData }) => {
+  const [step, setStep] = useState(1); // 1=client, 2=invoice
+  const [selectedClientId, setSelectedClientId] = useState('');
+  const [createNewClient, setCreateNewClient] = useState(false);
+  const [creating, setCreating] = useState(false);
+  
+  // Invoice form state
+  const [items, setItems] = useState([{ service_id: '', quantity: 1, rate: 0, description: '', is_custom: false, custom_name: '' }]);
+  const [dueDate, setDueDate] = useState(() => {
+    const d = new Date(); d.setDate(d.getDate() + 14);
+    return d.toISOString().split('T')[0];
+  });
+  const [invoiceNotes, setInvoiceNotes] = useState(`Custom proposal for: ${proposal.description?.substring(0, 120) || ''}`);
+
+  const subtotal = items.reduce((sum, item) => sum + ((item.quantity || 1) * (item.rate || 0)), 0);
+
+  // Auto-detect if client exists
   useEffect(() => {
     if (proposal?.email && clients) {
-      const existingClient = clients.find(c => c.email?.toLowerCase() === proposal.email?.toLowerCase());
-      if (existingClient) {
-        setSelectedClientId(existingClient.id);
+      const existing = clients.find(c => c.email?.toLowerCase() === proposal.email?.toLowerCase());
+      if (existing) {
+        setSelectedClientId(existing.id);
+        setCreateNewClient(false);
       } else {
         setCreateNewClient(true);
       }
     }
   }, [proposal, clients]);
 
-  const handleConvert = async () => {
-    setCreating(true);
-    try {
-      const token = localStorage.getItem('swave_token');
-      
-      // If no client exists, we need to create one first
-      if (createNewClient && !selectedClientId) {
-        // Create client first
-        const clientRes = await axios.post(`${API_URL}/admin/clients/create`, {
+  const addItem = () => setItems([...items, { service_id: '', quantity: 1, rate: 0, description: '', is_custom: false, custom_name: '' }]);
+  const removeItem = (i) => items.length > 1 && setItems(items.filter((_, idx) => idx !== i));
+  const updateItem = (i, updated) => { const n = [...items]; n[i] = updated; setItems(n); };
+
+  const handleStepOne = async () => {
+    if (createNewClient && !selectedClientId) {
+      setCreating(true);
+      try {
+        const token = localStorage.getItem('swave_token');
+        const res = await axios.post(`${API_URL}/admin/clients/create`, {
           email: proposal.email,
           name: proposal.name,
           business_name: proposal.business_name,
@@ -459,98 +488,211 @@ const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAl
           tier: 'starter',
           skip_onboarding: false,
           subscription_status: 'pending',
-          notes: `Created from proposal request: ${proposal.description?.substring(0, 100)}...`
-        }, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        setSelectedClientId(clientRes.data.user_id);
-        toast.success('Client account created');
-        
-        // Now navigate to invoices section to create invoice
-        // The admin will use the existing invoice creation UI
+          notes: `Created from proposal: ${proposal.description?.substring(0, 100)}...`
+        }, { headers: { Authorization: `Bearer ${token}` } });
+        setSelectedClientId(res.data.user_id);
         if (loadAllData) await loadAllData();
-        toast.info('Now create an invoice for this client in the Billing section');
-        onConverted(null); // No invoice yet, but client created
+        toast.success('Client account created');
+      } catch (err) {
+        toast.error(err.response?.data?.detail || 'Failed to create client');
+        setCreating(false);
         return;
       }
-      
-      // If client exists, navigate to create invoice
-      toast.info('Navigate to Billing > Create Invoice for this client');
-      onConverted(null);
-      
-    } catch (error) {
-      console.error('Failed to convert:', error);
-      toast.error(error.response?.data?.detail || 'Failed to convert proposal');
+      setCreating(false);
+    }
+    if (!selectedClientId && !createNewClient) {
+      toast.error('Please select a client');
+      return;
+    }
+    setStep(2);
+  };
+
+  const handleCreateInvoice = async () => {
+    const validItems = items.filter(item => (item.service_id || item.is_custom) && item.rate > 0);
+    if (validItems.length === 0) {
+      toast.error('Add at least one line item with a rate');
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      const invoiceRes = await axios.post(`${API_URL}/admin/invoices`, {
+        client_id: selectedClientId,
+        amount: subtotal,
+        description: validItems.map(i => i.is_custom ? (i.custom_name || 'Custom') : (SERVICE_CATALOG.find(s => s.id === i.service_id)?.name || i.description)).filter(Boolean).join(', '),
+        type: 'custom',
+        due_date: dueDate,
+        line_items: validItems.map(i => ({
+          description: i.is_custom ? (i.custom_name || 'Custom Service') : (SERVICE_CATALOG.find(s => s.id === i.service_id)?.name || ''),
+          quantity: i.quantity || 1,
+          rate: i.rate,
+          amount: (i.quantity || 1) * i.rate
+        }))
+      }, { headers: { Authorization: `Bearer ${token}` } });
+
+      const invoiceId = invoiceRes.data.id;
+      onConverted(invoiceId);
+    } catch (err) {
+      console.error('Failed to create invoice:', err);
+      toast.error(err.response?.data?.detail || 'Failed to create invoice');
     } finally {
       setCreating(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
-        <Card className="bg-swave-surface border-swave-border">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className={`w-full ${step === 2 ? 'max-w-2xl' : 'max-w-md'} my-8`} data-testid="convert-invoice-modal">
+        <Card className="bg-swave-surface border-swave-border shadow-2xl">
           <CardHeader>
-            <CardTitle className="font-outfit text-lg flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-green-500" />
-              Convert to Invoice
-            </CardTitle>
-            <CardDescription>
-              Create a client and invoice for this proposal
-            </CardDescription>
+            <div className="flex items-center justify-between">
+              <CardTitle className="font-outfit text-lg flex items-center gap-2">
+                <DollarSign className="w-5 h-5 text-green-500" />
+                {step === 1 ? 'Step 1: Select Client' : 'Step 2: Create Invoice'}
+              </CardTitle>
+              <div className="flex gap-1">
+                <div className={`w-8 h-1 rounded-full ${step >= 1 ? 'bg-green-500' : 'bg-swave-border'}`} />
+                <div className={`w-8 h-1 rounded-full ${step >= 2 ? 'bg-green-500' : 'bg-swave-border'}`} />
+              </div>
+            </div>
+            <CardDescription>{proposal.business_name} — {proposal.email}</CardDescription>
           </CardHeader>
-          
+
           <CardContent className="space-y-4">
-            {/* Proposal Summary */}
-            <div className="p-3 rounded-lg bg-swave-bg border border-swave-border">
-              <p className="text-sm font-medium">{proposal.business_name}</p>
-              <p className="text-xs text-swave-text-muted">{proposal.email}</p>
-            </div>
-            
-            {/* Client Selection */}
-            {!createNewClient && clients?.length > 0 ? (
-              <div>
-                <Label>Link to Client</Label>
-                <Select value={selectedClientId} onValueChange={setSelectedClientId}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select client..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {clients.map(client => (
-                      <SelectItem key={client.id} value={client.id}>
-                        {client.business_name} ({client.email})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            {step === 1 ? (
+              <>
+                {!createNewClient && clients?.length > 0 ? (
+                  <div>
+                    <Label>Link to Existing Client</Label>
+                    <Select value={selectedClientId} onValueChange={setSelectedClientId}>
+                      <SelectTrigger className="mt-1"><SelectValue placeholder="Select client..." /></SelectTrigger>
+                      <SelectContent>
+                        {clients.map(c => (
+                          <SelectItem key={c.id} value={c.id}>{c.business_name} ({c.email})</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30">
+                    <p className="text-sm text-blue-400 flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4" />
+                      No matching client found. A new account will be created for <strong>{proposal.email}</strong>.
+                    </p>
+                  </div>
+                )}
+                <div className="flex gap-3 pt-2">
+                  <Button variant="outline" onClick={onClose} className="flex-1 border-swave-border">Cancel</Button>
+                  <Button onClick={handleStepOne} disabled={creating} className="flex-1 bg-green-500 hover:bg-green-600" data-testid="convert-step1-btn">
+                    {creating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ArrowRight className="w-4 h-4 mr-2" />}
+                    {createNewClient && !selectedClientId ? 'Create Client & Continue' : 'Continue to Invoice'}
+                  </Button>
+                </div>
+              </>
             ) : (
-              <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30">
-                <p className="text-sm text-blue-400 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4" />
-                  A new client account will be created
-                </p>
-              </div>
+              <>
+                {/* Line Items */}
+                <div>
+                  <Label className="text-sm font-medium mb-2 block">Line Items</Label>
+                  <div className="space-y-3">
+                    {items.map((item, i) => (
+                      <div key={i} className="flex items-start gap-2 p-3 rounded-lg bg-swave-bg border border-swave-border">
+                        <div className="flex-1 space-y-2">
+                          {item.is_custom ? (
+                            <Input
+                              value={item.custom_name}
+                              onChange={(e) => updateItem(i, { ...item, custom_name: e.target.value })}
+                              placeholder="Custom service name"
+                              className="text-sm"
+                            />
+                          ) : (
+                            <Select
+                              value={item.service_id}
+                              onValueChange={(val) => {
+                                if (val === 'custom') {
+                                  updateItem(i, { ...item, service_id: 'custom', is_custom: true, rate: 0 });
+                                } else {
+                                  const svc = SERVICE_CATALOG.find(s => s.id === val);
+                                  updateItem(i, { ...item, service_id: val, rate: svc?.rate || 0, is_custom: false });
+                                }
+                              }}
+                            >
+                              <SelectTrigger className="text-sm"><SelectValue placeholder="Select service..." /></SelectTrigger>
+                              <SelectContent>
+                                {SERVICE_CATALOG.map(s => (
+                                  <SelectItem key={s.id} value={s.id}>{s.name} — EC${s.rate}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                          <div className="flex gap-2">
+                            <div className="w-20">
+                              <Input
+                                type="number" min="1" value={item.quantity}
+                                onChange={(e) => updateItem(i, { ...item, quantity: parseInt(e.target.value) || 1 })}
+                                className="text-sm" placeholder="Qty"
+                              />
+                            </div>
+                            <div className="w-28">
+                              <Input
+                                type="number" min="0" step="0.01" value={item.rate}
+                                onChange={(e) => updateItem(i, { ...item, rate: parseFloat(e.target.value) || 0 })}
+                                className="text-sm" placeholder="Rate"
+                              />
+                            </div>
+                            <div className="flex items-center text-sm font-medium text-swave-text-muted ml-auto">
+                              EC${((item.quantity || 1) * (item.rate || 0)).toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+                        {items.length > 1 && (
+                          <button onClick={() => removeItem(i)} className="p-1 hover:text-red-400 text-swave-text-muted mt-1">
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <Button variant="outline" size="sm" onClick={addItem} className="mt-2 border-swave-border text-sm">
+                    + Add Item
+                  </Button>
+                </div>
+
+                {/* Due Date */}
+                <div>
+                  <Label className="text-sm">Due Date</Label>
+                  <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="mt-1" />
+                </div>
+
+                {/* Notes */}
+                <div>
+                  <Label className="text-sm">Notes</Label>
+                  <Textarea value={invoiceNotes} onChange={(e) => setInvoiceNotes(e.target.value)} rows={2} className="mt-1 text-sm" />
+                </div>
+
+                {/* Total */}
+                <div className="flex items-center justify-between p-3 rounded-lg bg-green-500/10 border border-green-500/30">
+                  <span className="text-sm font-medium">Total</span>
+                  <span className="text-lg font-bold text-green-400">EC${subtotal.toFixed(2)}</span>
+                </div>
+
+                {/* Actions */}
+                <div className="flex gap-3 pt-2">
+                  <Button variant="outline" onClick={() => setStep(1)} className="border-swave-border">Back</Button>
+                  <Button variant="outline" onClick={onClose} className="border-swave-border">Cancel</Button>
+                  <Button
+                    onClick={handleCreateInvoice}
+                    disabled={creating || subtotal <= 0}
+                    className="flex-1 bg-green-500 hover:bg-green-600"
+                    data-testid="create-invoice-from-proposal-btn"
+                  >
+                    {creating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <DollarSign className="w-4 h-4 mr-2" />}
+                    Create & Link Invoice (EC${subtotal.toFixed(2)})
+                  </Button>
+                </div>
+              </>
             )}
-            
-            <p className="text-xs text-swave-text-muted">
-              After creating the client, use the Billing section to create a custom invoice using the Rate Card.
-            </p>
-            
-            <div className="flex gap-3 pt-2">
-              <Button variant="outline" onClick={onClose} className="flex-1 border-swave-border">
-                Cancel
-              </Button>
-              <Button 
-                onClick={handleConvert}
-                disabled={creating}
-                className="flex-1 bg-green-500 hover:bg-green-600"
-              >
-                {creating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ArrowRight className="w-4 h-4 mr-2" />}
-                {createNewClient ? 'Create Client' : 'Continue'}
-              </Button>
-            </div>
           </CardContent>
         </Card>
       </div>

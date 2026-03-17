@@ -327,6 +327,80 @@ const ServicesOverview = ({ services, tier, onAddService }) => {
   );
 };
 
+
+// My Proposals Tracker - Client-facing component
+const PROPOSAL_STATUS_CONFIG = {
+  new: { label: 'Submitted', color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/30' },
+  reviewing: { label: 'Under Review', color: 'text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30' },
+  converted: { label: 'Accepted', color: 'text-green-400', bg: 'bg-green-500/10', border: 'border-green-500/30' },
+  closed: { label: 'Closed', color: 'text-gray-400', bg: 'bg-gray-500/10', border: 'border-gray-500/30' },
+};
+
+const MyProposalsTracker = ({ user }) => {
+  const [proposals, setProposals] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user?.email) { setLoading(false); return; }
+    axios.get(`${API_URL}/proposals/my-proposals?email=${encodeURIComponent(user.email)}`)
+      .then(res => setProposals(res.data.proposals || []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [user?.email]);
+
+  return (
+    <Card className="bg-gradient-to-br from-swave-primary/5 to-swave-cta/5 border-swave-primary/20" data-testid="my-proposals-tracker">
+      <CardContent className="p-4">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-swave-primary/20 to-swave-cta/20 flex items-center justify-center">
+            <FileText className="w-5 h-5 text-swave-primary" />
+          </div>
+          <div>
+            <h3 className="font-outfit font-semibold">Custom Proposals</h3>
+            <p className="text-xs text-swave-text-muted">
+              {proposals.length > 0 ? `${proposals.length} proposal${proposals.length > 1 ? 's' : ''}` : 'Request a tailored proposal'}
+            </p>
+          </div>
+        </div>
+
+        {/* Show existing proposals */}
+        {!loading && proposals.length > 0 && (
+          <div className="space-y-2 mb-4">
+            {proposals.map(p => {
+              const st = PROPOSAL_STATUS_CONFIG[p.status] || PROPOSAL_STATUS_CONFIG.new;
+              return (
+                <div key={p.id} className={`p-3 rounded-lg bg-swave-bg/50 border ${st.border}`} data-testid={`proposal-item-${p.id}`}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-sm font-medium truncate max-w-[160px]">{p.business_name}</span>
+                    <Badge className={`${st.bg} ${st.color} text-[10px] px-2 py-0.5`}>{st.label}</Badge>
+                  </div>
+                  <p className="text-xs text-swave-text-muted line-clamp-2">{p.description}</p>
+                  <p className="text-[10px] text-swave-text-muted mt-1">
+                    {new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {!loading && proposals.length === 0 && (
+          <p className="text-sm text-swave-text-muted mb-4">
+            Have specific requirements beyond your current plan? Request a custom proposal.
+          </p>
+        )}
+
+        <RequestProposalButton 
+          user={user}
+          variant="outline"
+          className="w-full border-swave-primary/30 hover:border-swave-primary/50 hover:bg-swave-primary/10"
+        />
+      </CardContent>
+    </Card>
+  );
+};
+
+
 // Main GrowthHub Component
 export default function GrowthHub({
   user,
@@ -831,28 +905,8 @@ export default function GrowthHub({
         
         {/* Right Column */}
         <div className="space-y-6">
-          {/* Request Custom Proposal Card */}
-          <Card className="bg-gradient-to-br from-swave-primary/5 to-swave-cta/5 border-swave-primary/20">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-swave-primary/20 to-swave-cta/20 flex items-center justify-center">
-                  <FileText className="w-5 h-5 text-swave-primary" />
-                </div>
-                <div>
-                  <h3 className="font-outfit font-semibold">Need Something Custom?</h3>
-                  <p className="text-xs text-swave-text-muted">Get a tailored proposal</p>
-                </div>
-              </div>
-              <p className="text-sm text-swave-text-muted mb-4">
-                Have specific requirements beyond your current plan? Request a custom proposal.
-              </p>
-              <RequestProposalButton 
-                user={user}
-                variant="outline"
-                className="w-full border-swave-primary/30 hover:border-swave-primary/50 hover:bg-swave-primary/10"
-              />
-            </CardContent>
-          </Card>
+          {/* My Proposals Tracker */}
+          <MyProposalsTracker user={user} />
           
           {/* Streak */}
           <GrowthStreak streak={streak} longestStreak={longestStreak} />
