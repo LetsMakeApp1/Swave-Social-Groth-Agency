@@ -1647,6 +1647,19 @@ Implemented admin operational flexibility and centralized pricing authority for 
 - **Files**: `BusinessLanePage.jsx` (new), `GrowthAssessmentPage.jsx` (updated), `AssessmentResultsPage.jsx` (updated), `assessment.py` (updated)
 - **No changes to**: scoring logic, tier determination, pricing system
 
+### Refined Assessment Experience (March 2026):
+- **Primary intent question moved early**: Welcome phase now asks "What are you trying to fix or improve right now?" with 6 consultative options (visibility, leads, conversion, presence, operations, not sure). Values kept backward-compatible with scoring.
+- **Current state diagnostic added**: New `current_state` question in business phase with lane-aware options:
+  - Social: posting engagement, no plan, rarely post, no presence
+  - Build: no conversion, outdated site, no site, need rebuild  
+  - Operations: disorganized, disconnected systems, no systems, scaling bottleneck
+  - Default: early stage, some pieces, needs improvement, ready to scale
+- **Lane-aware question wording**: Section headers adapt per lane (e.g., "Your Content & Engagement" vs "Your Website & Digital Funnel")
+- **Service tag mapping**: `service_tags[]` computed from answers before submission. Maps to: `social_management`, `website_build`, `conversion_optimization`, `automation_setup`, `content_creation`, `app_development`. Drives results page service prioritization.
+- **Data stored in**: `assessment_results.current_state`, `assessment_results.service_tags[]`, `leads.current_state`, `leads.service_tags[]`
+- **Scoring unchanged**: `determine_tier()` function untouched. `not_sure` uses default fallback score (1).
+- **No new collections, no complex branching, same total step count**
+
 ### P2 - Future
 - [ ] Real social listening integration (replace mock data)
 - [ ] Enhanced AI Strategies with real data
