@@ -331,7 +331,7 @@ export default function AdminDashboard() {
       
       const [statsRes, clientsRes, leadsRes, bookingsRes, messagesRes, contentRes, quizRes, notifsRes, teamRes, invoicesRes, settingsRes, reviewsRes, upgradeReqRes, serviceReqRes] = await Promise.all([
         axios.get(`${API_URL}/admin/stats`, { headers }).catch(e => { console.error('Stats fetch error:', e); return { data: {} }; }),
-        axios.get(`${API_URL}/admin/clients`, { headers }).catch(e => { console.error('Clients fetch error:', e); return { data: { clients: [] } }; }),
+        axios.get(`${API_URL}/admin/clients?include_archived=true`, { headers }).catch(e => { console.error('Clients fetch error:', e); return { data: { clients: [] } }; }),
         axios.get(`${API_URL}/admin/leads`, { headers }).catch(e => { console.error('Leads fetch error:', e); return { data: { leads: [] } }; }),
         axios.get(`${API_URL}/admin/bookings`, { headers }).catch(e => { console.error('Bookings fetch error:', e); return { data: { bookings: [] } }; }),
         axios.get(`${API_URL}/admin/messages`, { headers }).catch(e => { console.error('Messages fetch error:', e); return { data: { messages: [] } }; }),
@@ -1227,8 +1227,13 @@ export default function AdminDashboard() {
         c.email?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
-    if (filterStatus !== 'all') {
+    if (filterStatus === 'archived') {
+      result = result.filter(c => c.status === 'archived');
+    } else if (filterStatus !== 'all') {
       result = result.filter(c => c.status === filterStatus);
+    } else {
+      // "all" means all active (non-archived)
+      result = result.filter(c => c.status !== 'archived');
     }
     return result;
   }, [clients, searchTerm, filterStatus]);

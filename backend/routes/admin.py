@@ -332,9 +332,13 @@ DEFAULT_SETTINGS = {
 # ============== CLIENT MANAGEMENT ==============
 
 @router.get("/admin/clients")
-async def get_all_clients(admin: dict = Depends(require_admin)):
-    """Get all clients for admin"""
-    clients = await db.users.find({"role": {"$ne": "admin"}}, {"_id": 0, "password_hash": 0}).to_list(1000)
+async def get_all_clients(admin: dict = Depends(require_admin), include_archived: bool = False):
+    """Get all clients for admin. Excludes archived by default."""
+    query = {"role": {"$ne": "admin"}}
+    if not include_archived:
+        query["archived"] = {"$ne": True}
+    
+    clients = await db.users.find(query, {"_id": 0, "password_hash": 0}).to_list(1000)
     
     enriched_clients = []
     for client in clients:
@@ -343,7 +347,7 @@ async def get_all_clients(admin: dict = Depends(require_admin)):
         
         enriched_clients.append({
             **client,
-            "status": onboarding.get("status", "new") if onboarding else "new",
+            "status": "archived" if client.get("archived") else (onboarding.get("status", "new") if onboarding else "new"),
             "onboarding_progress": onboarding.get("progress", 0) if onboarding else 0,
             "tier": lead.get("tier") if lead else client.get("tier"),
             "source": lead.get("source") if lead else "direct"
@@ -1080,58 +1084,126 @@ async def get_admin_stats(admin: dict = Depends(require_admin)):
         "recent_messages": recent_messages
     }
 
+@router.put("/admin/clients/{client_id}/archive")
+async def archive_client(client_id: str, admin: dict = Depends(require_admin)):
+    """Archive a client - hides from active lists but preserves all data"""
+    client = await db.users.find_one({"id": client_id, "role": "client"})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if client.get("archived"):
+        raise HTTPException(status_code=400, detail="Client is already archived")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    await db.users.update_one({"id": client_id}, {"$set": {
+        "archived": True,
+        "archived_at": now,
+        "archived_by": admin.get("id"),
+        "pre_archive_status": client.get("subscription_status", "active")
+    }})
+    logger.info(f"Client {client_id} ({client.get('email')}) archived by admin {admin.get('email')}")
+    return {"status": "archived", "message": f"{client.get('business_name')} has been archived"}
+
+
+@router.put("/admin/clients/{client_id}/reactivate")
+async def reactivate_client(client_id: str, admin: dict = Depends(require_admin)):
+    """Reactivate an archived client"""
+    client = await db.users.find_one({"id": client_id, "role": "client"})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if not client.get("archived"):
+        raise HTTPException(status_code=400, detail="Client is not archived")
+    
+    prev_status = client.get("pre_archive_status", "active")
+    await db.users.update_one({"id": client_id}, {
+        "$set": {"archived": False, "subscription_status": prev_status},
+        "$unset": {"archived_at": "", "archived_by": "", "pre_archive_status": ""}
+    })
+    logger.info(f"Client {client_id} ({client.get('email')}) reactivated by admin {admin.get('email')}")
+    return {"status": "reactivated", "message": f"{client.get('business_name')} has been reactivated"}
+
+
 @router.delete("/admin/clients/{client_id}")
 async def delete_client(client_id: str, admin: dict = Depends(require_admin)):
-    """Delete a client and all their associated data"""
+    """Delete a client and ALL their associated data permanently"""
     # Verify client exists
     client = await db.users.find_one({"id": client_id, "role": "client"})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     
-    # Delete all client data
-    deleted_data = {
-        "user": 0,
-        "posts": 0,
-        "invoices": 0,
-        "notifications": 0,
-        "support_messages": 0,
-        "onboarding": 0,
-        "social_accounts": 0
-    }
+    # Delete all client data across every collection
+    client_email = client.get("email")
+    deleted_data = {}
     
-    # Delete user
+    # Core user record
     result = await db.users.delete_one({"id": client_id})
     deleted_data["user"] = result.deleted_count
     
-    # Delete content posts
+    # Content & posts
     result = await db.content_posts.delete_many({"client_id": client_id})
     deleted_data["posts"] = result.deleted_count
     
-    # Delete invoices
+    # Invoices & payments
     result = await db.invoices.delete_many({"client_id": client_id})
     deleted_data["invoices"] = result.deleted_count
+    result = await db.payment_transactions.delete_many({"client_id": client_id})
+    deleted_data["payments"] = result.deleted_count
     
-    # Delete notifications
+    # Notifications
     result = await db.client_notifications.delete_many({"user_id": client_id})
-    deleted_data["notifications"] = result.deleted_count
+    r2 = await db.notifications.delete_many({"user_id": client_id})
+    deleted_data["notifications"] = result.deleted_count + r2.deleted_count
     
-    # Delete support messages
+    # Support & messaging
     result = await db.support_messages.delete_many({"client_id": client_id})
     deleted_data["support_messages"] = result.deleted_count
     
-    # Delete onboarding progress
+    # Onboarding
     result = await db.onboarding_progress.delete_many({"user_id": client_id})
     deleted_data["onboarding"] = result.deleted_count
     
-    # Delete social accounts
+    # Social accounts & insights
     result = await db.social_accounts.delete_many({"client_id": client_id})
     deleted_data["social_accounts"] = result.deleted_count
+    result = await db.social_insights.delete_many({"client_id": client_id})
+    deleted_data["social_insights"] = result.deleted_count
+    result = await db.social_listening_configs.delete_many({"client_id": client_id})
+    deleted_data["social_configs"] = result.deleted_count
     
-    logger.info(f"Client {client_id} ({client.get('email')}) deleted by admin {admin.get('email')}")
+    # Proposals (by email since proposals may not have user_id)
+    result = await db.proposals.delete_many({"$or": [{"user_id": client_id}, {"email": client_email}]})
+    deleted_data["proposals"] = result.deleted_count
+    
+    # Strategy calls
+    result = await db.strategy_calls.delete_many({"client_id": client_id})
+    deleted_data["strategy_calls"] = result.deleted_count
+    
+    # Client assets
+    result = await db.client_assets.delete_many({"client_id": client_id})
+    deleted_data["assets"] = result.deleted_count
+    
+    # Drip campaigns & automation events
+    result = await db.drip_campaigns.delete_many({"client_id": client_id})
+    deleted_data["drip_campaigns"] = result.deleted_count
+    result = await db.automation_events.delete_many({"client_id": client_id})
+    deleted_data["automation_events"] = result.deleted_count
+    
+    # User streaks
+    result = await db.user_streaks.delete_many({"user_id": client_id})
+    deleted_data["streaks"] = result.deleted_count
+    
+    # Leads by email
+    result = await db.leads.delete_many({"email": client_email})
+    deleted_data["leads"] = result.deleted_count
+    
+    # Password resets
+    result = await db.password_resets.delete_many({"email": client_email})
+    deleted_data["password_resets"] = result.deleted_count
+    
+    logger.info(f"Client {client_id} ({client_email}) permanently deleted by admin {admin.get('email')} - {deleted_data}")
     
     return {
         "status": "deleted",
-        "message": f"Client {client.get('business_name')} has been removed",
+        "message": f"Client {client.get('business_name')} and all associated data has been permanently removed",
         "deleted_data": deleted_data
     }
 

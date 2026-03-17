@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { 
   Users, Search, Filter, Eye, AlertTriangle, ChevronRight, Trash2, Loader2,
   Instagram, Facebook, Twitter, Linkedin, Music, Share2, ExternalLink, Plus, X, Check,
-  Phone, Mail, Building2, CheckCircle2
+  Phone, Mail, Building2, CheckCircle2, Archive, RotateCcw
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
@@ -35,6 +35,7 @@ const statusConfig = {
   new: { label: 'New', text: 'text-purple-500', bg: 'bg-purple-500/10' },
   paused: { label: 'Paused', text: 'text-gray-500', bg: 'bg-gray-500/10' },
   churned: { label: 'Churned', text: 'text-red-500', bg: 'bg-red-500/10' },
+  archived: { label: 'Archived', text: 'text-slate-400', bg: 'bg-slate-500/10' },
   draft: { label: 'Draft', text: 'text-gray-400', bg: 'bg-gray-500/10' },
   pending_review: { label: 'Pending Review', text: 'text-yellow-500', bg: 'bg-yellow-500/10' },
   approved: { label: 'Approved', text: 'text-green-500', bg: 'bg-green-500/10' },
@@ -81,6 +82,9 @@ export const ClientsSection = ({
 }) => {
   const [deletingClient, setDeletingClient] = useState(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(null);
+  const [archivingClient, setArchivingClient] = useState(null);
+  const [showArchived, setShowArchived] = useState(false);
   
   // Add Client Modal State - Enhanced for Phase 3
   const [showAddClient, setShowAddClient] = useState(false);
@@ -185,7 +189,7 @@ export const ClientsSection = ({
       await axios.delete(`${API_URL}/admin/clients/${clientId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      toast.success(`${clientName} has been removed`);
+      toast.success(`${clientName} and all associated data permanently deleted`);
       setShowDeleteConfirm(null);
       setSelectedClient(null);
       if (loadAllData) loadAllData();
@@ -194,6 +198,42 @@ export const ClientsSection = ({
       toast.error(error.response?.data?.detail || 'Failed to delete client');
     } finally {
       setDeletingClient(null);
+    }
+  };
+
+  const handleArchiveClient = async (clientId, clientName) => {
+    setArchivingClient(clientId);
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/admin/clients/${clientId}/archive`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success(`${clientName} has been archived`);
+      setShowArchiveConfirm(null);
+      setSelectedClient(null);
+      if (loadAllData) loadAllData();
+    } catch (error) {
+      console.error('Failed to archive client:', error);
+      toast.error(error.response?.data?.detail || 'Failed to archive client');
+    } finally {
+      setArchivingClient(null);
+    }
+  };
+
+  const handleReactivateClient = async (clientId, clientName) => {
+    setArchivingClient(clientId);
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/admin/clients/${clientId}/reactivate`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success(`${clientName} has been reactivated`);
+      if (loadAllData) loadAllData();
+    } catch (error) {
+      console.error('Failed to reactivate client:', error);
+      toast.error(error.response?.data?.detail || 'Failed to reactivate client');
+    } finally {
+      setArchivingClient(null);
     }
   };
   // Client List View (no client selected)
@@ -258,11 +298,12 @@ export const ClientsSection = ({
               <SelectValue placeholder="Filter" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="all">All Active</SelectItem>
               <SelectItem value="new">New</SelectItem>
               <SelectItem value="onboarding">Onboarding</SelectItem>
               <SelectItem value="building">Building</SelectItem>
               <SelectItem value="live">Live</SelectItem>
+              <SelectItem value="archived">Archived</SelectItem>
             </SelectContent>
           </Select>
           <Button 
@@ -574,25 +615,69 @@ export const ClientsSection = ({
                         </div>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        <Select onValueChange={(value) => updateClientStatus(client.id, value)}>
-                          <SelectTrigger className="w-28 h-8 bg-swave-bg border-swave-border text-xs">
-                            <SelectValue placeholder="Status" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="new">New</SelectItem>
-                            <SelectItem value="onboarding">Onboarding</SelectItem>
-                            <SelectItem value="building">Building</SelectItem>
-                            <SelectItem value="live">Live</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          className="border-swave-border h-8"
-                          onClick={() => loadClientDetails(client.id)}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
+                        {client.status !== 'archived' ? (
+                          <>
+                            <Select onValueChange={(value) => updateClientStatus(client.id, value)}>
+                              <SelectTrigger className="w-28 h-8 bg-swave-bg border-swave-border text-xs">
+                                <SelectValue placeholder="Status" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="new">New</SelectItem>
+                                <SelectItem value="onboarding">Onboarding</SelectItem>
+                                <SelectItem value="building">Building</SelectItem>
+                                <SelectItem value="live">Live</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <Button 
+                              size="sm" variant="outline"
+                              className="border-swave-border h-8"
+                              onClick={() => loadClientDetails(client.id)}
+                              data-testid={`view-client-${client.id}`}
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              size="sm" variant="outline"
+                              className="border-slate-600 h-8 hover:bg-slate-500/20 hover:text-slate-300"
+                              onClick={() => setShowArchiveConfirm(client)}
+                              data-testid={`archive-client-${client.id}`}
+                              title="Archive"
+                            >
+                              <Archive className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              size="sm" variant="outline"
+                              className="border-red-900 h-8 hover:bg-red-500/20 hover:text-red-400"
+                              onClick={() => setShowDeleteConfirm(client)}
+                              data-testid={`delete-client-${client.id}`}
+                              title="Delete permanently"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              size="sm"
+                              className="bg-green-600 hover:bg-green-700 h-8 text-xs"
+                              onClick={() => handleReactivateClient(client.id, client.business_name)}
+                              disabled={archivingClient === client.id}
+                              data-testid={`reactivate-client-${client.id}`}
+                            >
+                              {archivingClient === client.id ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <RotateCcw className="w-3 h-3 mr-1" />}
+                              Reactivate
+                            </Button>
+                            <Button 
+                              size="sm" variant="outline"
+                              className="border-red-900 h-8 hover:bg-red-500/20 hover:text-red-400"
+                              onClick={() => setShowDeleteConfirm(client)}
+                              data-testid={`delete-client-${client.id}`}
+                              title="Delete permanently"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </div>
                   </CardContent>
@@ -609,6 +694,76 @@ export const ClientsSection = ({
               </p>
             </CardContent>
           </Card>
+        )}
+
+        {/* Archive Confirmation Modal */}
+        {showArchiveConfirm && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowArchiveConfirm(null)}>
+            <Card className="w-full max-w-sm bg-swave-surface border-swave-border" onClick={e => e.stopPropagation()} data-testid="archive-confirm-modal">
+              <CardContent className="p-6 space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-slate-500/20 flex items-center justify-center">
+                    <Archive className="w-5 h-5 text-slate-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Archive Client</h3>
+                    <p className="text-sm text-swave-text-muted">This will hide the client from active views</p>
+                  </div>
+                </div>
+                <p className="text-sm text-swave-text-body">
+                  Are you sure you want to archive <strong>{showArchiveConfirm.business_name}</strong>? All their data will be preserved and you can reactivate them at any time.
+                </p>
+                <div className="flex gap-3">
+                  <Button variant="outline" onClick={() => setShowArchiveConfirm(null)} className="flex-1 border-swave-border">Cancel</Button>
+                  <Button
+                    onClick={() => handleArchiveClient(showArchiveConfirm.id, showArchiveConfirm.business_name)}
+                    disabled={archivingClient === showArchiveConfirm.id}
+                    className="flex-1 bg-slate-600 hover:bg-slate-700"
+                    data-testid="archive-confirm-btn"
+                  >
+                    {archivingClient === showArchiveConfirm.id ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Archive className="w-4 h-4 mr-2" />}
+                    Archive
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Delete Confirmation Modal */}
+        {showDeleteConfirm && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowDeleteConfirm(null)}>
+            <Card className="w-full max-w-sm bg-swave-surface border-red-900/50" onClick={e => e.stopPropagation()} data-testid="delete-confirm-modal">
+              <CardContent className="p-6 space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                    <Trash2 className="w-5 h-5 text-red-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-red-400">Delete Client Permanently</h3>
+                    <p className="text-sm text-swave-text-muted">This action cannot be undone</p>
+                  </div>
+                </div>
+                <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                  <p className="text-sm text-red-300">
+                    All data for <strong>{showDeleteConfirm.business_name}</strong> will be permanently erased including posts, invoices, payments, messages, proposals, and social data.
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <Button variant="outline" onClick={() => setShowDeleteConfirm(null)} className="flex-1 border-swave-border">Cancel</Button>
+                  <Button
+                    onClick={() => handleDeleteClient(showDeleteConfirm.id, showDeleteConfirm.business_name)}
+                    disabled={deletingClient === showDeleteConfirm.id}
+                    className="flex-1 bg-red-600 hover:bg-red-700"
+                    data-testid="delete-confirm-btn"
+                  >
+                    {deletingClient === showDeleteConfirm.id ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Trash2 className="w-4 h-4 mr-2" />}
+                    Delete Permanently
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         )}
       </div>
     );
