@@ -22,10 +22,12 @@ class AssessmentSubmission(BaseModel):
     team_size: Optional[str] = None
     location: Optional[str] = None
     
-    # Goals & Challenges
+    # Goals & Current State
     primary_goal: Optional[str] = None
     secondary_goals: Optional[List[str]] = []
     challenges: Optional[List[str]] = []
+    current_state: Optional[str] = None
+    service_tags: Optional[List[str]] = []
     
     # Digital Presence
     website_status: Optional[str] = None
@@ -337,6 +339,8 @@ async def submit_assessment(submission: AssessmentSubmission):
     result_doc = {
         "id": result_id,
         "lane": submission.lane,
+        "current_state": submission.current_state,
+        "service_tags": submission.service_tags or [],
         "contact_name": submission.contact_name,
         "email": submission.email,
         "phone": submission.phone,
@@ -565,6 +569,8 @@ async def create_lead_from_assessment(result_id: str):
         "phone": result.get("phone", ""),
         "business_type": primary_business_type,
         "lane": result.get("lane"),
+        "current_state": result.get("current_state"),
+        "service_tags": result.get("service_tags", []),
         "recommended_tier": result.get("recommended_tier", "growth"),
         "readiness_score": result.get("readiness_score", 50),
         "role": "lead",

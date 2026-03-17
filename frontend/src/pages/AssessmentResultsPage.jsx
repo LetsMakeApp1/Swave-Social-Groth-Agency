@@ -211,7 +211,9 @@ export default function AssessmentResultsPage() {
     .filter(i => i.priority === 'high')
     .slice(0, 4);
   
-  // Build all recommended services
+  // Build all recommended services with service tag mapping
+  const serviceTags = result.service_tags || [];
+  
   const allRecommendedServices = [];
   if (result.tier_details) {
     allRecommendedServices.push({
@@ -220,6 +222,7 @@ export default function AssessmentResultsPage() {
       description: `${result.tier_details.limits?.posts_per_month > 0 ? result.tier_details.limits.posts_per_month : 'Unlimited'} posts/month`,
       included: true,
       relevantLanes: ['social'],
+      tags: ['social_management', 'content_creation'],
     });
   }
   if (result.website_recommendation) {
@@ -229,6 +232,7 @@ export default function AssessmentResultsPage() {
       description: result.website_recommendation.description,
       included: true,
       relevantLanes: ['build'],
+      tags: ['website_build', 'conversion_optimization'],
     });
   }
   if (result.app_recommendation) {
@@ -238,16 +242,47 @@ export default function AssessmentResultsPage() {
       description: result.app_recommendation.description,
       included: true,
       relevantLanes: ['build'],
+      tags: ['app_development'],
     });
   }
   
-  // Prioritize: lane-relevant services first, then others
-  const recommendedServices = lane
-    ? [
-        ...allRecommendedServices.filter(s => s.relevantLanes.includes(lane)),
-        ...allRecommendedServices.filter(s => !s.relevantLanes.includes(lane)),
-      ]
-    : allRecommendedServices;
+  // Add automation service if tagged
+  if (serviceTags.includes('automation_setup')) {
+    allRecommendedServices.push({
+      id: 'automation_setup',
+      name: 'Operations & Automation Setup',
+      description: 'Streamline booking, follow-ups, and workflows',
+      included: true,
+      relevantLanes: ['operations'],
+      tags: ['automation_setup'],
+    });
+  }
+  
+  // Add conversion optimization if tagged but no website rec
+  if (serviceTags.includes('conversion_optimization') && !result.website_recommendation) {
+    allRecommendedServices.push({
+      id: 'conversion_optimization',
+      name: 'Conversion Optimization',
+      description: 'Turn more visitors into paying customers',
+      included: true,
+      relevantLanes: ['build', 'social'],
+      tags: ['conversion_optimization'],
+    });
+  }
+  
+  // Prioritize: services matching service_tags first, then lane-relevant, then others
+  const recommendedServices = allRecommendedServices.sort((a, b) => {
+    const aTagMatch = a.tags.some(t => serviceTags.includes(t)) ? 1 : 0;
+    const bTagMatch = b.tags.some(t => serviceTags.includes(t)) ? 1 : 0;
+    if (aTagMatch !== bTagMatch) return bTagMatch - aTagMatch;
+    
+    if (lane) {
+      const aLaneMatch = a.relevantLanes.includes(lane) ? 1 : 0;
+      const bLaneMatch = b.relevantLanes.includes(lane) ? 1 : 0;
+      return bLaneMatch - aLaneMatch;
+    }
+    return 0;
+  });
   
   // Lane-specific expected outcomes
   const LANE_OUTCOMES = {

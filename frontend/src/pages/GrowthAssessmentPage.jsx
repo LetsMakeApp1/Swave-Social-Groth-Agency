@@ -134,15 +134,85 @@ const BUSINESS_STAGES = [
   { value: 'scaling', label: 'Ready to scale', desc: '3+ years, want to expand', icon: '⚡' }
 ];
 
-// Primary goal options
+// Primary goal options — consultative "What are you trying to fix?" framing
+// Values kept compatible with backend scoring
 const PRIMARY_GOALS = [
-  { value: 'get_customers', label: 'Get more customers', icon: Users, color: 'text-blue-400' },
-  { value: 'build_brand', label: 'Build my brand', icon: Palette, color: 'text-purple-400' },
-  { value: 'automate_ops', label: 'Automate operations', icon: Zap, color: 'text-yellow-400' },
-  { value: 'increase_revenue', label: 'Increase revenue', icon: DollarSign, color: 'text-green-400' },
-  { value: 'expand_online', label: 'Expand online presence', icon: Globe, color: 'text-cyan-400' },
-  { value: 'launch_properly', label: 'Launch properly', icon: TrendingUp, color: 'text-orange-400' }
+  { value: 'expand_online', label: 'Get more visibility / reach', icon: Globe, color: 'text-cyan-400' },
+  { value: 'get_customers', label: 'Generate more leads or customers', icon: Users, color: 'text-blue-400' },
+  { value: 'increase_revenue', label: 'Improve conversion (turn views into sales)', icon: DollarSign, color: 'text-green-400' },
+  { value: 'build_brand', label: 'Build a strong online presence', icon: Palette, color: 'text-purple-400' },
+  { value: 'automate_ops', label: 'Organize and streamline operations', icon: Zap, color: 'text-yellow-400' },
+  { value: 'not_sure', label: 'Not sure yet — help me figure it out', icon: Sparkles, color: 'text-swave-text-muted' },
 ];
+
+// Current state options — lane-aware diagnostic
+const CURRENT_STATE_OPTIONS = {
+  social: [
+    { value: 'posting_low_engagement', label: 'I post consistently but see low engagement' },
+    { value: 'posting_no_plan', label: 'I post occasionally with no real plan' },
+    { value: 'rarely_post', label: 'I rarely post on social media' },
+    { value: 'no_presence', label: "I don't have any social presence yet" },
+  ],
+  build: [
+    { value: 'site_no_convert', label: "I have a website but it doesn't convert visitors" },
+    { value: 'site_outdated', label: 'I have something basic but outdated' },
+    { value: 'no_site', label: "I don't have a proper website or app yet" },
+    { value: 'need_rebuild', label: 'I need a full digital rebuild' },
+  ],
+  operations: [
+    { value: 'disorganized_manual', label: 'Things are disorganized and mostly manual' },
+    { value: 'systems_disconnected', label: "I have some systems but they don't connect" },
+    { value: 'no_systems', label: "I don't have structured systems yet" },
+    { value: 'scaling_bottleneck', label: 'My current setup can\'t handle more growth' },
+  ],
+  default: [
+    { value: 'early_stage', label: "I'm just getting started — need direction" },
+    { value: 'some_pieces', label: 'I have some pieces in place but gaps remain' },
+    { value: 'needs_improvement', label: 'Things are running, but underperforming' },
+    { value: 'ready_to_scale', label: "I'm ready to level up and invest in growth" },
+  ],
+};
+
+// Service tag mapping — computed from answers before submission
+const computeServiceTags = (data) => {
+  const tags = new Set();
+  
+  // From posting frequency
+  if (['never', 'monthly'].includes(data.posting_frequency)) tags.add('social_management');
+  if (data.content_help_needed) tags.add('content_creation');
+  
+  // From website status
+  if (['none', 'outdated'].includes(data.website_status)) tags.add('website_build');
+  if (data.website_status === 'basic') tags.add('conversion_optimization');
+  
+  // From app interest
+  if (['considering', 'ready'].includes(data.app_interest)) tags.add('app_development');
+  
+  // From challenges
+  const c = data.challenges || [];
+  if (c.includes('no_social')) tags.add('social_management');
+  if (c.includes('no_website') || c.includes('poor_brand')) tags.add('website_build');
+  if (c.includes('no_leads')) tags.add('conversion_optimization');
+  if (c.includes('manual_bookings') || c.includes('time_wasted')) tags.add('automation_setup');
+  if (c.includes('no_followup')) tags.add('automation_setup');
+  if (c.includes('cant_scale')) tags.add('automation_setup');
+  
+  // From automation wants
+  if ((data.wants_automation || []).length >= 2) tags.add('automation_setup');
+  
+  // From primary goal
+  if (data.primary_goal === 'expand_online' || data.primary_goal === 'build_brand') tags.add('social_management');
+  if (data.primary_goal === 'increase_revenue') tags.add('conversion_optimization');
+  if (data.primary_goal === 'automate_ops') tags.add('automation_setup');
+  
+  // From current state
+  if (['posting_low_engagement', 'posting_no_plan', 'rarely_post', 'no_presence'].includes(data.current_state)) tags.add('social_management');
+  if (['site_no_convert'].includes(data.current_state)) tags.add('conversion_optimization');
+  if (['site_outdated', 'no_site', 'need_rebuild'].includes(data.current_state)) tags.add('website_build');
+  if (['disorganized_manual', 'systems_disconnected', 'no_systems', 'scaling_bottleneck'].includes(data.current_state)) tags.add('automation_setup');
+  
+  return Array.from(tags);
+};
 
 // Challenges
 const CHALLENGES = [
@@ -259,6 +329,7 @@ export default function GrowthAssessmentPage() {
     primary_goal: '',
     secondary_goals: [],
     challenges: [],
+    current_state: '',
     
     // Digital Presence
     website_status: '',
@@ -339,6 +410,7 @@ export default function GrowthAssessmentPage() {
     try {
       const submitData = { ...data };
       if (lane) submitData.lane = lane;
+      submitData.service_tags = computeServiceTags(data);
       console.log('Submitting assessment data:', submitData);
       const response = await axios.post(`${API_URL}/assessment/submit`, submitData);
       console.log('Assessment response:', response.data);
@@ -358,11 +430,11 @@ export default function GrowthAssessmentPage() {
     
     switch (phase) {
       case 'welcome':
-        return true;
+        return !!data.primary_goal;
       case 'business':
-        return data.business_name && data.business_type.length > 0 && data.business_stage;
+        return data.business_name && data.business_type.length > 0 && data.business_stage && data.current_state;
       case 'goals':
-        return data.primary_goal && data.challenges.length > 0;
+        return data.challenges.length > 0;
       case 'digital':
         return data.website_status && data.social_platforms.length > 0;
       case 'operations':
@@ -382,13 +454,16 @@ export default function GrowthAssessmentPage() {
     const missing = [];
     
     switch (phase) {
+      case 'welcome':
+        if (!data.primary_goal) missing.push('Primary Goal');
+        break;
       case 'business':
         if (!data.business_name) missing.push('Business Name');
         if (data.business_type.length === 0) missing.push('Business Type');
         if (!data.business_stage) missing.push('Business Stage');
+        if (!data.current_state) missing.push('Current Situation');
         break;
       case 'goals':
-        if (!data.primary_goal) missing.push('Primary Goal');
         if (data.challenges.length === 0) missing.push('Challenges');
         break;
       case 'digital':
@@ -419,41 +494,49 @@ export default function GrowthAssessmentPage() {
     switch (phase) {
       case 'welcome':
         return (
-          <div className="text-center max-w-2xl mx-auto space-y-8">
+          <div className="max-w-2xl mx-auto space-y-8">
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.2 }}
+              className="text-center"
             >
-              <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-swave-secondary to-swave-primary flex items-center justify-center">
-                <Sparkles className="w-10 h-10 text-white" />
+              <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-swave-secondary to-swave-primary flex items-center justify-center">
+                <Sparkles className="w-8 h-8 text-white" />
               </div>
-              <h1 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
+              <h1 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
                 {laneAdapt?.welcomeTitle || "Let's Build Your Growth Plan"}
               </h1>
-              <p className="text-lg text-swave-text-muted mb-8">
-                {laneAdapt?.welcomeDesc || "In the next few minutes, we'll understand your business and create a personalized roadmap for your digital growth."}
+              <p className="text-swave-text-muted mb-8">
+                What are you trying to fix or improve right now?
               </p>
             </motion.div>
             
-            <div className="grid md:grid-cols-3 gap-4 text-left">
-              {[
-                { icon: Target, title: 'Understand Your Goals', desc: 'What success looks like for you' },
-                { icon: BarChart3, title: 'Analyze Your Needs', desc: 'Website, app, social media' },
-                { icon: DollarSign, title: 'Get Your Quote', desc: 'Transparent pricing, no surprises' }
-              ].map((item, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.4 + i * 0.1 }}
-                  className="p-4 rounded-xl bg-swave-surface border border-swave-border"
-                >
-                  <item.icon className="w-8 h-8 text-swave-secondary mb-3" />
-                  <h3 className="font-semibold mb-1">{item.title}</h3>
-                  <p className="text-sm text-swave-text-muted">{item.desc}</p>
-                </motion.div>
-              ))}
+            <div className="grid sm:grid-cols-2 gap-3">
+              {PRIMARY_GOALS.map((goal, i) => {
+                const isSelected = data.primary_goal === goal.value;
+                const Icon = goal.icon;
+                return (
+                  <motion.button
+                    key={goal.value}
+                    initial={{ y: 15, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.3 + i * 0.05 }}
+                    onClick={() => updateData('primary_goal', goal.value)}
+                    className={`text-left p-4 rounded-xl border-2 transition-all ${
+                      isSelected
+                        ? 'border-swave-secondary bg-swave-secondary/10'
+                        : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                    }`}
+                    data-testid={`assessment-goal-${goal.value}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-6 h-6 flex-shrink-0 ${isSelected ? 'text-swave-secondary' : goal.color}`} />
+                      <span className="font-medium text-sm">{goal.label}</span>
+                    </div>
+                  </motion.button>
+                );
+              })}
             </div>
             
             <motion.p
@@ -463,20 +546,29 @@ export default function GrowthAssessmentPage() {
               className="text-sm text-swave-text-muted flex items-center justify-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4 text-green-500" />
-              Takes about 3-5 minutes • No commitment required
+              Takes about 3 minutes — no commitment required
             </motion.p>
           </div>
         );
         
       case 'business':
+        const currentStateOpts = lane ? (CURRENT_STATE_OPTIONS[lane] || CURRENT_STATE_OPTIONS.default) : CURRENT_STATE_OPTIONS.default;
+        const businessHeader = lane === 'social' ? 'About You & Your Social Presence'
+          : lane === 'build' ? 'About You & Your Digital Setup'
+          : lane === 'operations' ? 'About You & Your Current Systems'
+          : 'Tell Us About Your Business';
+        const businessSubtext = lane === 'social' ? 'Help us understand your business and where your social media stands today'
+          : lane === 'build' ? 'Help us understand your business and your current digital foundation'
+          : lane === 'operations' ? 'Help us understand your business and how your operations run today'
+          : 'Help us understand what you do so we can tailor our recommendations';
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
               <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                Tell Us About Your Business
+                {businessHeader}
               </h2>
               <p className="text-swave-text-muted">
-                Help us understand what you do so we can tailor our recommendations
+                {businessSubtext}
               </p>
             </div>
             
@@ -557,6 +649,38 @@ export default function GrowthAssessmentPage() {
               </div>
             </div>
             
+            {/* Current State — diagnostic */}
+            <div>
+              <Label className="text-sm font-medium mb-3 block">Which best describes your current situation? *</Label>
+              <div className="space-y-2">
+                {currentStateOpts.map((opt) => {
+                  const isSelected = data.current_state === opt.value;
+                  return (
+                    <motion.button
+                      key={opt.value}
+                      onClick={() => updateData('current_state', opt.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`w-full text-left p-3 rounded-xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-swave-secondary bg-swave-secondary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-state-${opt.value}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                          isSelected ? 'border-swave-secondary' : 'border-swave-border'
+                        }`}>
+                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                        </div>
+                        <span className="font-medium text-sm">{opt.label}</span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+            
             {/* Location */}
             <div>
               <Label className="text-sm font-medium mb-2 block">Location (City/Parish)</Label>
@@ -572,44 +696,19 @@ export default function GrowthAssessmentPage() {
         
       case 'goals':
         const goalCopy = getAdaptiveCopy(data.business_type);
-        const laneGoalHeader = laneAdapt?.goalHeader || goalCopy.goalHeader;
         const laneChallengeHeader = laneAdapt?.challengeHeader || goalCopy.challengeHeader;
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
               <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                What Are You Trying to Achieve?
+                {lane === 'social' ? "What's Holding Your Social Presence Back?"
+                  : lane === 'build' ? "What's Limiting Your Digital Experience?"
+                  : lane === 'operations' ? "What Inefficiencies Are Slowing You Down?"
+                  : "What's Standing in Your Way?"}
               </h2>
               <p className="text-swave-text-muted">
-                Understanding your goals helps us recommend the right solution
+                Understanding your challenges helps us recommend the right solution
               </p>
-            </div>
-            
-            {/* Primary Goal - Adaptive header */}
-            <div>
-              <Label className="text-sm font-medium mb-3 block">{laneGoalHeader} *</Label>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {PRIMARY_GOALS.map((goal) => {
-                  const isSelected = data.primary_goal === goal.value;
-                  const Icon = goal.icon;
-                  return (
-                    <motion.button
-                      key={goal.value}
-                      onClick={() => updateData('primary_goal', goal.value)}
-                      whileTap={{ scale: 0.98 }}
-                      className={`text-left p-4 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? 'border-swave-secondary bg-swave-secondary/10'
-                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                      }`}
-                      data-testid={`assessment-goal-${goal.value}`}
-                    >
-                      <Icon className={`w-8 h-8 mb-2 ${isSelected ? 'text-swave-secondary' : goal.color}`} />
-                      <p className="font-medium">{goal.label}</p>
-                    </motion.button>
-                  );
-                })}
-              </div>
             </div>
             
             {/* Challenges - Adaptive header */}
@@ -650,20 +749,32 @@ export default function GrowthAssessmentPage() {
         
       case 'digital':
         const digitalCopy = getAdaptiveCopy(data.business_type);
+        const digitalHeader = lane === 'social' ? 'Your Content & Engagement'
+          : lane === 'build' ? 'Your Website & Digital Funnel'
+          : lane === 'operations' ? 'Your Digital Tools'
+          : 'Your Digital Presence';
+        const digitalSubtext = lane === 'social' ? "Let's assess your platforms, content rhythm, and audience engagement"
+          : lane === 'build' ? "Let's evaluate your website, app needs, and digital experience"
+          : lane === 'operations' ? "Let's check what digital tools and platforms you're using"
+          : "Let's see where you are online and where you want to be";
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
               <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                Your Digital Presence
+                {digitalHeader}
               </h2>
               <p className="text-swave-text-muted">
-                Let's see where you are online and where you want to be
+                {digitalSubtext}
               </p>
             </div>
             
             {/* Website Status */}
             <div>
-              <Label className="text-sm font-medium mb-3 block">How would you describe your current website? *</Label>
+              <Label className="text-sm font-medium mb-3 block">
+                {lane === 'build' ? 'How would you rate your current website or digital storefront? *' 
+                  : lane === 'social' ? 'Do you have a website people can find you on? *'
+                  : 'How would you describe your current website? *'}
+              </Label>
               <div className="space-y-2">
                 {WEBSITE_STATUS.map((status) => {
                   const isSelected = data.website_status === status.value;
@@ -735,7 +846,9 @@ export default function GrowthAssessmentPage() {
             
             {/* Posting Frequency */}
             <div>
-              <Label className="text-sm font-medium mb-3 block">How often do you currently post on social media?</Label>
+              <Label className="text-sm font-medium mb-3 block">
+                {lane === 'social' ? 'How consistent is your content schedule right now?' : 'How often do you currently post on social media?'}
+              </Label>
               <div className="space-y-2">
                 {POSTING_FREQUENCY.map((freq) => {
                   const isSelected = data.posting_frequency === freq.value;
@@ -837,14 +950,20 @@ export default function GrowthAssessmentPage() {
         
       case 'operations':
         const opsCopy = getAdaptiveCopy(data.business_type);
+        const opsHeader = lane === 'operations' ? 'How Organized Are Your Current Systems?'
+          : lane === 'social' ? 'Behind the Scenes'
+          : lane === 'build' ? 'Your Business Workflows'
+          : 'Your Business Operations';
+        const opsSubtext = lane === 'operations' ? "Let's map out your workflows and find where time is being wasted"
+          : 'Understanding your workflow helps us recommend the right automation';
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
               <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                Your Business Operations
+                {opsHeader}
               </h2>
               <p className="text-swave-text-muted">
-                Understanding your workflow helps us recommend the right automation
+                {opsSubtext}
               </p>
             </div>
             
