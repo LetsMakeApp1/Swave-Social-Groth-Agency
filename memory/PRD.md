@@ -1738,6 +1738,34 @@ Schema: `{id, client_id, service_id, service_name, status, stage, stages, progre
 - `/app/backend/routes/admin.py` (auto-creation on client create)
 - `/app/backend/routes/proposals.py` (auto-creation on proposal convert)
 
+
+---
+
+## Rate Card Update & File Upload for Custom Proposals - COMPLETE (March 2026)
+
+### Rate Card Update
+Updated to 20 services across 3 lanes aligned with executive assessment:
+- **Content & Social Growth** (7): Social Starter EC$150/mo, Social Growth EC$300/mo, Social Premium EC$500/mo, Content Creation EC$100/mo, Video Reels EC$100/mo, Paid Ads Setup EC$150, Paid Ads Management EC$100/mo
+- **Website & App Builds** (8): Website Rapid EC$1000, Website Growth EC$1500, Website Premium EC$3000, Landing Page EC$500, App Lite EC$500+EC$200/mo, App Growth EC$1000+EC$350/mo, Logo EC$150, Brand Identity EC$500
+- **Operations** (5): Automation Setup EC$300, Admin Support EC$150/mo, Process Cleanup EC$200, Strategy Session EC$75, Analytics EC$75/mo
+
+### File Upload for Proposals (P0 - DONE)
+- Files uploaded to **Emergent Object Storage** (not stored as base64)
+- Backend: `utils/storage.py` helper with init/put/get. Proposal endpoint accepts multipart/form-data
+- Download: `GET /api/proposals/{id}/attachment/{index}` streams from object storage
+- Frontend: Modal accepts images, PDFs, docs (10MB limit, up to 5 files)
+- Admin: Proposals show attachment count badge + download links with filename/size
+
+### Files Created/Modified
+- `/app/backend/utils/storage.py` (NEW - object storage helper)
+- `/app/backend/routes/proposals.py` (file upload + download via storage)
+- `/app/backend/server.py` (storage init on startup)
+- `/app/frontend/src/components/CustomProposalModal.jsx` (expanded file types)
+- `/app/frontend/src/components/admin/ProposalsSection.jsx` (download links)
+- `/app/frontend/src/pages/AssessmentResultsPage.jsx` (TAG_TO_RATE_CARD updated)
+
+**Test Report:** `/app/test_reports/iteration_55.json` — 100% pass (20/20 backend, all frontend verified)
+
 **Test Report:** `/app/test_reports/iteration_54.json` — 100% pass (15/15 backend, all frontend verified)
 
 - No generic marketing language — all content is specific and solution-focused
