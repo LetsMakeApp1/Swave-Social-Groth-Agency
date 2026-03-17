@@ -135,7 +135,8 @@ export default function AssessmentResultsPage() {
             tier: result.recommended_tier,
             assessment_id: resultId,
             from_assessment: true,
-            requires_strategy_call: true  // Flag for dashboard
+            requires_strategy_call: true,
+            lane: result.lane
           }
         });
       }
@@ -150,7 +151,8 @@ export default function AssessmentResultsPage() {
           tier: result.recommended_tier,
           assessment_id: resultId,
           from_assessment: true,
-          requires_strategy_call: true
+          requires_strategy_call: true,
+          lane: result.lane
         }
       });
     } finally {
@@ -194,41 +196,82 @@ export default function AssessmentResultsPage() {
 
   const tierStyle = TIER_STYLES[result.recommended_tier] || TIER_STYLES.growth;
   const firstName = result.contact_name?.split(' ')[0] || 'there';
+  const lane = result.lane; // "social" | "build" | "operations" | null
+  
+  // Lane-specific labels for hero section
+  const LANE_LABELS = {
+    social: { tag: 'Social Growth Focus', color: 'bg-pink-500/20 text-pink-400 border-pink-500/30' },
+    build: { tag: 'Digital Build Focus', color: 'bg-blue-500/20 text-blue-400 border-blue-500/30' },
+    operations: { tag: 'Operations Focus', color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' },
+  };
+  const laneLabel = lane ? LANE_LABELS[lane] : null;
   
   // Extract business gaps (from insights with priority high)
   const businessGaps = (result.insights || [])
     .filter(i => i.priority === 'high')
     .slice(0, 4);
   
-  // Extract recommended services
-  const recommendedServices = [];
+  // Build all recommended services
+  const allRecommendedServices = [];
   if (result.tier_details) {
-    recommendedServices.push({
+    allRecommendedServices.push({
       id: 'social_management',
       name: 'Social Media Management',
       description: `${result.tier_details.limits?.posts_per_month > 0 ? result.tier_details.limits.posts_per_month : 'Unlimited'} posts/month`,
-      included: true
+      included: true,
+      relevantLanes: ['social'],
     });
   }
   if (result.website_recommendation) {
-    recommendedServices.push({
+    allRecommendedServices.push({
       id: 'website_development',
       name: result.website_recommendation.package_name || 'Website Development',
       description: result.website_recommendation.description,
-      included: true
+      included: true,
+      relevantLanes: ['build'],
     });
   }
   if (result.app_recommendation) {
-    recommendedServices.push({
+    allRecommendedServices.push({
       id: 'app_development',
       name: result.app_recommendation.package_name || 'App Development',
       description: result.app_recommendation.description,
-      included: true
+      included: true,
+      relevantLanes: ['build'],
     });
   }
   
-  // Expected outcomes (non-promissory language)
-  const expectedOutcomes = [
+  // Prioritize: lane-relevant services first, then others
+  const recommendedServices = lane
+    ? [
+        ...allRecommendedServices.filter(s => s.relevantLanes.includes(lane)),
+        ...allRecommendedServices.filter(s => !s.relevantLanes.includes(lane)),
+      ]
+    : allRecommendedServices;
+  
+  // Lane-specific expected outcomes
+  const LANE_OUTCOMES = {
+    social: [
+      { metric: 'Reach', description: 'Increased visibility across social platforms' },
+      { metric: 'Engagement', description: 'Higher audience interaction and follower growth' },
+      { metric: 'Consistency', description: 'Regular, professional content schedule' },
+      { metric: 'Brand Voice', description: 'Cohesive messaging across channels' },
+    ],
+    build: [
+      { metric: 'Online Presence', description: 'Professional digital storefront' },
+      { metric: 'Lead Capture', description: 'Optimized funnels that convert visitors' },
+      { metric: 'User Experience', description: 'Fast, modern, mobile-friendly design' },
+      { metric: 'Scalability', description: 'Foundation built for future growth' },
+    ],
+    operations: [
+      { metric: 'Efficiency', description: 'Automated workflows save hours weekly' },
+      { metric: 'Organization', description: 'Centralized CRM and client management' },
+      { metric: 'Reliability', description: 'Consistent booking and follow-up systems' },
+      { metric: 'Growth Capacity', description: 'Handle more clients without more overhead' },
+    ],
+  };
+  
+  const expectedOutcomes = (lane && LANE_OUTCOMES[lane]) || [
     { metric: 'Reach', description: 'Increased visibility across platforms' },
     { metric: 'Engagement', description: 'Higher audience interaction rates' },
     { metric: 'Consistency', description: 'Regular, professional content presence' },
@@ -275,6 +318,11 @@ export default function AssessmentResultsPage() {
               <Sparkles className="w-3 h-3 mr-1" />
               Personalized for {result.business_name || 'Your Business'}
             </Badge>
+            {laneLabel && (
+              <Badge className={`${laneLabel.color} ml-2 mb-4`}>
+                {laneLabel.tag}
+              </Badge>
+            )}
             
             <h1 className="font-outfit text-4xl md:text-5xl font-bold mb-4">
               Hi {firstName}, here&apos;s{' '}

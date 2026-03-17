@@ -16,6 +16,7 @@ import ClientDashboard from "./pages/ClientDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import GrowthAssessmentPage from "./pages/GrowthAssessmentPage";
 import AssessmentResultsPage from "./pages/AssessmentResultsPage";
+import BusinessLanePage from "./pages/BusinessLanePage";
 import ClientOnboardingChecklist from "./pages/ClientOnboardingChecklist";
 import JoinTeamPage from "./pages/JoinTeamPage";
 import { AuthProvider } from "./context/AuthContext";
@@ -53,7 +54,8 @@ function App() {
                 <Route path="/book-call" element={<BookCallPage />} />
                 <Route path="/onboarding" element={<OnboardingPage />} />
                 <Route path="/onboarding/success" element={<OnboardingSuccessPage />} />
-                {/* Primary Assessment Flow */}
+                {/* Business Lane Selection + Assessment Flow */}
+                <Route path="/start" element={<BusinessLanePage />} />
                 <Route path="/assessment" element={<GrowthAssessmentPage />} />
                 <Route path="/assessment/results/:resultId" element={<AssessmentResultsPage />} />
                 

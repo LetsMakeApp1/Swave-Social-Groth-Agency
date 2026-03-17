@@ -330,7 +330,7 @@ export default function HomePage() {
                   Login
                 </Button>
                 <Button 
-                  onClick={() => navigate('/assessment')}
+                  onClick={() => navigate('/start')}
                   className="btn-cta text-sm py-2 px-5"
                   data-testid="get-started-btn"
                 >
@@ -375,7 +375,7 @@ export default function HomePage() {
                 ) : (
                   <>
                     <Button 
-                      onClick={() => { navigate('/assessment'); setMobileMenuOpen(false); }}
+                      onClick={() => { navigate('/start'); setMobileMenuOpen(false); }}
                       className="btn-cta"
                     >
                       Build My Growth Plan
@@ -440,7 +440,7 @@ export default function HomePage() {
             {/* CTA Buttons */}
             <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button 
-                onClick={() => navigate('/assessment')}
+                onClick={() => navigate('/start')}
                 className="btn-cta text-base px-8 py-4"
                 data-testid="hero-cta-btn"
               >
@@ -680,7 +680,7 @@ export default function HomePage() {
             className="text-center mt-12"
           >
             <Button 
-              onClick={() => navigate('/assessment')}
+              onClick={() => navigate('/start')}
               className="btn-cta text-base"
             >
               Start Step 1: Build My Growth Plan
@@ -766,7 +766,7 @@ export default function HomePage() {
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button 
-                  onClick={() => navigate('/assessment')}
+                  onClick={() => navigate('/start')}
                   className="btn-cta text-lg px-8 py-4"
                   data-testid="final-cta-growth-plan"
                 >

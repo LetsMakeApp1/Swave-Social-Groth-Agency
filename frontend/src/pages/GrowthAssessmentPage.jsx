@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronRight, ChevronLeft, Loader2, Check, Building2, Target, Globe, 
@@ -91,6 +91,39 @@ const getAdaptiveCopy = (businessTypes) => {
   const primaryType = businessTypes[0] || 'other';
   return BUSINESS_TYPE_COPY[primaryType] || BUSINESS_TYPE_COPY.other;
 };
+
+// Lane-specific question adaptations
+const LANE_ADAPTATIONS = {
+  social: {
+    goalHeader: "What's your main social media goal?",
+    challengeHeader: "What's holding your social presence back?",
+    digitalHint: "We'll focus on your content strategy and platform presence",
+    welcomeTitle: "Let's Build Your Social Growth Plan",
+    welcomeDesc: "We'll assess your social media presence and create a plan to grow your audience and engagement.",
+    // Re-order phases: digital (social) comes earlier
+    phaseOrder: ['welcome', 'business', 'digital', 'goals', 'operations', 'growth', 'contact'],
+  },
+  build: {
+    goalHeader: "What's your primary digital build goal?",
+    challengeHeader: "What's limiting your digital experience?",
+    digitalHint: "We'll focus on your website, app, and digital funnel needs",
+    welcomeTitle: "Let's Plan Your Digital Build",
+    welcomeDesc: "We'll assess your website and app needs to design the right digital experience for your business.",
+    // Re-order: digital (website/app) earlier
+    phaseOrder: ['welcome', 'business', 'digital', 'goals', 'operations', 'growth', 'contact'],
+  },
+  operations: {
+    goalHeader: "What operational improvement matters most?",
+    challengeHeader: "What inefficiencies are slowing you down?",
+    digitalHint: "We'll focus on automation, CRM, and workflow needs",
+    welcomeTitle: "Let's Optimize Your Operations",
+    welcomeDesc: "We'll assess your systems and processes to find automation and efficiency opportunities.",
+    // Re-order: operations comes earlier
+    phaseOrder: ['welcome', 'business', 'operations', 'goals', 'digital', 'growth', 'contact'],
+  },
+};
+
+const getLaneAdaptation = (lane) => LANE_ADAPTATIONS[lane] || null;
 
 // Business stage options
 const BUSINESS_STAGES = [
@@ -199,6 +232,15 @@ const TIMELINE = [
 
 export default function GrowthAssessmentPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const lane = location.state?.lane || null; // "social" | "build" | "operations" | null
+  const laneAdapt = getLaneAdaptation(lane);
+  
+  // Reorder phases based on lane
+  const orderedPhases = laneAdapt
+    ? laneAdapt.phaseOrder.map(id => PHASES.find(p => p.id === id))
+    : PHASES;
+  
   const [currentPhase, setCurrentPhase] = useState(0);
   const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -262,12 +304,12 @@ export default function GrowthAssessmentPage() {
     });
   };
 
-  const progress = ((currentPhase + 1) / PHASES.length) * 100;
+  const progress = ((currentPhase + 1) / orderedPhases.length) * 100;
 
   const handleNext = () => {
     setIsTransitioning(true);
     setTimeout(() => {
-      if (currentPhase < PHASES.length - 1) {
+      if (currentPhase < orderedPhases.length - 1) {
         setCurrentPhase(prev => prev + 1);
         setCurrentStep(0);
       }
@@ -295,8 +337,10 @@ export default function GrowthAssessmentPage() {
     
     setIsSubmitting(true);
     try {
-      console.log('Submitting assessment data:', data);
-      const response = await axios.post(`${API_URL}/assessment/submit`, data);
+      const submitData = { ...data };
+      if (lane) submitData.lane = lane;
+      console.log('Submitting assessment data:', submitData);
+      const response = await axios.post(`${API_URL}/assessment/submit`, submitData);
       console.log('Assessment response:', response.data);
       navigate(`/assessment/results/${response.data.id}`);
     } catch (error) {
@@ -310,7 +354,7 @@ export default function GrowthAssessmentPage() {
   };
 
   const canProceed = () => {
-    const phase = PHASES[currentPhase].id;
+    const phase = orderedPhases[currentPhase].id;
     
     switch (phase) {
       case 'welcome':
@@ -334,7 +378,7 @@ export default function GrowthAssessmentPage() {
 
   // Get missing fields message for current phase
   const getMissingFieldsMessage = () => {
-    const phase = PHASES[currentPhase].id;
+    const phase = orderedPhases[currentPhase].id;
     const missing = [];
     
     switch (phase) {
@@ -370,7 +414,7 @@ export default function GrowthAssessmentPage() {
 
   // Render phase content
   const renderPhaseContent = () => {
-    const phase = PHASES[currentPhase].id;
+    const phase = orderedPhases[currentPhase].id;
     
     switch (phase) {
       case 'welcome':
@@ -385,11 +429,10 @@ export default function GrowthAssessmentPage() {
                 <Sparkles className="w-10 h-10 text-white" />
               </div>
               <h1 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
-                Let's Build Your Growth Plan
+                {laneAdapt?.welcomeTitle || "Let's Build Your Growth Plan"}
               </h1>
               <p className="text-lg text-swave-text-muted mb-8">
-                In the next few minutes, we'll understand your business and create a 
-                personalized roadmap for your digital growth.
+                {laneAdapt?.welcomeDesc || "In the next few minutes, we'll understand your business and create a personalized roadmap for your digital growth."}
               </p>
             </motion.div>
             
@@ -529,6 +572,8 @@ export default function GrowthAssessmentPage() {
         
       case 'goals':
         const goalCopy = getAdaptiveCopy(data.business_type);
+        const laneGoalHeader = laneAdapt?.goalHeader || goalCopy.goalHeader;
+        const laneChallengeHeader = laneAdapt?.challengeHeader || goalCopy.challengeHeader;
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
@@ -542,7 +587,7 @@ export default function GrowthAssessmentPage() {
             
             {/* Primary Goal - Adaptive header */}
             <div>
-              <Label className="text-sm font-medium mb-3 block">{goalCopy.goalHeader} *</Label>
+              <Label className="text-sm font-medium mb-3 block">{laneGoalHeader} *</Label>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {PRIMARY_GOALS.map((goal) => {
                   const isSelected = data.primary_goal === goal.value;
@@ -570,7 +615,7 @@ export default function GrowthAssessmentPage() {
             {/* Challenges - Adaptive header */}
             <div>
               <Label className="text-sm font-medium mb-3 block">
-                {goalCopy.challengeHeader} * <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+                {laneChallengeHeader} * <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
               </Label>
               <div className="grid sm:grid-cols-2 gap-3">
                 {CHALLENGES.map((challenge) => {
@@ -1193,7 +1238,7 @@ export default function GrowthAssessmentPage() {
           
           {/* Phase indicators */}
           <div className="hidden md:flex items-center gap-1">
-            {PHASES.map((phase, index) => {
+            {orderedPhases.map((phase, index) => {
               const Icon = phase.icon;
               const isActive = index === currentPhase;
               const isComplete = index < currentPhase;
@@ -1220,8 +1265,8 @@ export default function GrowthAssessmentPage() {
           </div>
           
           <div className="text-right">
-            <p className="text-xs text-swave-text-muted">Step {currentPhase + 1} of {PHASES.length}</p>
-            <p className="text-sm font-medium">{PHASES[currentPhase].title}</p>
+            <p className="text-xs text-swave-text-muted">Step {currentPhase + 1} of {orderedPhases.length}</p>
+            <p className="text-sm font-medium">{orderedPhases[currentPhase].title}</p>
           </div>
         </div>
       </header>
@@ -1261,7 +1306,7 @@ export default function GrowthAssessmentPage() {
               Back
             </Button>
 
-            {currentPhase === PHASES.length - 1 ? (
+            {currentPhase === orderedPhases.length - 1 ? (
               <Button
                 onClick={handleSubmit}
                 disabled={!canProceed() || isSubmitting}

@@ -12,6 +12,9 @@ router = APIRouter(prefix="/assessment", tags=["Assessment"])
 # ============== MODELS ==============
 
 class AssessmentSubmission(BaseModel):
+    # Business Lane (pre-assessment selection)
+    lane: Optional[str] = None  # "social" | "build" | "operations" | None
+    
     # Business Profile
     business_name: Optional[str] = None
     business_type: Optional[List[str]] = []
@@ -333,6 +336,7 @@ async def submit_assessment(submission: AssessmentSubmission):
     
     result_doc = {
         "id": result_id,
+        "lane": submission.lane,
         "contact_name": submission.contact_name,
         "email": submission.email,
         "phone": submission.phone,
@@ -560,6 +564,7 @@ async def create_lead_from_assessment(result_id: str):
         "business_name": result.get("business_name", ""),
         "phone": result.get("phone", ""),
         "business_type": primary_business_type,
+        "lane": result.get("lane"),
         "recommended_tier": result.get("recommended_tier", "growth"),
         "readiness_score": result.get("readiness_score", 50),
         "role": "lead",
