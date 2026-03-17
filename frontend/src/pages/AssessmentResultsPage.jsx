@@ -115,12 +115,12 @@ const TAG_PROBLEMS = {
 
 // Map service_tags to rate card service IDs for lookup
 const TAG_TO_RATE_CARD = {
-  social_management: ['social_management'],
-  content_creation: ['content_creation'],
-  website_build: ['website_rapid', 'website_growth', 'website_premium'],
-  conversion_optimization: ['website_growth', 'website_premium'],
+  social_management: ['social_starter', 'social_growth', 'social_premium'],
+  content_creation: ['content_creation', 'video_reels'],
+  website_build: ['website_rapid', 'website_growth', 'website_premium', 'landing_page'],
+  conversion_optimization: ['website_growth', 'website_premium', 'landing_page'],
   app_development: ['app_lite', 'app_growth'],
-  automation_setup: ['strategy_session'],
+  automation_setup: ['ops_automation', 'ops_process_cleanup'],
   paid_advertising: ['paid_ads_setup', 'paid_ads_management'],
   brand_strategy: ['brand_logo', 'brand_full']
 };

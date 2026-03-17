@@ -277,18 +277,29 @@ export const ProposalsSection = ({ clients, loadAllData }) => {
                   <div>
                     <Label className="text-sm font-medium mb-2 block">Attachments</Label>
                     <div className="flex flex-wrap gap-2">
-                      {selectedProposal.attachments.map((att, i) => (
-                        <a
-                          key={i}
-                          href={`data:${att.content_type};base64,${att.data}`}
-                          download={att.filename}
-                          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-swave-bg border border-swave-border hover:border-swave-primary/50 transition-colors"
-                        >
-                          <Paperclip className="w-4 h-4 text-swave-primary" />
-                          <span className="text-sm truncate max-w-[150px]">{att.filename}</span>
-                          <ExternalLink className="w-3 h-3 text-swave-text-muted" />
-                        </a>
-                      ))}
+                      {selectedProposal.attachments.map((att, i) => {
+                        const downloadUrl = att.storage_path
+                          ? `${API_URL}/proposals/${selectedProposal.id}/attachment/${i}`
+                          : att.data ? `data:${att.content_type};base64,${att.data}` : null;
+                        return (
+                          <a
+                            key={i}
+                            href={downloadUrl}
+                            download={att.filename}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-swave-bg border border-swave-border hover:border-swave-primary/50 transition-colors"
+                            data-testid={`attachment-download-${i}`}
+                          >
+                            <Paperclip className="w-4 h-4 text-swave-primary" />
+                            <span className="text-sm truncate max-w-[150px]">{att.filename}</span>
+                            <span className="text-[10px] text-swave-text-muted">
+                              {att.size ? `${(att.size / 1024).toFixed(0)}KB` : ''}
+                            </span>
+                            <ExternalLink className="w-3 h-3 text-swave-text-muted" />
+                          </a>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

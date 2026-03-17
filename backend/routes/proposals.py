@@ -96,24 +96,31 @@ async def create_proposal_request(
     now = datetime.now(timezone.utc)
     proposal_id = str(uuid.uuid4())
     
-    # Process attachments (store as base64 or file paths)
+    # Process attachments via object storage
     attachment_data = []
     for file in attachments:
         if file.filename:
             try:
                 content = await file.read()
-                # For small files, store as base64
-                if len(content) < 5 * 1024 * 1024:  # 5MB limit
-                    attachment_data.append({
-                        "filename": file.filename,
-                        "content_type": file.content_type,
-                        "size": len(content),
-                        "data": base64.b64encode(content).decode('utf-8')
-                    })
-                else:
+                if len(content) > 10 * 1024 * 1024:  # 10MB limit
                     logger.warning(f"Attachment {file.filename} too large, skipping")
+                    continue
+                from utils.storage import upload_file
+                file_info = upload_file(
+                    data=content,
+                    filename=file.filename,
+                    content_type=file.content_type or "application/octet-stream",
+                    subfolder=f"proposals/{proposal_id}"
+                )
+                attachment_data.append({
+                    "file_id": file_info["file_id"],
+                    "filename": file_info["original_filename"],
+                    "content_type": file_info["content_type"],
+                    "size": file_info["size"],
+                    "storage_path": file_info["storage_path"]
+                })
             except Exception as e:
-                logger.error(f"Failed to process attachment: {e}")
+                logger.error(f"Failed to upload attachment {file.filename}: {e}")
     
     # Create proposal document
     proposal_doc = {
@@ -364,7 +371,8 @@ async def link_invoice_to_proposal(proposal_id: str, invoice_id: str):
 
 @router.get("/{proposal_id}/attachment/{index}")
 async def get_proposal_attachment(proposal_id: str, index: int):
-    """Get a specific attachment from a proposal"""
+    """Download a specific attachment from a proposal via object storage"""
+    from fastapi.responses import Response
     proposal = await db.proposals.find_one({"id": proposal_id}, {"_id": 0})
     if not proposal:
         raise HTTPException(status_code=404, detail="Proposal not found")
@@ -375,11 +383,29 @@ async def get_proposal_attachment(proposal_id: str, index: int):
     
     attachment = attachments[index]
     
-    return {
-        "filename": attachment.get("filename"),
-        "content_type": attachment.get("content_type"),
-        "size": attachment.get("size"),
-        "data": attachment.get("data")  # Base64 encoded
-    }
+    # If stored in object storage (has storage_path)
+    if attachment.get("storage_path"):
+        try:
+            from utils.storage import get_object
+            data, ct = get_object(attachment["storage_path"])
+            return Response(
+                content=data,
+                media_type=attachment.get("content_type", ct),
+                headers={"Content-Disposition": f'attachment; filename="{attachment.get("filename", "file")}"'}
+            )
+        except Exception as e:
+            logger.error(f"Failed to download attachment: {e}")
+            raise HTTPException(status_code=500, detail="Failed to download file")
+    
+    # Legacy: base64 encoded fallback
+    if attachment.get("data"):
+        data = base64.b64decode(attachment["data"])
+        return Response(
+            content=data,
+            media_type=attachment.get("content_type", "application/octet-stream"),
+            headers={"Content-Disposition": f'attachment; filename="{attachment.get("filename", "file")}"'}
+        )
+    
+    raise HTTPException(status_code=404, detail="Attachment data not available")
 
 

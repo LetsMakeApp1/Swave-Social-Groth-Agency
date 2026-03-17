@@ -38,19 +38,23 @@ export const CustomProposalModal = ({
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files || []);
+    const allowedTypes = [
+      'image/', 'application/pdf',
+      'application/msword', 'application/vnd.openxmlformats-officedocument',
+      'text/plain', 'text/csv'
+    ];
     const validFiles = files.filter(file => {
-      // Allow images and PDFs up to 5MB
-      const isValidType = file.type.startsWith('image/') || file.type === 'application/pdf';
-      const isValidSize = file.size <= 5 * 1024 * 1024;
+      const isValidType = allowedTypes.some(t => file.type.startsWith(t));
+      const isValidSize = file.size <= 10 * 1024 * 1024;
       if (!isValidType) {
-        toast.error(`${file.name}: Only images and PDFs allowed`);
+        toast.error(`${file.name}: Unsupported file type`);
       }
       if (!isValidSize) {
-        toast.error(`${file.name}: File too large (max 5MB)`);
+        toast.error(`${file.name}: File too large (max 10MB)`);
       }
       return isValidType && isValidSize;
     });
-    setAttachments(prev => [...prev, ...validFiles].slice(0, 5)); // Max 5 files
+    setAttachments(prev => [...prev, ...validFiles].slice(0, 5));
   };
 
   const removeAttachment = (index) => {
@@ -259,7 +263,7 @@ export const CustomProposalModal = ({
                   {/* File Upload */}
                   <div>
                     <Label className="text-sm">Attachments (Optional)</Label>
-                    <p className="text-xs text-swave-text-muted mb-2">Images or PDFs, max 5MB each</p>
+                    <p className="text-xs text-swave-text-muted mb-2">Images, PDFs, or documents. Max 10MB each, up to 5 files.</p>
                     
                     <div className="flex flex-wrap gap-2">
                       {attachments.map((file, i) => (
@@ -285,7 +289,7 @@ export const CustomProposalModal = ({
                           <input
                             type="file"
                             multiple
-                            accept="image/*,.pdf"
+                            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"
                             onChange={handleFileChange}
                             className="hidden"
                           />

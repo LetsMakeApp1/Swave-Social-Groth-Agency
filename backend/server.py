@@ -1530,6 +1530,12 @@ async def daily_backup_scheduler_task():
 @app.on_event("startup")
 async def startup_tasks():
     logger.info("Starting background tasks...")
+    # Initialize object storage
+    try:
+        from utils.storage import init_storage
+        init_storage()
+    except Exception as e:
+        logger.warning(f"Object storage init failed (uploads will retry): {e}")
     asyncio.create_task(cleanup_expired_media_task())
     asyncio.create_task(check_overdue_invoices_task())
     asyncio.create_task(auto_invoice_scheduler_task())
