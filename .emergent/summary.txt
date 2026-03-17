@@ -1,70 +1,54 @@
 <analysis>**original_problem_statement:**
-The user is building a SaaS application, SWAVE, through a series of phased feature rollouts to prepare for a v1 launch. The overall goal is to create a stable, flexible growth platform for marketing services.
+The user is building a SaaS application, SWAVE, aiming for a v1 launch. The core goal is to create a flexible growth platform for marketing services. The development has been phased, starting with a homepage and funnel rearchitecture, moving to a strategy-led conversion engine, centralizing pricing with a Rate Card, and implementing a custom proposal flow.
 
-The project has been executed in four main phases:
-1.  **Homepage & Funnel Rearchitecture:** Rebuilt the public-facing site to focus on a strategy-led conversion model.
-2.  **Strategy-Led Conversion Engine:** Implemented a mandatory strategy call and admin approval workflow before clients can activate services.
-3.  **Admin Control & Rate Card Authority:** Centralized all application pricing into a dynamic, admin-editable Rate Card and enhanced the admin's ability to add clients manually.
-4.  **Lightweight Custom Proposal Flow:** The current phase, focused on creating a simple system for capturing and manually processing custom sales inquiries.
+Recent work has focused on significantly enhancing the client acquisition funnel by:
+1.  Adding a Business Lane selection screen () to categorize user intent (, , ) before the assessment.
+2.  Refining the assessment to be consultative by adding  and  questions, improving question wording based on the selected lane, and implementing a  system to improve the relevance of the final service recommendations on the Your Growth Plan page.
+3.  Implementing robust admin controls for client management, including archiving, reactivating, and deleting clients with full data erasure.
+4.  Fixing and enhancing the custom proposal flow to allow admins to create invoices directly from a proposal and for clients to track their proposal statuses.
 
 **User's preferred language**: English
 
 **what currently exists?**
 A comprehensive full-stack SaaS application (React, FastAPI, MongoDB) with a client dashboard and an admin panel. The application supports a full client lifecycle:
-- A strategy-first public funnel (Homepage -> Assessment -> Your Growth Plan).
+- A multi-step, intelligent public funnel starting with Business Lane selection, followed by a consultative assessment that adapts based on user input.
 - A mandatory strategy call workflow for new clients to activate services, managed by an admin.
-- A fully dynamic pricing system controlled by an admin-editable Rate Card, which powers all service pages, invoices, and client assignments.
-- An enhanced admin panel that allows manually adding clients with specific service assignments.
-- A threaded messaging system, post-management, and customizable invoicing.
+- A dynamic pricing system controlled by an admin-editable Rate Card.
+- A custom proposal system where admins can convert requests into invoices.
+- A client dashboard for tracking services, invoices, and proposals.
+- An admin panel with full CRUD capabilities for clients (including archive/delete), rate card management, and proposal review.
 
 **Last working item**:
--   **Last item agent was working:** Implementing **PHASE 4 — Lightweight Custom Proposal Flow**. The agent has created the backend endpoint (), the frontend form (), the admin management view (), and integrated the Request Custom Proposal button into the Services Page, Assessment Results Page, and Client Dashboard. The basic structure is in place and the admin UI has been visually confirmed.
--   **Status:** IN PROGRESS
--   **Agent Testing Done:** N
--   **Which testing method agent to use?** both (Frontend and Backend Testing Agents) to verify the end-to-end flow from submission to admin conversion.
+-   **Last item agent was working:** Refining the assessment experience to be more consultative and intelligent. This involved adding two new questions (, ), rewriting existing questions to be lane-aware, and introducing a  mapping system to drive service recommendations on the results page.
+-   **Status:** USER VERIFICATION PENDING
+-   **Agent Testing Done:** Y
+-   **Which testing method agent to use?** NA
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: Finalize and Verify the Custom Proposal Flow (P0)**
--   **Issue 2: Implement File Upload for Custom Proposals (P1)**
+-   **Issue 1: Implement File Upload for Custom Proposals (P0)**
 
 **Issues Detail:**
--   **Issue 1: Finalize and Verify the Custom Proposal Flow (P0)**
-    -   **Attempted fixes:** The agent has successfully created all necessary backend routes () and frontend components (, ). The admin panel now shows the Proposals section.
+-   **Issue 1: Implement File Upload for Custom Proposals (P0)**
+    -   **Attempted fixes:** None. This was a missed requirement from the initial Phase 4 prompt.
     -   **Next debug checklist:**
-        1.  Perform an end-to-end test: submit a proposal from a user-facing page (e.g., Services page).
-        2.  Confirm the new proposal appears in the  list.
-        3.  Test the admin status change workflow: mark the proposal as Reviewing, then Converted.
-        4.  Verify that the Convert action correctly links the admin to the existing manual invoice creation flow.
-        5.  Ensure confirmation/notification emails are triggered on submission.
-    -   **Why fix this issue and what will be achieved with the fix?** This is the last core feature required for the v1 launch, providing a vital channel for capturing sales-led and custom-scoped deals.
-    -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** both
-    -   **Blocked on other issue:** None
-
--   **Issue 2: Implement File Upload for Custom Proposals (P1)**
-    -   **Attempted fixes:** None. This was a missed requirement from the Phase 4 prompt.
-    -   **Next debug checklist:**
-        1.  Modify  to include a file input field.
-        2.  Update the form's submission handler to use  to include the file.
-        3.  Update the  endpoint to handle , save the file (e.g., to a local directory or cloud storage), and store the file path in the  collection.
-        4.  Update the admin  to display a link to the attachment if it exists.
-    -   **Why fix this issue and what will be achieved with the fix?** Fulfills the user's requirement and allows potential clients to provide important context (mockups, documents) with their request.
+        1.  Update the  endpoint to handle , save the file (e.g., to a local directory or using an object storage service), and store the file path/URL in the  collection.
+        2.  Modify the frontend form in  to include a file input field.
+        3.  Update the form's submission handler to use  to include the file in the request.
+        4.  Update the admin  to display a link to download the attachment if it exists.
+    -   **Why fix this issue and what will be achieved with the fix?** Fulfills a key user requirement for the custom proposal flow, allowing potential clients to provide important context (mockups, documents, RFPs) with their request.
     -   **Status:** NOT STARTED
     -   **Is recurring issue?** N
     -   **Should Test frontend/backend/both after fix?** both
     -   **Blocked on other issue:** None
 
 **In progress Task List**:
--   **Task 1: Complete PHASE 4 - Custom Proposal Flow (P0)**
-    -   **Where to resume:** Begin by testing the submission of a new proposal from the frontend () and verifying its appearance and functionality in the admin panel ().
-    -   **What will be achieved with this?** A complete, launch-ready growth platform with funnels for self-service, strategy calls, and custom proposals.
-    -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** both
-    -   **Blocked on something:** None
+-   None.
 
 **Upcoming and Future Tasks**
+*   **Upcoming Tasks:**
+    *   (P0) Implement File Upload for Custom Proposals.
+
 *   **Future Tasks (Post-Launch / v1.1):**
     *   Implement real social listening to replace mock data.
     *   Enhance the AI Strategies feature with real data.
@@ -74,13 +58,21 @@ A comprehensive full-stack SaaS application (React, FastAPI, MongoDB) with a cli
     *   Add automatic email status updates for upgrade/service requests.
 
 **Completed work in this session**
--   **PHASE 1 - Homepage & Funnel Architecture:** Rebuilt the public homepage with a strategy-focused 7-section layout and created dynamic service detail pages.
--   **PHASE 2 - Strategy-Led Conversion Engine:** Implemented a mandatory strategy call workflow for new clients, gating service activation until an admin manually approves the call outcome.
--   **PHASE 3 - Rate Card Authority & Admin Control:** Externalized all application pricing into a dynamic, admin-editable Rate Card API. Enhanced the Add Client feature to allow admins to assign services from this Rate Card.
--   **Invoice Creation Modal Fix:** Resolved a critical UX issue where the invoice creation modal would close on validation errors, implementing inline error messages instead.
+- **Assessment Funnel Enhancement (Lanes):** Implemented a  page for Business Lane selection and adapted the assessment questions and results page to reflect the chosen lane (, , ).
+- **Consultative Assessment Refinements:** Added  and  questions to the assessment, improved question wording, and implemented a  system to improve service recommendations.
+- **Client Management (Archive/Delete):** Added functionality for admins to archive, reactivate, and permanently delete clients and all their associated data.
+- **Proposal Flow Fixes:**
+    - Fixed the Convert to Invoice workflow, allowing admins to create an invoice directly within the proposal modal.
+    - Added a My Proposals tracking section to the client dashboard.
+- **PayPal Credentials Integration:** Added user-provided PayPal API keys to the backend  file.
+- **Proposal Flow E2E Verification:** Completed and verified the end-to-end custom proposal flow, from submission to admin review.
 
 **Earlier issues found/mentioned but not fixed**
--   None.
+-   **Issue 1: Implement File Upload for Custom Proposals**
+    -   **Debug checklist:** See All Pending/In progress Issue list for details.
+    -   **Why to solve this issue and what will be achieved with this?** It's a required feature for the proposal system to allow clients to submit supporting documents.
+    -   **Should Test frontend/backend/both after fix:** both
+    -   **Is recurring issue?** N
 
 **Known issue recurrence from previous fork**
 -   None.
@@ -89,60 +81,69 @@ A comprehensive full-stack SaaS application (React, FastAPI, MongoDB) with a cli
 
 
 **Key Technical Concepts**
--   **Dynamic Configuration (Rate Card):** All pricing is now controlled by a central API () managed by the admin, eliminating hardcoded values in the frontend.
--   **State-Gated Activation:** Service activation for new clients is now gated by a  flag and a manual admin approval step, creating a controlled onboarding flow.
--   **Manual Admin Workflows:** The system is designed around manual admin intervention for key conversion points (approving strategy calls, converting proposals to invoices), providing operational flexibility.
+-   **Lane-Based Context Layer:** A pre-assessment selection () that categorizes user intent and passes a  parameter (social, build, operations) through the entire funnel to adapt content and results.
+-   **Consultative Assessment Flow:** The assessment now captures  and  and uses this, along with other answers, to generate . These tags, combined with the , are used to dynamically prioritize service recommendations on the results page.
+-   **Soft Deletes vs. Hard Deletes:** The admin client management now supports both archiving () for temporary removal and permanent deletion, which cascades to erase all related data across multiple collections (, , , etc.).
+-   **Dynamic Configuration (Rate Card):** Pricing is controlled by a central API () managed by the admin.
+-   **State-Gated Activation:** Service activation for new clients is gated by a  flag and a manual admin approval step.
 
 **key DB schema**
--   **:** Added  and .
--   ** (new):** Stores the entire dynamic pricing structure for services and bundles.
--   ** (new):** Tracks the lifecycle of client strategy calls (: 'scheduled', 'approved', etc.).
--   ** (new):** Stores custom proposal requests (: 'new', 'reviewing', 'converted', etc.).
+-   **:** Added  (default: false).
+-   **:** Added , , , .
+-   **:** Added , .
+-   ** (new):** Stores custom proposal requests.
 
 **changes in tech stack**
 -   None.
 
 **All files of reference**
-*    (Backend for proposal requests)
-*    (Frontend form)
-*    (Admin management UI)
-*    (One location of the submission button)
+*    (Core logic for the new consultative assessment)
+*    (Displays lane- and tag-driven service recommendations)
+*    (New pre-assessment step)
+*    (Handles submission of new assessment fields)
+*    (Frontend for archive/delete/reactivate)
+*    (Backend logic for archive/delete/reactivate)
+*    (New inline invoice creation modal)
+*    (Client-side proposal tracking)
 
 **Areas that need refactoring**:
--   The  component has become very large and manages multiple distinct tabs (Appearance, Rate Card, etc.). It should be broken down into smaller components for better maintainability.
+-   The  component is large and manages multiple distinct tabs. It should be broken down into smaller components.
 -   The modal for  is triggered from multiple pages. This logic could be centralized using a React Context or a global state manager to reduce code duplication.
 
 **key api endpoints**
-*   ****: Reads the master pricing configuration.
-*   ****: Updates the master pricing configuration.
-*   ****: Updates the status of a strategy call.
-*   ****: Submits a new custom proposal request.
-*   ****: Updates the status of a proposal.
+*   ****: Submits assessment data. Updated to accept , , , and .
+*   ****: Archives a client.
+*   ****: Reactivates an archived client.
+*   ****: Permanently deletes a client and all their associated data.
+*   ****: Retrieves all proposals submitted by a specific client email.
 
 **Critical Info for New Agent**
-*   Your immediate priority is to **complete and test the Custom Proposal Flow (Phase 4)**. The basic files are created, but the end-to-end functionality, including submission, admin review, and conversion to an invoice, needs to be implemented and verified.
-*   **Do not forget to add the file upload functionality** to the proposal form, as this was a missed requirement from the original prompt.
-*   The application's architecture is now built on **manual admin approval** for key steps and **dynamic pricing** from the Rate Card. Do not introduce any new automation or hardcode prices.
-*   After fixing the proposal flow, use the testing agent to ensure no regressions were introduced to the invoice, rate card, or admin client creation features.
+*   The immediate priority is to implement the **File Upload for Custom Proposals**, as it's the last remaining feature for the v1 proposal system.
+*   The assessment funnel has been significantly changed. Do not modify the scoring logic, but be aware that the frontend experience is now highly dynamic based on , , , and . All these new fields are now stored in .
+*   The admin's client deletion endpoint is now destructive and removes all related data. Be cautious when testing.
 
 **documents and test reports created in this job**
-*   /app/memory/PRD.md (Updated with Phase 1, 2, and 3 documentation)
+*   
+*   
+*   
+*   
+*   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:**  (Latest request, IN PROGRESS)
-2.  **User:**  (Completed)
-3.  **User:**  (Completed)
-4.  **User:**  (Completed)
-5.  **User:** 
-6.  **User:** 
-7.  **User:** 
-8.  **User:** 
-9.  **User:** 
-10. **User:** 
+1.  **User:** Requested refining the assessment to be more consultative, adding  and  questions and . (COMPLETED)
+2.  **User:** Requested adding a Business Lane selection screen before the assessment to categorize users. (COMPLETED)
+3.  **User:** Requested client deletion and archiving functionality for the admin panel. (COMPLETED)
+4.  **User:** Reported a bug where converting a proposal to an invoice didn't work and clients couldn't track proposals. (COMPLETED)
+5.  **User:** Provided PayPal API keys for integration. (COMPLETED)
+6.  **Agent:** Finished implementing the initial Custom Proposal Flow.
+7.  **User:**  (Initial request for this feature, which is now complete minus file uploads).
+8.  **User:**  (Completed in a previous session).
+9.  **User:**  (Completed in a previous session).
+10. **User:**  (Completed in a previous session).
 
 **Project Health Check:**
 *   **Broken:**
-    *   The Custom Proposal Flow is incomplete and does not yet function end-to-end. File upload is missing.
+    *   None.
 *   **Mocked:**
     *   Social Listening Data
     *   AI Strategies Data
@@ -158,7 +159,7 @@ A comprehensive full-stack SaaS application (React, FastAPI, MongoDB) with a cli
 *    (Rate Limiting)
 
 **Testing status**
--   **Testing agent used after significant changes:** YES (for the invoice validation fix).
+-   **Testing agent used after significant changes:** YES (used after every major feature implementation in this session).
 -   **Troubleshoot agent used after agent stuck in loop:** NO
 -   **Test files created:** []
 -   **Known regressions:** None.
@@ -168,4 +169,4 @@ A comprehensive full-stack SaaS application (React, FastAPI, MongoDB) with a cli
 *   **Client User:**  / 
 
 **What agent forgot to execute**
--   The agent did not implement the **file upload functionality** for the custom proposal form (), which was part of the user's  request. This is now listed as a pending issue.</analysis>
+-   The agent did not implement the **file upload functionality** for the custom proposal form, which was part of the user's  request. This is the highest priority pending task.</analysis>

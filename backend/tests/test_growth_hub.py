@@ -6,7 +6,7 @@ import requests
 import os
 from datetime import datetime
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-proposals.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://custom-proposal-v1.preview.emergentagent.com').rstrip('/')
 
 # Test credentials
 CLIENT_EMAIL = "csserieux@gmail.com"
