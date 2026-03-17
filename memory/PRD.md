@@ -1593,14 +1593,26 @@ Implemented admin operational flexibility and centralized pricing authority for 
    - Detail panel shows full contact info, description, attachments, admin notes
    - Status change actions: Mark as Reviewing, Convert to Invoice, Close
    - Email client link
-   - Convert to Invoice modal: links to existing client or creates new one
+   - **Convert to Invoice modal (2-step flow):**
+     - Step 1: Auto-detect existing client by email or create new client account
+     - Step 2: Full inline invoice creation with service catalog dropdown, line items (qty + rate), due date, notes
+     - Creates invoice via `POST /api/admin/invoices` and links to proposal via `PUT /api/proposals/{id}/link-invoice`
 
 4. **Integration Points**:
    - Services Page (`ServicesPage.jsx`) - Request Custom Proposal button
    - Assessment Results Page (`AssessmentResultsPage.jsx`) - Request Custom Proposal button
-   - Client Dashboard / GrowthHub (`GrowthHub.jsx`) - Request Custom Proposal card
+   - Client Dashboard / GrowthHub (`GrowthHub.jsx`) - **My Proposals Tracker** (shows submitted proposals + statuses)
 
-5. **DB Schema** - `proposals` collection:
+5. **Client-Facing Proposal Tracking** (`GrowthHub.jsx`):
+   - `MyProposalsTracker` component shows all client proposals with status badges
+   - Fetches proposals via `GET /api/proposals/my-proposals?email=xxx`
+   - Status display: Submitted (blue), Under Review (yellow), Accepted (green), Closed (gray)
+   - Includes "Request Custom Proposal" button for new submissions
+
+6. **Backend API** - additional endpoint:
+   - `GET /api/proposals/my-proposals?email=xxx` - Client-facing, returns proposals by email (case-insensitive)
+
+7. **DB Schema** - `proposals` collection:
    - `id`, `name`, `email`, `business_name`, `description`, `attachments[]`
    - `status` (new/reviewing/converted/closed), `admin_notes`, `reviewed_by`, `reviewed_at`
    - `user_id` (optional), `linked_assessment_id` (optional), `converted_invoice_id`
@@ -1611,6 +1623,10 @@ Implemented admin operational flexibility and centralized pricing authority for 
 - Added null safety for `service.features`, `service.platforms`, `service.pricing` arrays
 - Merged rate card API data with static SERVICES_DATA for complete service info
 - Added pricing data to FALLBACK_SERVICES
+
+### Post-Launch Fixes (March 2026):
+- **Fixed Convert to Invoice flow**: Replaced broken "go to Billing section" toast with a proper 2-step inline invoice creation modal
+- **Added Client Proposal Tracking**: New `MyProposalsTracker` component in client GrowthHub dashboard showing submitted proposals and their statuses
 - [ ] Verify full password reset flow end-to-end (email delivery → reset)
 
 ### P2 - Future
