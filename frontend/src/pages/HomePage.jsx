@@ -837,10 +837,10 @@ export default function HomePage() {
             <div>
               <h4 className="font-outfit font-semibold mb-4">Services</h4>
               <ul className="space-y-2">
-                <li><Link to="/assessment" className="text-sm text-swave-text-muted hover:text-white transition-colors">Social Media Management</Link></li>
-                <li><Link to="/assessment" className="text-sm text-swave-text-muted hover:text-white transition-colors">Content Creation</Link></li>
-                <li><Link to="/assessment" className="text-sm text-swave-text-muted hover:text-white transition-colors">Website Development</Link></li>
-                <li><Link to="/assessment" className="text-sm text-swave-text-muted hover:text-white transition-colors">Paid Advertising</Link></li>
+                <li><Link to="/start" className="text-sm text-swave-text-muted hover:text-white transition-colors">Social Media Management</Link></li>
+                <li><Link to="/start" className="text-sm text-swave-text-muted hover:text-white transition-colors">Content Creation</Link></li>
+                <li><Link to="/start" className="text-sm text-swave-text-muted hover:text-white transition-colors">Website Development</Link></li>
+                <li><Link to="/start" className="text-sm text-swave-text-muted hover:text-white transition-colors">Paid Advertising</Link></li>
               </ul>
             </div>
 

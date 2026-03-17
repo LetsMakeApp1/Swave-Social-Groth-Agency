@@ -1635,6 +1635,18 @@ Implemented admin operational flexibility and centralized pricing authority for 
 - **Admin UI**: Archive/Delete buttons on each client card, confirmation modals, "Archived" filter in dropdown, green "Reactivate" button for archived clients
 - **DB changes**: `users` collection: added `archived: bool`, `archived_at`, `archived_by`, `pre_archive_status` fields
 
+### Business Lane Selection Layer (March 2026):
+- **New route `/start`**: Pre-assessment lane selection screen with 3 options:
+  1. "Grow My Social Presence" (lane=social) - Pink themed
+  2. "Build My Website or App" (lane=build) - Blue themed
+  3. "Streamline My Operations" (lane=operations) - Yellow themed
+- **Assessment adaptations**: Lane-specific welcome titles, question header overrides, phase reordering (relevant phases shown earlier)
+- **Results page**: Lane badge shown next to personalization badge, lane-specific expected outcomes, services prioritized by lane relevance
+- **Data storage**: `lane` field stored in `assessment_results`, `leads` collections
+- **Backward compatible**: Direct `/assessment` access still works without lane selection
+- **Files**: `BusinessLanePage.jsx` (new), `GrowthAssessmentPage.jsx` (updated), `AssessmentResultsPage.jsx` (updated), `assessment.py` (updated)
+- **No changes to**: scoring logic, tier determination, pricing system
+
 ### P2 - Future
 - [ ] Real social listening integration (replace mock data)
 - [ ] Enhanced AI Strategies with real data
