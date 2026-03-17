@@ -26,6 +26,7 @@ import axios from 'axios';
 
 // Import extracted components
 import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, OnboardingWizard, GrowthHub, ClientOnboardingForm } from '../components/client';
+import ProjectsSection from '../components/client/ProjectsSection';
 import { API_URL, SWAVE_LOGO, navItems, tierConfig, platformConfig } from '../components/client/constants';
 import NotificationCenter from '../components/shared/NotificationCenter';
 
@@ -895,6 +896,11 @@ export default function DashboardPage() {
               contentPosts={contentPosts}
               setActiveTab={setActiveTab}
             />
+          )}
+          
+          {/* ============== CONTENT HUB ============== */}
+          {activeTab === 'services' && (
+            <ProjectsSection token={token} />
           )}
           
           {/* ============== CONTENT HUB ============== */}

@@ -1,7 +1,7 @@
 // Client Dashboard Constants and Configurations
 import { 
   LayoutDashboard, FileText, BarChart3, CreditCard, MessageSquare,
-  Instagram, Facebook, Twitter, Music, Rocket
+  Instagram, Facebook, Twitter, Music, Rocket, Briefcase
 } from 'lucide-react';
 
 export const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
@@ -12,6 +12,7 @@ export const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-
 export const navItems = [
   { id: 'hub', icon: Rocket, label: 'Growth Hub', color: 'text-swave-primary' },
   { id: 'cockpit', icon: LayoutDashboard, label: 'Dashboard', color: 'text-[#FF6B6B]' },
+  { id: 'services', icon: Briefcase, label: 'My Services', color: 'text-emerald-500' },
   { id: 'content', icon: FileText, label: 'Content Hub', color: 'text-pink-500' },
   { id: 'billing', icon: CreditCard, label: 'Billing', color: 'text-cyan-500' },
   { id: 'support', icon: MessageSquare, label: 'Support', color: 'text-purple-500' },

@@ -134,6 +134,195 @@ const AutomationEventRow = ({ event }) => {
   );
 };
 
+// Stage presets
+const PROJECT_STAGE_PRESETS = {
+  website: ["discovery", "design", "development", "review", "launch"],
+  app: ["planning", "ui_ux", "development", "testing", "deployment"],
+  default: ["discovery", "planning", "design", "development", "review", "completed"]
+};
+const PROJECT_STAGE_LABELS = {
+  discovery: "Discovery", planning: "Planning", design: "Design", ui_ux: "UI/UX",
+  development: "Development", review: "Review", testing: "Testing",
+  launch: "Launch", deployment: "Deployment", completed: "Completed"
+};
+
+function getStagePreset(serviceId, serviceName) {
+  const s = ((serviceId || '') + (serviceName || '')).toLowerCase();
+  if (s.includes('website')) return PROJECT_STAGE_PRESETS.website;
+  if (s.includes('app') || s.includes('mobile')) return PROJECT_STAGE_PRESETS.app;
+  return PROJECT_STAGE_PRESETS.default;
+}
+
+// Admin Projects Tab (inline)
+const AdminProjectsTab = ({ clientId, projects, onReload }) => {
+  const [showCreate, setShowCreate] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [form, setForm] = useState({ service_name: '', status: 'pending', stage: 'discovery', progress: 0, notes: '' });
+  const [saving, setSaving] = useState(false);
+  const token = localStorage.getItem('swave_token');
+  const headers = { Authorization: `Bearer ${token}` };
+
+  const resetForm = () => {
+    setForm({ service_name: '', status: 'pending', stage: 'discovery', progress: 0, notes: '' });
+    setShowCreate(false);
+    setEditId(null);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      if (editId) {
+        await axios.put(`${API_URL}/projects/${editId}`, {
+          status: form.status, stage: form.stage,
+          progress: parseInt(form.progress) || 0, notes: form.notes
+        }, { headers });
+        toast.success('Project updated');
+      } else {
+        if (!form.service_name.trim()) { toast.error('Service name required'); setSaving(false); return; }
+        await axios.post(`${API_URL}/projects/`, {
+          client_id: clientId, service_name: form.service_name,
+          status: form.status, stage: form.stage,
+          progress: parseInt(form.progress) || 0, notes: form.notes
+        }, { headers });
+        toast.success('Project created');
+      }
+      resetForm();
+      onReload();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Failed to save');
+    } finally { setSaving(false); }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Delete this project?')) return;
+    try {
+      await axios.delete(`${API_URL}/projects/${id}`, { headers });
+      toast.success('Project deleted');
+      onReload();
+    } catch (e) { toast.error('Failed to delete'); }
+  };
+
+  const startEdit = (p) => {
+    setEditId(p.id);
+    setForm({ service_name: p.service_name, status: p.status, stage: p.stage, progress: p.progress, notes: p.notes || '' });
+    setShowCreate(true);
+  };
+
+  const stages = editId
+    ? (projects.find(p => p.id === editId)?.stages || PROJECT_STAGE_PRESETS.default)
+    : getStagePreset('', form.service_name);
+
+  return (
+    <div className="space-y-4" data-testid="admin-projects-tab">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium">{projects.length} project{projects.length !== 1 ? 's' : ''}</span>
+        <Button size="sm" onClick={() => { resetForm(); setShowCreate(true); }} className="bg-swave-primary hover:bg-swave-primary-glow">
+          <Plus className="w-3.5 h-3.5 mr-1" /> Add Project
+        </Button>
+      </div>
+
+      {/* Create / Edit Form */}
+      {showCreate && (
+        <Card className="bg-swave-bg border-swave-primary/30">
+          <CardContent className="p-4 space-y-3">
+            <p className="text-sm font-medium">{editId ? 'Edit Project' : 'New Project'}</p>
+            {!editId && (
+              <Input
+                placeholder="Service name (e.g. Website - Growth)"
+                value={form.service_name}
+                onChange={e => setForm(f => ({ ...f, service_name: e.target.value }))}
+                className="bg-swave-surface border-swave-border"
+                data-testid="project-service-name-input"
+              />
+            )}
+            <div className="grid grid-cols-3 gap-2">
+              <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
+                <SelectTrigger className="bg-swave-surface border-swave-border"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={form.stage} onValueChange={v => setForm(f => ({ ...f, stage: v }))}>
+                <SelectTrigger className="bg-swave-surface border-swave-border"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {stages.map(s => (
+                    <SelectItem key={s} value={s}>{PROJECT_STAGE_LABELS[s] || s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number" min="0" max="100"
+                  value={form.progress}
+                  onChange={e => setForm(f => ({ ...f, progress: e.target.value }))}
+                  className="bg-swave-surface border-swave-border w-full"
+                  data-testid="project-progress-input"
+                />
+                <span className="text-xs text-swave-text-muted">%</span>
+              </div>
+            </div>
+            <Textarea
+              placeholder="Notes (optional)"
+              value={form.notes}
+              onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+              className="bg-swave-surface border-swave-border min-h-[60px]"
+            />
+            <div className="flex gap-2">
+              <Button size="sm" onClick={handleSave} disabled={saving} className="bg-swave-primary hover:bg-swave-primary-glow">
+                {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
+                {editId ? 'Update' : 'Create'}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={resetForm}>Cancel</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Project List */}
+      {projects.length === 0 && !showCreate ? (
+        <div className="text-center py-8">
+          <Globe className="w-10 h-10 text-swave-text-muted mx-auto mb-2" />
+          <p className="text-sm text-swave-text-muted">No projects yet</p>
+        </div>
+      ) : projects.map(p => (
+        <Card key={p.id} className="bg-swave-bg border-swave-border" data-testid={`admin-project-${p.id}`}>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-sm">{p.service_name}</span>
+                <Badge className={`text-xs ${
+                  p.status === 'completed' ? 'bg-green-500/15 text-green-400' :
+                  p.status === 'in_progress' ? 'bg-blue-500/15 text-blue-400' :
+                  'bg-yellow-500/15 text-yellow-400'
+                }`}>{p.status === 'in_progress' ? 'In Progress' : p.status.charAt(0).toUpperCase() + p.status.slice(1)}</Badge>
+              </div>
+              <div className="flex gap-1">
+                <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => startEdit(p)}>
+                  <Edit2 className="w-3 h-3" />
+                </Button>
+                <Button size="sm" variant="ghost" className="h-7 px-2 text-red-400 hover:text-red-300" onClick={() => handleDelete(p.id)}>
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xs text-swave-text-muted">Stage:</span>
+              <span className="text-xs font-medium">{PROJECT_STAGE_LABELS[p.stage] || p.stage}</span>
+            </div>
+            <div className="flex items-center gap-3 mb-1">
+              <Progress value={p.progress} className="flex-1 h-1.5" />
+              <span className="text-xs text-swave-text-muted">{p.progress}%</span>
+            </div>
+            {p.notes && <p className="text-xs text-swave-text-muted mt-2">{p.notes}</p>}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+};
+
 // Main Client Profile Component
 export const ClientProfileSection = ({
   selectedClient,
@@ -153,6 +342,7 @@ export const ClientProfileSection = ({
   const [automationEvents, setAutomationEvents] = useState([]);
   const [clientAnalytics, setClientAnalytics] = useState(null);
   const [campaigns, setCampaigns] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const client = selectedClient?.client;
@@ -230,6 +420,15 @@ export const ClientProfileSection = ({
             setCampaigns(campaignsRes.data.campaigns || []);
           } catch (e) {
             setCampaigns([]);
+          }
+          break;
+
+        case 'projects':
+          try {
+            const projRes = await axios.get(`${API_URL}/projects/client/${client.id}`, { headers });
+            setProjects(projRes.data || []);
+          } catch (e) {
+            setProjects([]);
           }
           break;
       }
@@ -428,6 +627,10 @@ export const ClientProfileSection = ({
               <TabsTrigger value="notes" className="flex items-center gap-1.5">
                 <StickyNote className="w-3.5 h-3.5" />
                 Notes
+              </TabsTrigger>
+              <TabsTrigger value="projects" className="flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5" />
+                Projects
               </TabsTrigger>
             </TabsList>
 
@@ -811,6 +1014,15 @@ export const ClientProfileSection = ({
                   <><StickyNote className="w-4 h-4 mr-2" /> Save Notes</>
                 )}
               </Button>
+            </TabsContent>
+
+            {/* Projects Tab */}
+            <TabsContent value="projects" className="space-y-4">
+              <AdminProjectsTab
+                clientId={client?.id}
+                projects={projects}
+                onReload={() => loadTabData('projects')}
+              />
             </TabsContent>
           </Tabs>
         </CardContent>

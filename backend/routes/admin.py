@@ -511,6 +511,19 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
         except Exception as e:
             logger.error(f"Failed to send welcome email: {e}")
     
+    # Auto-create projects for assigned services
+    if assigned_services:
+        try:
+            from routes.projects import create_project_for_service
+            rate_card = await db.admin_settings.find_one({"type": "rate_card"}, {"_id": 0})
+            rc_services = {s["id"]: s["name"] for s in (rate_card or {}).get("services", [])}
+            for sid in assigned_services:
+                sname = rc_services.get(sid, sid.replace("_", " ").title())
+                await create_project_for_service(client_id=user_id, service_id=sid, service_name=sname)
+            logger.info(f"Auto-created {len(assigned_services)} projects for client {user_id}")
+        except Exception as e:
+            logger.warning(f"Could not auto-create projects for new client: {e}")
+
     return {
         "status": "created",
         "message": f"Client {client_data.business_name} created successfully",

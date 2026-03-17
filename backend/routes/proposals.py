@@ -336,6 +336,25 @@ async def link_invoice_to_proposal(proposal_id: str, invoice_id: str):
         }}
     )
     
+    # Auto-create project from converted proposal
+    try:
+        from routes.projects import create_project_for_service
+        # Find the client by email
+        client = await db.users.find_one({"email": proposal.get("email")}, {"_id": 0, "id": 1})
+        if client:
+            service_name = proposal.get("description", "Custom Service")[:80]
+            if proposal.get("business_name"):
+                service_name = f"Custom: {proposal['business_name']}"
+            await create_project_for_service(
+                client_id=client["id"],
+                service_id="custom_proposal",
+                service_name=service_name,
+                notes=f"From proposal #{proposal_id[:8]}"
+            )
+            logger.info(f"Auto-created project from proposal {proposal_id}")
+    except Exception as e:
+        logger.warning(f"Could not auto-create project from proposal: {e}")
+
     return {
         "status": "linked",
         "proposal_id": proposal_id,
