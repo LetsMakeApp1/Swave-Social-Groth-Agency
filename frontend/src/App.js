@@ -21,6 +21,7 @@ import ClientOnboardingChecklist from "./pages/ClientOnboardingChecklist";
 import JoinTeamPage from "./pages/JoinTeamPage";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { BrandingProvider } from "./context/BrandingContext";
 import { 
   PublicOnlyGuard, 
   AdminGuard, 
@@ -38,6 +39,7 @@ function App() {
     <ErrorBoundary componentName="App">
       <ThemeProvider>
         <AuthProvider>
+          <BrandingProvider>
           <div className="App noise-overlay">
             <BrowserRouter>
               <ScrollToTop />
@@ -118,6 +120,7 @@ function App() {
           </BrowserRouter>
           <Toaster position="top-right" />
         </div>
+      </BrandingProvider>
       </AuthProvider>
     </ThemeProvider>
     </ErrorBoundary>

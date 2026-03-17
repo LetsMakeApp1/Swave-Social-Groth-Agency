@@ -27,9 +27,9 @@ import {
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
 import { RequestProposalButton } from '../components/CustomProposalModal';
+import AppLogo from '../components/AppLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 // Animation variants
 const fadeInUp = {
@@ -367,7 +367,7 @@ export default function ServicesPage() {
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 group">
             <div className="hex-soft w-9 h-9 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple">
-              <img src={SWAVE_LOGO} alt="SWAVE" className="h-6 w-6 object-contain" />
+              <AppLogo className="h-6 w-6 object-contain" />
             </div>
             <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>
           </Link>
@@ -631,7 +631,7 @@ export default function ServicesPage() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <div className="hex-soft w-8 h-8 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center">
-                <img src={SWAVE_LOGO} alt="SWAVE" className="h-5 w-5 object-contain" />
+                <AppLogo className="h-5 w-5 object-contain" />
               </div>
               <span className="font-outfit font-bold gradient-text-primary">SWAVE</span>
             </div>

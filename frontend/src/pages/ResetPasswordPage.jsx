@@ -9,8 +9,9 @@ import { Card, CardContent } from '../components/ui/card';
 import { toast } from 'sonner';
 import axios from 'axios';
 
+import AppLogo from '../components/AppLogo';
+
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
@@ -94,7 +95,7 @@ export default function ResetPasswordPage() {
         >
           <div className="text-center mb-8">
             <Link to="/" className="inline-flex items-center gap-3 mb-6">
-              <img src={SWAVE_LOGO} alt="SWAVE" className="h-12 w-12 object-contain" />
+              <AppLogo className="h-12 w-12 object-contain" />
               <span className="font-outfit font-bold text-2xl text-white">SWAVE</span>
             </Link>
           </div>
@@ -132,7 +133,7 @@ export default function ResetPasswordPage() {
         >
           <div className="text-center mb-8">
             <Link to="/" className="inline-flex items-center gap-3 mb-6">
-              <img src={SWAVE_LOGO} alt="SWAVE" className="h-12 w-12 object-contain" />
+              <AppLogo className="h-12 w-12 object-contain" />
               <span className="font-outfit font-bold text-2xl text-white">SWAVE</span>
             </Link>
           </div>
@@ -170,7 +171,7 @@ export default function ResetPasswordPage() {
       >
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-3 mb-6">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-12 w-12 object-contain" />
+            <AppLogo className="h-12 w-12 object-contain" />
             <span className="font-outfit font-bold text-2xl text-white">SWAVE</span>
           </Link>
           <h1 className="font-outfit text-3xl font-bold mb-2">Reset Password</h1>

@@ -5,7 +5,8 @@ import {
   AlertTriangle, CheckCircle2, XCircle, Sun, Moon 
 } from 'lucide-react';
 import { Button } from '../ui/button';
-import { sidebarItems, SWAVE_LOGO } from '../../config/adminConfig';
+import { sidebarItems } from '../../config/adminConfig';
+import AppLogo from '../AppLogo';
 import { useTheme } from '../../context/ThemeContext';
 
 // Desktop Sidebar Component
@@ -26,7 +27,7 @@ export const DesktopSidebar = ({
         <Link to="/" className="flex items-center gap-3 group">
           <div className="relative">
             <div className="hex-soft w-12 h-12 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple group-hover:scale-105">
-              <img src={SWAVE_LOGO} alt="SWAVE" className="h-7 w-7 object-contain rounded" />
+              <AppLogo className="h-7 w-7 object-contain rounded" />
             </div>
           </div>
           <div>
@@ -118,7 +119,7 @@ export const MobileSidebar = ({
           >
             <div className="p-4 flex items-center justify-between border-b border-swave-border">
               <div className="flex items-center gap-2">
-                <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain rounded" />
+                <AppLogo className="h-8 w-8 object-contain rounded" />
                 <span className="font-outfit font-bold text-swave-secondary">Admin</span>
               </div>
               <button onClick={onClose} className="p-2 hover:bg-swave-bg rounded-lg">

@@ -3,8 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Share2, Globe, Cog, ArrowRight, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/button';
+import AppLogo from '../components/AppLogo';
 
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 const LANES = [
   {
@@ -57,7 +57,7 @@ export default function BusinessLanePage() {
       <header className="border-b border-swave-border/30 bg-swave-bg/80 backdrop-blur-xl">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain" />
+            <AppLogo className="h-8 w-8 object-contain" />
             <span className="font-outfit font-bold text-lg text-white">SWAVE</span>
           </Link>
         </div>

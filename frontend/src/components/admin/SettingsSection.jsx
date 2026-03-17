@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
   DollarSign, FileText, Settings, Globe, Bell, CreditCard, Eye, Zap, Mail,
   Check, CheckCircle2, Loader2, AlertTriangle, Smartphone, PauseCircle, PlayCircle,
-  Sun, Moon, Palette, Sparkles, Plus, Trash2, Edit, Save, X, Package
+  Sun, Moon, Palette, Sparkles, Plus, Trash2, Edit, Save, X, Package, Upload, Image
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
@@ -14,10 +14,116 @@ import { Textarea } from '../ui/textarea';
 import { DripCampaignsPanel } from './DripCampaignsPanel';
 import { EmailPreviewModal } from './EmailPreviewModal';
 import { useTheme } from '../../context/ThemeContext';
+import { useBranding } from '../../context/BrandingContext';
 import { toast } from 'sonner';
 import axios from 'axios';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+
+// ============== LOGO UPLOAD COMPONENT ==============
+
+const FALLBACK_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
+
+const LogoUploadField = ({ currentLogoUrl, onUploadComplete }) => {
+  const fileRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const { refreshBranding, logoUrl } = useBranding();
+  const token = localStorage.getItem('swave_token');
+
+  const resolvedPreview = previewUrl || (
+    currentLogoUrl && currentLogoUrl.startsWith('/')
+      ? `${process.env.REACT_APP_BACKEND_URL}${currentLogoUrl}`
+      : currentLogoUrl
+  ) || logoUrl;
+
+  const handleFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowed = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      toast.error('Invalid file type. Use PNG, JPEG, SVG, or WebP');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('File too large. Maximum 2MB');
+      return;
+    }
+
+    // Show local preview immediately
+    setPreviewUrl(URL.createObjectURL(file));
+    setUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await axios.post(`${API_URL}/admin/branding/upload-logo`, formData, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Logo uploaded successfully');
+      onUploadComplete(res.data.logo_url);
+      refreshBranding();
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to upload logo');
+      setPreviewUrl(null);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div data-testid="logo-upload-field">
+      <Label className="text-xs">Logo</Label>
+      <div className="mt-1 flex items-start gap-4">
+        {/* Preview */}
+        <div className="w-20 h-20 rounded-lg bg-swave-bg border border-swave-border flex items-center justify-center overflow-hidden flex-shrink-0">
+          {resolvedPreview ? (
+            <img
+              src={resolvedPreview}
+              alt="Logo"
+              className="w-full h-full object-contain p-1"
+              data-testid="logo-preview"
+              onError={(e) => { e.target.src = FALLBACK_LOGO; }}
+            />
+          ) : (
+            <Image className="w-8 h-8 text-swave-text-muted" />
+          )}
+        </div>
+
+        {/* Upload Controls */}
+        <div className="flex-1 space-y-2">
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/png,image/jpeg,image/svg+xml,image/webp"
+            className="hidden"
+            onChange={handleFileSelect}
+            data-testid="logo-file-input"
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            className="border-swave-border hover:border-swave-primary/50"
+            data-testid="logo-upload-btn"
+          >
+            {uploading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+            ) : (
+              <Upload className="w-3.5 h-3.5 mr-1.5" />
+            )}
+            {uploading ? 'Uploading...' : 'Upload Logo'}
+          </Button>
+          <p className="text-[10px] text-swave-text-muted">
+            PNG, JPEG, SVG, or WebP. Max 2MB.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 // ============== RATE CARD EDITOR COMPONENT ==============
 // System Authority for Pricing - All pricing reads from this configuration
@@ -1865,26 +1971,12 @@ export const SettingsSection = ({
               </div>
               
               <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-xs">Logo URL</Label>
-                  <Input
-                    data-testid="branding-logo-url"
-                    value={adminSettings.branding.logo_url || ''}
-                    onChange={(e) => updateBrandingSettings('logo_url', e.target.value)}
-                    placeholder="https://example.com/logo.png"
-                    className="bg-swave-bg border-swave-border mt-1"
-                  />
-                  {adminSettings.branding.logo_url && (
-                    <div className="mt-2 p-2 bg-swave-bg rounded border border-swave-border">
-                      <img 
-                        src={adminSettings.branding.logo_url} 
-                        alt="Logo preview" 
-                        className="h-10 object-contain"
-                        onError={(e) => e.target.style.display = 'none'}
-                      />
-                    </div>
-                  )}
-                </div>
+                <LogoUploadField
+                  currentLogoUrl={adminSettings.branding.logo_url}
+                  onUploadComplete={(url) => {
+                    updateBrandingSettings('logo_url', url);
+                  }}
+                />
                 <div>
                   <Label className="text-xs">Favicon URL</Label>
                   <Input

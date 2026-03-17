@@ -27,7 +27,8 @@ import axios from 'axios';
 // Import extracted components
 import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, OnboardingWizard, GrowthHub, ClientOnboardingForm } from '../components/client';
 import ProjectsSection from '../components/client/ProjectsSection';
-import { API_URL, SWAVE_LOGO, navItems, tierConfig, platformConfig } from '../components/client/constants';
+import { API_URL, navItems, tierConfig, platformConfig } from '../components/client/constants';
+import AppLogo from '../components/AppLogo';
 import NotificationCenter from '../components/shared/NotificationCenter';
 
 export default function DashboardPage() {
@@ -616,7 +617,7 @@ export default function DashboardPage() {
           <div className="p-3 sm:p-4 border-b border-white/5">
             <Link to="/" className="flex items-center gap-2 sm:gap-3 group">
               <div className="hexagon w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center transition-transform group-hover:scale-105">
-                <img src={SWAVE_LOGO} alt="SWAVE" className="w-6 h-6 sm:w-8 sm:h-8 rounded" />
+                <AppLogo className="w-6 h-6 sm:w-8 sm:h-8 rounded" />
               </div>
               <div>
                 <span className="font-outfit font-bold text-base sm:text-lg gradient-text">SWAVE</span>

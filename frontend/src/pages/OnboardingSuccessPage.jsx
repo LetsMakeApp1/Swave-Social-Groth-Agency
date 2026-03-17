@@ -4,9 +4,9 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, Loader2, PartyPopper, ArrowRight } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import axios from 'axios';
+import AppLogo from '../components/AppLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 export default function OnboardingSuccessPage() {
   const navigate = useNavigate();
@@ -94,7 +94,7 @@ export default function OnboardingSuccessPage() {
       <header className="border-b border-swave-border">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain" />
+            <AppLogo className="h-8 w-8 object-contain" />
             <span className="font-outfit font-bold text-xl text-white">SWAVE</span>
           </Link>
         </div>

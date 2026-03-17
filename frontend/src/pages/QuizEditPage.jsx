@@ -7,9 +7,9 @@ import { Progress } from '../components/ui/progress';
 import { Checkbox } from '../components/ui/checkbox';
 import axios from 'axios';
 import { toast } from 'sonner';
+import AppLogo from '../components/AppLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 const sections = [
   { id: 'business', title: 'Business Profile', questions: [0, 1, 2] },
@@ -311,7 +311,7 @@ export default function QuizEditPage() {
       <header className="border-b border-swave-border">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain" />
+            <AppLogo className="h-8 w-8 object-contain" />
             <span className="font-outfit font-bold text-lg text-white hidden sm:block">SWAVE</span>
           </Link>
           <div className="flex items-center gap-4">

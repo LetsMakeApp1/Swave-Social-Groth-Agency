@@ -13,9 +13,9 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { RequestProposalButton } from '../components/CustomProposalModal';
+import AppLogo from '../components/AppLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 // ========================================================
 // DATA MAPS — drive all content generation from assessment data
@@ -428,7 +428,7 @@ export default function AssessmentResultsPage() {
       <header className="border-b border-swave-border/30 bg-swave-bg/80 backdrop-blur-xl sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain" />
+            <AppLogo className="h-8 w-8 object-contain" />
             <span className="font-outfit font-bold text-lg text-white">SWAVE</span>
           </Link>
           <Button 

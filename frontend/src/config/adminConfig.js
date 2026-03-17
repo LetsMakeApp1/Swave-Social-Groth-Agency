@@ -23,7 +23,6 @@ export const sidebarItems = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 export const SIDEBAR_NAV = sidebarItems;
 

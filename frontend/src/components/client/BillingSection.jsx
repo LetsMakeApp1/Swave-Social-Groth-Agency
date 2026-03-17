@@ -5,9 +5,9 @@ import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { motion, AnimatePresence } from 'framer-motion';
+import AppLogo from '../AppLogo';
 
 // SWAVE Logo
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 // Service catalog for display
 const SERVICE_CATALOG = {
@@ -61,7 +61,7 @@ const InvoiceDetailModal = ({ invoice, onClose, onPay, paying }) => {
           <div className="flex justify-between items-start mb-8">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 bg-gradient-to-br from-purple-600 to-pink-500 rounded-xl flex items-center justify-center shadow-lg">
-                <img src={SWAVE_LOGO} alt="SWAVE" className="w-8 h-8 object-contain rounded" />
+                <AppLogo className="w-8 h-8 object-contain rounded" />
               </div>
               <div>
                 <h1 className="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-500 bg-clip-text text-transparent">SWAVE</h1>

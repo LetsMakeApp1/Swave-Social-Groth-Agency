@@ -9,8 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../co
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import { getPostLoginRedirect } from '../components/RouteGuard';
-
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
+import AppLogo from '../components/AppLogo';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -56,7 +55,7 @@ export default function LoginPage() {
       >
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-3 mb-6">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-12 w-12 object-contain" />
+            <AppLogo className="h-12 w-12 object-contain" />
             <span className="font-outfit font-bold text-2xl text-white">SWAVE</span>
           </Link>
           <h1 className="font-outfit text-3xl font-bold mb-2" data-testid="login-title">

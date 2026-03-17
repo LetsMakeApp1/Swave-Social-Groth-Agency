@@ -12,9 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import axios from 'axios';
 import { toast } from 'sonner';
 import { format, addDays, isWeekend } from 'date-fns';
+import AppLogo from '../components/AppLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 const timeSlots = [
   '09:00 AM', '10:00 AM', '11:00 AM',
@@ -124,7 +124,7 @@ export default function BookCallPage() {
       <header className="border-b border-swave-border">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3" data-testid="book-call-logo-link">
-            <img src={SWAVE_LOGO} alt="SWAVE" className="h-8 w-8 object-contain" />
+            <AppLogo className="h-8 w-8 object-contain" />
             <span className="font-outfit font-bold text-xl text-white">SWAVE</span>
           </Link>
           <Button 

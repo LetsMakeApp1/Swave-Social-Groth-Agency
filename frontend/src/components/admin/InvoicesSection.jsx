@@ -13,9 +13,9 @@ import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { DatePicker } from '../ui/date-picker';
 import { toast } from 'sonner';
+import AppLogo from '../AppLogo';
 
 // SWAVE Logo
-const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 // Service catalog with rates
 const SERVICE_CATALOG = [
@@ -249,7 +249,7 @@ const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
           <div className="flex justify-between items-start mb-8">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-pink-500 rounded-xl flex items-center justify-center shadow-lg">
-                <img src={SWAVE_LOGO} alt="SWAVE" className="w-10 h-10 object-contain rounded" />
+                <AppLogo className="w-10 h-10 object-contain rounded" />
               </div>
               <div>
                 <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-500 bg-clip-text text-transparent">SWAVE</h1>

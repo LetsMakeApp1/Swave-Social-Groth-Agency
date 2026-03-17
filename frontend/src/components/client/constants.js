@@ -5,7 +5,6 @@ import {
 } from 'lucide-react';
 
 export const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-export const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
 // Navigation items for the cockpit
 // Note: Performance tab removed - insights are now delivered via email after invoice payment

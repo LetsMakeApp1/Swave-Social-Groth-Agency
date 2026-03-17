@@ -2736,33 +2736,61 @@ async def update_branding_settings(branding: BrandingUpdate, admin: dict = Depen
 
 @router.post("/admin/branding/upload-logo")
 async def upload_branding_logo(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
-    """Upload a custom logo"""
+    """Upload a custom logo via object storage"""
     allowed_types = ["image/png", "image/jpeg", "image/svg+xml", "image/webp"]
     if file.content_type not in allowed_types:
         raise HTTPException(status_code=400, detail="Invalid file type. Use PNG, JPEG, SVG, or WebP")
-    
-    # Save file
-    file_ext = file.filename.split(".")[-1]
-    filename = f"logo_{uuid.uuid4().hex[:8]}.{file_ext}"
-    file_path = UPLOADS_DIR / filename
     
     content = await file.read()
     if len(content) > 2 * 1024 * 1024:  # 2MB limit
         raise HTTPException(status_code=400, detail="File too large. Maximum 2MB")
     
-    with open(file_path, "wb") as f:
-        f.write(content)
+    try:
+        from utils.storage import upload_file
+        file_info = upload_file(
+            data=content,
+            filename=file.filename,
+            content_type=file.content_type,
+            subfolder="branding"
+        )
+        storage_path = file_info["storage_path"]
+    except Exception as e:
+        logger.error(f"Failed to upload logo to storage: {e}")
+        raise HTTPException(status_code=500, detail="Failed to upload logo")
     
-    logo_url = f"/uploads/{filename}"
-    
-    # Update branding
+    # Update branding with storage path
     await db.admin_settings.update_one(
         {"type": "global"},
-        {"$set": {"branding.logo_url": logo_url}},
+        {"$set": {
+            "branding.logo_url": f"/api/admin/branding/logo",
+            "branding.logo_storage_path": storage_path,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }},
         upsert=True
     )
     
-    return {"logo_url": logo_url}
+    return {"logo_url": "/api/admin/branding/logo", "storage_path": storage_path}
+
+
+@router.get("/admin/branding/logo")
+async def serve_branding_logo():
+    """Serve the uploaded logo from object storage (public, no auth)"""
+    from fastapi.responses import Response
+    settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0})
+    storage_path = settings.get("branding", {}).get("logo_storage_path") if settings else None
+    
+    if not storage_path:
+        raise HTTPException(status_code=404, detail="No logo uploaded")
+    
+    try:
+        from utils.storage import get_object
+        data, content_type = get_object(storage_path)
+        return Response(content=data, media_type=content_type, headers={
+            "Cache-Control": "public, max-age=3600"
+        })
+    except Exception as e:
+        logger.error(f"Failed to serve logo: {e}")
+        raise HTTPException(status_code=500, detail="Failed to load logo")
 
 
 @router.get("/public/branding")
@@ -2783,7 +2811,11 @@ async def get_public_branding():
     }
     
     branding = settings.get("branding", {}) if settings else {}
-    return {**default_branding, **branding}
+    result = {**default_branding, **branding}
+    # If a logo was uploaded via storage, serve it via the logo endpoint
+    if branding.get("logo_storage_path"):
+        result["logo_url"] = "/api/admin/branding/logo"
+    return result
 
 @router.delete("/admin/clients/{client_id}/social-accounts/{platform}")
 async def unlink_client_social_account(client_id: str, platform: str, admin: dict = Depends(require_admin)):
