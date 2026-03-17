@@ -4,30 +4,10 @@ import { motion } from 'framer-motion';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
-  Loader2,
-  AlertCircle,
-  Phone,
-  Mail,
-  ArrowRight,
-  CheckCircle2,
-  Sparkles,
-  Target,
-  TrendingUp,
-  BarChart3,
-  Building2,
-  DollarSign,
-  Calendar,
-  Globe,
-  Smartphone,
-  Share2,
-  Zap,
-  ChevronRight,
-  Download,
-  Play,
-  Clock,
-  Users,
-  Star,
-  FileText
+  Loader2, AlertCircle, Phone, Mail, ArrowRight, CheckCircle2,
+  Sparkles, Target, TrendingUp, BarChart3, DollarSign, Clock,
+  Globe, Smartphone, Share2, Zap, Play, Users, Star, ChevronRight,
+  ShieldAlert, Crosshair, ListChecks, Briefcase
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -37,30 +17,250 @@ import { RequestProposalButton } from '../components/CustomProposalModal';
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const SWAVE_LOGO = "https://customer-assets.emergentagent.com/job_growth-machine-5/artifacts/0ntbl5nr_IMG_2665.jpeg";
 
-// Service icons mapping
+// ========================================================
+// DATA MAPS — drive all content generation from assessment data
+// ========================================================
+
 const SERVICE_ICONS = {
   social_management: Share2,
   content_creation: Sparkles,
   website_development: Globe,
+  website_build: Globe,
+  website_rapid: Globe,
+  website_growth: Globe,
+  website_premium: Globe,
   app_development: Smartphone,
+  app_lite: Smartphone,
+  app_growth: Smartphone,
   paid_advertising: TrendingUp,
+  paid_ads_setup: TrendingUp,
+  paid_ads_management: TrendingUp,
   brand_strategy: Target,
+  brand_logo: Target,
+  brand_full: Target,
   video_production: Play,
-  analytics_reporting: BarChart3
+  video_reels: Play,
+  analytics_reporting: BarChart3,
+  analytics_advanced: BarChart3,
+  conversion_optimization: Crosshair,
+  automation_setup: Zap,
+  strategy_session: Briefcase
 };
 
-// Tier colors for bundle display
-const TIER_STYLES = {
-  starter: { color: 'from-blue-500 to-cyan-500', border: 'border-blue-500/30', bg: 'bg-blue-500/10', text: 'text-blue-400' },
-  growth: { color: 'from-purple-500 to-pink-500', border: 'border-purple-500/30', bg: 'bg-purple-500/10', text: 'text-purple-400' },
-  scale: { color: 'from-orange-500 to-red-500', border: 'border-orange-500/30', bg: 'bg-orange-500/10', text: 'text-orange-400' }
+// Map primary_goal values to human-readable intent
+const GOAL_LABELS = {
+  expand_online: 'increase visibility and reach',
+  get_customers: 'generate more leads and customers',
+  increase_revenue: 'improve conversion and revenue',
+  build_brand: 'build a stronger online presence',
+  automate_ops: 'streamline and automate operations',
+  not_sure: 'find the right growth direction'
 };
+
+// Map current_state values to human-readable descriptions
+const STATE_LABELS = {
+  posting_low_engagement: "posting consistently but seeing low engagement",
+  posting_no_plan: "posting occasionally without a clear plan",
+  rarely_post: "rarely posting on social media",
+  no_presence: "not active on social media yet",
+  site_no_convert: "have a website that isn't converting visitors",
+  site_outdated: "working with an outdated digital presence",
+  no_site: "operating without a website or app",
+  need_rebuild: "in need of a full digital rebuild",
+  disorganized_manual: "managing operations manually and it's disorganized",
+  systems_disconnected: "using disconnected systems that don't talk to each other",
+  no_systems: "running without structured systems in place",
+  scaling_bottleneck: "hitting a bottleneck — your setup can't handle more growth",
+  early_stage: "just getting started and need direction",
+  some_pieces: "have some pieces in place but gaps remain",
+  needs_improvement: "running but underperforming in key areas",
+  ready_to_scale: "ready to level up and invest in growth"
+};
+
+// Map service_tags to real problems (diagnostic)
+const TAG_PROBLEMS = {
+  social_management: {
+    problem: "Inconsistent social presence — no reliable content schedule or audience engagement strategy.",
+    action: "Establish a consistent content strategy with scheduled posts and community engagement."
+  },
+  content_creation: {
+    problem: "Content quality gap — posts lack the professional quality that builds trust and stops the scroll.",
+    action: "Invest in professional content creation (photos, videos, graphics) tailored to your platforms."
+  },
+  website_build: {
+    problem: "Missing or outdated website — potential customers can't find you or get a poor first impression.",
+    action: "Launch a modern, mobile-first website that represents your brand and captures leads."
+  },
+  conversion_optimization: {
+    problem: "Weak conversion funnel — you're getting traffic but visitors aren't becoming customers.",
+    action: "Optimize your digital funnel with clear CTAs, lead capture, and conversion tracking."
+  },
+  app_development: {
+    problem: "No mobile app presence — you're missing direct access to customers on the device they use most.",
+    action: "Build a mobile app for bookings, loyalty, or direct engagement with your audience."
+  },
+  automation_setup: {
+    problem: "Manual inefficiencies — time is wasted on repetitive tasks that should be automated.",
+    action: "Implement automation for bookings, follow-ups, invoicing, and client communication."
+  },
+  paid_advertising: {
+    problem: "No paid reach — organic alone won't scale. You're leaving money on the table.",
+    action: "Launch targeted paid campaigns to reach new audiences and accelerate growth."
+  },
+  brand_strategy: {
+    problem: "Weak brand identity — your visual identity and messaging don't stand out in the market.",
+    action: "Develop a cohesive brand identity with professional design and clear positioning."
+  }
+};
+
+// Map service_tags to rate card service IDs for lookup
+const TAG_TO_RATE_CARD = {
+  social_management: ['social_management'],
+  content_creation: ['content_creation'],
+  website_build: ['website_rapid', 'website_growth', 'website_premium'],
+  conversion_optimization: ['website_growth', 'website_premium'],
+  app_development: ['app_lite', 'app_growth'],
+  automation_setup: ['strategy_session'],
+  paid_advertising: ['paid_ads_setup', 'paid_ads_management'],
+  brand_strategy: ['brand_logo', 'brand_full']
+};
+
+// Lane relevance — which tags are most relevant per lane
+const LANE_TAG_PRIORITY = {
+  social: ['social_management', 'content_creation', 'paid_advertising', 'brand_strategy'],
+  build: ['website_build', 'conversion_optimization', 'app_development', 'brand_strategy'],
+  operations: ['automation_setup', 'conversion_optimization', 'social_management']
+};
+
+// Map service_tags to realistic expected outcomes
+const TAG_OUTCOMES = {
+  social_management: "Increased visibility and consistent audience growth across your platforms.",
+  content_creation: "Higher-quality content that builds trust and drives engagement.",
+  website_build: "A professional digital storefront that works for you 24/7.",
+  conversion_optimization: "More visitors turning into paying customers through an optimized funnel.",
+  app_development: "Direct mobile access to your customers with bookings and engagement.",
+  automation_setup: "Hours saved weekly by automating repetitive tasks and workflows.",
+  paid_advertising: "Targeted reach to new audiences beyond your organic following.",
+  brand_strategy: "A cohesive brand identity that builds recognition and trust."
+};
+
+// ========================================================
+// CONTENT GENERATION FUNCTIONS
+// ========================================================
+
+function generateSituationSummary(result) {
+  const submission = result.submission || {};
+  const businessType = (submission.business_type || [])[0] || '';
+  const currentState = result.current_state || submission.current_state || '';
+  const primaryGoal = submission.primary_goal || '';
+  const businessName = result.business_name || 'your business';
+
+  const stateText = STATE_LABELS[currentState] || 'at a stage where growth is the priority';
+  const goalText = GOAL_LABELS[primaryGoal] || 'grow your business';
+
+  return `You're currently ${stateText}, and your main goal is to ${goalText}. Here's what we recommend for ${businessName}.`;
+}
+
+function generateProblems(serviceTags, lane) {
+  const lanePriority = lane ? (LANE_TAG_PRIORITY[lane] || []) : [];
+  
+  // Sort tags: lane-relevant first
+  const sorted = [...serviceTags].sort((a, b) => {
+    const ai = lanePriority.indexOf(a);
+    const bi = lanePriority.indexOf(b);
+    if (ai === -1 && bi === -1) return 0;
+    if (ai === -1) return 1;
+    if (bi === -1) return -1;
+    return ai - bi;
+  });
+
+  return sorted
+    .map(tag => TAG_PROBLEMS[tag])
+    .filter(Boolean)
+    .slice(0, 4);
+}
+
+function generateActions(serviceTags, lane) {
+  const problems = generateProblems(serviceTags, lane);
+  return problems.map(p => p.action);
+}
+
+function generateOutcomes(serviceTags, lane) {
+  const lanePriority = lane ? (LANE_TAG_PRIORITY[lane] || []) : [];
+  const sorted = [...serviceTags].sort((a, b) => {
+    const ai = lanePriority.indexOf(a);
+    const bi = lanePriority.indexOf(b);
+    if (ai === -1 && bi === -1) return 0;
+    if (ai === -1) return 1;
+    if (bi === -1) return -1;
+    return ai - bi;
+  });
+  return sorted.map(tag => TAG_OUTCOMES[tag]).filter(Boolean).slice(0, 4);
+}
+
+function matchRateCardServices(serviceTags, lane, rateCardServices) {
+  if (!rateCardServices?.length) return [];
+
+  // Build a set of relevant rate card IDs from service_tags
+  const relevantIds = new Set();
+  serviceTags.forEach(tag => {
+    (TAG_TO_RATE_CARD[tag] || []).forEach(id => relevantIds.add(id));
+  });
+
+  // Filter rate card services
+  const matched = rateCardServices.filter(s => relevantIds.has(s.id) && s.active !== false);
+
+  // Deduplicate by category — keep the most relevant tier per category
+  const byCat = {};
+  matched.forEach(s => {
+    const cat = s.category || s.id;
+    if (!byCat[cat]) {
+      byCat[cat] = s;
+    } else {
+      // Keep the cheaper one unless the more expensive one is clearly better matched
+      if (s.monthly_cost > 0 && byCat[cat].monthly_cost === 0) byCat[cat] = s;
+    }
+  });
+
+  // Sort: lane-relevant services first
+  const lanePriority = lane ? (LANE_TAG_PRIORITY[lane] || []) : [];
+  return Object.values(byCat).sort((a, b) => {
+    const aTag = serviceTags.find(t => (TAG_TO_RATE_CARD[t] || []).includes(a.id));
+    const bTag = serviceTags.find(t => (TAG_TO_RATE_CARD[t] || []).includes(b.id));
+    const ai = aTag ? lanePriority.indexOf(aTag) : -1;
+    const bi = bTag ? lanePriority.indexOf(bTag) : -1;
+    if (ai === -1 && bi === -1) return 0;
+    if (ai === -1) return 1;
+    if (bi === -1) return -1;
+    return ai - bi;
+  });
+}
+
+function isHighIntent(result) {
+  const submission = result.submission || {};
+  const budgetRange = submission.budget_range || '';
+  const timeline = submission.timeline || '';
+  const investmentMindset = submission.investment_mindset || '';
+  const decisionMaker = submission.decision_maker || '';
+  
+  let score = 0;
+  if (['500_1000', '1000_2500', '2500_plus'].includes(budgetRange)) score++;
+  if (['asap', 'this_month', '1_3_months'].includes(timeline)) score++;
+  if (['invest_now', 'ready_to_invest'].includes(investmentMindset)) score++;
+  if (decisionMaker === 'yes') score++;
+  return score >= 2;
+}
+
+// ========================================================
+// COMPONENT
+// ========================================================
 
 export default function AssessmentResultsPage() {
   const { resultId } = useParams();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState(null);
+  const [rateCardServices, setRateCardServices] = useState([]);
   const [error, setError] = useState(null);
   const [sendingEmail, setSendingEmail] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
@@ -68,6 +268,7 @@ export default function AssessmentResultsPage() {
 
   useEffect(() => {
     loadResult();
+    loadRateCard();
   }, [resultId]);
 
   const loadResult = async () => {
@@ -82,6 +283,15 @@ export default function AssessmentResultsPage() {
     }
   };
 
+  const loadRateCard = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/rate-card/`);
+      setRateCardServices(res.data?.services || []);
+    } catch (err) {
+      console.error('Failed to load rate card:', err);
+    }
+  };
+
   // ============== ACTION HANDLERS ==============
 
   const handleEmailPlan = async () => {
@@ -89,7 +299,6 @@ export default function AssessmentResultsPage() {
       toast.error('No email associated with this assessment');
       return;
     }
-    
     setSendingEmail(true);
     try {
       await axios.post(`${API_URL}/assessment/result/${resultId}/email-estimate`);
@@ -192,129 +401,26 @@ export default function AssessmentResultsPage() {
     );
   }
 
-  // ============== DATA EXTRACTION ==============
+  // ============== DERIVED DATA ==============
 
-  const tierStyle = TIER_STYLES[result.recommended_tier] || TIER_STYLES.growth;
   const firstName = result.contact_name?.split(' ')[0] || 'there';
-  const lane = result.lane; // "social" | "build" | "operations" | null
-  
-  // Lane-specific labels for hero section
+  const lane = result.lane;
+  const serviceTags = result.service_tags || [];
+  const highIntent = isHighIntent(result);
+  const situationSummary = generateSituationSummary(result);
+  const problems = generateProblems(serviceTags, lane);
+  const actions = generateActions(serviceTags, lane);
+  const outcomes = generateOutcomes(serviceTags, lane);
+  const matchedServices = matchRateCardServices(serviceTags, lane, rateCardServices);
+
   const LANE_LABELS = {
     social: { tag: 'Social Growth Focus', color: 'bg-pink-500/20 text-pink-400 border-pink-500/30' },
     build: { tag: 'Digital Build Focus', color: 'bg-blue-500/20 text-blue-400 border-blue-500/30' },
     operations: { tag: 'Operations Focus', color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' },
   };
   const laneLabel = lane ? LANE_LABELS[lane] : null;
-  
-  // Extract business gaps (from insights with priority high)
-  const businessGaps = (result.insights || [])
-    .filter(i => i.priority === 'high')
-    .slice(0, 4);
-  
-  // Build all recommended services with service tag mapping
-  const serviceTags = result.service_tags || [];
-  
-  const allRecommendedServices = [];
-  if (result.tier_details) {
-    allRecommendedServices.push({
-      id: 'social_management',
-      name: 'Social Media Management',
-      description: `${result.tier_details.limits?.posts_per_month > 0 ? result.tier_details.limits.posts_per_month : 'Unlimited'} posts/month`,
-      included: true,
-      relevantLanes: ['social'],
-      tags: ['social_management', 'content_creation'],
-    });
-  }
-  if (result.website_recommendation) {
-    allRecommendedServices.push({
-      id: 'website_development',
-      name: result.website_recommendation.package_name || 'Website Development',
-      description: result.website_recommendation.description,
-      included: true,
-      relevantLanes: ['build'],
-      tags: ['website_build', 'conversion_optimization'],
-    });
-  }
-  if (result.app_recommendation) {
-    allRecommendedServices.push({
-      id: 'app_development',
-      name: result.app_recommendation.package_name || 'App Development',
-      description: result.app_recommendation.description,
-      included: true,
-      relevantLanes: ['build'],
-      tags: ['app_development'],
-    });
-  }
-  
-  // Add automation service if tagged
-  if (serviceTags.includes('automation_setup')) {
-    allRecommendedServices.push({
-      id: 'automation_setup',
-      name: 'Operations & Automation Setup',
-      description: 'Streamline booking, follow-ups, and workflows',
-      included: true,
-      relevantLanes: ['operations'],
-      tags: ['automation_setup'],
-    });
-  }
-  
-  // Add conversion optimization if tagged but no website rec
-  if (serviceTags.includes('conversion_optimization') && !result.website_recommendation) {
-    allRecommendedServices.push({
-      id: 'conversion_optimization',
-      name: 'Conversion Optimization',
-      description: 'Turn more visitors into paying customers',
-      included: true,
-      relevantLanes: ['build', 'social'],
-      tags: ['conversion_optimization'],
-    });
-  }
-  
-  // Prioritize: services matching service_tags first, then lane-relevant, then others
-  const recommendedServices = allRecommendedServices.sort((a, b) => {
-    const aTagMatch = a.tags.some(t => serviceTags.includes(t)) ? 1 : 0;
-    const bTagMatch = b.tags.some(t => serviceTags.includes(t)) ? 1 : 0;
-    if (aTagMatch !== bTagMatch) return bTagMatch - aTagMatch;
-    
-    if (lane) {
-      const aLaneMatch = a.relevantLanes.includes(lane) ? 1 : 0;
-      const bLaneMatch = b.relevantLanes.includes(lane) ? 1 : 0;
-      return bLaneMatch - aLaneMatch;
-    }
-    return 0;
-  });
-  
-  // Lane-specific expected outcomes
-  const LANE_OUTCOMES = {
-    social: [
-      { metric: 'Reach', description: 'Increased visibility across social platforms' },
-      { metric: 'Engagement', description: 'Higher audience interaction and follower growth' },
-      { metric: 'Consistency', description: 'Regular, professional content schedule' },
-      { metric: 'Brand Voice', description: 'Cohesive messaging across channels' },
-    ],
-    build: [
-      { metric: 'Online Presence', description: 'Professional digital storefront' },
-      { metric: 'Lead Capture', description: 'Optimized funnels that convert visitors' },
-      { metric: 'User Experience', description: 'Fast, modern, mobile-friendly design' },
-      { metric: 'Scalability', description: 'Foundation built for future growth' },
-    ],
-    operations: [
-      { metric: 'Efficiency', description: 'Automated workflows save hours weekly' },
-      { metric: 'Organization', description: 'Centralized CRM and client management' },
-      { metric: 'Reliability', description: 'Consistent booking and follow-up systems' },
-      { metric: 'Growth Capacity', description: 'Handle more clients without more overhead' },
-    ],
-  };
-  
-  const expectedOutcomes = (lane && LANE_OUTCOMES[lane]) || [
-    { metric: 'Reach', description: 'Increased visibility across platforms' },
-    { metric: 'Engagement', description: 'Higher audience interaction rates' },
-    { metric: 'Consistency', description: 'Regular, professional content presence' },
-    { metric: 'Efficiency', description: 'Time saved on marketing tasks' }
-  ];
 
-  // Bundle option (only if relevant)
-  const showBundleOption = result.recommended_tier && (result.website_recommendation || result.app_recommendation);
+  const sectionDelay = (i) => ({ delay: 0.1 + i * 0.08 });
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep">
@@ -336,211 +442,241 @@ export default function AssessmentResultsPage() {
         </div>
       </header>
 
-      {/* ============================================
-          HERO: YOUR GROWTH PLAN
-          ============================================ */}
+      {/* Hero */}
       <section className="relative overflow-hidden py-12 md:py-16 px-4">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-swave-primary/10 rounded-full blur-3xl" />
         </div>
-
         <div className="max-w-4xl mx-auto text-center relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <Badge className="bg-swave-primary/20 text-swave-primary border-swave-primary/30 mb-4">
-              <Sparkles className="w-3 h-3 mr-1" />
-              Personalized for {result.business_name || 'Your Business'}
-            </Badge>
-            {laneLabel && (
-              <Badge className={`${laneLabel.color} ml-2 mb-4`}>
-                {laneLabel.tag}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="flex items-center justify-center gap-2 mb-4 flex-wrap">
+              <Badge className="bg-swave-primary/20 text-swave-primary border-swave-primary/30">
+                <Sparkles className="w-3 h-3 mr-1" />
+                Personalized for {result.business_name || 'Your Business'}
               </Badge>
-            )}
-            
-            <h1 className="font-outfit text-4xl md:text-5xl font-bold mb-4">
-              Hi {firstName}, here&apos;s{' '}
+              {laneLabel && (
+                <Badge className={laneLabel.color}>{laneLabel.tag}</Badge>
+              )}
+            </div>
+            <h1 className="font-outfit text-4xl md:text-5xl font-bold mb-3">
+              {firstName}, here&apos;s{' '}
               <span className="gradient-text-primary">Your Growth Plan</span>
             </h1>
-            
-            <p className="text-lg text-swave-text-body max-w-2xl mx-auto">
-              Based on your assessment, we&apos;ve identified key opportunities and recommended services to help {result.business_name || 'your business'} grow.
-            </p>
           </motion.div>
         </div>
       </section>
 
       {/* Main Content */}
-      <main className="max-w-5xl mx-auto px-4 pb-16">
-        
-        {/* ============================================
-            SECTION A: IDENTIFIED BUSINESS GAPS
-            ============================================ */}
+      <main className="max-w-5xl mx-auto px-4 pb-16 space-y-10">
+
+        {/* ====== 1. YOUR CURRENT SITUATION ====== */}
         <motion.section
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="mb-10"
-          data-testid="business-gaps-section"
+          transition={sectionDelay(0)}
+          data-testid="current-situation-section"
         >
           <div className="flex items-center gap-2 mb-4">
-            <Target className="w-5 h-5 text-red-400" />
-            <h2 className="font-outfit text-xl font-bold">Identified Business Gaps</h2>
+            <Users className="w-5 h-5 text-swave-primary" />
+            <h2 className="font-outfit text-xl font-bold">Your Current Situation</h2>
           </div>
-          
-          <div className="grid sm:grid-cols-2 gap-4">
-            {businessGaps.length > 0 ? businessGaps.map((gap, i) => (
-              <Card key={i} className="bg-swave-surface border-red-500/20 hover:border-red-500/40 transition-all">
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center flex-shrink-0">
-                      <AlertCircle className="w-4 h-4 text-red-400" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-sm">{gap.title}</p>
-                      <p className="text-xs text-swave-text-muted mt-1">{gap.description}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )) : (
-              <Card className="bg-swave-surface border-swave-border sm:col-span-2">
-                <CardContent className="p-6 text-center">
-                  <CheckCircle2 className="w-10 h-10 text-green-500 mx-auto mb-2" />
-                  <p className="text-swave-text-muted">Your digital presence is in good shape! We can help you scale further.</p>
-                </CardContent>
-              </Card>
-            )}
-          </div>
+          <Card className="bg-swave-surface border-swave-border">
+            <CardContent className="p-6">
+              <p className="text-swave-text-body leading-relaxed" data-testid="situation-summary">
+                {situationSummary}
+              </p>
+            </CardContent>
+          </Card>
         </motion.section>
 
-        {/* ============================================
-            SECTION B: RECOMMENDED SERVICES
-            ============================================ */}
+        {/* ====== 2. WHAT'S HOLDING YOU BACK ====== */}
+        {problems.length > 0 && (
+          <motion.section
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={sectionDelay(1)}
+            data-testid="holding-back-section"
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <ShieldAlert className="w-5 h-5 text-red-400" />
+              <h2 className="font-outfit text-xl font-bold">What&apos;s Holding You Back</h2>
+            </div>
+            <Card className="bg-swave-surface border-red-500/20">
+              <CardContent className="p-6">
+                <ul className="space-y-3">
+                  {problems.map((item, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <div className="w-6 h-6 rounded-full bg-red-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <AlertCircle className="w-3.5 h-3.5 text-red-400" />
+                      </div>
+                      <p className="text-sm text-swave-text-body">{item.problem}</p>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </motion.section>
+        )}
+
+        {/* ====== 3. WHAT YOU SHOULD DO NEXT ====== */}
+        {actions.length > 0 && (
+          <motion.section
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={sectionDelay(2)}
+            data-testid="action-plan-section"
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <ListChecks className="w-5 h-5 text-swave-primary" />
+              <h2 className="font-outfit text-xl font-bold">What You Should Do Next</h2>
+            </div>
+            <Card className="bg-swave-surface border-swave-primary/20">
+              <CardContent className="p-6">
+                <ol className="space-y-3">
+                  {actions.map((action, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <span className="w-6 h-6 rounded-full bg-swave-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5 text-xs font-bold text-swave-primary">
+                        {i + 1}
+                      </span>
+                      <p className="text-sm text-swave-text-body">{action}</p>
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+          </motion.section>
+        )}
+
+        {/* ====== 4. RECOMMENDED SERVICES ====== */}
         <motion.section
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="mb-10"
+          transition={sectionDelay(3)}
           data-testid="recommended-services-section"
         >
           <div className="flex items-center gap-2 mb-4">
             <Zap className="w-5 h-5 text-swave-primary" />
             <h2 className="font-outfit text-xl font-bold">Recommended Services</h2>
           </div>
-          
-          <Card className="bg-swave-surface border-swave-border overflow-hidden">
-            <div className={`h-1 bg-gradient-to-r ${tierStyle.color}`} />
-            <CardContent className="p-6">
-              {/* Core Service - Social Media */}
-              <div className="space-y-4">
-                {recommendedServices.map((service, i) => {
-                  const Icon = SERVICE_ICONS[service.id] || Sparkles;
-                  return (
-                    <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-swave-bg border border-swave-border/50">
-                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tierStyle.color} flex items-center justify-center`}>
-                        <Icon className="w-6 h-6 text-white" />
+          <div className="space-y-3">
+            {matchedServices.length > 0 ? matchedServices.map((service, i) => {
+              const Icon = SERVICE_ICONS[service.id] || SERVICE_ICONS[service.category] || Sparkles;
+              const hasMonthly = service.monthly_cost > 0;
+              const hasSetup = service.setup_cost > 0;
+              return (
+                <Card key={i} className="bg-swave-surface border-swave-border hover:border-swave-primary/30 transition-all">
+                  <CardContent className="p-5">
+                    <div className="flex items-start gap-4">
+                      <div className="w-11 h-11 rounded-xl bg-swave-primary/15 flex items-center justify-center flex-shrink-0">
+                        <Icon className="w-5 h-5 text-swave-primary" />
                       </div>
-                      <div className="flex-1">
-                        <h3 className="font-medium">{service.name}</h3>
-                        <p className="text-sm text-swave-text-muted">{service.description}</p>
-                      </div>
-                      <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
-                    </div>
-                  );
-                })}
-                
-                {/* Tier features */}
-                {result.tier_details?.features && (
-                  <div className="mt-4 pt-4 border-t border-swave-border/30">
-                    <p className="text-sm text-swave-text-muted mb-3">Additional features included:</p>
-                    <div className="grid sm:grid-cols-2 gap-2">
-                      {result.tier_details.features.slice(0, 6).map((feature, i) => (
-                        <div key={i} className="flex items-center gap-2 text-sm">
-                          <CheckCircle2 className="w-4 h-4 text-swave-primary flex-shrink-0" />
-                          <span className="text-swave-text-body">{feature}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h3 className="font-medium text-sm">{service.name}</h3>
+                            <p className="text-xs text-swave-text-muted mt-0.5">{service.description}</p>
+                          </div>
+                          <div className="text-right flex-shrink-0">
+                            {hasSetup && (
+                              <p className="text-xs text-swave-text-muted">
+                                Setup: <span className="font-semibold text-white">EC${service.setup_cost}</span>
+                              </p>
+                            )}
+                            {hasMonthly && (
+                              <p className="text-xs text-swave-text-muted">
+                                Monthly: <span className="font-semibold text-white">EC${service.monthly_cost}/mo</span>
+                              </p>
+                            )}
+                            {!hasSetup && !hasMonthly && (
+                              <Badge variant="outline" className="text-xs border-green-500/30 text-green-400">Included</Badge>
+                            )}
+                          </div>
                         </div>
-                      ))}
+                        {service.features?.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 mt-2">
+                            {service.features.slice(0, 4).map((f, j) => (
+                              <span key={j} className="text-[10px] px-2 py-0.5 rounded-full bg-swave-bg border border-swave-border/50 text-swave-text-muted">
+                                {f}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </motion.section>
-
-        {/* ============================================
-            SECTION C: EXPECTED OUTCOMES
-            ============================================ */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="mb-10"
-          data-testid="expected-outcomes-section"
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <TrendingUp className="w-5 h-5 text-green-500" />
-            <h2 className="font-outfit text-xl font-bold">Expected Outcomes</h2>
+                  </CardContent>
+                </Card>
+              );
+            }) : (
+              <Card className="bg-swave-surface border-swave-border">
+                <CardContent className="p-6 text-center">
+                  <p className="text-swave-text-muted text-sm">
+                    We&apos;ll recommend specific services during your strategy call based on your goals.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
           </div>
-          
-          <Card className="bg-swave-surface border-swave-border">
-            <CardContent className="p-6">
-              <p className="text-sm text-swave-text-muted mb-4">
-                While results vary by business, our clients typically experience:
-              </p>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {expectedOutcomes.map((outcome, i) => (
-                  <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-green-500/5 border border-green-500/20">
-                    <div className="w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <CheckCircle2 className="w-3 h-3 text-green-500" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-sm">{outcome.metric}</p>
-                      <p className="text-xs text-swave-text-muted">{outcome.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              
-              {/* Non-promissory disclaimer */}
-              <p className="text-xs text-swave-text-muted mt-4 italic">
-                * Outcomes depend on various factors including industry, market conditions, and implementation. 
-                We&apos;ll discuss specific expectations during your strategy call.
-              </p>
-            </CardContent>
-          </Card>
         </motion.section>
 
-        {/* ============================================
-            SECTION D: NEXT STEP OPTIONS (CTAs)
-            ============================================ */}
+        {/* ====== 5. EXPECTED OUTCOMES ====== */}
+        {outcomes.length > 0 && (
+          <motion.section
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={sectionDelay(4)}
+            data-testid="expected-outcomes-section"
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <TrendingUp className="w-5 h-5 text-green-500" />
+              <h2 className="font-outfit text-xl font-bold">Expected Outcomes</h2>
+            </div>
+            <Card className="bg-swave-surface border-swave-border">
+              <CardContent className="p-6">
+                <p className="text-xs text-swave-text-muted mb-4">
+                  Results vary by business, but here&apos;s what you can realistically expect:
+                </p>
+                <ul className="space-y-3">
+                  {outcomes.map((outcome, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <div className="w-5 h-5 rounded-full bg-green-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <CheckCircle2 className="w-3 h-3 text-green-500" />
+                      </div>
+                      <p className="text-sm text-swave-text-body">{outcome}</p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-swave-text-muted mt-4 italic">
+                  * We&apos;ll discuss specific expectations during your strategy call.
+                </p>
+              </CardContent>
+            </Card>
+          </motion.section>
+        )}
+
+        {/* ====== 6. NEXT STEPS (CTAs) ====== */}
         <motion.section
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="mb-10"
+          transition={sectionDelay(5)}
           data-testid="next-steps-section"
         >
           <div className="flex items-center gap-2 mb-4">
             <ArrowRight className="w-5 h-5 text-swave-cta" />
             <h2 className="font-outfit text-xl font-bold">Next Steps</h2>
           </div>
-          
           <Card className="card-gradient-border overflow-hidden">
             <CardContent className="p-8">
               <div className="text-center mb-8">
                 <h3 className="font-outfit text-2xl font-bold mb-2">
-                  Ready to Get Started?
+                  Ready to move forward?
                 </h3>
-                <p className="text-swave-text-muted">
-                  Choose how you&apos;d like to proceed with your growth plan
+                <p className="text-sm text-swave-text-muted">
+                  Pick the option that works best for you.
                 </p>
               </div>
-              
+
               <div className="grid sm:grid-cols-3 gap-4">
-                {/* Email My Plan */}
+                {/* Get This Plan by Email */}
                 <button
                   onClick={handleEmailPlan}
                   disabled={sendingEmail || emailSent}
@@ -556,30 +692,36 @@ export default function AssessmentResultsPage() {
                       <Mail className="w-6 h-6 text-blue-400" />
                     )}
                   </div>
-                  <h4 className="font-semibold mb-1">{emailSent ? 'Plan Sent!' : 'Email My Plan'}</h4>
+                  <h4 className="font-semibold mb-1 text-sm">{emailSent ? 'Plan Sent!' : 'Get This Plan by Email'}</h4>
                   <p className="text-xs text-swave-text-muted">
-                    {emailSent ? 'Check your inbox' : 'Get a copy to review later'}
+                    {emailSent ? 'Check your inbox' : 'Save it to review on your own time'}
                   </p>
                 </button>
-                
-                {/* Book Strategy Call - PRIMARY */}
+
+                {/* Book Strategy Call — visually emphasized if high intent */}
                 <button
                   onClick={handleBookCall}
-                  className="p-6 rounded-xl border-2 border-swave-primary bg-swave-primary/10 hover:bg-swave-primary/20 transition-all text-left group relative overflow-hidden"
+                  className={`p-6 rounded-xl text-left group relative overflow-hidden transition-all ${
+                    highIntent
+                      ? 'border-2 border-swave-cta bg-swave-cta/10 hover:bg-swave-cta/20 ring-1 ring-swave-cta/20'
+                      : 'border-2 border-swave-primary bg-swave-primary/10 hover:bg-swave-primary/20'
+                  }`}
                   data-testid="book-call-btn"
                 >
                   <div className="absolute top-2 right-2">
                     <Badge className="bg-swave-cta text-white text-xs">Recommended</Badge>
                   </div>
-                  <div className="w-12 h-12 rounded-xl bg-swave-primary/30 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                    <Phone className="w-6 h-6 text-swave-primary" />
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform ${
+                    highIntent ? 'bg-swave-cta/30' : 'bg-swave-primary/30'
+                  }`}>
+                    <Phone className={`w-6 h-6 ${highIntent ? 'text-swave-cta' : 'text-swave-primary'}`} />
                   </div>
-                  <h4 className="font-semibold mb-1">Book Strategy Call</h4>
+                  <h4 className="font-semibold mb-1 text-sm">Book Your Strategy Call</h4>
                   <p className="text-xs text-swave-text-muted">
-                    Discuss your plan with our team
+                    Let&apos;s discuss your plan and next moves
                   </p>
                 </button>
-                
+
                 {/* Start Now */}
                 <button
                   onClick={handleStartNow}
@@ -594,25 +736,24 @@ export default function AssessmentResultsPage() {
                       <ArrowRight className="w-6 h-6 text-green-400" />
                     )}
                   </div>
-                  <h4 className="font-semibold mb-1">Start Now</h4>
+                  <h4 className="font-semibold mb-1 text-sm">Start Now</h4>
                   <p className="text-xs text-swave-text-muted">
-                    Create account & begin onboarding
+                    Create your account and begin onboarding
                   </p>
                 </button>
               </div>
-              
-              {/* Note about strategy call */}
+
               <div className="mt-6 p-4 rounded-lg bg-swave-bg border border-swave-border/50 flex items-start gap-3">
                 <Clock className="w-5 h-5 text-swave-text-muted flex-shrink-0 mt-0.5" />
                 <p className="text-sm text-swave-text-muted">
-                  <strong className="text-white">Note:</strong> Service activation requires a strategy call with our team to ensure we&apos;re aligned on your goals and can deliver the best results.
+                  <strong className="text-white">Note:</strong> Service activation requires a strategy call with our team to ensure we&apos;re aligned on your goals.
                 </p>
               </div>
-              
+
               {/* Custom Proposal Option */}
               <div className="mt-6 pt-6 border-t border-swave-border/30 text-center">
                 <p className="text-sm text-swave-text-muted mb-3">
-                  Need something different? Have specific requirements?
+                  Need something custom?
                 </p>
                 <RequestProposalButton 
                   assessmentId={resultId}
@@ -624,106 +765,12 @@ export default function AssessmentResultsPage() {
           </Card>
         </motion.section>
 
-        {/* ============================================
-            BUNDLE & SAVE OPTIONS (Conditional)
-            ============================================ */}
-        {showBundleOption && (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="mb-10"
-            data-testid="bundle-section"
-          >
-            <div className="flex items-center gap-2 mb-4">
-              <Star className="w-5 h-5 text-swave-cta" />
-              <h2 className="font-outfit text-xl font-bold">Bundle & Save Options</h2>
-            </div>
-            
-            <Card className="bg-swave-surface border-swave-border">
-              <CardHeader>
-                <CardDescription>
-                  Combine services for better results and savings
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className={`p-6 rounded-xl border ${tierStyle.border} ${tierStyle.bg}`}>
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <Badge className={`${tierStyle.bg} ${tierStyle.text} border-none`}>
-                        {result.tier_details?.name || 'Growth'} Bundle
-                      </Badge>
-                      <h3 className="font-outfit text-lg font-bold mt-2">
-                        Complete {result.tier_details?.name || 'Growth'} Package
-                      </h3>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-swave-text-muted">Starting from</p>
-                      <p className="text-2xl font-bold">
-                        EC${result.monthly_investment?.min || 0}
-                        <span className="text-sm font-normal text-swave-text-muted">/mo</span>
-                      </p>
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    <Badge variant="outline" className="border-swave-border">Social Media</Badge>
-                    {result.website_recommendation && <Badge variant="outline" className="border-swave-border">Website</Badge>}
-                    {result.app_recommendation && <Badge variant="outline" className="border-swave-border">Mobile App</Badge>}
-                  </div>
-                  
-                  <Button onClick={handleBookCall} className="w-full btn-cta">
-                    Discuss Bundle Options
-                    <ChevronRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.section>
-        )}
-
-        {/* Investment Summary (Collapsed) */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-        >
-          <Card className="bg-swave-surface border-swave-border">
-            <CardHeader>
-              <CardTitle className="font-outfit text-lg flex items-center gap-2">
-                <DollarSign className="w-5 h-5 text-green-500" />
-                Investment Summary
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl bg-swave-bg border border-swave-border/50">
-                  <p className="text-sm text-swave-text-muted mb-1">Monthly Investment</p>
-                  <p className="text-xl font-bold">
-                    EC${result.monthly_investment?.min || 0} - {result.monthly_investment?.max || 0}
-                    <span className="text-sm font-normal text-swave-text-muted">/mo</span>
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl bg-swave-bg border border-swave-border/50">
-                  <p className="text-sm text-swave-text-muted mb-1">One-Time Setup</p>
-                  <p className="text-xl font-bold">
-                    EC${result.setup_investment?.min || 0} - {result.setup_investment?.max || 0}
-                  </p>
-                </div>
-              </div>
-              
-              <p className="text-xs text-swave-text-muted mt-4">
-                Final pricing will be confirmed during your strategy call based on your specific requirements.
-              </p>
-            </CardContent>
-          </Card>
-        </motion.section>
       </main>
 
       {/* Footer */}
       <footer className="border-t border-swave-border/30 py-8">
         <div className="max-w-6xl mx-auto px-4 text-center text-sm text-swave-text-muted">
-          <p>© 2026 SWAVE Services. All rights reserved.</p>
+          <p>&copy; 2026 SWAVE Services. All rights reserved.</p>
         </div>
       </footer>
     </div>
