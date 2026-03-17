@@ -1768,6 +1768,31 @@ Updated to 20 services across 3 lanes aligned with executive assessment:
 
 **Test Report:** `/app/test_reports/iteration_54.json` — 100% pass (15/15 backend, all frontend verified)
 
+
+---
+
+## Admin Logo Upload & Dynamic Branding - COMPLETE (March 2026)
+
+### Feature
+Admin can upload the SWAVE logo via Settings > Branding tab. The uploaded logo is stored in object storage and served dynamically across the entire website/app. When updated, all pages immediately reflect the new logo.
+
+### Architecture
+- **Backend**: `POST /api/admin/branding/upload-logo` (admin auth, 2MB limit, PNG/JPEG/SVG/WebP) stores to object storage. `GET /api/admin/branding/logo` (public) serves the uploaded logo. `GET /api/public/branding` returns the logo_url.
+- **Frontend**: `BrandingContext` (React context) loads branding on mount via `/api/public/branding`. `useBranding()` hook provides `logoUrl` to all components. `AppLogo` reusable component replaces all hardcoded logo references.
+- **Migration**: Removed hardcoded `SWAVE_LOGO` constant from ~20 files. All now use `<AppLogo>` component with automatic fallback to the original logo.
+
+### Files Created
+- `/app/frontend/src/context/BrandingContext.jsx`
+- `/app/frontend/src/components/AppLogo.jsx`
+
+### Files Modified
+- `/app/backend/routes/admin.py` (upload-logo uses object storage, logo serve endpoint)
+- `/app/frontend/src/App.js` (BrandingProvider wrapper)
+- `/app/frontend/src/components/admin/SettingsSection.jsx` (LogoUploadField component)
+- ~20 page/component files (replaced SWAVE_LOGO with AppLogo)
+
+**Test Report:** `/app/test_reports/iteration_56.json` — 100% pass (10/10 backend, all frontend verified)
+
 - No generic marketing language — all content is specific and solution-focused
 
 **File Modified:** `/app/frontend/src/pages/AssessmentResultsPage.jsx`
