@@ -1698,6 +1698,48 @@ Upgraded "Your Growth Plan" results page to fully reflect the intelligent assess
 - Services pulled from rate card API with real pricing
 - High-intent detection: "Book Strategy Call" gets visual emphasis for users with high budget + urgency
 - Lane-specific content: social, build, operations lanes produce different diagnostics and recommendations
+
+---
+
+## Lightweight Client Projects System - COMPLETE (March 2026)
+
+### New Collection: `projects`
+Schema: `{id, client_id, service_id, service_name, status, stage, stages, progress, notes, created_at, updated_at}`
+
+### New API Endpoints
+- `GET /api/projects/stage-presets` — Returns stage presets and labels
+- `POST /api/projects/` — Admin creates project manually
+- `PUT /api/projects/{id}` — Admin updates stage/status/progress/notes
+- `DELETE /api/projects/{id}` — Admin deletes project
+- `GET /api/projects/client/{client_id}` — Get projects for a client (admin or client)
+- `GET /api/projects/my` — Get projects for authenticated client
+
+### Project Creation Triggers
+1. **Admin converts proposal** → auto-creates project from proposal
+2. **Admin creates client with assigned_services** → auto-creates project per service
+3. **Admin manually creates project** via Projects tab
+
+### Stage Presets
+- **Website**: discovery → design → development → review → launch
+- **App/Mobile**: planning → ui_ux → development → testing → deployment
+- **Default**: discovery → planning → design → development → review → completed
+
+### Frontend
+- **Admin**: New "Projects" tab in client profile with CRUD form
+- **Client**: New "My Services" nav item and section showing project cards with service name, status badge, stage pills, progress bar, notes, last update
+
+### Files Created/Modified
+- `/app/backend/routes/projects.py` (NEW)
+- `/app/frontend/src/components/client/ProjectsSection.jsx` (NEW)
+- `/app/frontend/src/components/admin/ClientProfileSection.jsx` (Projects tab added)
+- `/app/frontend/src/pages/ClientDashboard.jsx` (My Services tab)
+- `/app/frontend/src/components/client/constants.js` (nav item)
+- `/app/backend/server.py` (router registered)
+- `/app/backend/routes/admin.py` (auto-creation on client create)
+- `/app/backend/routes/proposals.py` (auto-creation on proposal convert)
+
+**Test Report:** `/app/test_reports/iteration_54.json` — 100% pass (15/15 backend, all frontend verified)
+
 - No generic marketing language — all content is specific and solution-focused
 
 **File Modified:** `/app/frontend/src/pages/AssessmentResultsPage.jsx`
