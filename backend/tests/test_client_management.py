@@ -7,7 +7,7 @@ import requests
 import os
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://custom-proposal-v1.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://marketing-saas-dev.preview.emergentagent.com')
 
 class TestClientManagementFeatures:
     """Tests for Archive, Reactivate, and Delete client functionality"""
