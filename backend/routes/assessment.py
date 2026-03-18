@@ -650,109 +650,26 @@ async def schedule_call_from_assessment(
     result_id: str,
     data: ScheduleCallRequest
 ):
-    """Schedule a consultation call from assessment results"""
-    import resend
-    import os
-    import logging
-    logger = logging.getLogger(__name__)
+    """Schedule a consultation call from assessment results.
+    Delegates to the canonical strategy_calls system.
+    """
+    from routes.strategy_calls import schedule_strategy_call as _schedule
+    from routes.strategy_calls import ScheduleCallRequest as StrategyCallRequest
     
-    result = await db.assessment_results.find_one({"id": result_id}, {"_id": 0})
-    if not result:
-        raise HTTPException(status_code=404, detail="Assessment result not found")
-    
-    email = result.get("email")
-    business_name = result.get("business_name", "")
-    contact_name = data.name or result.get("contact_name", "")
-    
-    now = datetime.now(timezone.utc).isoformat()
-    booking_id = str(uuid.uuid4())
-    
-    booking_doc = {
-        "id": booking_id,
-        "type": "growth_consultation",
-        "name": contact_name,
-        "email": data.email or email,
-        "phone": data.phone or result.get("phone", ""),
-        "business_name": business_name,
-        "date": data.date,
-        "time": data.time_slot,
-        "notes": data.notes,
-        "status": "scheduled",
-        "source": "assessment_result",
-        "assessment_result_id": result_id,
-        "recommended_tier": result.get("recommended_tier"),
-        "readiness_score": result.get("readiness_score"),
-        "created_at": now
-    }
-    
-    await db.bookings.insert_one(booking_doc)
-    
-    # Update assessment result
-    await db.assessment_results.update_one(
-        {"id": result_id},
-        {"$set": {"call_scheduled": True, "booking_id": booking_id}}
+    # Delegate to the canonical strategy_calls endpoint
+    strategy_request = StrategyCallRequest(
+        assessment_id=result_id,
+        date=data.date,
+        time_slot=data.time_slot,
+        name=data.name,
+        email=data.email,
+        phone=data.phone,
+        notes=data.notes
     )
-    
-    # Create admin notification
-    try:
-        from routes.push_notifications import create_admin_notification
-        await create_admin_notification(
-            notification_type="call_booked",
-            title="New Consultation Scheduled",
-            message=f"{business_name or email} scheduled a growth consultation for {data.date} at {data.time_slot}",
-            data={
-                "booking_id": booking_id,
-                "email": email,
-                "business_name": business_name,
-                "date": data.date,
-                "time": data.time_slot,
-                "recommended_tier": result.get("recommended_tier")
-            },
-            priority="high"
-        )
-    except Exception as e:
-        logger.warning(f"Could not create admin notification: {e}")
-    
-    # Send confirmation email
-    try:
-        RESEND_API_KEY = os.environ.get('RESEND_API_KEY')
-        SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'hello@swaveservices.com')
-        
-        if RESEND_API_KEY and email:
-            resend.api_key = RESEND_API_KEY
-            tier_name = result.get("tier_details", {}).get("name", "Growth")
-            resend.Emails.send({
-                "from": SENDER_EMAIL,
-                "to": email,
-                "subject": "Your SWAVE Consultation is Confirmed! 📅",
-                "html": f"""
-                <html>
-                <body style="font-family: sans-serif; background: #1a1a2e; color: #fff; padding: 40px;">
-                    <div style="max-width: 500px; margin: 0 auto; background: #252540; border-radius: 16px; padding: 30px;">
-                        <h1 style="color: #00d4aa; margin: 0 0 20px 0;">Consultation Confirmed! 🎉</h1>
-                        <p style="color: #a0a0b0;">Hi {contact_name or 'there'},</p>
-                        <p style="color: #a0a0b0;">Your growth consultation has been scheduled.</p>
-                        
-                        <div style="background: #1a1a2e; border-radius: 10px; padding: 20px; margin: 20px 0;">
-                            <p style="margin: 0;"><strong>Date:</strong> {data.date}</p>
-                            <p style="margin: 10px 0 0 0;"><strong>Time:</strong> {data.time_slot}</p>
-                        </div>
-                        
-                        <p style="color: #a0a0b0;">We'll discuss your {tier_name} plan and how we can help {business_name or 'your business'} grow.</p>
-                        
-                        <p style="color: #666; font-size: 12px; margin-top: 30px;">
-                            Need to reschedule? Reply to this email or call us.
-                        </p>
-                    </div>
-                </body>
-                </html>
-                """
-            })
-    except Exception as e:
-        logger.warning(f"Could not send confirmation email: {e}")
+    result = await _schedule(strategy_request)
     
     return {
-        "status": "scheduled",
-        "message": f"Consultation scheduled for {data.date} at {data.time_slot}",
-        "booking_id": booking_id
+        "status": result.get("status", "scheduled"),
+        "message": result.get("message", f"Consultation scheduled for {data.date} at {data.time_slot}"),
+        "booking_id": result.get("call_id")
     }

@@ -5,8 +5,6 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import HomePage from "./pages/HomePage";
 import ServicesPage from "./pages/ServicesPage";
 import BookCallPage from "./pages/BookCallPage";
-import OnboardingPage from "./pages/OnboardingPage";
-import OnboardingSuccessPage from "./pages/OnboardingSuccessPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -54,8 +52,9 @@ function App() {
                 <Route path="/quiz/edit" element={<Navigate to="/assessment" replace />} />
                 <Route path="/results/:resultId" element={<Navigate to="/assessment" replace />} />
                 <Route path="/book-call" element={<BookCallPage />} />
-                <Route path="/onboarding" element={<OnboardingPage />} />
-                <Route path="/onboarding/success" element={<OnboardingSuccessPage />} />
+                {/* Legacy onboarding routes - redirect to funnel start */}
+                <Route path="/onboarding" element={<Navigate to="/start" replace />} />
+                <Route path="/onboarding/success" element={<Navigate to="/start" replace />} />
                 {/* Business Lane Selection + Assessment Flow */}
                 <Route path="/start" element={<BusinessLanePage />} />
                 <Route path="/assessment" element={<GrowthAssessmentPage />} />

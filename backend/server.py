@@ -26,7 +26,6 @@ from slowapi.errors import RateLimitExceeded
 from fastapi.responses import JSONResponse
 
 # Import modular routers
-from routes.quiz import router as quiz_router
 from routes.reviews import router as reviews_router
 from routes.auth import router as auth_router
 from routes.payments import router as payments_router
@@ -244,7 +243,6 @@ async def global_exception_handler(request: Request, exc: Exception):
 api_router = APIRouter(prefix="/api")
 
 # Include modular routers
-api_router.include_router(quiz_router)
 api_router.include_router(reviews_router)
 api_router.include_router(auth_router)
 api_router.include_router(payments_router)

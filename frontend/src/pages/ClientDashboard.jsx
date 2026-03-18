@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 
 // Import extracted components
-import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, OnboardingWizard, GrowthHub, ClientOnboardingForm } from '../components/client';
+import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, GrowthHub } from '../components/client';
 import ProjectsSection from '../components/client/ProjectsSection';
 import { API_URL, navItems, tierConfig, platformConfig } from '../components/client/constants';
 import AppLogo from '../components/AppLogo';
@@ -38,12 +38,6 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState('hub');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  
-  // Onboarding wizard state (quick tour)
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  // Full onboarding form state (credentials & details collection)
-  const [showOnboardingForm, setShowOnboardingForm] = useState(false);
-  const [onboardingStatus, setOnboardingStatus] = useState(null);
   
   // Data states
   const [profile, setProfile] = useState(null);
@@ -239,22 +233,6 @@ export default function DashboardPage() {
       // Set growth plan
       if (growthPlanRes.data?.has_plan) {
         setGrowthPlan(growthPlanRes.data.plan);
-      }
-      
-      // Check if client needs onboarding tour (quick tour)
-      const dbOnboardingComplete = profileRes.data?.user?.onboarding_complete;
-      const localOnboardingComplete = localStorage.getItem(`swave_onboarding_${user?.id}`);
-      
-      if (!dbOnboardingComplete && !localOnboardingComplete && profileRes.data) {
-        setShowOnboarding(true);
-      }
-      
-      // Check if client needs to complete full onboarding form (credentials collection)
-      // Only show for non-admin users
-      const onboardingFormStatus = onboardingRes.data?.status;
-      if (user?.role !== 'admin' && (onboardingFormStatus === 'not_started' || onboardingFormStatus === 'in_progress')) {
-        // Show the onboarding form prompt
-        setShowOnboardingForm(true);
       }
       
       // Generate notifications
@@ -584,32 +562,6 @@ export default function DashboardPage() {
         )}
       </AnimatePresence>
 
-      {/* Full Onboarding Form (credentials & details collection) */}
-      <AnimatePresence>
-        {showOnboardingForm && (
-          <ClientOnboardingForm
-            onComplete={() => {
-              setShowOnboardingForm(false);
-              loadAllData();
-            }}
-            onSkip={() => setShowOnboardingForm(false)}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Onboarding Wizard Modal (quick tour) */}
-      <AnimatePresence>
-        {showOnboarding && !showOnboardingForm && (
-          <OnboardingWizard
-            profile={profile}
-            userId={user?.id}
-            token={token}
-            onComplete={() => setShowOnboarding(false)}
-            onSkip={() => setShowOnboarding(false)}
-          />
-        )}
-      </AnimatePresence>
-
       {/* Sidebar - Glassmorphism with Coral theme */}
       <aside className={`fixed inset-y-0 left-0 z-50 w-64 glass border-r border-white/5 transform transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex flex-col h-full">
@@ -714,7 +666,7 @@ export default function DashboardPage() {
                     ? 'text-yellow-400 hover:text-yellow-300 hover:border-yellow-500/50 animate-pulse'
                     : 'text-swave-secondary hover:text-swave-secondary hover:border-swave-secondary/50'
                 }`}
-                onClick={() => setShowOnboardingForm(true)}
+                onClick={() => navigate('/app/onboarding')}
                 data-testid="account-setup-btn"
               >
                 {onboardingStatus?.status === 'submitted' ? (
@@ -880,7 +832,7 @@ export default function DashboardPage() {
               pendingApprovals={pendingApprovals}
               pendingInvoices={pendingInvoices}
               onboardingStatus={onboardingStatus}
-              onOpenOnboarding={() => setShowOnboardingForm(true)}
+              onOpenOnboarding={() => navigate('/app/onboarding')}
             />
           )}
           

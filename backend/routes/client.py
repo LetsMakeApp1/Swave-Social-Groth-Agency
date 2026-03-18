@@ -1060,128 +1060,42 @@ async def update_auto_pay(enabled: bool, current_user: dict = Depends(get_curren
 
 @router.post("/schedule-call")
 async def schedule_consultation_call(request: ScheduleCallRequest, background_tasks: BackgroundTasks):
-    """Schedule a consultation call - sends emails to both client and admin"""
+    """Schedule a consultation call - delegates to canonical strategy_calls system.
+    Legacy wrapper kept for BookCallPage fallback when no assessmentId is present.
+    """
+    from routes.strategy_calls import schedule_strategy_call as _schedule
+    from routes.strategy_calls import ScheduleCallRequest as StrategyCallRequest
     
-    booking_id = str(uuid.uuid4())
-    now = datetime.now(timezone.utc).isoformat()
+    # If we have an assessment/quiz result id, use it; otherwise create a minimal assessment record
+    assessment_id = request.quiz_result_id
+    if not assessment_id:
+        # Create a minimal assessment record so strategy_calls can reference it
+        assessment_id = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        await db.assessment_results.insert_one({
+            "id": assessment_id,
+            "email": request.email,
+            "contact_name": request.name,
+            "phone": request.phone,
+            "business_name": "",
+            "source": "direct_booking",
+            "created_at": now
+        })
     
-    # Create booking record
-    booking_doc = {
-        "id": booking_id,
-        "date": request.date,
-        "time_slot": request.time_slot,
-        "notes": request.notes,
-        "name": request.name,
-        "email": request.email,
-        "phone": request.phone,
-        "quiz_result_id": request.quiz_result_id,
-        "status": "scheduled",
-        "source": "quiz_result",
-        "created_at": now
-    }
-    
-    # If we have quiz result, get additional info
-    tier_name = "Consultation"
-    if request.quiz_result_id:
-        quiz_result = await db.quiz_results.find_one({"id": request.quiz_result_id}, {"_id": 0})
-        if quiz_result:
-            booking_doc["tier"] = quiz_result.get("tier")
-            tier_name = quiz_result.get("tier_name", tier_name)
-    
-    await db.bookings.insert_one(booking_doc)
-    
-    # Send emails
-    if RESEND_API_KEY:
-        # Email to potential client
-        if request.email:
-            try:
-                resend.Emails.send({
-                    "from": SENDER_EMAIL,
-                    "to": request.email,
-                    "subject": "Your SWAVE Consultation is Scheduled! 🎉",
-                    "html": f"""
-                    <html><body style="font-family: sans-serif; padding: 20px; background: #1a1a2e; color: #fff;">
-                    <div style="max-width: 500px; margin: 0 auto; padding: 30px; background: #252540; border-radius: 12px;">
-                        <h1 style="color: #00d4aa; margin-bottom: 20px;">Your Call is Booked! 📅</h1>
-                        <p style="color: #a0a0b0; margin-bottom: 20px;">Hi {request.name or 'there'},</p>
-                        <p style="color: #a0a0b0; margin-bottom: 20px;">We're excited to speak with you about your {tier_name} system!</p>
-                        
-                        <div style="background: #1a1a2e; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                            <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">📅 Date:</strong> <span style="color: #fff;">{request.date}</span></p>
-                            <p style="margin: 0;"><strong style="color: #00d4aa;">⏰ Time:</strong> <span style="color: #fff;">{request.time_slot}</span></p>
-                        </div>
-                        
-                        <p style="color: #a0a0b0; margin-bottom: 20px;">During our call, we'll discuss your business goals and how SWAVE can help you grow.</p>
-                        
-                        <p style="color: #666; font-size: 14px; margin-top: 30px;">If you need to reschedule, just reply to this email.</p>
-                        <p style="color: #a0a0b0; margin-top: 30px;">Looking forward to speaking with you!</p>
-                        <p style="color: #00d4aa;">- The SWAVE Team</p>
-                    </div>
-                    </body></html>
-                    """
-                })
-                logger.info(f"Booking confirmation sent to {request.email}")
-            except Exception as e:
-                logger.error(f"Failed to send client booking email: {e}")
-        
-        # Email to admin
-        try:
-            resend.Emails.send({
-                "from": SENDER_EMAIL,
-                "to": ADMIN_EMAIL,
-                "subject": f"🔔 New Consultation Booked: {request.name or request.email or 'Unknown'}",
-                "html": f"""
-                <html><body style="font-family: sans-serif; padding: 20px; background: #1a1a2e; color: #fff;">
-                <div style="max-width: 500px; margin: 0 auto; padding: 30px; background: #252540; border-radius: 12px;">
-                    <h1 style="color: #ff6b6b; margin-bottom: 20px;">New Consultation Request! 🎯</h1>
-                    
-                    <div style="background: #1a1a2e; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">👤 Name:</strong> <span style="color: #fff;">{request.name or 'Not provided'}</span></p>
-                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">📧 Email:</strong> <span style="color: #fff;">{request.email or 'Not provided'}</span></p>
-                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">📱 Phone:</strong> <span style="color: #fff;">{request.phone or 'Not provided'}</span></p>
-                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">🎯 Tier Interest:</strong> <span style="color: #fff;">{tier_name}</span></p>
-                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">📅 Requested Date:</strong> <span style="color: #fff;">{request.date}</span></p>
-                        <p style="margin: 0 0 10px 0;"><strong style="color: #00d4aa;">⏰ Requested Time:</strong> <span style="color: #fff;">{request.time_slot}</span></p>
-                        {f'<p style="margin: 0;"><strong style="color: #00d4aa;">📝 Notes:</strong> <span style="color: #fff;">{request.notes}</span></p>' if request.notes else ''}
-                    </div>
-                    
-                    <p style="color: #a0a0b0;">Booking ID: {booking_id}</p>
-                    
-                    <a href="{FRONTEND_URL}/admin" style="display: inline-block; background: linear-gradient(135deg, #00d4aa, #00b896); color: white; padding: 14px 28px; border-radius: 25px; text-decoration: none; font-weight: bold; margin: 20px 0;">View in Admin Panel</a>
-                </div>
-                </body></html>
-                """
-            })
-            logger.info(f"Admin notification sent for booking {booking_id}")
-        except Exception as e:
-            logger.error(f"Failed to send admin booking notification: {e}")
-    
-    # Create admin dashboard notification
-    try:
-        from routes.push_notifications import create_admin_notification
-        await create_admin_notification(
-            notification_type="new_booking",
-            title="New Consultation Booked",
-            message=f"{request.name or request.email or 'Someone'} scheduled a call for {request.date} at {request.time_slot}",
-            data={
-                "booking_id": booking_id,
-                "name": request.name,
-                "email": request.email,
-                "phone": request.phone,
-                "date": request.date,
-                "time_slot": request.time_slot,
-                "tier": tier_name,
-                "quiz_result_id": request.quiz_result_id
-            },
-            priority="high"
-        )
-        logger.info(f"Admin dashboard notification created for booking {booking_id}")
-    except Exception as e:
-        logger.error(f"Failed to create admin notification: {e}")
+    strategy_request = StrategyCallRequest(
+        assessment_id=assessment_id,
+        date=request.date,
+        time_slot=request.time_slot,
+        name=request.name,
+        email=request.email,
+        phone=request.phone,
+        notes=request.notes
+    )
+    result = await _schedule(strategy_request)
     
     return {
-        "status": "scheduled",
-        "booking_id": booking_id,
+        "status": result.get("status", "scheduled"),
+        "booking_id": result.get("call_id"),
         "message": "Your consultation has been scheduled! Check your email for confirmation."
     }
 

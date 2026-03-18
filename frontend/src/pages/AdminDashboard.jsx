@@ -37,7 +37,6 @@ import {
   ReviewsSection, 
   DashboardSection, 
   ClientsSection, 
-  SocialListeningSection,
   WhatsAppPanel,
   MasterDashboard,
   CampaignsSection,
@@ -1436,7 +1435,7 @@ export default function AdminDashboard() {
               WhatsAppPanel={WhatsAppPanel}
               loadAllData={loadAllData}
             />
-          )}}
+          )}
 
           {/* Reviews Tab */}
           {activeTab === 'reviews' && (
@@ -1452,10 +1451,6 @@ export default function AdminDashboard() {
           )}
 
           {/* Social Listening Tab */}
-          {activeTab === 'social-listening' && (
-            <SocialListeningSection clients={clients} />
-          )}
-
           {/* Analytics Tab */}
           {activeTab === 'analytics' && (
             <AnalyticsDashboard 
