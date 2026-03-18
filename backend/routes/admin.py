@@ -478,7 +478,7 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
             resend.Emails.send({
                 "from": SENDER_EMAIL,
                 "to": client_data.email,
-                "subject": f"Welcome to SWAVE - Your Account is Ready! 🚀",
+                "subject": "Welcome to SWAVE - Your Account is Ready! 🚀",
                 "html": f"""
                 <html>
                 <body style="font-family: sans-serif; background: #1a1a2e; color: #fff; padding: 40px;">
@@ -2252,7 +2252,7 @@ async def update_invoice(invoice_id: str, updates: InvoiceUpdate, admin: dict = 
     if updates.description is not None:
         update_data["description"] = updates.description
         if invoice.get("description") != updates.description:
-            changes.append(f"Description updated")
+            changes.append("Description updated")
     if updates.type is not None:
         update_data["type"] = updates.type
     if updates.due_date is not None:
@@ -2762,7 +2762,7 @@ async def upload_branding_logo(file: UploadFile = File(...), admin: dict = Depen
     await db.admin_settings.update_one(
         {"type": "global"},
         {"$set": {
-            "branding.logo_url": f"/api/admin/branding/logo",
+            "branding.logo_url": "/api/admin/branding/logo",
             "branding.logo_storage_path": storage_path,
             "updated_at": datetime.now(timezone.utc).isoformat()
         }},
@@ -2861,4 +2861,74 @@ async def get_client_assessment(client_id: str, admin: dict = Depends(require_ad
         "submission": result.get("submission", {}),
         "insights": result.get("insights", []),
         "created_at": result.get("created_at")
+    }
+
+
+class ActivateClientRequest(BaseModel):
+    tier: str
+    services: List[str] = []
+    notes: Optional[str] = None
+
+@router.post("/admin/client/{client_id}/activate")
+async def activate_client(client_id: str, data: ActivateClientRequest, admin: dict = Depends(require_admin)):
+    """Post-strategy-call: assign tier, create projects for selected services, activate account."""
+    user = await db.users.find_one({"id": client_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Update user: set tier, mark strategy call as done, activate
+    update = {
+        "tier": data.tier,
+        "requires_strategy_call": False,
+        "strategy_call_completed": True,
+        "strategy_call_completed_at": now,
+        "subscription_status": "active",
+        "activated_at": now,
+        "updated_at": now
+    }
+    if data.notes:
+        update["activation_notes"] = data.notes
+    
+    await db.users.update_one({"id": client_id}, {"$set": update})
+    
+    # Assign services and create projects
+    created_projects = []
+    if data.services:
+        # Update assigned_services
+        await db.users.update_one({"id": client_id}, {"$set": {"assigned_services": data.services}})
+        
+        # Get rate card for service names
+        rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
+        rc_services = {s["id"]: s["name"] for s in (rate_card or {}).get("services", [])}
+        
+        # Create projects
+        try:
+            from routes.projects import create_project_for_service
+            for sid in data.services:
+                sname = rc_services.get(sid, sid.replace("_", " ").title())
+                project = await create_project_for_service(client_id=client_id, service_id=sid, service_name=sname, notes="Assigned after strategy call")
+                created_projects.append({"id": project["id"], "service_name": sname})
+        except Exception as e:
+            logger.warning(f"Failed to create projects during activation: {e}")
+    
+    # Create notification
+    await db.notifications.insert_one({
+        "id": str(uuid.uuid4()),
+        "type": "client_activated",
+        "message": f"Client {user.get('business_name', user.get('email'))} activated with {data.tier} tier",
+        "data": {"client_id": client_id, "tier": data.tier, "services": data.services},
+        "read": False,
+        "created_at": now
+    })
+    
+    logger.info(f"Client {client_id} activated: tier={data.tier}, services={data.services}")
+    
+    return {
+        "status": "activated",
+        "tier": data.tier,
+        "services_assigned": len(data.services),
+        "projects_created": len(created_projects),
+        "projects": created_projects
     }

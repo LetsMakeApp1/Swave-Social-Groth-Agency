@@ -27,6 +27,15 @@ export const sidebarItems = [
 export const SIDEBAR_NAV = sidebarItems;
 
 export const TIER_CONFIG = {
+  pending: {
+    label: 'Pending',
+    color: 'text-yellow-400',
+    bg: 'bg-yellow-500/20',
+    border: 'border-yellow-500/30',
+    price: 0,
+    postLimit: 0,
+    videoLimit: 0,
+  },
   starter: {
     label: 'Starter',
     color: 'text-blue-400',

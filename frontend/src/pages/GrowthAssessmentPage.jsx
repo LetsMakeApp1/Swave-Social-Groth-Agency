@@ -389,12 +389,14 @@ export default function GrowthAssessmentPage() {
   };
 
   const handleBack = () => {
+    if (currentPhase === 0) {
+      navigate('/start');
+      return;
+    }
     setIsTransitioning(true);
     setTimeout(() => {
-      if (currentPhase > 0) {
-        setCurrentPhase(prev => prev - 1);
-        setCurrentStep(0);
-      }
+      setCurrentPhase(prev => prev - 1);
+      setCurrentStep(0);
       setIsTransitioning(false);
     }, 200);
   };
@@ -1411,13 +1413,12 @@ export default function GrowthAssessmentPage() {
       </main>
 
       {/* Navigation Footer */}
-      <footer className="border-t border-swave-border bg-swave-surface/50 backdrop-blur-xl sticky bottom-0">
+      <footer className="border-t border-swave-border bg-swave-surface/50 backdrop-blur-xl sticky bottom-0 z-50">
         <div className="max-w-5xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Button
               variant="ghost"
               onClick={handleBack}
-              disabled={currentPhase === 0}
               className="text-swave-text-muted hover:text-white"
               data-testid="assessment-back-btn"
             >

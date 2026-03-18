@@ -6,7 +6,7 @@ import {
   Instagram, Facebook, Twitter, Linkedin, Music, ExternalLink, Share2,
   FileText, BarChart2, CreditCard, Zap, StickyNote, Building, Globe,
   Smartphone, TrendingUp, AlertTriangle, CheckCircle, Clock, Eye,
-  DollarSign, Package, Settings, Bell, Send, Plus, Edit2, Lock, BarChart3
+  DollarSign, Package, Settings, Bell, Send, Plus, Edit2, Lock, BarChart3, X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Button } from '../ui/button';
@@ -16,6 +16,7 @@ import { Badge } from '../ui/badge';
 import { Progress } from '../ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Label } from '../ui/label';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { TIER_CONFIG, STATUS_CONFIG, CHURN_RISK_CONFIG, CONTENT_STATUS_CONFIG } from '../../config/adminConfig';
@@ -130,6 +131,160 @@ const AutomationEventRow = ({ event }) => {
       <span className="text-xs text-swave-text-muted">
         {new Date(event.triggered_at).toLocaleDateString()}
       </span>
+    </div>
+  );
+};
+
+// ============== ACTIVATE CLIENT MODAL ==============
+
+const ActivateClientModal = ({ client, assessmentData, onClose, onActivated }) => {
+  const [tier, setTier] = useState('starter');
+  const [selectedServices, setSelectedServices] = useState([]);
+  const [activationNotes, setActivationNotes] = useState('');
+  const [rateCardServices, setRateCardServices] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const token = localStorage.getItem('swave_token');
+
+  useEffect(() => {
+    loadRateCard();
+    // Pre-select recommended tier if available
+    if (assessmentData?.recommended_tier && assessmentData.recommended_tier !== 'pending') {
+      setTier(assessmentData.recommended_tier);
+    }
+    // Pre-select services based on service_tags
+    if (assessmentData?.service_tags?.length > 0) {
+      const tagToIds = {
+        social_management: ['social_starter'], content_creation: ['content_creation'],
+        website_build: ['website_growth'], conversion_optimization: ['website_growth'],
+        app_development: ['app_lite'], automation_setup: ['ops_automation'],
+        paid_advertising: ['paid_ads_management'], brand_strategy: ['brand_full']
+      };
+      const pre = new Set();
+      assessmentData.service_tags.forEach(t => (tagToIds[t] || []).forEach(id => pre.add(id)));
+      setSelectedServices([...pre]);
+    }
+  }, [assessmentData]);
+
+  const loadRateCard = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/rate-card/`);
+      setRateCardServices(res.data?.services?.filter(s => s.active !== false) || []);
+    } catch { /* ignore */ }
+  };
+
+  const toggleService = (id) => {
+    setSelectedServices(prev =>
+      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
+    );
+  };
+
+  const handleActivate = async () => {
+    setSaving(true);
+    try {
+      const res = await axios.post(`${API_URL}/admin/client/${client.id}/activate`, {
+        tier, services: selectedServices, notes: activationNotes
+      }, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success(`Client activated with ${tier} tier. ${res.data.projects_created} projects created.`);
+      onActivated();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Failed to activate');
+    } finally { setSaving(false); }
+  };
+
+  const categories = { content_social: 'Content & Social', website_app: 'Website & App', operations: 'Operations' };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" data-testid="activate-modal">
+      <div className="bg-swave-surface border border-swave-border rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto m-4">
+        <div className="p-6 border-b border-swave-border flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold">Activate Client</h2>
+            <p className="text-xs text-swave-text-muted mt-0.5">{client.business_name || client.email}</p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onClose}><X className="w-4 h-4" /></Button>
+        </div>
+
+        <div className="p-6 space-y-5">
+          {/* Assessment Summary */}
+          {assessmentData?.has_assessment && (
+            <div className="p-3 rounded-lg bg-swave-bg border border-swave-border">
+              <p className="text-xs text-swave-text-muted mb-2">Assessment Summary</p>
+              <div className="flex flex-wrap gap-2">
+                {assessmentData.lane && <Badge className="bg-swave-primary/15 text-swave-primary border-swave-primary/30 text-xs">{assessmentData.lane}</Badge>}
+                {assessmentData.recommended_tier && <Badge className="bg-purple-500/15 text-purple-400 border-purple-500/30 text-xs">Recommended: {assessmentData.recommended_tier}</Badge>}
+                {assessmentData.readiness_score != null && <Badge className="bg-blue-500/15 text-blue-400 border-blue-500/30 text-xs">Score: {assessmentData.readiness_score}/100</Badge>}
+              </div>
+            </div>
+          )}
+
+          {/* Tier Selection */}
+          <div>
+            <Label className="text-sm font-medium mb-2 block">Assign Tier</Label>
+            <Select value={tier} onValueChange={setTier}>
+              <SelectTrigger className="bg-swave-bg border-swave-border" data-testid="tier-select"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="starter">Starter (EC$150/mo)</SelectItem>
+                <SelectItem value="growth">Growth (EC$300/mo)</SelectItem>
+                <SelectItem value="scale">Scale / Premium (EC$500/mo)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Service Selection */}
+          <div>
+            <Label className="text-sm font-medium mb-2 block">Assign Services ({selectedServices.length} selected)</Label>
+            <div className="space-y-3 max-h-[250px] overflow-y-auto pr-1">
+              {Object.entries(categories).map(([catId, catLabel]) => {
+                const catServices = rateCardServices.filter(s => s.category === catId);
+                if (catServices.length === 0) return null;
+                return (
+                  <div key={catId}>
+                    <p className="text-xs text-swave-text-muted mb-1.5 uppercase tracking-wider">{catLabel}</p>
+                    <div className="space-y-1">
+                      {catServices.map(svc => {
+                        const checked = selectedServices.includes(svc.id);
+                        const cost = svc.setup_cost > 0 ? `EC$${svc.setup_cost} setup` : svc.monthly_cost > 0 ? `EC$${svc.monthly_cost}/mo` : '';
+                        return (
+                          <label
+                            key={svc.id}
+                            className={`flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors ${checked ? 'bg-swave-primary/10 border border-swave-primary/30' : 'bg-swave-bg border border-swave-border/50 hover:border-swave-border'}`}
+                            data-testid={`service-option-${svc.id}`}
+                          >
+                            <input type="checkbox" checked={checked} onChange={() => toggleService(svc.id)} className="accent-[#00d4aa]" />
+                            <div className="flex-1">
+                              <span className="text-xs font-medium">{svc.name}</span>
+                            </div>
+                            {cost && <span className="text-[10px] text-swave-text-muted">{cost}</span>}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Notes */}
+          <div>
+            <Label className="text-sm font-medium mb-2 block">Activation Notes</Label>
+            <Textarea
+              value={activationNotes}
+              onChange={e => setActivationNotes(e.target.value)}
+              placeholder="Notes from strategy call..."
+              className="bg-swave-bg border-swave-border min-h-[60px]"
+            />
+          </div>
+        </div>
+
+        <div className="p-6 border-t border-swave-border flex items-center justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleActivate} disabled={saving} className="bg-green-600 hover:bg-green-500" data-testid="confirm-activate-btn">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <CheckCircle className="w-4 h-4 mr-1.5" />}
+            Activate & Assign
+          </Button>
+        </div>
+      </div>
     </div>
   );
 };
@@ -461,6 +616,7 @@ export const ClientProfileSection = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [notes, setNotes] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
+  const [showActivateModal, setShowActivateModal] = useState(false);
   
   // Additional data states
   const [services, setServices] = useState([]);
@@ -484,6 +640,17 @@ export const ClientProfileSection = ({
       setNotes(client.notes || '');
     }
   }, [activeTab, client?.id]);
+
+  // Load assessment data on mount for activation modal
+  useEffect(() => {
+    if (client?.id) {
+      const token = localStorage.getItem('swave_token');
+      const headers = { Authorization: `Bearer ${token}` };
+      axios.get(`${API_URL}/admin/client/${client.id}/assessment`, { headers })
+        .then(res => setAssessmentData(res.data || {}))
+        .catch(() => setAssessmentData({}));
+    }
+  }, [client?.id]);
 
   const loadTabData = async (tab) => {
     const token = localStorage.getItem('swave_token');
@@ -612,6 +779,7 @@ export const ClientProfileSection = ({
   }
 
   return (
+    <>
     <div className="space-y-4" data-testid="client-profile-section">
       {/* Back Button */}
       <Button variant="ghost" onClick={() => setSelectedClient(null)} className="mb-2">
@@ -647,6 +815,17 @@ export const ClientProfileSection = ({
               <Badge className={`${tierCfg.bg} ${tierCfg.color}`}>{tierCfg.label}</Badge>
               <Badge className={`${statusCfg.bg} ${statusCfg.color}`}>{statusCfg.label}</Badge>
               <Badge className={`${riskCfg.bg} ${riskCfg.color}`}>{riskCfg.label} Risk</Badge>
+              {client.tier === 'pending' && (
+                <Button
+                  size="sm"
+                  onClick={() => setShowActivateModal(true)}
+                  className="bg-green-600 hover:bg-green-500 text-white"
+                  data-testid="activate-client-btn"
+                >
+                  <CheckCircle className="w-3.5 h-3.5 mr-1" />
+                  Activate Client
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -1172,6 +1351,21 @@ export const ClientProfileSection = ({
         </CardContent>
       </Card>
     </div>
+
+    {/* Activation Modal */}
+    {showActivateModal && (
+      <ActivateClientModal
+        client={client}
+        assessmentData={assessmentData}
+        onClose={() => setShowActivateModal(false)}
+        onActivated={() => {
+          setShowActivateModal(false);
+          loadClientDetails(client.id);
+          loadAllData();
+        }}
+      />
+    )}
+    </>
   );
 };
 
