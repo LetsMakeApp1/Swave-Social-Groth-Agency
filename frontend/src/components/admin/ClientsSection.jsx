@@ -22,6 +22,7 @@ const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
 // Tier Configuration
 const tierConfig = {
+  pending: { label: 'Pending', color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
   starter: { label: 'Starter', color: 'text-blue-400', bg: 'bg-blue-500/10' },
   growth: { label: 'Growth', color: 'text-purple-400', bg: 'bg-purple-500/10' },
   scale: { label: 'Scale', color: 'text-orange-400', bg: 'bg-orange-500/10' },
@@ -584,7 +585,7 @@ export const ClientsSection = ({
           <div className="grid gap-3">
             {filteredClients.map((client) => {
               const status = statusConfig[client.status] || statusConfig.new;
-              const tier = tierConfig[client.tier] || tierConfig.growth;
+              const tier = tierConfig[client.tier] || tierConfig.pending;
               return (
                 <Card key={client.id} className="bg-swave-surface border-swave-border hover:border-swave-primary/30 transition-colors">
                   <CardContent className="p-4">

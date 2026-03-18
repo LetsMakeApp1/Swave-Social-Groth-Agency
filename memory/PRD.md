@@ -1797,3 +1797,28 @@ Admin can upload the SWAVE logo via Settings > Branding tab. The uploaded logo i
 
 **File Modified:** `/app/frontend/src/pages/AssessmentResultsPage.jsx`
 **Test Report:** `/app/test_reports/iteration_53.json` — 100% pass rate (14/14 backend, all frontend verified)
+
+
+---
+
+## Bug Fixes & Assessment Data Portfolio - COMPLETE (March 2026)
+
+### Bugs Fixed
+1. **Auto-applied Growth tier** — Registration with `requires_strategy_call=true` now sets tier to "pending" instead of auto-assigning recommended_tier. Admin must confirm tier after strategy call. Added "pending" to all tierConfig in both admin and client UIs.
+2. **Strategy call booking failure** — Backend schedule-call endpoint was expecting query params but frontend sent JSON body. Fixed with Pydantic `ScheduleCallRequest` model. Also added Name field to the BookCallPage form.
+3. **Email plan not received** — Email template was using old tier-based format (tier_details, setup/monthly investment) which no longer exists. Rewritten to use lane/tag-based content with real service recommendations + pricing from rate card.
+4. **Assessment data accessible** — New `GET /api/admin/client/{id}/assessment` endpoint returns full client portfolio (lane, goal, state, service_tags, readiness_score, all submission answers, insights). New "Assessment" tab in admin client profile shows complete data.
+
+### Auto-populate
+BookCallPage now pre-fills Name, Email, Business Name, Phone from assessment result data passed via navigation state.
+
+### Files Modified
+- `/app/backend/routes/assessment.py` (schedule-call Pydantic model, email template rewrite)
+- `/app/backend/routes/auth.py` (tier="pending" when requires_strategy_call)
+- `/app/backend/routes/admin.py` (new assessment portfolio endpoint)
+- `/app/frontend/src/components/admin/ClientProfileSection.jsx` (Assessment tab + AssessmentDataTab component)
+- `/app/frontend/src/components/admin/ClientsSection.jsx` (pending tier badge)
+- `/app/frontend/src/components/client/constants.js` (pending tier config)
+- `/app/frontend/src/pages/BookCallPage.jsx` (Name field, auto-populate, fixed submit)
+
+**Test Report:** `/app/test_reports/iteration_57.json` — 100% pass (12/12 backend, all frontend verified)
