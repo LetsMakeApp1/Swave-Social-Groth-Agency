@@ -6,7 +6,7 @@ import {
   Instagram, Facebook, Twitter, Linkedin, Music, ExternalLink, Share2,
   FileText, BarChart2, CreditCard, Zap, StickyNote, Building, Globe,
   Smartphone, TrendingUp, AlertTriangle, CheckCircle, Clock, Eye,
-  DollarSign, Package, Settings, Bell, Send, Plus, Edit2, Lock
+  DollarSign, Package, Settings, Bell, Send, Plus, Edit2, Lock, BarChart3
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Button } from '../ui/button';
@@ -130,6 +130,131 @@ const AutomationEventRow = ({ event }) => {
       <span className="text-xs text-swave-text-muted">
         {new Date(event.triggered_at).toLocaleDateString()}
       </span>
+    </div>
+  );
+};
+
+// Human-readable labels for assessment fields
+const GOAL_LABELS = {
+  expand_online: 'Expand Online Presence', get_customers: 'Get More Customers',
+  increase_revenue: 'Increase Revenue', build_brand: 'Build Brand Identity',
+  automate_ops: 'Automate Operations', not_sure: 'Not Sure Yet'
+};
+const STATE_LABELS = {
+  posting_low_engagement: 'Posting, Low Engagement', posting_no_plan: 'Posting Without a Plan',
+  rarely_post: 'Rarely Posts', no_presence: 'No Social Presence',
+  site_no_convert: 'Website Not Converting', site_outdated: 'Outdated Digital Presence',
+  no_site: 'No Website/App', need_rebuild: 'Needs Full Rebuild',
+  disorganized_manual: 'Manual & Disorganized', systems_disconnected: 'Disconnected Systems',
+  no_systems: 'No Structured Systems', scaling_bottleneck: 'Scaling Bottleneck',
+  early_stage: 'Early Stage', some_pieces: 'Some Pieces in Place',
+  needs_improvement: 'Underperforming', ready_to_scale: 'Ready to Scale'
+};
+const LANE_LABELS = {
+  social: 'Content & Social Growth', build: 'Website & App Builds', operations: 'Business Support & Operations'
+};
+
+const AssessmentDataTab = ({ data }) => {
+  if (!data || !data.has_assessment) {
+    return (
+      <div className="text-center py-8" data-testid="no-assessment">
+        <BarChart3 className="w-10 h-10 text-swave-text-muted mx-auto mb-2" />
+        <p className="text-sm text-swave-text-muted">No assessment data available for this client.</p>
+      </div>
+    );
+  }
+
+  const sub = data.submission || {};
+
+  return (
+    <div className="space-y-4" data-testid="assessment-data-tab">
+      {/* Summary Row */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {data.lane && (
+          <div className="p-3 rounded-lg bg-swave-bg border border-swave-border">
+            <p className="text-[10px] text-swave-text-muted uppercase tracking-wider mb-1">Lane</p>
+            <p className="text-sm font-medium">{LANE_LABELS[data.lane] || data.lane}</p>
+          </div>
+        )}
+        {data.readiness_score != null && (
+          <div className="p-3 rounded-lg bg-swave-bg border border-swave-border">
+            <p className="text-[10px] text-swave-text-muted uppercase tracking-wider mb-1">Readiness</p>
+            <p className="text-sm font-medium">{data.readiness_score}/100</p>
+          </div>
+        )}
+        {data.recommended_tier && (
+          <div className="p-3 rounded-lg bg-swave-bg border border-swave-border">
+            <p className="text-[10px] text-swave-text-muted uppercase tracking-wider mb-1">Recommended Tier</p>
+            <p className="text-sm font-medium capitalize">{data.recommended_tier}</p>
+          </div>
+        )}
+        {data.primary_goal && (
+          <div className="p-3 rounded-lg bg-swave-bg border border-swave-border">
+            <p className="text-[10px] text-swave-text-muted uppercase tracking-wider mb-1">Primary Goal</p>
+            <p className="text-sm font-medium">{GOAL_LABELS[data.primary_goal] || data.primary_goal}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Current State & Service Tags */}
+      <Card className="bg-swave-bg border-swave-border">
+        <CardContent className="p-4 space-y-3">
+          {data.current_state && (
+            <div>
+              <p className="text-xs text-swave-text-muted mb-1">Current State</p>
+              <p className="text-sm">{STATE_LABELS[data.current_state] || data.current_state}</p>
+            </div>
+          )}
+          {data.service_tags?.length > 0 && (
+            <div>
+              <p className="text-xs text-swave-text-muted mb-1.5">Service Tags</p>
+              <div className="flex flex-wrap gap-1.5">
+                {data.service_tags.map(tag => (
+                  <span key={tag} className="text-xs px-2 py-0.5 rounded-full bg-swave-primary/15 border border-swave-primary/30 text-swave-primary">
+                    {tag.replace(/_/g, ' ')}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Full Submission Responses */}
+      <Card className="bg-swave-bg border-swave-border">
+        <CardContent className="p-4">
+          <p className="text-xs font-medium text-swave-text-muted mb-3 uppercase tracking-wider">Assessment Responses</p>
+          <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2">
+            {Object.entries(sub).filter(([k]) => !['__v'].includes(k)).map(([key, value]) => {
+              if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) return null;
+              const label = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+              const display = Array.isArray(value) ? value.join(', ') : String(value);
+              return (
+                <div key={key} className="flex items-start gap-2 py-1.5 border-b border-swave-border/30 last:border-0">
+                  <span className="text-xs text-swave-text-muted w-40 flex-shrink-0">{label}</span>
+                  <span className="text-xs text-white">{display}</span>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Insights */}
+      {data.insights?.length > 0 && (
+        <Card className="bg-swave-bg border-swave-border">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-swave-text-muted mb-3 uppercase tracking-wider">AI Insights</p>
+            <div className="space-y-2">
+              {data.insights.map((insight, i) => (
+                <div key={i} className="p-2 rounded bg-swave-surface border border-swave-border/30">
+                  <p className="text-xs">{insight.description || insight.text || JSON.stringify(insight)}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };
@@ -343,6 +468,7 @@ export const ClientProfileSection = ({
   const [clientAnalytics, setClientAnalytics] = useState(null);
   const [campaigns, setCampaigns] = useState([]);
   const [projects, setProjects] = useState([]);
+  const [assessmentData, setAssessmentData] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const client = selectedClient?.client;
@@ -429,6 +555,15 @@ export const ClientProfileSection = ({
             setProjects(projRes.data || []);
           } catch (e) {
             setProjects([]);
+          }
+          break;
+
+        case 'assessment':
+          try {
+            const assessRes = await axios.get(`${API_URL}/admin/client/${client.id}/assessment`, { headers });
+            setAssessmentData(assessRes.data || {});
+          } catch (e) {
+            setAssessmentData({});
           }
           break;
       }
@@ -631,6 +766,10 @@ export const ClientProfileSection = ({
               <TabsTrigger value="projects" className="flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5" />
                 Projects
+              </TabsTrigger>
+              <TabsTrigger value="assessment" className="flex items-center gap-1.5">
+                <BarChart3 className="w-3.5 h-3.5" />
+                Assessment
               </TabsTrigger>
             </TabsList>
 
@@ -1023,6 +1162,11 @@ export const ClientProfileSection = ({
                 projects={projects}
                 onReload={() => loadTabData('projects')}
               />
+            </TabsContent>
+
+            {/* Assessment Data Tab */}
+            <TabsContent value="assessment" className="space-y-4">
+              <AssessmentDataTab data={assessmentData} />
             </TabsContent>
           </Tabs>
         </CardContent>

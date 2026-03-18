@@ -417,68 +417,89 @@ async def email_assessment_estimate(result_id: str):
     
     resend.api_key = RESEND_API_KEY
     
-    # Build email content
-    tier_name = result.get("tier_details", {}).get("name", "Growth")
+    # Build email content from the new lane/tag-based structure
     business_name = result.get("business_name", "Your Business")
     contact_name = result.get("contact_name", "there")
-    setup_min = result.get("setup_investment", {}).get("min", 1500)
-    setup_max = result.get("setup_investment", {}).get("max", 3000)
-    monthly_min = result.get("monthly_investment", {}).get("min", 250)
-    monthly_max = result.get("monthly_investment", {}).get("max", 500)
-    features = result.get("tier_details", {}).get("features", [])
-    insights = result.get("insights", [])
+    lane = result.get("lane", "")
+    service_tags = result.get("service_tags", [])
     
-    features_html = "".join([f"<li style='margin: 8px 0; color: #a0a0b0;'>✓ {f}</li>" for f in features])
+    # Build recommended services from rate card
+    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
+    rc_services = {s["id"]: s for s in (rate_card or {}).get("services", [])}
     
-    insights_html = ""
-    for insight in insights[:5]:
-        icon = "💡" if insight.get("priority") == "high" else "📊"
-        insights_html += f"<p style='margin: 10px 0; padding: 10px; background: #252540; border-radius: 8px; color: #a0a0b0;'>{icon} {insight.get('description', insight.get('text', ''))}</p>"
+    # Map service_tags to rate card IDs
+    tag_to_rc = {
+        "social_management": ["social_starter", "social_growth"],
+        "content_creation": ["content_creation"],
+        "website_build": ["website_rapid", "website_growth"],
+        "conversion_optimization": ["website_growth"],
+        "app_development": ["app_lite"],
+        "automation_setup": ["ops_automation"],
+        "paid_advertising": ["paid_ads_setup", "paid_ads_management"],
+        "brand_strategy": ["brand_logo", "brand_full"]
+    }
+    
+    matched_ids = set()
+    for tag in service_tags:
+        for sid in tag_to_rc.get(tag, []):
+            matched_ids.add(sid)
+    
+    services_html = ""
+    for sid in matched_ids:
+        svc = rc_services.get(sid)
+        if svc:
+            cost_text = ""
+            if svc.get("setup_cost", 0) > 0:
+                cost_text = f"EC${svc['setup_cost']:,} setup"
+            if svc.get("monthly_cost", 0) > 0:
+                cost_text += f"{' + ' if cost_text else ''}EC${svc['monthly_cost']:,}/mo"
+            services_html += f"""
+            <div style="padding: 12px 16px; background: #1a1a2e; border-radius: 8px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #fff; font-weight: 500;">{svc['name']}</span>
+                <span style="color: #00d4aa; font-weight: bold;">{cost_text}</span>
+            </div>"""
+    
+    # Lane label
+    lane_labels = {"social": "Content & Social Growth", "build": "Website & App Builds", "operations": "Business Support & Operations"}
+    lane_label = lane_labels.get(lane, "Growth")
+    
+    # Get the frontend URL for the results page link
+    frontend_url = os.environ.get('FRONTEND_URL', 'https://swaveservices.com')
     
     html_content = f"""
     <html>
-    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; margin: 0; padding: 0;">
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0a0a0f; margin: 0; padding: 0;">
         <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
             <div style="text-align: center; margin-bottom: 30px;">
-                <h1 style="color: #00d4aa; margin: 0; font-size: 28px;">Your Growth Assessment Results</h1>
-                <p style="color: #a0a0b0; margin-top: 10px;">for {business_name}</p>
+                <h1 style="color: #00d4aa; margin: 0; font-size: 24px;">Your Growth Plan</h1>
+                <p style="color: #a0a0b0; margin-top: 8px;">Personalized for {business_name}</p>
             </div>
             
-            <div style="background: linear-gradient(135deg, #252540, #1a1a2e); border: 1px solid #00d4aa; border-radius: 16px; padding: 30px; margin-bottom: 30px;">
-                <h2 style="color: #00d4aa; margin: 0 0 20px 0; font-size: 22px;">Recommended: {tier_name} Tier</h2>
-                
-                <div style="display: flex; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap;">
-                    <div style="text-align: center; padding: 15px; background: #1a1a2e; border-radius: 10px; flex: 1; margin: 5px;">
-                        <p style="color: #a0a0b0; margin: 0 0 5px 0; font-size: 12px;">Setup Investment</p>
-                        <p style="color: #ffffff; margin: 0; font-size: 20px; font-weight: bold;">EC${setup_min:,} - EC${setup_max:,}</p>
-                    </div>
-                    <div style="text-align: center; padding: 15px; background: #1a1a2e; border-radius: 10px; flex: 1; margin: 5px;">
-                        <p style="color: #a0a0b0; margin: 0 0 5px 0; font-size: 12px;">Monthly</p>
-                        <p style="color: #ffffff; margin: 0; font-size: 20px; font-weight: bold;">EC${monthly_min:,} - EC${monthly_max:,}/mo</p>
-                    </div>
-                </div>
-                
-                <h3 style="color: #ffffff; margin: 20px 0 10px 0; font-size: 16px;">What's Included:</h3>
-                <ul style="list-style: none; padding: 0; margin: 0;">
-                    {features_html}
-                </ul>
-            </div>
-            
-            {f'<div style="background: #252540; border-radius: 16px; padding: 25px; margin-bottom: 30px;"><h3 style="color: #ffffff; margin: 0 0 15px 0; font-size: 18px;">Key Insights</h3>{insights_html}</div>' if insights_html else ''}
-            
-            <div style="text-align: center; padding: 30px 0;">
-                <a href="https://swaveservices.com/book-call?ref={result_id}" 
-                   style="display: inline-block; background: linear-gradient(135deg, #00d4aa, #00b896); color: white; padding: 16px 40px; border-radius: 30px; text-decoration: none; font-weight: bold; font-size: 16px;">
-                    Schedule a Free Call
-                </a>
-                <p style="color: #a0a0b0; margin-top: 15px; font-size: 14px;">
-                    Let's discuss how we can help {business_name} grow.
+            <div style="background: #16162a; border: 1px solid #252540; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+                <p style="color: #a0a0b0; margin: 0; line-height: 1.6;">
+                    Hi {contact_name},<br/><br/>
+                    Based on your assessment, we've identified <strong style="color: #fff;">{lane_label}</strong> as your primary focus area. Here are the services we recommend:
                 </p>
             </div>
             
-            <div style="text-align: center; padding-top: 30px; border-top: 1px solid #333;">
-                <p style="color: #666; font-size: 12px; margin: 0;">
-                    SWAVE Growth Services | Caribbean Digital Growth Experts
+            <div style="background: #16162a; border: 1px solid #252540; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+                <h3 style="color: #fff; margin: 0 0 16px 0; font-size: 16px;">Recommended Services</h3>
+                {services_html or '<p style="color: #a0a0b0;">We will recommend specific services during your strategy call.</p>'}
+            </div>
+            
+            <div style="text-align: center; padding: 24px 0;">
+                <a href="{frontend_url}/assessment/results/{result_id}" 
+                   style="display: inline-block; background: #00d4aa; color: #000; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px;">
+                    View Full Plan
+                </a>
+                <p style="color: #a0a0b0; margin-top: 12px; font-size: 13px;">
+                    Ready to get started? Book a strategy call and map out your next steps.
+                </p>
+            </div>
+            
+            <div style="text-align: center; padding-top: 24px; border-top: 1px solid #252540;">
+                <p style="color: #666; font-size: 11px; margin: 0;">
+                    SWAVE Services | Caribbean Growth Experts
                 </p>
             </div>
         </div>
@@ -490,7 +511,7 @@ async def email_assessment_estimate(result_id: str):
         resend.Emails.send({
             "from": SENDER_EMAIL,
             "to": email,
-            "subject": f"Your SWAVE Growth Assessment - {tier_name} Tier",
+            "subject": f"Your SWAVE Growth Plan - {business_name}",
             "html": html_content
         })
         
@@ -615,14 +636,19 @@ async def create_lead_from_assessment(result_id: str):
     }
 
 
+class ScheduleCallRequest(BaseModel):
+    date: str
+    time_slot: str
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    notes: Optional[str] = None
+    quiz_result_id: Optional[str] = None
+
 @router.post("/result/{result_id}/schedule-call")
 async def schedule_call_from_assessment(
     result_id: str,
-    date: str,
-    time_slot: str,
-    name: Optional[str] = None,
-    phone: Optional[str] = None,
-    notes: Optional[str] = None
+    data: ScheduleCallRequest
 ):
     """Schedule a consultation call from assessment results"""
     import resend
@@ -636,7 +662,7 @@ async def schedule_call_from_assessment(
     
     email = result.get("email")
     business_name = result.get("business_name", "")
-    contact_name = name or result.get("contact_name", "")
+    contact_name = data.name or result.get("contact_name", "")
     
     now = datetime.now(timezone.utc).isoformat()
     booking_id = str(uuid.uuid4())
@@ -645,12 +671,12 @@ async def schedule_call_from_assessment(
         "id": booking_id,
         "type": "growth_consultation",
         "name": contact_name,
-        "email": email,
-        "phone": phone or result.get("phone", ""),
+        "email": data.email or email,
+        "phone": data.phone or result.get("phone", ""),
         "business_name": business_name,
-        "date": date,
-        "time": time_slot,
-        "notes": notes,
+        "date": data.date,
+        "time": data.time_slot,
+        "notes": data.notes,
         "status": "scheduled",
         "source": "assessment_result",
         "assessment_result_id": result_id,
@@ -673,13 +699,13 @@ async def schedule_call_from_assessment(
         await create_admin_notification(
             notification_type="call_booked",
             title="New Consultation Scheduled",
-            message=f"{business_name or email} scheduled a growth consultation for {date} at {time_slot}",
+            message=f"{business_name or email} scheduled a growth consultation for {data.date} at {data.time_slot}",
             data={
                 "booking_id": booking_id,
                 "email": email,
                 "business_name": business_name,
-                "date": date,
-                "time": time_slot,
+                "date": data.date,
+                "time": data.time_slot,
                 "recommended_tier": result.get("recommended_tier")
             },
             priority="high"
@@ -708,8 +734,8 @@ async def schedule_call_from_assessment(
                         <p style="color: #a0a0b0;">Your growth consultation has been scheduled.</p>
                         
                         <div style="background: #1a1a2e; border-radius: 10px; padding: 20px; margin: 20px 0;">
-                            <p style="margin: 0;"><strong>📅 Date:</strong> {date}</p>
-                            <p style="margin: 10px 0 0 0;"><strong>⏰ Time:</strong> {time_slot}</p>
+                            <p style="margin: 0;"><strong>Date:</strong> {data.date}</p>
+                            <p style="margin: 10px 0 0 0;"><strong>Time:</strong> {data.time_slot}</p>
                         </div>
                         
                         <p style="color: #a0a0b0;">We'll discuss your {tier_name} plan and how we can help {business_name or 'your business'} grow.</p>
@@ -727,6 +753,6 @@ async def schedule_call_from_assessment(
     
     return {
         "status": "scheduled",
-        "message": f"Consultation scheduled for {date} at {time_slot}",
+        "message": f"Consultation scheduled for {data.date} at {data.time_slot}",
         "booking_id": booking_id
     }

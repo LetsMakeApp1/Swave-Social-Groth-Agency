@@ -267,8 +267,12 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
     user_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     
-    # Use tier from assessment if provided
-    tier = user_data.recommended_tier or user_data.tier
+    # If strategy call is required, tier is "pending" until admin confirms
+    # The recommended_tier is stored separately for reference
+    if user_data.requires_strategy_call:
+        tier = "pending"
+    else:
+        tier = user_data.recommended_tier or user_data.tier
     
     # Fetch assessment data if available to pre-populate onboarding
     assessment_data = None
@@ -287,6 +291,7 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
         "created_at": now,
         # Assessment linkage
         "assessment_id": user_data.assessment_id,
+        "recommended_tier": user_data.recommended_tier,  # Stored for strategy call reference
         # Strategy call requirement (for "Start Now" users)
         "requires_strategy_call": user_data.requires_strategy_call,
         "strategy_call_completed": False,

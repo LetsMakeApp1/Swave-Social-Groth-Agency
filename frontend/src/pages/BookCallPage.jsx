@@ -25,13 +25,14 @@ export default function BookCallPage() {
   const navigate = useNavigate();
   const location = useLocation();
   // Support both assessment and legacy quiz references
-  const { assessmentId, resultId, tier, email: passedEmail, business_name: passedBusiness, contact_name, phone: passedPhone } = location.state || {};
+  const { assessmentId, resultId, tier, email: passedEmail, business_name: passedBusiness, contact_name: passedName, phone: passedPhone } = location.state || {};
   const effectiveResultId = assessmentId || resultId;
   
   const [step, setStep] = useState(1);
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState('');
   const [formData, setFormData] = useState({
+    name: passedName || '',
     email: passedEmail || '',
     business_name: passedBusiness || '',
     phone: passedPhone || '',
@@ -69,11 +70,10 @@ export default function BookCallPage() {
       await axios.post(endpoint, {
         date: format(selectedDate, 'yyyy-MM-dd'),
         time_slot: selectedTime,
-        name: formData.business_name,
+        name: formData.name,
         email: formData.email,
         phone: formData.phone,
         notes: formData.notes,
-        // Legacy support
         quiz_result_id: resultId
       });
 
@@ -221,6 +221,17 @@ export default function BookCallPage() {
                     <CardTitle className="font-outfit">Your Details</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    <div>
+                      <Label htmlFor="name">Name *</Label>
+                      <Input
+                        id="name"
+                        value={formData.name}
+                        onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                        className="input-swave mt-1"
+                        placeholder="Your name"
+                        data-testid="name-input"
+                      />
+                    </div>
                     <div>
                       <Label htmlFor="email">Email *</Label>
                       <Input

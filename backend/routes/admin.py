@@ -2828,3 +2828,37 @@ async def unlink_client_social_account(client_id: str, platform: str, admin: dic
         raise HTTPException(status_code=404, detail="Social account not found")
     return {"status": "unlinked"}
 
+
+
+@router.get("/admin/client/{client_id}/assessment")
+async def get_client_assessment(client_id: str, admin: dict = Depends(require_admin)):
+    """Get assessment data for a client — for admin portfolio view"""
+    user = await db.users.find_one({"id": client_id}, {"_id": 0, "assessment_id": 1, "recommended_tier": 1})
+    if not user:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    assessment_id = user.get("assessment_id")
+    if not assessment_id:
+        return {"has_assessment": False}
+    
+    result = await db.assessment_results.find_one({"id": assessment_id}, {"_id": 0})
+    if not result:
+        return {"has_assessment": False}
+    
+    return {
+        "has_assessment": True,
+        "assessment_id": assessment_id,
+        "lane": result.get("lane"),
+        "primary_goal": result.get("submission", {}).get("primary_goal"),
+        "current_state": result.get("current_state") or result.get("submission", {}).get("current_state"),
+        "service_tags": result.get("service_tags", []),
+        "readiness_score": result.get("readiness_score"),
+        "recommended_tier": result.get("recommended_tier") or user.get("recommended_tier"),
+        "business_name": result.get("business_name"),
+        "contact_name": result.get("contact_name"),
+        "email": result.get("email"),
+        "phone": result.get("phone"),
+        "submission": result.get("submission", {}),
+        "insights": result.get("insights", []),
+        "created_at": result.get("created_at")
+    }
