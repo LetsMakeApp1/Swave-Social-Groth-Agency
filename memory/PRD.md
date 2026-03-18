@@ -1822,3 +1822,75 @@ BookCallPage now pre-fills Name, Email, Business Name, Phone from assessment res
 - `/app/frontend/src/pages/BookCallPage.jsx` (Name field, auto-populate, fixed submit)
 
 **Test Report:** `/app/test_reports/iteration_57.json` — 100% pass (12/12 backend, all frontend verified)
+
+
+---
+
+## FINAL PRE-LAUNCH CLEANUP - COMPLETE (March 18, 2026)
+
+### Summary
+Stability and clarity pass. No features added. Dead code removed, legacy systems consolidated, routes redirected. All core flows verified working.
+
+### Changes Made
+
+**1. Dead Frontend Code Removed**
+- Deleted `QuizPage.jsx` (421 lines), `QuizEditPage.jsx` (474 lines), `ResultsPage.jsx` (381 lines) — 1,276 lines of dead code
+- These files were never rendered; `/quiz` and `/results` routes were already `<Navigate>` redirects
+
+**2. Legacy Quiz Backend Removed**
+- Removed `quiz_router` from `server.py` — all `/api/quiz/*` endpoints now return 404
+- The `quiz_results` collection remains as read-only archive data
+
+**3. Stub Router Removed**
+- Deleted empty `content.py` stub router (was not imported in server.py)
+
+**4. Strategy Call Consolidation**
+- `strategy_calls` is now the canonical source of truth for all call scheduling
+- `assessment.py` `/result/{id}/schedule-call` now delegates to `strategy_calls.schedule_strategy_call()`
+- `client.py` `/schedule-call` now delegates to `strategy_calls.schedule_strategy_call()`
+- All bookings now create `strategy_calls` records with proper tracking (confirmation emails, reminders, admin notifications)
+- Legacy `/api/bookings` GET endpoints kept for reading historical data
+
+**5. Onboarding Consolidation**
+- Removed `OnboardingWizard` (quick tour modal) from ClientDashboard
+- Removed `ClientOnboardingForm` modal from ClientDashboard
+- `ClientOnboardingChecklist` at `/app/onboarding` is now the only active onboarding system, enforced by route guards
+- "Account Setup" button in client sidebar now navigates to `/app/onboarding` instead of opening old form
+
+**6. Legacy Public Onboarding Routes**
+- `/onboarding` now redirects to `/start`
+- `/onboarding/success` now redirects to `/start`
+- Deleted `OnboardingPage.jsx` (340 lines) and `OnboardingSuccessPage.jsx` (160 lines)
+
+**7. Admin Navigation Cleanup**
+- Removed `SocialListeningSection` rendering from AdminDashboard (mocked data, not in sidebar nav, unreachable)
+- Fixed pre-existing JSX parse error (extra brace) in AdminDashboard.jsx at communications tab
+- Billing tab mapping confirmed clean: sidebar `billing` id correctly renders `InvoicesSection`
+- `revenue` tab rendering left in place (harmless, unreachable) — can be re-enabled post-launch
+
+### Files Deleted
+- `/app/frontend/src/pages/QuizPage.jsx`
+- `/app/frontend/src/pages/QuizEditPage.jsx`
+- `/app/frontend/src/pages/ResultsPage.jsx`
+- `/app/frontend/src/pages/OnboardingPage.jsx`
+- `/app/frontend/src/pages/OnboardingSuccessPage.jsx`
+- `/app/backend/routes/content.py`
+
+### Files Modified
+- `/app/frontend/src/App.js` (removed imports, added redirects)
+- `/app/frontend/src/pages/ClientDashboard.jsx` (removed onboarding modals)
+- `/app/frontend/src/pages/AdminDashboard.jsx` (removed social-listening, fixed parse error)
+- `/app/backend/server.py` (removed quiz_router)
+- `/app/backend/routes/assessment.py` (schedule-call delegates to strategy_calls)
+- `/app/backend/routes/client.py` (schedule-call delegates to strategy_calls)
+
+### What Remains (Intentional)
+- `OnboardingWizard.jsx` and `ClientOnboardingForm.jsx` files exist but are not imported/rendered
+- `RevenueSection` rendering block exists but is unreachable (no nav link)
+- `social_listening.py` backend router exists (endpoints available if needed post-launch)
+- Legacy `bookings` collection readable via GET endpoints
+- `quiz_results` collection exists as read-only archive
+
+**Test Report:** `/app/test_reports/iteration_59.json` — 100% pass rate (15/15 tests verified)
+
+### Launch Readiness: CLEAN FOR LAUNCH
