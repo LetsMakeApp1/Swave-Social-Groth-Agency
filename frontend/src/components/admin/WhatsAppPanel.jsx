@@ -65,17 +65,19 @@ export const WhatsAppPanel = () => {
       });
       
       if (res.data.success) {
-        toast.success('Message sent successfully!');
+        const via = res.data.channel === 'sms' ? 'SMS' : 'WhatsApp';
+        toast.success(`Message sent via ${via}!`);
         setSendForm({ phone: '', message: '', template: '' });
         loadWhatsAppData();
       } else if (res.data.mocked) {
-        toast.info('Message logged (WhatsApp not configured)');
+        toast.info('Message logged (Twilio not configured)');
         setSendForm({ phone: '', message: '', template: '' });
       } else {
-        toast.error(res.data.error || 'Failed to send');
+        toast.error(res.data.error || 'Failed to send message');
       }
     } catch (error) {
-      toast.error('Failed to send message');
+      const msg = error.response?.data?.detail || error.response?.data?.error || 'Failed to send message';
+      toast.error(msg);
     } finally {
       setSending(false);
     }
@@ -95,16 +97,18 @@ export const WhatsAppPanel = () => {
       });
       
       if (res.data.success) {
-        toast.success('Notification sent!');
+        const via = res.data.channel === 'sms' ? 'SMS' : 'WhatsApp';
+        toast.success(`Notification sent via ${via}!`);
         setSelectedClient('');
         loadWhatsAppData();
       } else if (res.data.mocked) {
-        toast.info('Notification logged (WhatsApp not configured)');
+        toast.info('Notification logged (Twilio not configured)');
       } else {
-        toast.error(res.data.error || 'Failed to send');
+        toast.error(res.data.error || 'Failed to send notification');
       }
     } catch (error) {
-      toast.error('Failed to send notification');
+      const msg = error.response?.data?.detail || error.response?.data?.error || 'Failed to send notification';
+      toast.error(msg);
     } finally {
       setSending(false);
     }
@@ -364,24 +368,35 @@ export const WhatsAppPanel = () => {
         </CardContent>
       </Card>
 
-      {/* Setup Instructions if not configured */}
-      {!whatsappStatus?.configured && (
+      {/* Setup / Troubleshooting Instructions */}
+      {(!whatsappStatus?.configured || logs.some(l => l.status === 'failed')) && (
         <Card className="bg-swave-surface border-swave-border">
           <CardHeader>
             <CardTitle className="font-outfit text-base flex items-center gap-2">
               <Settings className="w-4 h-4" />
-              Setup Instructions
+              {whatsappStatus?.configured ? 'Troubleshooting' : 'Setup Instructions'}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3 text-sm">
-              <p className="text-swave-text-muted">To enable WhatsApp messaging, add these to your backend <code className="bg-swave-bg px-1.5 py-0.5 rounded">.env</code> file:</p>
-              <div className="bg-swave-bg p-4 rounded-lg font-mono text-xs space-y-1">
-                <p><span className="text-swave-primary">TWILIO_ACCOUNT_SID</span>=your_account_sid</p>
-                <p><span className="text-swave-primary">TWILIO_AUTH_TOKEN</span>=your_auth_token</p>
-                <p><span className="text-swave-primary">TWILIO_WHATSAPP_NUMBER</span>=whatsapp:+14155238886</p>
+            <div className="space-y-4 text-sm">
+              {!whatsappStatus?.configured && (
+                <div>
+                  <p className="text-swave-text-muted mb-2">Add Twilio credentials to your backend <code className="bg-swave-bg px-1.5 py-0.5 rounded">.env</code>:</p>
+                  <div className="bg-swave-bg p-4 rounded-lg font-mono text-xs space-y-1">
+                    <p><span className="text-swave-primary">TWILIO_ACCOUNT_SID</span>=your_account_sid</p>
+                    <p><span className="text-swave-primary">TWILIO_AUTH_TOKEN</span>=your_auth_token</p>
+                    <p><span className="text-swave-primary">TWILIO_WHATSAPP_NUMBER</span>=whatsapp:+1XXXXXXXXXX</p>
+                  </div>
+                </div>
+              )}
+              <div>
+                <p className="font-medium text-white mb-1">WhatsApp Setup</p>
+                <p className="text-swave-text-muted">To send WhatsApp messages, register your number as a <a href="https://www.twilio.com/console/sms/whatsapp/senders" target="_blank" rel="noopener noreferrer" className="text-swave-primary hover:underline">WhatsApp Sender</a> in Twilio Console.</p>
               </div>
-              <p className="text-swave-text-muted">Get credentials from <a href="https://www.twilio.com/console" target="_blank" rel="noopener noreferrer" className="text-swave-primary hover:underline">Twilio Console</a></p>
+              <div>
+                <p className="font-medium text-white mb-1">SMS Geo Permissions</p>
+                <p className="text-swave-text-muted">To send SMS to international numbers, enable the target regions in <a href="https://www.twilio.com/console/sms/settings/geo-permissions" target="_blank" rel="noopener noreferrer" className="text-swave-primary hover:underline">Twilio Geo Permissions</a>.</p>
+              </div>
             </div>
           </CardContent>
         </Card>

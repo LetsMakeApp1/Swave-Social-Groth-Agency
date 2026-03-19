@@ -108,10 +108,10 @@ async def send_whatsapp_message(
     notification_type: Optional[str] = None,
     client_id: Optional[str] = None
 ) -> dict:
-    """Send a WhatsApp message via Twilio"""
+    """Send a WhatsApp message via Twilio. Falls back to SMS if WhatsApp channel is unavailable."""
     
     if not twilio_client:
-        logger.warning("Twilio client not configured - WhatsApp message not sent")
+        logger.warning("Twilio client not configured - message not sent")
         await log_whatsapp_message(
             to_phone=to_phone,
             message=message,
@@ -122,46 +122,89 @@ async def send_whatsapp_message(
         )
         return {"success": False, "error": "WhatsApp not configured", "mocked": True}
     
-    try:
-        formatted_to = format_phone_for_whatsapp(to_phone)
-        
-        twilio_message = twilio_client.messages.create(
-            body=message,
-            from_=TWILIO_WHATSAPP_NUMBER,
-            to=formatted_to
-        )
-        
-        await log_whatsapp_message(
-            to_phone=to_phone,
-            message=message,
-            status="sent",
-            message_sid=twilio_message.sid,
-            notification_type=notification_type,
-            client_id=client_id
-        )
-        
-        logger.info(f"WhatsApp message sent to {to_phone}: {twilio_message.sid}")
-        
-        return {
-            "success": True,
-            "message_sid": twilio_message.sid,
-            "status": twilio_message.status
-        }
-        
-    except Exception as e:
-        error_msg = str(e)
-        logger.error(f"Failed to send WhatsApp message to {to_phone}: {error_msg}")
-        
-        await log_whatsapp_message(
-            to_phone=to_phone,
-            message=message,
-            status="failed",
-            error=error_msg,
-            notification_type=notification_type,
-            client_id=client_id
-        )
-        
-        return {"success": False, "error": error_msg}
+    # Try WhatsApp first, then fall back to SMS
+    errors = {}
+    for channel in ["whatsapp", "sms"]:
+        try:
+            if channel == "whatsapp":
+                formatted_to = format_phone_for_whatsapp(to_phone)
+                from_number = TWILIO_WHATSAPP_NUMBER
+            else:
+                # SMS fallback — use the raw phone number
+                cleaned_to = ''.join(c for c in to_phone if c.isdigit() or c == '+')
+                if not cleaned_to.startswith('+'):
+                    if len(cleaned_to) == 7:
+                        cleaned_to = '+1758' + cleaned_to
+                    elif len(cleaned_to) == 10:
+                        cleaned_to = '+1' + cleaned_to
+                    else:
+                        cleaned_to = '+' + cleaned_to
+                formatted_to = cleaned_to
+                from_number = TWILIO_WHATSAPP_NUMBER.replace("whatsapp:", "")
+            
+            twilio_message = twilio_client.messages.create(
+                body=message,
+                from_=from_number,
+                to=formatted_to
+            )
+            
+            await log_whatsapp_message(
+                to_phone=to_phone,
+                message=message,
+                status="sent",
+                message_sid=twilio_message.sid,
+                notification_type=notification_type,
+                client_id=client_id
+            )
+            
+            logger.info(f"Message sent via {channel} to {to_phone}: {twilio_message.sid}")
+            
+            return {
+                "success": True,
+                "message_sid": twilio_message.sid,
+                "status": twilio_message.status,
+                "channel": channel
+            }
+            
+        except Exception as e:
+            error_msg = str(e)
+            errors[channel] = error_msg
+            if channel == "whatsapp":
+                logger.warning(f"WhatsApp send failed for {to_phone}, trying SMS fallback: {error_msg}")
+                continue
+    
+    # Both channels failed — give a clear, actionable error
+    user_error = _get_friendly_error(errors)
+    
+    await log_whatsapp_message(
+        to_phone=to_phone,
+        message=message,
+        status="failed",
+        error=user_error,
+        notification_type=notification_type,
+        client_id=client_id
+    )
+    
+    return {"success": False, "error": user_error, "details": errors}
+
+
+def _get_friendly_error(errors: dict) -> str:
+    """Convert raw Twilio errors into actionable user messages."""
+    combined = " ".join(errors.values()).lower()
+    
+    if "channel with the specified from" in combined:
+        return "WhatsApp is not enabled on your Twilio number. Go to Twilio Console → Messaging → WhatsApp Senders to register your number."
+    if "permission to send" in combined and "region" in combined:
+        return "SMS sending is not enabled for this region. Go to Twilio Console → Messaging → Geo Permissions to enable it."
+    if "authenticate" in combined or "401" in combined:
+        return "Twilio authentication failed. Please check your Account SID and Auth Token."
+    if "unverified" in combined:
+        return "Recipient number is unverified. On Twilio trial accounts, verify numbers in Console → Phone Numbers → Verified Caller IDs."
+    if "not a valid phone number" in combined:
+        return "Invalid phone number format. Ensure it includes the country code (e.g., +1758XXXXXXX)."
+    
+    # Fallback: return the SMS error (more relevant) or whatsapp error
+    return errors.get("sms", errors.get("whatsapp", "Message delivery failed. Check Twilio Console for details."))
 
 # ============== MESSAGE TEMPLATES ==============
 
@@ -250,9 +293,12 @@ def render_template(template_name: str, data: dict) -> str:
         return None
     
     try:
-        return template.format(**data)
-    except KeyError as e:
-        logger.error(f"Missing template variable: {e}")
+        # Use format_map with defaultdict so missing keys render as empty rather than crashing
+        from collections import defaultdict
+        safe_data = defaultdict(lambda: "—", data)
+        return template.format_map(safe_data)
+    except Exception as e:
+        logger.error(f"Template render error for {template_name}: {e}")
         return None
 
 # ============== ROUTES ==============
@@ -336,12 +382,58 @@ async def send_notification(
     if not phone:
         raise HTTPException(status_code=400, detail="Client has no phone number")
     
-    # Build template data
+    frontend_url = os.environ.get('FRONTEND_URL', '')
+    business_name = client.get("business_name", "there")
+    
+    # Build template data with sensible defaults for each notification type
     template_data = {
-        "business_name": client.get("business_name", "there"),
-        "tier": client.get("tier", "starter"),
-        "dashboard_link": f"{os.environ.get('FRONTEND_URL', '')}/dashboard"
+        "business_name": business_name,
+        "tier": client.get("tier", "starter").title(),
+        "dashboard_link": f"{frontend_url}/app/dashboard",
     }
+    
+    # Enrich template data based on notification type
+    ntype = notification.notification_type
+    
+    if ntype == "payment_reminder":
+        # Get latest pending/overdue invoice for this client
+        invoice = await db.invoices.find_one(
+            {"client_id": notification.client_id, "status": {"$in": ["pending", "overdue"]}},
+            {"_id": 0},
+            sort=[("created_at", -1)]
+        )
+        template_data["amount"] = f"{invoice.get('total', invoice.get('amount', 0)):,.2f}" if invoice else "0.00"
+        template_data["due_date"] = invoice.get("due_date", "soon") if invoice else "soon"
+        template_data["payment_link"] = f"{frontend_url}/app/billing"
+    
+    elif ntype == "booking_confirmation":
+        # Get latest strategy call for this client
+        call = await db.strategy_calls.find_one(
+            {"email": client.get("email"), "status": "scheduled"},
+            {"_id": 0},
+            sort=[("created_at", -1)]
+        )
+        template_data["date"] = call.get("date", "TBD") if call else "TBD"
+        template_data["time"] = call.get("time_slot", "TBD") if call else "TBD"
+    
+    elif ntype == "content_approval":
+        # Count pending content posts for this client
+        post_count = await db.content_posts.count_documents(
+            {"client_id": notification.client_id, "status": "pending_review"}
+        )
+        template_data["post_count"] = post_count or 1
+        template_data["dashboard_link"] = f"{frontend_url}/app/dashboard"
+    
+    elif ntype == "system_live":
+        template_data["system_url"] = f"{frontend_url}/app/dashboard"
+    
+    elif ntype == "monthly_report":
+        from datetime import datetime as dt
+        template_data["month"] = dt.now().strftime("%B %Y")
+        template_data["leads"] = "—"
+        template_data["bookings"] = "—"
+        template_data["posts"] = "—"
+        template_data["report_link"] = f"{frontend_url}/app/dashboard"
     
     # Use custom message or render template
     if notification.custom_message:
