@@ -1894,3 +1894,62 @@ Stability and clarity pass. No features added. Dead code removed, legacy systems
 **Test Report:** `/app/test_reports/iteration_59.json` — 100% pass rate (15/15 tests verified)
 
 ### Launch Readiness: CLEAN FOR LAUNCH
+
+
+---
+
+## ASSESSMENT QUESTIONNAIRE REFINEMENT - COMPLETE (March 27, 2026)
+
+### Summary
+Replaced generic assessment questions with lane-specific focused question sets. Added insight expansion question. Updated results page with new section. Scoring logic unchanged. Flow shortened from 7 phases to 5.
+
+### Changes Made
+
+**1. Lane-Specific Question Sets (Deep Dive phase)**
+- **Social Lane:** Platforms active on, posting frequency, biggest struggle, content strategy status, content type preference
+- **Build Lane:** Current situation (no site/improve/rebuild/app), main goal, branding readiness, features needed (multi-select)
+- **Operations Lane:** Manual tasks (multi-select), tools currently used (multi-select), biggest time drain, automation status, desired outcome
+
+**2. Assessment Flow Shortened**
+- From 7 phases → 5 phases: Welcome → Your Business → Deep Dive → Growth Intent → Get Results
+- Removed separate `goals`, `digital`, `operations` generic phases
+- Single `lane_focus` phase renders lane-appropriate questions
+
+**3. Insight Expansion Question**
+- Added "Beyond this, what else would you like help improving?" (multi-select)
+- Options: Social media growth, Website/online presence, Automations & systems, Branding & content creation, Lead generation/ads, Not sure yet
+- Located in Growth Intent phase
+
+**4. Data Storage**
+- `assessment_results.additional_interests: string[]` — NEW field
+- `leads.additional_interests: string[]` — passed through when lead is created
+- Lane-specific fields stored: `social_struggle`, `content_strategy_status`, `content_types`, `build_situation`, `build_goal`, `branding_readiness`, `build_features`, `ops_manual_tasks`, `ops_tools`, `ops_time_drain`, `ops_automation_status`, `ops_desired_outcome`
+
+**5. Service Tag Enhancement**
+- `INTEREST_TO_TAGS` mapping merges `additional_interests` into service recommendations
+- Does NOT affect scoring or tier determination
+- Enhanced `matchRateCardServices()` to include interest-derived tags
+
+**6. Results Page Update**
+- Section A: "What You Should Do Next" → Based on lane + primary answers (unchanged)
+- Section B: "Recommended Services" → Now enhanced with `additional_interests` mapped to tags
+- Section C (NEW): "What You May Also Want to Improve" → Shows `additional_interests` with labels + descriptions, lighter tone
+
+**7. Backward Compatibility**
+- Lane-specific answers mapped to legacy scoring fields in `handleSubmit`: `social_struggle` → `challenges`, `build_situation` → `website_status`, `ops_manual_tasks` → `wants_automation`, etc.
+- Old assessment results without `additional_interests` load with empty array
+- Scoring functions unchanged
+
+### Files Modified
+- `/app/frontend/src/pages/GrowthAssessmentPage.jsx` (major: new question options, lane_focus phase, additional_interests)
+- `/app/frontend/src/pages/AssessmentResultsPage.jsx` (new section, INTEREST_LABELS, INTEREST_TO_TAGS)
+- `/app/backend/routes/assessment.py` (new fields in model, stored in result_doc and leads)
+
+**Test Report:** `/app/test_reports/iteration_60.json` — 100% pass rate (10/10 backend, all frontend verified)
+
+### WhatsApp/Notification Bug Fix (March 19, 2026)
+- Fixed notification template rendering — all 6 template types now auto-populate from DB
+- Corrected Twilio auth token (extra character)
+- Added WhatsApp → SMS fallback with professional error messages
+- Added `_get_friendly_error()` for actionable Twilio guidance
+- **Twilio account config needed:** WhatsApp sender registration + SMS Geo Permissions for St. Lucia
