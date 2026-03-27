@@ -1,0 +1,42 @@
+{
+  "summary": {
+    "passed": 3,
+    "total": 3,
+    "success_rate": "100.0%",
+    "conclusion": "Backend auth working correctly"
+  },
+  "test_results": [
+    {
+      "test": "POST /api/auth/login",
+      "success": true,
+      "details": "Login successful. Token received for user: admin@swave.com, Admin: True",
+      "timestamp": "2026-03-27T14:16:12.798317",
+      "response_data": {
+        "user_email": "admin@swave.com",
+        "is_admin": true,
+        "token_length": 247
+      }
+    },
+    {
+      "test": "GET /api/auth/me",
+      "success": true,
+      "details": "Auth verification successful. User: admin@swave.com, ID: a6078d15-ded4-426c-8269-ed227f05d21f, Admin: True",
+      "timestamp": "2026-03-27T14:16:12.851153",
+      "response_data": {
+        "user_email": "admin@swave.com",
+        "user_id": "a6078d15-ded4-426c-8269-ed227f05d21f",
+        "is_admin": true
+      }
+    },
+    {
+      "test": "Auth Security Check",
+      "success": true,
+      "details": "Properly rejected unauthenticated request with HTTP 401",
+      "timestamp": "2026-03-27T14:16:13.009953",
+      "response_data": {
+        "status_code": 401
+      }
+    }
+  ],
+  "timestamp": "2026-03-27T14:16:13.010798"
+}
