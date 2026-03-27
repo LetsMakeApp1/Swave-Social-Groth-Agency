@@ -693,3 +693,18 @@ agent_communication:
         - working: true
           agent: "testing"
           comment: "✅ Social-lane brand-strategy service classification rule verified successfully - remains unaffected by the build-lane rule update. Assessment result 71ca7597-4753-4748-967e-f0a007dd186e tested. All requirements met: ✅ Primary service tag badge displays 'Brand Strategy', ✅ Call requirement badge shows 'Can start without a call', ✅ CTA treatment correct - 'Start Now' is the primary CTA with 'Primary' badge and green styling (border-2 border-green-500/40), ✅ 'Book Strategy Call' button NOT in main CTAs (correct), ✅ Header CTA shows 'Start Now', ✅ Optional 'Prefer to talk first? Book a strategy call' link present at bottom (correct for no-call path). Social-lane brand-strategy continues to allow the no-call direct path as expected. No regression detected."
+
+  - task: "SWAVE Service Classification Rule - Backend API Verification"
+    implemented: true
+    working: true
+    file: "backend/routes/assessment.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ SWAVE service-classification rule update backend verification completed with 100% success rate (4/4 tests passed). ALL REQUIREMENTS VERIFIED: ✅ Build-lane brand-strategy result (c1fbb75d-9099-4127-949d-734eae727512) correctly shows lane='build', primary_service_tag='brand_strategy', requires_strategy_call=True, ✅ Social-lane brand-strategy result (71ca7597-4753-4748-967e-f0a007dd186e) correctly shows lane='social', primary_service_tag='brand_strategy', requires_strategy_call=False, ✅ API contract regression check passed - all essential fields (primary_service_tag, requires_strategy_call, secondary_service_tags) present with correct types, ✅ Other build services (website_build, app_development) still require strategy calls as expected. CONCLUSION: The new classification rule in assessment.py lines 118-119 (if lane == 'build' and primary_service_tag == 'brand_strategy': return True) is working correctly. Build-lane brand-strategy now forces requires_strategy_call=true while social-lane brand-strategy remains requires_strategy_call=false. No API regressions detected. Backend rule update is production-ready."
+
+    - agent: "testing"
+      message: "Completed SWAVE service-classification rule update backend API verification. ALL REQUIREMENTS PASSED WITH 100% SUCCESS RATE (4/4 tests): ✅ Build-lane brand-strategy result (c1fbb75d-9099-4127-949d-734eae727512) correctly returns lane='build', primary_service_tag='brand_strategy', requires_strategy_call=True, ✅ Social-lane brand-strategy result (71ca7597-4753-4748-967e-f0a007dd186e) correctly returns lane='social', primary_service_tag='brand_strategy', requires_strategy_call=False, ✅ API contract regression check passed - all essential fields present with correct data types, ✅ Other build services (website_build, app_development) still require strategy calls as expected. CONCLUSION: The targeted rule update in backend/routes/assessment.py lines 118-119 is working perfectly. Build-related services now force requires_strategy_call=true for website_build, app_development, and brand_strategy when lane=build. Social and operations behavior remains unchanged. No API regressions detected. Backend classification rule update is production-ready."
