@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
-  UserPlus, Search, Filter, Phone, Mail, ExternalLink, ArrowRight,
-  Clock, DollarSign, Target, ChevronDown, X, Plus, TrendingUp,
+  UserPlus, Search, Phone, Mail, ExternalLink, ArrowRight,
+  Clock, Target, ChevronDown, X, Plus,
   Users, Flame, AlertCircle, Percent, Eye, Pencil, Trash2, Check
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -16,18 +16,32 @@ import { Badge } from '../ui/badge';
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
 const STATUS_OPTIONS = [
-  { value: 'new', label: 'New', color: 'bg-blue-500/15 text-blue-400 border-blue-500/30' },
-  { value: 'contacted', label: 'Contacted', color: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
-  { value: 'qualified', label: 'Qualified', color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
-  { value: 'proposal_sent', label: 'Proposal Sent', color: 'bg-purple-500/15 text-purple-400 border-purple-500/30' },
-  { value: 'converted', label: 'Converted', color: 'bg-teal-500/15 text-teal-400 border-teal-500/30' },
-  { value: 'lost', label: 'Lost', color: 'bg-red-500/15 text-red-400 border-red-500/30' },
+  { value: 'new', label: 'New', color: 'bg-rose-500/15 text-rose-400 border-rose-500/30', dot: 'bg-rose-400' },
+  { value: 'contacted', label: 'Contacted', color: 'bg-amber-500/15 text-amber-400 border-amber-500/30', dot: 'bg-amber-400' },
+  { value: 'qualified', label: 'Qualified', color: 'bg-sky-500/15 text-sky-400 border-sky-500/30', dot: 'bg-sky-400' },
+  { value: 'proposal_sent', label: 'Proposal Sent', color: 'bg-violet-500/15 text-violet-400 border-violet-500/30', dot: 'bg-violet-400' },
+  { value: 'converted', label: 'Converted', color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', dot: 'bg-emerald-400' },
+  { value: 'lost', label: 'Lost', color: 'bg-red-500/15 text-red-400 border-red-500/30', dot: 'bg-red-400' },
 ];
 
 const SOURCE_LABELS = { website: 'Website', assessment: 'Assessment', quiz: 'Assessment', instagram: 'Instagram', whatsapp: 'WhatsApp', proposal: 'Proposal', manual: 'Manual', other: 'Other' };
-const BUDGET_LABELS = { under_500: 'Under $500', '500_1000': '$500–$1K', '1000_2000': '$1K–$2K', '2000_5000': '$2K–$5K', '5000_plus': '$5K+' };
-const TIMELINE_LABELS = { asap: 'ASAP', month: 'Within 1 month', quarter: 'Within 3 months', exploring: 'Exploring' };
-const STAGE_LABELS = { startup: 'Startup', early: 'Early Stage', established: 'Established', scaling: 'Scaling' };
+const BUDGET_LABELS = { under_500: 'Under $500', '500_1000': '$500–$1K', '500_1500': '$500–$1.5K', '1000_2000': '$1K–$2K', '1500_3000': '$1.5K–$3K', '2000_5000': '$2K–$5K', '5000_plus': '$5K+', over_3000: '$3K+', flexible: 'Flexible' };
+const TIMELINE_LABELS = { asap: 'ASAP', month: 'Within 1 month', this_month: 'This month', quarter: 'Within 3 months', '1_3_months': '1–3 months', exploring: 'Exploring' };
+const STAGE_LABELS = { idea: 'Idea', launching: 'Launching', startup: 'Startup', early: 'Early Stage', new: 'New', established: 'Established', scaling: 'Scaling' };
+const LOST_REASON_OPTIONS = [
+  { value: 'no_budget', label: 'No budget' },
+  { value: 'not_ready', label: 'Not ready' },
+  { value: 'ghosted', label: 'Ghosted' },
+];
+const LOST_REASON_LABELS = Object.fromEntries(LOST_REASON_OPTIONS.map(option => [option.value, option.label]));
+const PIPELINE_STAGES = [
+  { value: 'new', label: 'New', description: 'Fresh in. Review fast.', accent: 'text-rose-400 border-rose-500/25 bg-rose-500/8' },
+  { value: 'contacted', label: 'Contacted', description: 'Conversation started.', accent: 'text-amber-400 border-amber-500/25 bg-amber-500/8' },
+  { value: 'qualified', label: 'Qualified', description: 'Real opportunity confirmed.', accent: 'text-sky-400 border-sky-500/25 bg-sky-500/8' },
+  { value: 'proposal_sent', label: 'Proposal Sent', description: 'Pricing or plan shared.', accent: 'text-violet-400 border-violet-500/25 bg-violet-500/8' },
+  { value: 'converted', label: 'Converted', description: 'Client activated.', accent: 'text-emerald-400 border-emerald-500/25 bg-emerald-500/8' },
+];
+const PIPELINE_ORDER = { new: 0, contacted: 1, qualified: 2, proposal_sent: 3, converted: 4, lost: 5 };
 
 const QUICK_FILTERS = [
   { id: 'all', label: 'All Leads', icon: Users },
@@ -160,8 +174,48 @@ function ConvertModal({ lead, onClose, onConverted, token }) {
   );
 }
 
+function LostReasonModal({ lead, onClose, onConfirm, saving }) {
+  const [reason, setReason] = useState('no_budget');
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
+      <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} className="bg-swave-surface border border-swave-border rounded-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="font-outfit text-lg font-bold">Mark as Lost</h3>
+            <p className="text-sm text-swave-text-muted">Keep the lead for insight tracking.</p>
+          </div>
+          <button onClick={onClose} data-testid="lost-reason-close-button"><X className="w-5 h-5 text-swave-text-muted" /></button>
+        </div>
+
+        <div className="rounded-xl border border-swave-border bg-swave-bg p-3 mb-4">
+          <p className="text-sm text-white" data-testid="lost-reason-lead-name">{lead?.contact_name || lead?.email || 'Selected lead'}</p>
+          <p className="text-xs text-swave-text-muted">Choose the primary reason this deal is not moving forward.</p>
+        </div>
+
+        <div className="space-y-2 mb-5">
+          {LOST_REASON_OPTIONS.map(option => (
+            <button
+              key={option.value}
+              onClick={() => setReason(option.value)}
+              className={`w-full text-left rounded-xl border px-4 py-3 text-sm transition ${reason === option.value ? 'border-red-500/40 bg-red-500/10 text-white' : 'border-swave-border bg-swave-bg text-swave-text-muted hover:border-swave-border/80 hover:text-white'}`}
+              data-testid={`lost-reason-option-${option.value}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <Button onClick={() => onConfirm(reason)} disabled={saving} className="w-full bg-red-500 hover:bg-red-500/90 text-white" data-testid="lost-reason-submit">
+          {saving ? 'Saving...' : 'Save lost reason'}
+        </Button>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 // ---- Lead Detail Panel ----
-function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert }) {
+function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert, onRequestLostReason }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState('');
@@ -178,20 +232,29 @@ function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert }) 
 
   const saveNotes = async () => {
     try {
-      await axios.put(`${API_URL}/admin/leads/${leadId}`, { notes }, { headers: { Authorization: `Bearer ${token}` } });
-      toast.success('Notes saved');
+      const res = await axios.put(`${API_URL}/admin/leads/${leadId}`, { notes }, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.data?.auto_transitioned) {
+        toast.success('Notes saved — lead moved to Qualified');
+      } else {
+        toast.success('Notes saved');
+      }
       setEditingNotes(false);
-      setDetail(prev => ({ ...prev, notes }));
+      setDetail(prev => ({ ...prev, notes, status: res.data?.updated_status || prev?.status }));
       onStatusChange?.();
     } catch { toast.error('Failed to save notes'); }
   };
 
   const updateDetailStatus = async (status) => {
+    if (status === 'lost') {
+      onRequestLostReason?.(detail);
+      return;
+    }
+
     setUpdatingStatus(true);
     try {
-      await axios.put(`${API_URL}/admin/leads/${leadId}`, { status }, { headers: { Authorization: `Bearer ${token}` } });
-      setDetail(prev => ({ ...prev, status }));
-      toast.success(`Status updated to ${status}`);
+      const res = await axios.put(`${API_URL}/admin/leads/${leadId}`, { status }, { headers: { Authorization: `Bearer ${token}` } });
+      setDetail(prev => ({ ...prev, status: res.data?.updated_status || status, lost_reason: null }));
+      toast.success(`Status updated to ${STATUS_OPTIONS.find(option => option.value === status)?.label || status}`);
       onStatusChange?.();
     } catch {
       toast.error('Failed to update status');
@@ -204,6 +267,7 @@ function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert }) 
   if (!detail) return null;
 
   const a = detail.assessment || {};
+  const assessmentSubmission = a.submission || {};
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex justify-end" onClick={onClose}>
@@ -222,6 +286,11 @@ function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert }) 
             <ScoreBadge score={detail.lead_score} label={detail.lead_score_label} />
             <StatusBadge status={detail.status} onClick={() => {}} />
             {detail.is_already_client && <Badge variant="outline" className="text-teal-400 border-teal-500/30">Already a Client</Badge>}
+            {detail.status === 'lost' && detail.lost_reason && (
+              <Badge variant="outline" className="text-red-300 border-red-500/30" data-testid="lead-detail-lost-reason">
+                {LOST_REASON_LABELS[detail.lost_reason] || detail.lost_reason}
+              </Badge>
+            )}
           </div>
 
           <Card className="bg-swave-bg border-swave-border">
@@ -248,6 +317,9 @@ function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert }) 
                   </button>
                 ))}
               </div>
+              <p className="text-xs text-swave-text-muted">
+                Auto-rules: notes can move a lead to <strong>Qualified</strong>. Invoice creation can move a related lead to <strong>Proposal Sent</strong>.
+              </p>
             </CardContent>
           </Card>
 
@@ -266,13 +338,13 @@ function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert }) 
               <h4 className="text-xs font-semibold text-swave-text-muted uppercase tracking-wider mb-2">Assessment Data</h4>
               <Card className="bg-swave-bg border-swave-border">
                 <CardContent className="p-4 space-y-2 text-sm">
-                  {a.lane && <div><span className="text-swave-text-muted">Lane:</span> <span className="capitalize">{a.lane}</span></div>}
-                  {a.primary_goal && <div><span className="text-swave-text-muted">Goal:</span> {a.primary_goal.replace(/_/g, ' ')}</div>}
-                  {a.business_stage && <div><span className="text-swave-text-muted">Stage:</span> {STAGE_LABELS[a.business_stage] || a.business_stage}</div>}
-                  {a.budget_range && <div><span className="text-swave-text-muted">Budget:</span> {BUDGET_LABELS[a.budget_range] || a.budget_range}</div>}
-                  {a.timeline && <div><span className="text-swave-text-muted">Timeline:</span> {TIMELINE_LABELS[a.timeline] || a.timeline}</div>}
-                  {a.investment_mindset && <div><span className="text-swave-text-muted">Mindset:</span> {a.investment_mindset.replace(/_/g, ' ')}</div>}
-                  {a.recommended_tier && <div><span className="text-swave-text-muted">Recommended Tier:</span> <span className="capitalize">{a.recommended_tier}</span></div>}
+                  {(detail.lane || a.lane || assessmentSubmission.lane) && <div><span className="text-swave-text-muted">Lane:</span> <span className="capitalize">{detail.lane || a.lane || assessmentSubmission.lane}</span></div>}
+                  {(detail.primary_goal || a.primary_goal || assessmentSubmission.primary_goal) && <div><span className="text-swave-text-muted">Goal:</span> {(detail.primary_goal || a.primary_goal || assessmentSubmission.primary_goal).replace(/_/g, ' ')}</div>}
+                  {(detail.business_stage || a.business_stage || assessmentSubmission.business_stage) && <div><span className="text-swave-text-muted">Stage:</span> {STAGE_LABELS[detail.business_stage || a.business_stage || assessmentSubmission.business_stage] || detail.business_stage || a.business_stage || assessmentSubmission.business_stage}</div>}
+                  {(detail.budget_range || a.budget_range || assessmentSubmission.budget_range) && <div><span className="text-swave-text-muted">Budget:</span> {BUDGET_LABELS[detail.budget_range || a.budget_range || assessmentSubmission.budget_range] || detail.budget_range || a.budget_range || assessmentSubmission.budget_range}</div>}
+                  {(detail.timeline || a.timeline || assessmentSubmission.timeline) && <div><span className="text-swave-text-muted">Timeline:</span> {TIMELINE_LABELS[detail.timeline || a.timeline || assessmentSubmission.timeline] || detail.timeline || a.timeline || assessmentSubmission.timeline}</div>}
+                  {(detail.investment_mindset || a.investment_mindset || assessmentSubmission.investment_mindset) && <div><span className="text-swave-text-muted">Mindset:</span> {(detail.investment_mindset || a.investment_mindset || assessmentSubmission.investment_mindset).replace(/_/g, ' ')}</div>}
+                  {(detail.recommended_tier || a.recommended_tier) && <div><span className="text-swave-text-muted">Recommended Tier:</span> <span className="capitalize">{detail.recommended_tier || a.recommended_tier}</span></div>}
                 </CardContent>
               </Card>
             </div>
@@ -307,6 +379,27 @@ function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert }) 
               <p className="text-sm text-swave-text-muted bg-swave-bg rounded-lg p-3 min-h-[40px]">{detail.notes || 'No notes yet.'}</p>
             )}
           </div>
+
+          {detail.status_history?.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-swave-text-muted uppercase tracking-wider mb-2">Pipeline History</h4>
+              <div className="space-y-2" data-testid="lead-status-history">
+                {[...detail.status_history].slice(-5).reverse().map((entry, index) => (
+                  <Card key={`${entry.at || index}-${entry.to || index}`} className="bg-swave-bg border-swave-border">
+                    <CardContent className="p-3 flex items-center justify-between gap-3 text-xs">
+                      <div className="text-swave-text-muted">
+                        <span className="text-white capitalize">{(entry.from || 'start').replace(/_/g, ' ')}</span>
+                        {' → '}
+                        <span className="text-white capitalize">{(entry.to || 'new').replace(/_/g, ' ')}</span>
+                        {entry.lost_reason && <span className="text-red-300"> · {LOST_REASON_LABELS[entry.lost_reason] || entry.lost_reason}</span>}
+                      </div>
+                      <span className="text-swave-text-muted">{entry.at ? new Date(entry.at).toLocaleDateString() : '—'}</span>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Strategy Calls */}
           {detail.strategy_calls?.length > 0 && (
@@ -362,10 +455,13 @@ export default function LeadsSection() {
   const [detailLeadId, setDetailLeadId] = useState(null);
   const [convertLead, setConvertLead] = useState(null);
   const [statusDropdown, setStatusDropdown] = useState(null);
+  const [pendingLostLead, setPendingLostLead] = useState(null);
+  const [savingLostReason, setSavingLostReason] = useState(false);
 
   const token = localStorage.getItem('swave_token');
 
   const loadData = useCallback(async () => {
+    setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${token}` };
       const [leadsRes, statsRes] = await Promise.all([
@@ -382,13 +478,27 @@ export default function LeadsSection() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const updateLeadStatus = async (leadId, status) => {
+  const openLostReasonModal = (lead) => {
+    setStatusDropdown(null);
+    setPendingLostLead(lead);
+  };
+
+  const updateLeadStatus = async (leadId, status, extras = {}) => {
     try {
-      await axios.put(`${API_URL}/admin/leads/${leadId}`, { status }, { headers: { Authorization: `Bearer ${token}` } });
-      toast.success(`Status updated to ${status}`);
+      const res = await axios.put(`${API_URL}/admin/leads/${leadId}`, { status, ...extras }, { headers: { Authorization: `Bearer ${token}` } });
+      const statusLabel = STATUS_OPTIONS.find(option => option.value === (res.data?.updated_status || status))?.label || status;
+      toast.success(extras.lost_reason ? `Lead marked lost: ${LOST_REASON_LABELS[extras.lost_reason]}` : `Status updated to ${statusLabel}`);
       setStatusDropdown(null);
+      setPendingLostLead(null);
       loadData();
     } catch { toast.error('Failed to update status'); }
+  };
+
+  const handleConfirmLostReason = async (reason) => {
+    if (!pendingLostLead) return;
+    setSavingLostReason(true);
+    await updateLeadStatus(pendingLostLead.id, 'lost', { lost_reason: reason });
+    setSavingLostReason(false);
   };
 
   const deleteLead = async (leadId) => {
@@ -413,8 +523,19 @@ export default function LeadsSection() {
   if (quickFilter === 'whatsapp') filtered = filtered.filter(l => l.source === 'whatsapp');
   if (quickFilter === 'ready') filtered = filtered.filter(l => l.lead_score >= 7 && l.status !== 'converted' && l.status !== 'lost');
 
+  filtered = [...filtered].sort((a, b) => {
+    const statusOrder = (PIPELINE_ORDER[a.status] ?? 99) - (PIPELINE_ORDER[b.status] ?? 99);
+    if (statusOrder !== 0) return statusOrder;
+    return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+  });
+
+  const pipelineCounts = STATUS_OPTIONS.reduce((acc, option) => {
+    acc[option.value] = leads.filter(lead => (lead.status || 'new') === option.value).length;
+    return acc;
+  }, {});
+
   const statCards = [
-    { label: 'New (7 Days)', value: stats.new_7d || 0, icon: UserPlus, color: 'text-blue-400' },
+    { label: 'New (7 Days)', value: stats.new_7d || 0, icon: UserPlus, color: 'text-rose-400' },
     { label: 'Hot Leads', value: stats.hot || 0, icon: Flame, color: 'text-orange-400' },
     { label: 'Unassigned', value: stats.unassigned || 0, icon: AlertCircle, color: 'text-amber-400' },
     { label: 'Conversion Rate', value: `${stats.conversion_rate || 0}%`, icon: Percent, color: 'text-emerald-400' },
@@ -447,6 +568,68 @@ export default function LeadsSection() {
           </Card>
         ))}
       </div>
+
+      <Card className="bg-swave-surface border-swave-border overflow-hidden" data-testid="lead-pipeline-strip">
+        <CardContent className="p-4 space-y-4">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted mb-1">SWAVE Leads Pipeline</p>
+              <p className="text-sm text-white">Assessment → Conversation → Strategy → Close</p>
+            </div>
+            <button
+              onClick={() => { setStatusFilter(''); setQuickFilter('all'); }}
+              className="text-xs text-swave-text-muted hover:text-white transition"
+              data-testid="pipeline-clear-filter"
+            >
+              Show all leads
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr] gap-2 items-stretch">
+            {PIPELINE_STAGES.map((stage, index) => (
+              <div key={stage.value} className="contents">
+                <button
+                  onClick={() => { setStatusFilter(statusFilter === stage.value ? '' : stage.value); setQuickFilter('all'); }}
+                  className={`rounded-2xl border p-4 text-left transition ${stage.accent} ${statusFilter === stage.value ? 'ring-1 ring-white/20 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]' : 'hover:border-white/20'}`}
+                  data-testid={`pipeline-stage-${stage.value}`}
+                >
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className={`h-2.5 w-2.5 rounded-full ${STATUS_OPTIONS.find(option => option.value === stage.value)?.dot || 'bg-white'}`} />
+                      <span className="font-semibold text-sm">{stage.label}</span>
+                    </div>
+                    <span className="font-outfit text-2xl font-bold">{pipelineCounts[stage.value] || 0}</span>
+                  </div>
+                  <p className="text-xs text-swave-text-muted leading-relaxed">{stage.description}</p>
+                </button>
+
+                {index < PIPELINE_STAGES.length - 1 && (
+                  <div className="hidden xl:flex items-center justify-center text-swave-text-muted/60">
+                    <ArrowRight className="w-4 h-4" />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              onClick={() => { setStatusFilter(statusFilter === 'lost' ? '' : 'lost'); setQuickFilter('all'); }}
+              className={`w-full lg:w-[240px] rounded-2xl border p-4 text-left transition ${statusFilter === 'lost' ? 'bg-red-500/12 border-red-500/35 text-red-300' : 'bg-swave-bg border-swave-border text-swave-text-muted hover:border-red-500/25 hover:text-white'}`}
+              data-testid="pipeline-stage-lost"
+            >
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
+                  <span className="font-semibold text-sm">Lost</span>
+                </div>
+                <span className="font-outfit text-2xl font-bold">{pipelineCounts.lost || 0}</span>
+              </div>
+              <p className="text-xs">No budget, not ready, or ghosted — keep for insight.</p>
+            </button>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card className="bg-swave-surface border-swave-border" data-testid="lead-score-formula-card">
         <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -496,7 +679,7 @@ export default function LeadsSection() {
       ) : (
         <div className="space-y-2" data-testid="leads-list">
           {filtered.map(lead => (
-            <Card key={lead.id} className="bg-swave-surface border-swave-border hover:border-swave-border/80 transition group">
+            <Card key={lead.id} className={`border transition group ${lead.status === 'converted' ? 'bg-swave-surface/85 border-swave-border/60 opacity-70' : lead.status === 'lost' ? 'bg-swave-surface/85 border-red-500/15 opacity-65' : 'bg-swave-surface border-swave-border hover:border-swave-border/80'}`}>
               <CardContent className="p-4">
                 <div className="flex items-start gap-4">
                   {/* Left: Name + Business + Contact */}
@@ -509,13 +692,15 @@ export default function LeadsSection() {
                         {statusDropdown === lead.id && (
                           <div className="absolute top-full left-0 mt-1 bg-swave-surface border border-swave-border rounded-lg shadow-xl z-20 py-1 min-w-[140px]" data-testid={`lead-status-menu-${lead.id}`}>
                             {STATUS_OPTIONS.map(s => (
-                              <button key={s.value} onClick={() => updateLeadStatus(lead.id, s.value)} className="w-full text-left px-3 py-1.5 text-xs hover:bg-swave-bg transition" data-testid={`lead-status-option-${lead.id}-${s.value}`}>{s.label}</button>
+                              <button key={s.value} onClick={() => s.value === 'lost' ? openLostReasonModal(lead) : updateLeadStatus(lead.id, s.value)} className="w-full text-left px-3 py-1.5 text-xs hover:bg-swave-bg transition" data-testid={`lead-status-option-${lead.id}-${s.value}`}>{s.label}</button>
                             ))}
                           </div>
                         )}
                       </div>
                     </div>
                     <p className="text-xs text-swave-text-muted truncate">{lead.business_name || 'No business'} · {SOURCE_LABELS[lead.source] || lead.source}</p>
+                    {lead.status === 'lost' && lead.lost_reason && <p className="text-[11px] text-red-300 mt-1" data-testid={`lead-lost-reason-${lead.id}`}>Reason: {LOST_REASON_LABELS[lead.lost_reason] || lead.lost_reason}</p>}
+                    {lead.status === 'converted' && <p className="text-[11px] text-emerald-300 mt-1" data-testid={`lead-converted-note-${lead.id}`}>Already converted — kept here for pipeline visibility.</p>}
                     <div className="flex items-center gap-4 mt-1.5 text-xs text-swave-text-muted">
                       <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {lead.email}</span>
                       {lead.phone && <a href={`tel:${lead.phone}`} className="flex items-center gap-1 hover:text-swave-primary"><Phone className="w-3 h-3" /> {lead.phone}</a>}
@@ -561,7 +746,8 @@ export default function LeadsSection() {
       <AnimatePresence>
         {showAddModal && <AddLeadModal onClose={() => setShowAddModal(false)} onCreated={loadData} token={token} />}
         {convertLead && <ConvertModal lead={convertLead} onClose={() => setConvertLead(null)} onConverted={loadData} token={token} />}
-        {detailLeadId && <LeadDetailPanel leadId={detailLeadId} token={token} onClose={() => setDetailLeadId(null)} onStatusChange={loadData} onConvert={(l) => { setDetailLeadId(null); setConvertLead(l); }} />}
+        {pendingLostLead && <LostReasonModal lead={pendingLostLead} onClose={() => setPendingLostLead(null)} onConfirm={handleConfirmLostReason} saving={savingLostReason} />}
+        {detailLeadId && <LeadDetailPanel leadId={detailLeadId} token={token} onClose={() => setDetailLeadId(null)} onStatusChange={loadData} onConvert={(l) => { setDetailLeadId(null); setConvertLead(l); }} onRequestLostReason={(lead) => { setDetailLeadId(null); openLostReasonModal(lead); }} />}
       </AnimatePresence>
     </div>
   );

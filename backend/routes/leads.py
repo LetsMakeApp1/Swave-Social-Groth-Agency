@@ -57,6 +57,7 @@ MINDSET_SCORES = {
     "invest_now": 2,
 }
 VALID_STATUSES = ["new", "contacted", "qualified", "proposal_sent", "converted", "lost"]
+LOST_REASONS = ["no_budget", "not_ready", "ghosted"]
 LEAD_SCORE_FORMULA = "Budget (0-3) + Timeline (0-3) + Mindset (0-2) + Service Fit (0-2)"
 
 
@@ -144,6 +145,22 @@ def score_label(score: int) -> str:
     return "low"
 
 
+def normalize_status(status: Optional[str]) -> str:
+    return status if status in VALID_STATUSES else "new"
+
+
+def build_status_metadata(status: str, now: str) -> Dict[str, Any]:
+    if status == "contacted":
+        return {"contacted_at": now}
+    if status == "qualified":
+        return {"qualified_at": now}
+    if status == "proposal_sent":
+        return {"proposal_sent_at": now}
+    if status == "converted":
+        return {"converted_at": now}
+    return {}
+
+
 def enrich_lead(lead: dict, assessment: Optional[dict] = None) -> dict:
     assessment = assessment or {}
     submission = get_assessment_submission(assessment)
@@ -162,6 +179,8 @@ def enrich_lead(lead: dict, assessment: Optional[dict] = None) -> dict:
 
     return {
         **lead,
+        "status": normalize_status(lead.get("status")),
+        "lost_reason": lead.get("lost_reason"),
         "contact_name": first_non_empty(lead.get("contact_name"), assessment.get("contact_name"), submission.get("contact_name")) or "",
         "business_name": first_non_empty(lead.get("business_name"), assessment.get("business_name"), submission.get("business_name")) or "",
         "phone": first_non_empty(lead.get("phone"), assessment.get("phone"), submission.get("phone")) or "",
@@ -202,6 +221,7 @@ class LeadUpdate(BaseModel):
     source: Optional[str] = None
     notes: Optional[str] = None
     phone: Optional[str] = None
+    lost_reason: Optional[str] = None
 
 
 class ManualLeadCreate(BaseModel):
@@ -249,6 +269,9 @@ async def get_lead_stats(admin: dict = Depends(require_admin)):
         if lead.get("lead_score", 0) >= 7 and lead.get("status") not in ["converted", "lost"]
     ])
     unassigned = len([lead for lead in enriched if lead.get("status", "new") == "new"])
+    stage_counts = {status: 0 for status in VALID_STATUSES}
+    for lead in enriched:
+        stage_counts[lead.get("status", "new")] += 1
 
     return {
         "new_7d": new_7d,
@@ -256,6 +279,7 @@ async def get_lead_stats(admin: dict = Depends(require_admin)):
         "unassigned": unassigned,
         "conversion_rate": round((converted / total) * 100, 1) if total else 0,
         "total": total,
+        "stage_counts": stage_counts,
         "score_formula": LEAD_SCORE_FORMULA,
     }
 
@@ -328,15 +352,19 @@ async def get_lead_detail(lead_id: str, admin: dict = Depends(require_admin)):
 
 @router.put("/{lead_id}")
 async def update_lead(lead_id: str, update: LeadUpdate, admin: dict = Depends(require_admin)):
-    lead = await db.leads.find_one({"id": lead_id}, {"_id": 0, "id": 1})
+    lead = await db.leads.find_one({"id": lead_id}, {"_id": 0})
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
 
-    update_doc = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    now = datetime.now(timezone.utc).isoformat()
+    current_status = normalize_status(lead.get("status"))
+    requested_status = update.status
+    update_doc = {"updated_at": now}
+    auto_transitioned = False
+
     if update.status is not None:
         if update.status not in VALID_STATUSES:
             raise HTTPException(status_code=400, detail=f"Status must be one of: {VALID_STATUSES}")
-        update_doc["status"] = update.status
     if update.source is not None:
         update_doc["source"] = update.source
     if update.notes is not None:
@@ -344,8 +372,52 @@ async def update_lead(lead_id: str, update: LeadUpdate, admin: dict = Depends(re
     if update.phone is not None:
         update_doc["phone"] = update.phone
 
-    await db.leads.update_one({"id": lead_id}, {"$set": update_doc})
-    return {"status": "updated", "lead_id": lead_id}
+    target_status = requested_status
+    if target_status is None and update.notes is not None and update.notes.strip() and current_status in ["new", "contacted"]:
+        target_status = "qualified"
+        auto_transitioned = True
+        update_doc["qualification_mode"] = "auto_notes"
+
+    if target_status == "lost":
+        reason = update.lost_reason or lead.get("lost_reason")
+        if reason not in LOST_REASONS:
+            raise HTTPException(status_code=400, detail=f"Lost reason must be one of: {LOST_REASONS}")
+        update_doc["lost_reason"] = reason
+    elif update.lost_reason is not None:
+        if update.lost_reason and update.lost_reason not in LOST_REASONS:
+            raise HTTPException(status_code=400, detail=f"Lost reason must be one of: {LOST_REASONS}")
+        update_doc["lost_reason"] = update.lost_reason or None
+
+    if target_status and target_status != "lost":
+        update_doc["lost_reason"] = None
+
+    history_entry = None
+    if target_status is not None:
+        update_doc["status"] = target_status
+        update_doc.update(build_status_metadata(target_status, now))
+        if target_status != current_status or (target_status == "lost" and update_doc.get("lost_reason") != lead.get("lost_reason")):
+            history_entry = {
+                "from": current_status,
+                "to": target_status,
+                "at": now,
+                "by": admin.get("id"),
+                "mode": "auto" if auto_transitioned else "manual",
+            }
+            if update_doc.get("lost_reason"):
+                history_entry["lost_reason"] = update_doc.get("lost_reason")
+
+    update_ops: Dict[str, Any] = {"$set": update_doc}
+    if history_entry:
+        update_ops["$push"] = {"status_history": history_entry}
+
+    await db.leads.update_one({"id": lead_id}, update_ops)
+    return {
+        "status": "updated",
+        "lead_id": lead_id,
+        "updated_status": update_doc.get("status", current_status),
+        "lost_reason": update_doc.get("lost_reason"),
+        "auto_transitioned": auto_transitioned,
+    }
 
 
 @router.post("")
@@ -368,6 +440,7 @@ async def create_manual_lead(data: ManualLeadCreate, admin: dict = Depends(requi
         "phone": (data.phone or "").strip(),
         "source": data.source,
         "status": "new",
+        "status_history": [{"from": None, "to": "new", "at": now, "by": admin.get("id"), "mode": "manual"}],
         "notes": (data.notes or "").strip(),
         "created_at": now,
         "updated_at": now,
@@ -386,13 +459,18 @@ async def convert_lead_to_client(lead_id: str, data: ConvertLeadRequest, admin: 
 
     existing_user = await db.users.find_one({"email": lead["email"]}, {"_id": 0, "id": 1})
     if existing_user:
+        current_status = normalize_status(lead.get("status"))
         await db.leads.update_one(
             {"id": lead_id},
-            {"$set": {
-                "status": "converted",
-                "converted_at": datetime.now(timezone.utc).isoformat(),
-                "converted_to_user_id": existing_user["id"],
-            }},
+            {
+                "$set": {
+                    "status": "converted",
+                    "converted_at": datetime.now(timezone.utc).isoformat(),
+                    "converted_to_user_id": existing_user["id"],
+                    "lost_reason": None,
+                },
+                "$push": {"status_history": {"from": current_status, "to": "converted", "at": datetime.now(timezone.utc).isoformat(), "by": admin.get("id"), "mode": "manual"}},
+            },
         )
         return {
             "status": "already_client",
@@ -478,12 +556,16 @@ async def convert_lead_to_client(lead_id: str, data: ConvertLeadRequest, admin: 
 
     await db.leads.update_one(
         {"id": lead_id},
-        {"$set": {
-            "status": "converted",
-            "converted_at": now,
-            "converted_to_user_id": user_id,
-            "updated_at": now,
-        }},
+        {
+            "$set": {
+                "status": "converted",
+                "converted_at": now,
+                "converted_to_user_id": user_id,
+                "updated_at": now,
+                "lost_reason": None,
+            },
+            "$push": {"status_history": {"from": normalize_status(lead.get("status")), "to": "converted", "at": now, "by": admin.get("id"), "mode": "manual"}},
+        },
     )
 
     try:
@@ -531,3 +613,50 @@ async def delete_lead(lead_id: str, admin: dict = Depends(require_admin)):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Lead not found")
     return {"status": "deleted", "lead_id": lead_id}
+
+
+async def move_related_lead_to_proposal_sent(email: str, admin_user_id: Optional[str] = None, invoice_id: Optional[str] = None) -> Optional[str]:
+    """Light automation: invoice creation moves the latest open lead to Proposal Sent."""
+    matches = await db.leads.find(
+        {
+            "email": email,
+            "$or": [
+                {"status": {"$exists": False}},
+                {"status": {"$nin": ["proposal_sent", "converted", "lost"]}},
+            ],
+        },
+        {"_id": 0, "id": 1, "status": 1},
+    ).sort("created_at", -1).to_list(1)
+    if not matches:
+        return None
+
+    latest = matches[0]
+    current_status = normalize_status(latest.get("status"))
+
+    now = datetime.now(timezone.utc).isoformat()
+    update_doc = {
+        "status": "proposal_sent",
+        "proposal_sent_at": now,
+        "updated_at": now,
+        "lost_reason": None,
+    }
+    if invoice_id:
+        update_doc["latest_invoice_id"] = invoice_id
+
+    await db.leads.update_one(
+        {"id": latest["id"]},
+        {
+            "$set": update_doc,
+            "$push": {
+                "status_history": {
+                    "from": current_status,
+                    "to": "proposal_sent",
+                    "at": now,
+                    "by": admin_user_id,
+                    "mode": "auto_invoice",
+                    "invoice_id": invoice_id,
+                }
+            },
+        },
+    )
+    return latest["id"]

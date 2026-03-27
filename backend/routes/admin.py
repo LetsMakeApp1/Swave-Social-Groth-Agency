@@ -2210,6 +2210,18 @@ async def create_invoice(invoice: InvoiceCreate, user: dict = Depends(require_pe
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.invoices.insert_one(invoice_doc)
+
+    try:
+        from routes.leads import move_related_lead_to_proposal_sent
+
+        await move_related_lead_to_proposal_sent(
+            email=client.get("email"),
+            admin_user_id=user.get("id"),
+            invoice_id=invoice_doc["id"]
+        )
+    except Exception as e:
+        logger.warning(f"Could not auto-move related lead to proposal_sent for invoice {invoice_doc['id']}: {e}")
+
     invoice_doc.pop("_id", None)
     return invoice_doc
 

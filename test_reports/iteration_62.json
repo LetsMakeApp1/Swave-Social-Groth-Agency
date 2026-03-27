@@ -1,0 +1,93 @@
+{
+  "summary": "SWAVE Leads Pipeline Feature Testing Complete - All 13 backend API tests passed (100%) and frontend UI verified working. Pipeline stages (New, Contacted, Qualified, Proposal Sent, Converted, Lost) display correctly with counts. Lost reason flow requires selecting a reason (no_budget, not_ready, ghosted). Auto-qualification via notes works. Invoice creation auto-moves related leads to proposal_sent.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_leads_pipeline.py",
+    "/app/test_reports/pytest/pytest_leads_pipeline.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_leads_pipeline.py"
+  ],
+  "success_rate": {
+    "backend": "100% (13/13 tests passed)",
+    "frontend": "100% - All pipeline UI elements verified"
+  },
+  "test_credentials": {
+    "admin": "admin@swave.com / demoadmin"
+  },
+  "seed_data_creation": "Multiple test leads created during backend testing with TEST_ prefix (auto-cleaned)",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 62 verified SWAVE Leads Pipeline Feature: (1) Pipeline strip shows all 6 stages with counts (New, Contacted, Qualified, Proposal Sent, Converted, Lost), (2) Lost stage requires selecting a reason (no_budget, not_ready, ghosted) - backend returns 400 without reason, (3) Notes auto-qualify new/contacted leads to Qualified status, (4) Invoice creation auto-moves matching open leads to proposal_sent with auto_invoice mode in status_history, (5) Status history tracks all transitions with from/to/at/by/mode fields, (6) Lost reason is included in status_history when marking as lost, (7) Lost reason is cleared when status changes from lost to another status, (8) Converted leads remain visible but de-emphasized, (9) Lead detail panel shows score breakdown, formula, and automation guidance text, (10) Dashboard navigation regression passed.",
+  "features_verified": {
+    "pipeline_strip": {
+      "status": "VERIFIED",
+      "details": "Horizontal pipeline strip shows all 6 stages with counts and color cues"
+    },
+    "stage_filtering": {
+      "status": "VERIFIED",
+      "details": "Clicking stage buttons filters the leads list correctly"
+    },
+    "lost_reason_required": {
+      "status": "VERIFIED",
+      "details": "Backend rejects lost status without lost_reason (returns 400)"
+    },
+    "lost_reason_options": {
+      "status": "VERIFIED",
+      "details": "Three lost reasons available: no_budget, not_ready, ghosted"
+    },
+    "auto_qualify_notes": {
+      "status": "VERIFIED",
+      "details": "Adding notes to new/contacted leads auto-moves them to Qualified"
+    },
+    "invoice_auto_proposal_sent": {
+      "status": "VERIFIED",
+      "details": "Invoice creation auto-moves matching open leads to proposal_sent"
+    },
+    "status_history_tracking": {
+      "status": "VERIFIED",
+      "details": "All status changes tracked with from/to/at/by/mode fields"
+    },
+    "converted_leads_visible": {
+      "status": "VERIFIED",
+      "details": "Converted leads remain visible but visually de-emphasized"
+    },
+    "lead_detail_panel": {
+      "status": "VERIFIED",
+      "details": "Shows score breakdown, formula, status history, and automation guidance"
+    },
+    "dashboard_regression": {
+      "status": "VERIFIED",
+      "details": "Dashboard navigation still works correctly"
+    }
+  },
+  "backend_tests_summary": {
+    "test_stats_include_stage_counts": "PASSED - Stats endpoint returns stage_counts for all 6 stages",
+    "test_lost_status_without_reason_fails": "PASSED - Returns 400 when setting lost without reason",
+    "test_lost_status_with_valid_reason_succeeds": "PASSED - Accepts lost with no_budget, not_ready, ghosted",
+    "test_lost_status_with_invalid_reason_fails": "PASSED - Rejects invalid lost reasons",
+    "test_notes_auto_qualify_new_lead": "PASSED - Notes auto-move new leads to qualified",
+    "test_notes_auto_qualify_contacted_lead": "PASSED - Notes auto-move contacted leads to qualified",
+    "test_notes_do_not_auto_qualify_qualified_lead": "PASSED - Notes don't change already-qualified leads",
+    "test_invoice_creation_auto_moves_lead_to_proposal_sent": "PASSED - Invoice creation triggers auto-move",
+    "test_invoice_does_not_move_converted_lead": "PASSED - Converted leads not affected by invoice",
+    "test_status_history_tracked": "PASSED - All transitions recorded in status_history",
+    "test_lost_reason_in_status_history": "PASSED - Lost reason included in history entry",
+    "test_manual_status_transitions": "PASSED - All manual transitions work",
+    "test_lost_reason_cleared_when_status_changes": "PASSED - Lost reason cleared on status change"
+  },
+  "mocked_apis": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": []
+  }
+}
