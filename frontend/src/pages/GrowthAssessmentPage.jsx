@@ -132,12 +132,12 @@ const BUSINESS_STAGES = [
 // Primary goal options — consultative "What are you trying to fix?" framing
 // Values kept compatible with backend scoring
 const PRIMARY_GOALS = [
-  { value: 'expand_online', label: 'Get more visibility / reach', icon: Globe, color: 'text-cyan-400' },
-  { value: 'get_customers', label: 'Generate more leads or customers', icon: Users, color: 'text-blue-400' },
-  { value: 'increase_revenue', label: 'Improve conversion (turn views into sales)', icon: DollarSign, color: 'text-green-400' },
-  { value: 'build_brand', label: 'Build a strong online presence', icon: Palette, color: 'text-purple-400' },
-  { value: 'automate_ops', label: 'Organize and streamline operations', icon: Zap, color: 'text-yellow-400' },
-  { value: 'not_sure', label: 'Not sure yet — help me figure it out', icon: Sparkles, color: 'text-swave-text-muted' },
+  { value: 'expand_online', label: 'Grow my social presence', icon: Globe, color: 'text-cyan-400' },
+  { value: 'get_customers', label: 'Get more leads/customers', icon: Users, color: 'text-blue-400' },
+  { value: 'increase_revenue', label: 'Improve conversions/sales', icon: DollarSign, color: 'text-green-400' },
+  { value: 'build_brand', label: 'Build or improve my website/app', icon: Palette, color: 'text-purple-400' },
+  { value: 'automate_ops', label: 'Streamline my operations', icon: Zap, color: 'text-yellow-400' },
+  { value: 'not_sure', label: 'Not sure — I need guidance', icon: Sparkles, color: 'text-swave-text-muted' },
 ];
 
 // Current state options — lane-aware diagnostic
@@ -265,11 +265,11 @@ const SOCIAL_PLATFORMS = [
 
 // Social posting frequency
 const POSTING_FREQUENCY = [
-  { value: 'never', label: 'Never or rarely', score: 0 },
-  { value: 'monthly', label: 'A few times a month', score: 1 },
-  { value: 'weekly', label: 'Weekly', score: 2 },
-  { value: 'multiple_weekly', label: 'Multiple times per week', score: 3 },
-  { value: 'daily', label: 'Daily or more', score: 4 }
+  { value: 'never', label: 'Not at all', score: 0 },
+  { value: 'monthly', label: 'Rarely', score: 1 },
+  { value: 'weekly', label: 'About once a week', score: 2 },
+  { value: 'multiple_weekly', label: 'A few times a week', score: 3 },
+  { value: 'daily', label: 'Daily', score: 4 }
 ];
 
 // App interest levels
@@ -319,27 +319,26 @@ const TIMELINE = [
 
 // SOCIAL LANE
 const SOCIAL_STRUGGLES = [
-  { value: 'low_engagement', label: "I post but get very little engagement" },
-  { value: 'no_strategy', label: "I don't have a content strategy or plan" },
-  { value: 'no_time', label: "I don't have time to post consistently" },
-  { value: 'wrong_audience', label: "I'm not reaching the right audience" },
-  { value: 'no_growth', label: "My following isn't growing" }
+  { value: 'no_strategy', label: 'Creating content' },
+  { value: 'no_time', label: 'Staying consistent' },
+  { value: 'low_engagement', label: 'Getting engagement' },
+  { value: 'no_growth', label: 'Growing followers' },
+  { value: 'wrong_audience', label: 'Turning followers into customers' }
 ];
 
 const CONTENT_STRATEGY_STATUS = [
-  { value: 'none', label: "No strategy — I wing it" },
-  { value: 'basic', label: "I have ideas but nothing structured" },
-  { value: 'some_planning', label: "I plan occasionally, not consistently" },
-  { value: 'structured', label: "I have a solid strategy in place" }
+  { value: 'structured', label: 'Yes — working well' },
+  { value: 'basic', label: 'Yes — but it is not working' },
+  { value: 'some_planning', label: 'Some planning, but inconsistent' },
+  { value: 'none', label: 'No' }
 ];
 
 const CONTENT_TYPES = [
-  { value: 'photos', label: 'Photos / Graphics' },
-  { value: 'reels', label: 'Reels / Short-form video' },
-  { value: 'stories', label: 'Stories & behind-the-scenes' },
-  { value: 'carousels', label: 'Carousels / Infographics' },
-  { value: 'long_video', label: 'Long-form video / YouTube' },
-  { value: 'not_sure', label: "Not sure what works best" }
+  { value: 'photos', label: 'Photos' },
+  { value: 'reels', label: 'Reels' },
+  { value: 'stories', label: 'Promotional' },
+  { value: 'carousels', label: 'Educational' },
+  { value: 'not_sure', label: 'None' }
 ];
 
 // BUILD LANE
@@ -351,10 +350,10 @@ const BUILD_SITUATIONS = [
 ];
 
 const BUILD_GOALS = [
-  { value: 'get_found', label: "Get found online and look professional" },
-  { value: 'generate_leads', label: "Generate leads and capture enquiries" },
-  { value: 'sell_online', label: "Sell products or services online" },
-  { value: 'build_platform', label: "Build a custom digital platform" }
+  { value: 'sell_online', label: 'Sell online' },
+  { value: 'generate_leads', label: 'Generate leads / bookings' },
+  { value: 'get_found', label: 'Showcase my business professionally' },
+  { value: 'build_platform', label: 'Build a platform or custom experience' }
 ];
 
 const BRANDING_READINESS = [
@@ -402,10 +401,10 @@ const OPS_TIME_DRAINS = [
 ];
 
 const OPS_AUTOMATION_STATUS = [
-  { value: 'none', label: "No automation at all — everything is manual" },
-  { value: 'minimal', label: "I have a few things automated (email, calendar)" },
-  { value: 'some', label: "Some systems are automated but disconnected" },
-  { value: 'good', label: "Most things are automated, need optimization" }
+  { value: 'none', label: 'No automation set up yet' },
+  { value: 'minimal', label: 'A few small pieces are automated' },
+  { value: 'some', label: 'Some automation exists, but it is disconnected' },
+  { value: 'good', label: 'Yes — most of the basics are automated' }
 ];
 
 const OPS_DESIRED_OUTCOMES = [
@@ -881,15 +880,15 @@ export default function GrowthAssessmentPage() {
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
               <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                {lane === 'social' ? 'Your Content & Engagement'
-                  : lane === 'build' ? 'Your Website & Digital Presence'
-                  : lane === 'operations' ? 'Your Systems & Operations'
+                {lane === 'social' ? 'Your Social Media Presence'
+                  : lane === 'build' ? 'Your Website / App'
+                  : lane === 'operations' ? 'Your Systems & Workflow'
                   : 'Your Focus Area'}
               </h2>
               <p className="text-swave-text-muted">
-                {lane === 'social' ? "Let's understand your social media rhythm and challenges"
-                  : lane === 'build' ? "Let's assess your current digital situation and goals"
-                  : lane === 'operations' ? "Let's map out where time is being wasted"
+                {lane === 'social' ? 'Tell us how your social media is working right now.'
+                  : lane === 'build' ? 'Tell us what you need your website or app to do for the business.'
+                  : lane === 'operations' ? 'Tell us where your workflow is slowing the business down.'
                   : "Tell us about your current situation"}
               </p>
             </div>
@@ -900,7 +899,7 @@ export default function GrowthAssessmentPage() {
                 {/* Q1: Platforms */}
                 <div>
                   <Label className="text-sm font-medium mb-2 block">
-                    Which platforms are you active on? * <span className="text-swave-text-muted font-normal">(Select all)</span>
+                    What platforms are you currently active on? * <span className="text-swave-text-muted font-normal">(Select all)</span>
                   </Label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {SOCIAL_PLATFORMS.map((p) => {
@@ -923,7 +922,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q2: Posting frequency */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">How consistent is your posting right now? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">How often are you posting right now? *</Label>
                   <div className="space-y-2">
                     {POSTING_FREQUENCY.map((f) => {
                       const isSel = data.posting_frequency === f.value;
@@ -945,7 +944,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q3: Biggest struggle */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">What's your biggest social media struggle? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">What&apos;s your biggest struggle with social media? *</Label>
                   <div className="space-y-2">
                     {SOCIAL_STRUGGLES.map((s) => {
                       const isSel = data.social_struggle === s.value;
@@ -968,7 +967,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q4: Content strategy status */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">How would you describe your content strategy?</Label>
+                  <Label className="text-sm font-medium mb-3 block">Do you currently have a content strategy?</Label>
                   <div className="space-y-2">
                     {CONTENT_STRATEGY_STATUS.map((c) => {
                       const isSel = data.content_strategy_status === c.value;
@@ -991,7 +990,7 @@ export default function GrowthAssessmentPage() {
                 {/* Q5: Content types */}
                 <div>
                   <Label className="text-sm font-medium mb-2 block">
-                    What type of content would you like help with? <span className="text-swave-text-muted font-normal">(Select all)</span>
+                    What type of content do you mostly create? <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
                   </Label>
                   <div className="grid grid-cols-2 gap-3">
                     {CONTENT_TYPES.map((t) => {
@@ -1042,7 +1041,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q2: Main goal */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">What's the main goal for your digital build? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">What is the main goal of your website/app? *</Label>
                   <div className="space-y-2">
                     {BUILD_GOALS.map((g) => {
                       const isSel = data.build_goal === g.value;
@@ -1064,7 +1063,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q3: Branding readiness */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">How's your branding? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">Do you already have branding/assets ready? *</Label>
                   <div className="space-y-2">
                     {BRANDING_READINESS.map((b) => {
                       const isSel = data.branding_readiness === b.value;
@@ -1107,6 +1106,38 @@ export default function GrowthAssessmentPage() {
                     })}
                   </div>
                 </div>
+
+                {/* Q5: Timeline */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">How soon do you want this completed?</Label>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {TIMELINE.map((time) => {
+                      const isSelected = data.timeline === time.value;
+                      return (
+                        <motion.button
+                          key={`build-${time.value}`}
+                          onClick={() => updateData('timeline', time.value)}
+                          whileTap={{ scale: 0.98 }}
+                          className={`text-left p-4 rounded-xl border-2 transition-all ${
+                            isSelected
+                              ? 'border-swave-secondary bg-swave-secondary/10'
+                              : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                          }`}
+                          data-testid={`assessment-build-timeline-${time.value}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                              isSelected ? 'border-swave-secondary' : 'border-swave-border'
+                            }`}>
+                              {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium text-sm">{time.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
               </>
             )}
 
@@ -1116,7 +1147,7 @@ export default function GrowthAssessmentPage() {
                 {/* Q1: Manual tasks */}
                 <div>
                   <Label className="text-sm font-medium mb-2 block">
-                    What do you still manage manually? * <span className="text-swave-text-muted font-normal">(Select all)</span>
+                    What are you currently managing manually? * <span className="text-swave-text-muted font-normal">(Select all)</span>
                   </Label>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {OPS_MANUAL_TASKS.map((t) => {
@@ -1141,7 +1172,7 @@ export default function GrowthAssessmentPage() {
                 {/* Q2: Tools used */}
                 <div>
                   <Label className="text-sm font-medium mb-2 block">
-                    What tools do you currently use? <span className="text-swave-text-muted font-normal">(Select all)</span>
+                    What tools are you currently using? <span className="text-swave-text-muted font-normal">(Select all)</span>
                   </Label>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {OPS_TOOLS.map((t) => {
@@ -1164,7 +1195,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q3: Biggest time drain */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">What's your biggest time drain? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">Where are you losing the most time? *</Label>
                   <div className="space-y-2">
                     {OPS_TIME_DRAINS.map((d) => {
                       const isSel = data.ops_time_drain === d.value;
@@ -1186,7 +1217,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q4: Automation status */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">How automated is your business currently?</Label>
+                  <Label className="text-sm font-medium mb-3 block">Do you currently have any automation set up?</Label>
                   <div className="space-y-2">
                     {OPS_AUTOMATION_STATUS.map((a) => {
                       const isSel = data.ops_automation_status === a.value;
@@ -1208,7 +1239,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q5: Desired outcome */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">What outcome matters most to you?</Label>
+                  <Label className="text-sm font-medium mb-3 block">What would success look like for you?</Label>
                   <div className="space-y-2">
                     {OPS_DESIRED_OUTCOMES.map((o) => {
                       const isSel = data.ops_desired_outcome === o.value;
@@ -1247,7 +1278,7 @@ export default function GrowthAssessmentPage() {
                 Your Growth Investment
               </h2>
               <p className="text-swave-text-muted">
-                Help us understand your budget and timeline
+                Help us understand your budget and how you think about investment.
               </p>
             </div>
             
@@ -1319,39 +1350,40 @@ export default function GrowthAssessmentPage() {
               </div>
             </div>
             
-            {/* Timeline */}
-            <div>
-              <Label className="text-sm font-medium mb-3 block">
-                When do you want to get started? *
-              </Label>
-              <div className="grid sm:grid-cols-2 gap-3">
-                {TIMELINE.map((time) => {
-                  const isSelected = data.timeline === time.value;
-                  return (
-                    <motion.button
-                      key={time.value}
-                      onClick={() => updateData('timeline', time.value)}
-                      whileTap={{ scale: 0.98 }}
-                      className={`text-left p-4 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? 'border-swave-secondary bg-swave-secondary/10'
-                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                      }`}
-                      data-testid={`assessment-timeline-${time.value}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                          isSelected ? 'border-swave-secondary' : 'border-swave-border'
-                        }`}>
-                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+            {(lane !== 'build' || !data.timeline) && (
+              <div>
+                <Label className="text-sm font-medium mb-3 block">
+                  When do you want to get started? *
+                </Label>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {TIMELINE.map((time) => {
+                    const isSelected = data.timeline === time.value;
+                    return (
+                      <motion.button
+                        key={time.value}
+                        onClick={() => updateData('timeline', time.value)}
+                        whileTap={{ scale: 0.98 }}
+                        className={`text-left p-4 rounded-xl border-2 transition-all ${
+                          isSelected
+                            ? 'border-swave-secondary bg-swave-secondary/10'
+                            : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                        }`}
+                        data-testid={`assessment-timeline-${time.value}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                            isSelected ? 'border-swave-secondary' : 'border-swave-border'
+                          }`}>
+                            {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                          </div>
+                          <span className="font-medium">{time.label}</span>
                         </div>
-                        <span className="font-medium">{time.label}</span>
-                      </div>
-                    </motion.button>
-                  );
-                })}
+                      </motion.button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
             
             {/* Decision Maker */}
             <div>

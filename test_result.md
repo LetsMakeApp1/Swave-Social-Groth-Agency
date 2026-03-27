@@ -473,7 +473,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "SWAVE frontend alignment pass complete - all requirements verified"
+    - "SWAVE assessment questionnaire UX testing complete - all three lanes verified"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -603,6 +603,8 @@ agent_communication:
       message: "Completed SWAVE frontend alignment pass testing. ALL 6 REQUIREMENTS PASSED: ✅ Strategic assessment result page shows all sections (Current Situation, Main Solution, Also Worth Improving Next, Next Steps) with primary service tag and strategy-call-required badge, ✅ Strategic result CTA treatment correct - Book Strategy Call is primary, Start Now not present, ✅ Quick-win assessment result page shows primary service that can skip call with 'Can start without a call' badge, ✅ Quick-win CTA treatment correct - Start Now is primary with optional book call link, Book Strategy Call not in main CTAs, ✅ Admin leads list shows new fields (primary service, call requirement) for all 50 leads, ✅ Admin lead detail panel shows all new fields correctly (primary intent, primary service tag, call requirement, secondary service tags). No broken selectors, no console errors, no layout overflow. Both test leads (call-required@example.com, quick-win@example.com) verified successfully. Frontend alignment is production-ready."
     - agent: "testing"
       message: "Completed comprehensive SWAVE Assessment Alignment Pass backend verification. ALL 4 MAJOR REQUIREMENTS VERIFIED WITH 100% SUCCESS RATE (14/14 tests): ✅ Rate card classification - all services expose required fields (service_tag, service_type, requires_strategy_call) with 4/4 representative service tags found and correctly mapped, ✅ Strategic assessment result path - assessment a7270f57-7fa5-4dce-8067-7e9fe2d28a6c fully functional with all required fields and working strategy call scheduling, ✅ Quick-win assessment result path - assessment 4da06f59-e26f-4520-afdd-43bdde9519ba working correctly with requires_strategy_call=false and functional lead creation, ✅ Lead admin API visibility - both list and detail endpoints show new assessment fields for all 50 leads. Test leads call-required@example.com and quick-win@example.com verified successfully. The controlled alignment pass is working perfectly: primary solution first, up to two secondary suggestions, selective call requirement, strategic results create lead + strategy call path, quick-win results can skip the call. No regressions detected. Backend is production-ready."
+    - agent: "testing"
+      message: "Completed SWAVE assessment questionnaire UX testing for updated copy/structure. ALL 3 LANES TESTED SUCCESSFULLY: ✅ Social lane - verified heading 'Your Social Media Presence', all 5 updated questions present with correct wording (platforms, posting frequency, biggest struggle, content strategy, content types), successfully submitted and reached results page with Main Solution section, ✅ Build lane - verified heading 'Your Website / App', timeline question 'How soon do you want this completed?' correctly appears in build lane_focus section, successfully submitted and reached results page with Main Solution section, ✅ Operations lane - verified heading 'Your Systems & Workflow', all 5 updated questions present with correct wording (managing manually, tools using, losing time, automation status, success definition), successfully submitted and reached results page with Main Solution section. All three lanes complete the full flow from /start → lane selection → /assessment → questionnaire completion → results page. No broken selectors, no submission blockers, no results page rendering issues. Updated questionnaire wording is visible and working as expected across all lanes."
 
   - task: "SWAVE Assessment Alignment Pass - Backend Verification"
     implemented: true
@@ -615,3 +617,39 @@ agent_communication:
         - working: true
           agent: "testing"
           comment: "✅ COMPREHENSIVE SWAVE ASSESSMENT ALIGNMENT PASS TESTING COMPLETED - 100% SUCCESS RATE (14/14 tests passed). ALL 4 MAJOR REQUIREMENTS VERIFIED: ✅ Rate card classification working perfectly - all services expose service_tag, service_type, requires_strategy_call fields. Found all 4 representative service tags (social_management, content_creation, website_build, brand_strategy) with correct type mappings (strategic/project/quick_win). ✅ Strategic assessment result path fully functional - assessment a7270f57-7fa5-4dce-8067-7e9fe2d28a6c contains all required fields (primary_intent=get_customers, primary_service_tag=social_management, secondary_service_tags, requires_strategy_call=true). Strategy call scheduling working correctly via POST /api/assessment/result/{id}/schedule-call with proper lead creation/update. ✅ Quick-win assessment result path verified - assessment 4da06f59-e26f-4520-afdd-43bdde9519ba has primary_service_tag=brand_strategy with requires_strategy_call=false. Lead creation via POST /api/assessment/result/{id}/create-lead working correctly with all assessment fields properly populated. ✅ Lead admin API visibility confirmed - both GET /api/admin/leads and GET /api/admin/leads/{lead_id} show new assessment fields (primary_intent, primary_service_tag, secondary_service_tags, requires_strategy_call) for all 50 leads. Test leads call-required@example.com and quick-win@example.com verified with correct field values. CONCLUSION: The SWAVE assessment alignment pass is fully functional with no regressions. All controlled alignment changes working as specified - primary solution first, up to two secondary suggestions, selective call requirement, strategic results create lead + strategy call path, quick-win results can skip the call."
+
+  - task: "Assessment Questionnaire UX - Social Lane"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx, frontend/src/pages/BusinessLanePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Social lane assessment questionnaire UX verified successfully. Lane selection at /start works correctly. Updated lane_focus heading 'Your Social Media Presence' displays correctly. All 5 updated social questions verified with correct wording: Q1 'What platforms are you currently active on? *', Q2 'How often are you posting right now? *', Q3 'What's your biggest struggle with social media? *', Q4 'Do you currently have a content strategy?', Q5 'What type of content do you mostly create?'. Full flow tested: /start → select social lane → /assessment → complete all phases (welcome, business, lane_focus, growth, contact) → submit successfully → results page renders with Main Solution section. No broken selectors, no validation blockers, no submission issues. Updated questionnaire copy is visible and working as expected."
+
+  - task: "Assessment Questionnaire UX - Build Lane"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx, frontend/src/pages/BusinessLanePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Build lane assessment questionnaire UX verified successfully. Lane selection at /start works correctly. Updated lane_focus heading 'Your Website / App' displays correctly. Timeline question 'How soon do you want this completed?' correctly appears in the build lane_focus section (not in growth phase). Full flow tested: /start → select build lane → /assessment → complete all phases including timeline selection in lane_focus → submit successfully → results page renders with Main Solution section. Build lane can continue to growth phase and submit successfully. No broken selectors, no validation blockers, no submission issues. Updated questionnaire structure with timeline in lane_focus is working as expected."
+
+  - task: "Assessment Questionnaire UX - Operations Lane"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx, frontend/src/pages/BusinessLanePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Operations lane assessment questionnaire UX verified successfully. Lane selection at /start works correctly. Updated lane_focus heading 'Your Systems & Workflow' displays correctly. All 5 updated operations questions verified with correct wording: Q1 'What are you currently managing manually? *', Q2 'What tools are you currently using?', Q3 'Where are you losing the most time? *', Q4 'Do you currently have any automation set up?', Q5 'What would success look like for you?'. Full flow tested: /start → select operations lane → /assessment → complete all phases (welcome, business, lane_focus, growth, contact) → submit successfully → results page renders with Main Solution section. No broken selectors, no validation blockers, no submission issues. Updated questionnaire copy is visible and working as expected."
