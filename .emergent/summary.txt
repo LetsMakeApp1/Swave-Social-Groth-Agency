@@ -1,172 +1,128 @@
 <analysis>**original_problem_statement:**
-The user is building a SaaS application, SWAVE, aiming for a v1 launch. The core goal is to create a flexible growth platform for marketing services. The development has been phased, starting with a homepage and funnel rearchitecture, moving to a strategy-led conversion engine, centralizing pricing with a Rate Card, and implementing a custom proposal flow.
+The user is building SWAVE, a SaaS growth operating system for marketing services. Currently in the final pre-launch phase, the user requested a comprehensive pre-launch audit, followed by aggressive cleanup of legacy code (dead routes, old onboarding, duplicate call booking). After fixing WhatsApp/Notification bugs and refining the assessment funnel to be more consultative and lane-specific, the user requested the addition of a lightweight LEADS tab in the admin panel to serve as a pre-client conversion CRM layer.
 
-Recent work has focused on significantly enhancing the client acquisition funnel by:
-1.  Adding a Business Lane selection screen () to categorize user intent (, , ) before the assessment.
-2.  Refining the assessment to be consultative by adding  and  questions, improving question wording based on the selected lane, and implementing a  system to improve the relevance of the final service recommendations on the Your Growth Plan page.
-3.  Implementing robust admin controls for client management, including archiving, reactivating, and deleting clients with full data erasure.
-4.  Fixing and enhancing the custom proposal flow to allow admins to create invoices directly from a proposal and for clients to track their proposal statuses.
+**User's preferred language**: English (INSTRUCT next agent to respond in English only)
 
-**User's preferred language**: English
-
-**what currently exists?**
-A comprehensive full-stack SaaS application (React, FastAPI, MongoDB) with a client dashboard and an admin panel. The application supports a full client lifecycle:
-- A multi-step, intelligent public funnel starting with Business Lane selection, followed by a consultative assessment that adapts based on user input.
-- A mandatory strategy call workflow for new clients to activate services, managed by an admin.
-- A dynamic pricing system controlled by an admin-editable Rate Card.
-- A custom proposal system where admins can convert requests into invoices.
-- A client dashboard for tracking services, invoices, and proposals.
-- An admin panel with full CRUD capabilities for clients (including archive/delete), rate card management, and proposal review.
+**what currently exists?** 
+A production-ready full-stack SaaS application (React, FastAPI, MongoDB) featuring a lane-adaptive public assessment funnel, dynamic rate card, custom proposals with file uploads (Object Storage), project tracking, automated billing (Stripe/PayPal), and gamified client dashboard. Dead/legacy code has been aggressively pruned. A robust Twilio WhatsApp + SMS fallback integration handles client notifications.
 
 **Last working item**:
--   **Last item agent was working:** Refining the assessment experience to be more consultative and intelligent. This involved adding two new questions (, ), rewriting existing questions to be lane-aware, and introducing a  mapping system to drive service recommendations on the results page.
--   **Status:** USER VERIFICATION PENDING
--   **Agent Testing Done:** Y
--   **Which testing method agent to use?** NA
--   **User Testing Done:** N
+- **Last item agent was working:** Building the new LEADS tab in the admin panel. The agent had just created  and , registered the backend router, and added Leads to the admin sidebar navigation.
+- **Status:** IN PROGRESS
+- **Agent Testing Done:** N
+- **Which testing method agent to use?** both (Use curl/python for backend APIs, screenshot tool for UI rendering, and  once the full Leads feature is complete).
+- **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: Implement File Upload for Custom Proposals (P0)**
-
-**Issues Detail:**
--   **Issue 1: Implement File Upload for Custom Proposals (P0)**
-    -   **Attempted fixes:** None. This was a missed requirement from the initial Phase 4 prompt.
-    -   **Next debug checklist:**
-        1.  Update the  endpoint to handle , save the file (e.g., to a local directory or using an object storage service), and store the file path/URL in the  collection.
-        2.  Modify the frontend form in  to include a file input field.
-        3.  Update the form's submission handler to use  to include the file in the request.
-        4.  Update the admin  to display a link to download the attachment if it exists.
-    -   **Why fix this issue and what will be achieved with the fix?** Fulfills a key user requirement for the custom proposal flow, allowing potential clients to provide important context (mockups, documents, RFPs) with their request.
-    -   **Status:** NOT STARTED
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** both
-    -   **Blocked on other issue:** None
+None.
 
 **In progress Task List**:
--   None.
+Task 1: Complete LEADS tab implementation (P0)
+- **Where to resume:** Continue building  and . 
+- **What will be achieved with this:** A lightweight, fast-to-scan CRM layer for admins to review incoming leads (from assessments/proposals/forms), view auto-calculated lead scores (0-10 based on budget/timeline/intent), and convert them to clients using existing client activation logic.
+- **Status:** IN PROGRESS
+- **Should Test frontend/backend/both after fix?** both
+- **Blocked on something:** N/A
 
 **Upcoming and Future Tasks**
-*   **Upcoming Tasks:**
-    *   (P0) Implement File Upload for Custom Proposals.
+Upcoming Tasks:
+- (P1) Implement real social listening data integration to replace mocked frontend data.
+- (P1) Enhance the AI Strategies feature with real data generation.
 
-*   **Future Tasks (Post-Launch / v1.1):**
-    *   Implement real social listening to replace mock data.
-    *   Enhance the AI Strategies feature with real data.
-    *   Add an option for clients to delete their own accounts.
-    *   Implement OAuth flows for social media platforms.
-    *   Create and send automated weekly performance reports to clients.
-    *   Add automatic email status updates for upgrade/service requests.
+Future Tasks (Post-Launch / v1.1):
+- (P2) Add an option for clients to delete their own accounts.
+- (P2) Implement OAuth flows for social media platforms.
+- (P2) Create and send automated weekly performance reports to clients.
+- (P2) Add automatic email status updates for upgrade/service requests.
+- (P2) Refactor large components (, ) into smaller sub-components.
 
 **Completed work in this session**
-- **Assessment Funnel Enhancement (Lanes):** Implemented a  page for Business Lane selection and adapted the assessment questions and results page to reflect the chosen lane (, , ).
-- **Consultative Assessment Refinements:** Added  and  questions to the assessment, improved question wording, and implemented a  system to improve service recommendations.
-- **Client Management (Archive/Delete):** Added functionality for admins to archive, reactivate, and permanently delete clients and all their associated data.
-- **Proposal Flow Fixes:**
-    - Fixed the Convert to Invoice workflow, allowing admins to create an invoice directly within the proposal modal.
-    - Added a My Proposals tracking section to the client dashboard.
-- **PayPal Credentials Integration:** Added user-provided PayPal API keys to the backend  file.
-- **Proposal Flow E2E Verification:** Completed and verified the end-to-end custom proposal flow, from submission to admin review.
+- Final Pre-Launch Audit & Cleanup (DONE): Removed 1,700+ lines of dead frontend code (, , ), removed legacy  router, consolidated all call scheduling to , and removed legacy .
+- Twilio WhatsApp/Notification Fix (DONE): Fixed template rendering errors (KeyError for missing vars), fixed Twilio Auth Token length, added SMS fallback, and added actionable UI error messages for Twilio setup issues.
+- Assessment Funnel Refinement (DONE): Streamlined the public funnel to 5 steps (), added lane-specific deep dive questions, and added an  multi-select field. 
+- Assessment Results Update (DONE): Added a new What You May Also Want to Improve section powered by the new  mapping (). 
 
 **Earlier issues found/mentioned but not fixed**
--   **Issue 1: Implement File Upload for Custom Proposals**
-    -   **Debug checklist:** See All Pending/In progress Issue list for details.
-    -   **Why to solve this issue and what will be achieved with this?** It's a required feature for the proposal system to allow clients to submit supporting documents.
-    -   **Should Test frontend/backend/both after fix:** both
-    -   **Is recurring issue?** N
+- Issue 1: Twilio messages log as failed in the admin UI.
+  - Debug checklist: None required in code.
+  - Why to solve this issue and what will be achieved with this: The failures are due to the user's specific Twilio account lacking WhatsApp Sender approval and SMS geo-permissions for their region (+1758). Code handles and reports this gracefully now.
+  - Should Test frontend/backend/both after fix: NA
+  - Is recurring issue? N
 
 **Known issue recurrence from previous fork**
--   None.
+- Issue recurrence in previous fork: None.
+- Recurrence count: 0
+- Status: RESOLVED
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Lane-Based Context Layer:** A pre-assessment selection () that categorizes user intent and passes a  parameter (social, build, operations) through the entire funnel to adapt content and results.
--   **Consultative Assessment Flow:** The assessment now captures  and  and uses this, along with other answers, to generate . These tags, combined with the , are used to dynamically prioritize service recommendations on the results page.
--   **Soft Deletes vs. Hard Deletes:** The admin client management now supports both archiving () for temporary removal and permanent deletion, which cascades to erase all related data across multiple collections (, , , etc.).
--   **Dynamic Configuration (Rate Card):** Pricing is controlled by a central API () managed by the admin.
--   **State-Gated Activation:** Service activation for new clients is gated by a  flag and a manual admin approval step.
+- **Lightweight CRM Logic**: The new Leads tab must rely on existing  collection data populated by assessments. Avoid building complex CRM pipelines—focus on fast display, simple 0-10 scoring rules (no AI), and a Convert to Client button reusing existing activation functions.
+- **Twilio SMS Fallback**: WhatsApp endpoint catches Twilio 400 errors (like unapproved channels) and automatically attempts delivery via standard SMS.
+- **Lane-Adaptive Content**: The public assessment dynamically alters questions based on the user's initial Lane choice (Social, Build, Operations).
 
 **key DB schema**
--   **:** Added  (default: false).
--   **:** Added , , , .
--   **:** Added , .
--   ** (new):** Stores custom proposal requests.
+-  / : Added  (list of strings).
+- : Core profile data.
+-  / : Merged concept for calendar events.
 
 **changes in tech stack**
--   None.
+- No major stack changes. Twilio configuration improved.
 
 **All files of reference**
-*    (Core logic for the new consultative assessment)
-*    (Displays lane- and tag-driven service recommendations)
-*    (New pre-assessment step)
-*    (Handles submission of new assessment fields)
-*    (Frontend for archive/delete/reactivate)
-*    (Backend logic for archive/delete/reactivate)
-*    (New inline invoice creation modal)
-*    (Client-side proposal tracking)
+-  (New backend logic for Leads feature - WIP)
+-  (New frontend UI for Leads feature - WIP)
+-  (Refined assessment funnel)
+-  (Updated results UI)
+-  (Fixed Twilio logic)
+-  (Consolidated booking logic)
 
 **Areas that need refactoring**:
--   The  component is large and manages multiple distinct tabs. It should be broken down into smaller components.
--   The modal for  is triggered from multiple pages. This logic could be centralized using a React Context or a global state manager to reduce code duplication.
+-  and  are very large and should be broken down in future phases.
 
 **key api endpoints**
-*   ****: Submits assessment data. Updated to accept , , , and .
-*   ****: Archives a client.
-*   ****: Reactivates an archived client.
-*   ****: Permanently deletes a client and all their associated data.
-*   ****: Retrieves all proposals submitted by a specific client email.
+-  (Needs update to support new filtering/scoring)
+-  (Handles new lane logic)
+-  &  (Handles robust templating and fallback)
 
 **Critical Info for New Agent**
-*   The immediate priority is to implement the **File Upload for Custom Proposals**, as it's the last remaining feature for the v1 proposal system.
-*   The assessment funnel has been significantly changed. Do not modify the scoring logic, but be aware that the frontend experience is now highly dynamic based on , , , and . All these new fields are now stored in .
-*   The admin's client deletion endpoint is now destructive and removes all related data. Be cautious when testing.
+- **LEADS FEATURE RULES**: Do *not* build a full CRM (no tasks, pipelines, email sequencers). Only implement a fast, filterable table/card view, a static 0-10 lead score rule system (document the formula clearly), and a Convert to Client button that utilizes the *existing* client creation flows (e.g., from ).
+- **Data Cleanup**: The  router and frontend  files are completely deleted. Do not attempt to route users there. Use  and .
+- **Integrations**: Twilio is currently functional but failing on delivery explicitly due to the user's Twilio dashboard configuration. Do not attempt to fix the backend code for Twilio delivery errors returning  or . 
 
 **documents and test reports created in this job**
-*   
-*   
-*   
-*   
-*   
+- 
+-  (Pre-launch Cleanup tests - 100% Pass)
+-  (Assessment Refinement tests - 100% Pass)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Requested refining the assessment to be more consultative, adding  and  questions and . (COMPLETED)
-2.  **User:** Requested adding a Business Lane selection screen before the assessment to categorize users. (COMPLETED)
-3.  **User:** Requested client deletion and archiving functionality for the admin panel. (COMPLETED)
-4.  **User:** Reported a bug where converting a proposal to an invoice didn't work and clients couldn't track proposals. (COMPLETED)
-5.  **User:** Provided PayPal API keys for integration. (COMPLETED)
-6.  **Agent:** Finished implementing the initial Custom Proposal Flow.
-7.  **User:**  (Initial request for this feature, which is now complete minus file uploads).
-8.  **User:**  (Completed in a previous session).
-9.  **User:**  (Completed in a previous session).
-10. **User:**  (Completed in a previous session).
+1. **User:** Requested a new LEADS tab in the admin panel with a summary bar, scoring system, and conversion functionality. (IN PROGRESS)
+2. **User:** Requested refinement of the assessment funnel to be lane-specific and asked for a new What else would you like help with? section. (COMPLETED)
+3. **User:** Provided proper Twilio Auth Token and sender number. (COMPLETED)
+4. **User:** Reported bug: WhatsApp messages and notifications failing with UI screenshots. (COMPLETED)
+5. **User:** Approved pre-launch audit and ordered execution of aggressive code cleanup (removing legacy routes, old onboarding, dead files). (COMPLETED)
+6. **User:** Requested a final pre-launch systemic audit (No code changes). (COMPLETED)
 
 **Project Health Check:**
-*   **Broken:**
-    *   None.
-*   **Mocked:**
-    *   Social Listening Data
-    *   AI Strategies Data
+- **Broken:** None
+- **Mocked:** Social Listening data, AI Content strategies.
 
 **3rd Party Integrations**
-*   **Backblaze B2:** (Database Backups via )
-*   **Stripe:** (Payments, Test Mode)
-*   **PayPal:** (Payments, Sandbox Mode)
-*   **Resend:** (Email)
-*   **Twilio:** (WhatsApp)
-*   **OpenAI GPT-5.2:** (Text Generation, uses **Emergent LLM Key**)
-*   **APScheduler:** (Background Tasks)
-*    (Rate Limiting)
+- Twilio (SMS/WhatsApp) — requires User API Key
+- Emergent Integrations (Object Storage)
+- Resend (Email)
+- Stripe / PayPal (Payments)
+- OpenAI GPT-5.2 — uses Emergent LLM Key
 
 **Testing status**
--   **Testing agent used after significant changes:** YES (used after every major feature implementation in this session).
--   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** []
--   **Known regressions:** None.
+- Testing agent used after significant changes: YES (, )
+- Troubleshoot agent used after agent stuck in loop: NO
+- Test files created: []
+- Known regressions: None
 
 **Credentials to test flow:**
-*   **Admin User:**  / 
-*   **Client User:**  / 
+- Admin:  / 
 
 **What agent forgot to execute**
--   The agent did not implement the **file upload functionality** for the custom proposal form, which was part of the user's  request. This is the highest priority pending task.</analysis>
+The agent halted mid-implementation of the Leads tab feature. Next agent must pick up building  and  immediately.</analysis>

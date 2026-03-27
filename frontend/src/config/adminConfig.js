@@ -3,12 +3,13 @@
 
 import {
   LayoutDashboard, Users, FileText, Megaphone, CheckSquare,
-  BarChart3, CreditCard, Zap, UserCog, Settings, Inbox, MessageSquare, FileEdit
+  BarChart3, CreditCard, Zap, UserCog, Settings, Inbox, MessageSquare, FileEdit, UserPlus
 } from 'lucide-react';
 
 // New Sidebar Navigation (as per spec)
 export const sidebarItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'leads', label: 'Leads', icon: UserPlus },
   { id: 'clients', label: 'Clients', icon: Users },
   { id: 'content', label: 'Content', icon: FileText },
   { id: 'campaigns', label: 'Campaigns', icon: Megaphone },

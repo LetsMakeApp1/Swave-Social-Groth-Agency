@@ -22,3 +22,4 @@ export { ClientProfileSection } from './ClientProfileSection';
 export { CampaignNotificationBell, CampaignNotificationsPanel } from './CampaignNotifications';
 export { default as RequestsSection } from './RequestsSection';
 export { ProposalsSection } from './ProposalsSection';
+export { default as LeadsSection } from './LeadsSection';

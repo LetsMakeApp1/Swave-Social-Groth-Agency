@@ -42,7 +42,8 @@ import {
   CampaignsSection,
   AutomationsSection,
   RequestsSection,
-  ProposalsSection
+  ProposalsSection,
+  LeadsSection
 } from '../components/admin';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
@@ -268,7 +269,7 @@ export default function AdminDashboard() {
         title: `${newLeads.length} New Lead${newLeads.length > 1 ? 's' : ''} Today`,
         message: newLeads[0]?.business_name || 'Potential new clients',
         time: 'Today',
-        action: { tab: 'clients', label: 'View leads' }
+        action: { tab: 'leads', label: 'View leads' }
       });
     }
     
@@ -1345,6 +1346,9 @@ export default function AdminDashboard() {
               loadClientDetails={loadClientDetails}
             />
           )}
+
+          {/* Leads Tab */}
+          {activeTab === 'leads' && <LeadsSection />}
 
           {/* Clients Tab */}
           {activeTab === 'clients' && (

@@ -27,6 +27,7 @@ from fastapi.responses import JSONResponse
 
 # Import modular routers
 from routes.reviews import router as reviews_router
+from routes.leads import router as leads_router
 from routes.auth import router as auth_router
 from routes.payments import router as payments_router
 from routes.client import router as client_router
@@ -244,6 +245,7 @@ api_router = APIRouter(prefix="/api")
 
 # Include modular routers
 api_router.include_router(reviews_router)
+api_router.include_router(leads_router)
 api_router.include_router(auth_router)
 api_router.include_router(payments_router)
 api_router.include_router(client_router)
