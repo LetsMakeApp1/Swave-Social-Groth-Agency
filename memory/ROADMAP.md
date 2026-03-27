@@ -7,6 +7,7 @@
 - Replace mocked social listening data with real integration
 - Enhance AI Strategies with real data generation
 - Add lightweight saved pipeline views such as `Hot This Week`, `Needs Follow-up`, and `Proposal Sent`
+- Continue compacting oversized client modules so all client tabs match the upgraded premium shell
 
 ## P2
 - Let clients delete their own accounts

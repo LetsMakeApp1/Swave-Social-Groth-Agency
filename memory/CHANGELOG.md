@@ -2,6 +2,21 @@
 
 ## 2026-03-27
 
+### Recurring Invoice Contracts
+- Added recurring contract metadata support across invoices: `contract_start_date`, `contract_duration_months`, `contract_end_date`, package default months, admin override tracking, and computed contract status/warnings.
+- Updated admin invoice creation/edit flows plus client billing/history to show contract periods clearly.
+- Kept recurring invoice generation active after expiry while surfacing explicit expired-contract warnings.
+
+### Client Shell + Growth Hub Refresh
+- Reworked the full client dashboard shell so the sidebar stays inside the viewport and footer actions remain visible.
+- Tightened the Growth Hub layout, reduced excessive spacing, and removed **Growth Tips** plus **Best Times to Post**.
+- Brought the client shell visually closer to the admin shell for a more premium and consistent feel.
+
+### Verification
+- `/app/test_reports/iteration_63.json`: recurring invoice contract feature passed.
+- `/app/test_reports/iteration_64.json`: client shell and Growth Hub refinement passed.
+- Specialist frontend/backend verification also passed for both changes.
+
 ### Client Dashboard Login Crash Fix
 - Fixed a frontend runtime crash in `/app/frontend/src/pages/ClientDashboard.jsx` by restoring the missing `onboardingStatus` state initialization.
 - Reproduced the client login flow, confirmed `/app/dashboard` renders correctly, and verified backend auth was not the source of the issue.

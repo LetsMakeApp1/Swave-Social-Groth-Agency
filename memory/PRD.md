@@ -43,6 +43,8 @@ Give SWAVE operators one system to:
 - WhatsApp notifications stabilized with SMS fallback
 - **Leads admin tab completed and tested**
 - **Leads pipeline upgraded to a professional 6-stage flow with lightweight automation**
+- **Recurring invoice contracts implemented with duration/end-date handling and expired-contract warnings**
+- **Client dashboard shell refined to a tighter premium layout matching the admin experience more closely**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -80,6 +82,8 @@ Score bands:
 - Added admin Leads tab with backend enrichment, scoring, filters, detail view, and conversion flow
 - Refined Leads into a professional SWAVE pipeline: New, Contacted, Qualified, Proposal Sent, Converted, Lost
 - Added lost-reason enforcement, pipeline history tracking, converted de-emphasis, and invoice-triggered proposal stage automation
+- Added recurring invoice contract metadata: contract start, duration months, contract end, package defaults, admin override, and expired-contract warnings across admin/client billing views
+- Tightened the full client dashboard shell, kept sidebar footer actions in view, removed Growth Tips / Best Times to Post, and reduced excess spacing in Growth Hub
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -96,6 +100,8 @@ Score bands:
 - Iteration 61: leads feature passed (backend + frontend)
 - Iteration 62: leads pipeline refinement passed (backend + frontend)
 - 2026-03-27 hotfix: client dashboard login crash (`onboardingStatus` undefined) fixed and manually re-verified
+- Iteration 63: recurring invoice contract implementation passed (backend + frontend)
+- Iteration 64: client shell + Growth Hub refinement passed (frontend)
 
 ## Known Mocked Areas
 - Social listening data
