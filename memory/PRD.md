@@ -51,6 +51,7 @@ Give SWAVE operators one system to:
 - **Assessment questionnaire copy and lane-focus UX refreshed without changing backend contracts, scoring, or submission structure**
 - **System flow documentation refreshed so questionnaire wording and timeline behavior match the live form again**
 - **System flow documentation also now reflects the live results-page language: Main Solution, Also Worth Improving Next, and selective CTA paths**
+- **Build-related recommendations now always force strategy-call classification, while social/operations behavior remains unchanged**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -99,6 +100,7 @@ Score bands:
 - Moved the build-lane timeline question earlier in the UX (same `timeline` field) while keeping compatibility with existing validation and payloads
 - Updated `/app/memory/system_flow_documentation.md` to reflect the refreshed questionnaire wording, field-label mappings, build timeline behavior, and current questionnaire-related limitations
 - Completed a final documentation pass aligning the architecture doc with the live results-page / CTA wording and the updated end-to-end lead paths
+- Tightened service classification so build-lane `brand_strategy` now behaves like other build services (`website_build`, `app_development`) and requires a strategy call before direct onboarding
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -134,6 +136,7 @@ Score bands:
 - 2026-03-27: backend tester verified rate-card classification, strategic lead→call flow, quick-win lead creation path, and admin lead API visibility
 - 2026-03-27: questionnaire UX refresh verified across social, build, and operations lanes; all three complete `/start → assessment → results` successfully
 - 2026-03-27: backend verification confirmed questionnaire copy changes did not alter API contracts, scoring inputs, `service_tags`, or `primary_service_tag` behavior
+- 2026-03-27: targeted classification update verified — build-lane `brand_strategy` now requires a call, while social-lane `brand_strategy` remains no-call
 
 ## Known Mocked Areas
 - Social listening data
