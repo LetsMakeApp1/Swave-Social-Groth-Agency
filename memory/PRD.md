@@ -47,6 +47,7 @@ Give SWAVE operators one system to:
 - **Client dashboard shell refined to a tighter premium layout matching the admin experience more closely**
 - **Full system flow documentation generated for the current Questionnaire → Lead → Client journey**
 - **Client Billing, Content Hub, Calendar view, and My Services now match the compact premium dashboard treatment**
+- **Assessment recommendations now resolve to one primary service, up to two secondary suggestions, and a selective strategy-call requirement**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -88,6 +89,9 @@ Score bands:
 - Tightened the full client dashboard shell, kept sidebar footer actions in view, removed Growth Tips / Best Times to Post, and reduced excess spacing in Growth Hub
 - Added `/app/memory/system_flow_documentation.md` documenting the exact current Questionnaire → Results → Recommendations → Rate Card → Leads → Calls → Clients flow
 - Applied compact premium UI polish to client Billing, Content Hub header/calendar surfaces, and My Services cards for denser, more consistent presentation
+- Added rate-card-driven service classification metadata (`service_tag`, `service_type`, `requires_strategy_call`) and assessment priority logic for `primary_service_tag` + `secondary_service_tags`
+- Updated results page CTA behavior so strategic services route into the strategy-call path while quick-win/project services can proceed with Start Now / Request Proposal without forcing a call
+- Extended lead records and admin lead views with `primary_intent`, `primary_service_tag`, `secondary_service_tags`, and `requires_strategy_call`
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -96,6 +100,7 @@ Score bands:
 - `/app/backend/routes/whatsapp.py`
 - `/app/backend/routes/proposals.py`
 - `/app/backend/routes/rate_card.py`
+- `/app/frontend/src/pages/AssessmentResultsPage.jsx`
 - `/app/frontend/src/components/admin/LeadsSection.jsx`
 - `/app/frontend/src/components/client/BillingSection.jsx`
 - `/app/frontend/src/components/client/ContentCalendar.jsx`
@@ -117,6 +122,8 @@ Score bands:
 - 2026-03-27: manual frontend smoke test passed for client login → My Services → Content Hub calendar → Billing using `testclient@swave.com`
 - 2026-03-27: backend verification passed for client dashboard APIs, seeded projects, and seeded invoices via `deep_testing_backend_v2`
 - 2026-03-27: user chose to skip the extra dedicated frontend testing pass after smoke verification
+- 2026-03-27: assessment alignment pass verified by frontend tester on strategic vs quick-win result pages and admin leads visibility
+- 2026-03-27: backend tester verified rate-card classification, strategic lead→call flow, quick-win lead creation path, and admin lead API visibility
 
 ## Known Mocked Areas
 - Social listening data
@@ -125,6 +132,7 @@ Score bands:
 ## Next Build Priorities
 - **P1:** Replace mocked social listening with real integration
 - **P1:** Improve AI strategies with real data generation
+- **P1:** Keep `/app/memory/system_flow_documentation.md` in sync with the new primary/secondary recommendation and selective call rules
 - **P2:** Add client self-delete account option
 - **P2:** Implement OAuth flows for social media platforms
 - **P2:** Create and send automated weekly performance reports
