@@ -394,14 +394,86 @@ frontend:
           agent: "testing"
           comment: "⚠ Could not test converted leads de-emphasis as there are currently 0 converted leads in the system. Code review shows converted leads have opacity-70 class applied for visual de-emphasis, and display 'Already converted — kept here for pipeline visibility' message. Implementation appears correct but needs testing with actual converted leads data."
 
+  - task: "Assessment Results - Strategic Result Page Layout"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Strategic assessment result page (a7270f57-7fa5-4dce-8067-7e9fe2d28a6c) verified. All required sections present: Current Situation, Main Solution, Also Worth Improving Next, Next Steps. Primary service tag badge shows 'Social Media Management'. Call requirement badge shows 'Strategy call required'. Layout is clean with no broken cards or overflow issues."
+
+  - task: "Assessment Results - Strategic CTA Treatment"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Strategic result CTA treatment verified. 'Book Strategy Call' is the primary CTA with 'Primary' badge and primary styling (border-2 border-swave-cta). 'Start Now' button is NOT present (correct for strategic result). Header CTA also shows 'Book Strategy Call'. CTA logic correctly matches strategic service requirement."
+
+  - task: "Assessment Results - Quick-Win Result Page Layout"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Quick-win assessment result page (4da06f59-e26f-4520-afdd-43bdde9519ba) verified. Main Solution section shows primary service that can skip the call. Call requirement badge shows 'Can start without a call'. All sections render correctly with no layout issues."
+
+  - task: "Assessment Results - Quick-Win CTA Treatment"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Quick-win result CTA treatment verified. 'Start Now' is the primary CTA with 'Primary' badge and green styling (border-2 border-green-500/40). 'Book Strategy Call' is NOT in main CTAs (correct). Optional book call link present at bottom: 'Prefer to talk first? Book a strategy call'. Header CTA shows 'Start Now'. CTA logic correctly allows starting without forcing a call."
+
+  - task: "Admin Leads - New Fields in List View"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/LeadsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Admin leads list view verified. All 50 leads show new fields in columns: Primary Service (showing service tags like 'social management', 'brand strategy'), Call Requirement (showing 'Yes' or 'Skip'). Columns are properly aligned and visible. Test leads found: call-required@example.com (shows 'Yes' for call), quick-win@example.com (shows 'Skip' for call)."
+
+  - task: "Admin Leads - Detail Panel New Fields"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/LeadsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Admin lead detail panel verified for both test leads. call-required@example.com shows: Primary intent 'get customers', Primary service tag 'social management', Call requirement 'Call required', 2 secondary service tags (Next: Content Creation, Next: Conversion Optimization). quick-win@example.com shows: Primary intent 'build brand', Primary service tag 'brand strategy', Call requirement 'Call optional'. All new fields display correctly with proper test-ids and styling."
+
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 2
+  test_sequence: 3
 
 test_plan:
   current_focus:
-    - "Client shell UI verification complete - all requirements passed"
+    - "SWAVE frontend alignment pass complete - all requirements verified"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -527,3 +599,5 @@ agent_communication:
 
     - agent: "testing"
       message: "Completed comprehensive client dashboard backend verification for the SWAVE client dashboard polish testing. ALL BACKEND APIS WORKING PERFECTLY: ✅ Client authentication with testclient@swave.com/client123 successful, ✅ User has correct seeded test state (onboarding_complete=true, subscription_status=active, organization_status=active), ✅ Found 2 seeded projects as expected: Website Growth (in_progress, design, 45%) and Automation Setup (pending, discovery, 10%), ✅ Found 2 seeded invoices as expected: Growth Retainer - April (pending recurring invoice, EC$350) and Starter Setup Deposit (paid, EC$150), ✅ All client dashboard supporting APIs (profile, content, usage, onboarding) working correctly. Backend is fully ready to support the client dashboard frontend testing. The seeded test state matches exactly what was described in the review request."
+    - agent: "testing"
+      message: "Completed SWAVE frontend alignment pass testing. ALL 6 REQUIREMENTS PASSED: ✅ Strategic assessment result page shows all sections (Current Situation, Main Solution, Also Worth Improving Next, Next Steps) with primary service tag and strategy-call-required badge, ✅ Strategic result CTA treatment correct - Book Strategy Call is primary, Start Now not present, ✅ Quick-win assessment result page shows primary service that can skip call with 'Can start without a call' badge, ✅ Quick-win CTA treatment correct - Start Now is primary with optional book call link, Book Strategy Call not in main CTAs, ✅ Admin leads list shows new fields (primary service, call requirement) for all 50 leads, ✅ Admin lead detail panel shows all new fields correctly (primary intent, primary service tag, call requirement, secondary service tags). No broken selectors, no console errors, no layout overflow. Both test leads (call-required@example.com, quick-win@example.com) verified successfully. Frontend alignment is production-ready."

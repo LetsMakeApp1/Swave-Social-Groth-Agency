@@ -22,6 +22,9 @@ class ServiceItem(BaseModel):
     name: str
     description: str
     category: str  # "social_management", "content", "development", "advertising", "branding"
+    service_tag: Optional[str] = None
+    service_type: Optional[str] = "strategic"  # strategic | project | quick_win
+    requires_strategy_call: bool = True
     setup_cost: float = 0
     monthly_cost: float = 0
     is_one_time: bool = False
@@ -70,6 +73,9 @@ DEFAULT_SERVICES = [
         "name": "Social Media Management",
         "description": "Consistent content & engagement across platforms",
         "category": "social_management",
+        "service_tag": "social_management",
+        "service_type": "strategic",
+        "requires_strategy_call": True,
         "setup_cost": 0,
         "monthly_cost": 150,
         "is_one_time": False,
@@ -88,6 +94,9 @@ DEFAULT_SERVICES = [
         "name": "Content Creation",
         "description": "Professional photos, videos & graphics",
         "category": "content",
+        "service_tag": "content_creation",
+        "service_type": "project",
+        "requires_strategy_call": False,
         "setup_cost": 0,
         "monthly_cost": 100,
         "is_one_time": False,
@@ -105,6 +114,9 @@ DEFAULT_SERVICES = [
         "name": "Website - Rapid Launch",
         "description": "Up to 5 pages, mobile-first design",
         "category": "development",
+        "service_tag": "website_build",
+        "service_type": "project",
+        "requires_strategy_call": True,
         "setup_cost": 1000,
         "monthly_cost": 0,
         "is_one_time": True,
@@ -122,6 +134,9 @@ DEFAULT_SERVICES = [
         "name": "Website - Growth",
         "description": "Up to 10 pages with lead capture",
         "category": "development",
+        "service_tag": "website_build",
+        "service_type": "strategic",
+        "requires_strategy_call": True,
         "setup_cost": 1500,
         "monthly_cost": 0,
         "is_one_time": True,
@@ -139,6 +154,9 @@ DEFAULT_SERVICES = [
         "name": "Website - Premium",
         "description": "15+ pages, custom brand UI/UX",
         "category": "development",
+        "service_tag": "website_build",
+        "service_type": "strategic",
+        "requires_strategy_call": True,
         "setup_cost": 3000,
         "monthly_cost": 0,
         "is_one_time": True,
@@ -156,6 +174,9 @@ DEFAULT_SERVICES = [
         "name": "Mobile App - Lite",
         "description": "Booking + push notifications",
         "category": "development",
+        "service_tag": "app_development",
+        "service_type": "project",
+        "requires_strategy_call": True,
         "setup_cost": 500,
         "monthly_cost": 200,
         "is_one_time": False,
@@ -172,6 +193,9 @@ DEFAULT_SERVICES = [
         "name": "Mobile App - Growth",
         "description": "Full-featured with loyalty program",
         "category": "development",
+        "service_tag": "app_development",
+        "service_type": "strategic",
+        "requires_strategy_call": True,
         "setup_cost": 1000,
         "monthly_cost": 350,
         "is_one_time": False,
@@ -189,6 +213,9 @@ DEFAULT_SERVICES = [
         "name": "Paid Advertising - Setup",
         "description": "Campaign strategy & creative",
         "category": "advertising",
+        "service_tag": "paid_advertising",
+        "service_type": "strategic",
+        "requires_strategy_call": True,
         "setup_cost": 150,
         "monthly_cost": 0,
         "is_one_time": True,
@@ -205,6 +232,9 @@ DEFAULT_SERVICES = [
         "name": "Paid Advertising - Management",
         "description": "Ongoing optimization & reporting",
         "category": "advertising",
+        "service_tag": "paid_advertising",
+        "service_type": "strategic",
+        "requires_strategy_call": True,
         "setup_cost": 0,
         "monthly_cost": 100,
         "is_one_time": False,
@@ -221,6 +251,9 @@ DEFAULT_SERVICES = [
         "name": "Logo Design",
         "description": "Logo + variations",
         "category": "branding",
+        "service_tag": "brand_strategy",
+        "service_type": "quick_win",
+        "requires_strategy_call": False,
         "setup_cost": 150,
         "monthly_cost": 0,
         "is_one_time": True,
@@ -237,6 +270,9 @@ DEFAULT_SERVICES = [
         "name": "Brand Identity Package",
         "description": "Complete brand kit",
         "category": "branding",
+        "service_tag": "brand_strategy",
+        "service_type": "strategic",
+        "requires_strategy_call": True,
         "setup_cost": 500,
         "monthly_cost": 0,
         "is_one_time": True,
@@ -255,6 +291,9 @@ DEFAULT_SERVICES = [
         "name": "Video Reels Package",
         "description": "4 videos/month",
         "category": "content",
+        "service_tag": "content_creation",
+        "service_type": "project",
+        "requires_strategy_call": False,
         "setup_cost": 0,
         "monthly_cost": 100,
         "is_one_time": False,
@@ -271,6 +310,9 @@ DEFAULT_SERVICES = [
         "name": "Advanced Analytics",
         "description": "Deep dive reports + competitor tracking",
         "category": "analytics",
+        "service_tag": "conversion_optimization",
+        "service_type": "strategic",
+        "requires_strategy_call": True,
         "setup_cost": 0,
         "monthly_cost": 75,
         "is_one_time": False,
@@ -287,6 +329,9 @@ DEFAULT_SERVICES = [
         "name": "Strategy Session",
         "description": "1-hour consultation",
         "category": "consulting",
+        "service_tag": "strategy_session",
+        "service_type": "strategic",
+        "requires_strategy_call": True,
         "setup_cost": 75,
         "monthly_cost": 0,
         "is_one_time": True,
@@ -404,6 +449,63 @@ DEFAULT_UPGRADE_PRICING = {
     }
 }
 
+SERVICE_METADATA_DEFAULTS = {
+    "social_starter": {"service_tag": "social_management", "service_type": "strategic", "requires_strategy_call": True},
+    "social_growth": {"service_tag": "social_management", "service_type": "strategic", "requires_strategy_call": True},
+    "social_premium": {"service_tag": "social_management", "service_type": "strategic", "requires_strategy_call": True},
+    "social_management": {"service_tag": "social_management", "service_type": "strategic", "requires_strategy_call": True},
+    "content_creation": {"service_tag": "content_creation", "service_type": "project", "requires_strategy_call": False},
+    "video_reels": {"service_tag": "content_creation", "service_type": "project", "requires_strategy_call": False},
+    "website_rapid": {"service_tag": "website_build", "service_type": "project", "requires_strategy_call": True},
+    "website_growth": {"service_tag": "website_build", "service_type": "strategic", "requires_strategy_call": True},
+    "website_premium": {"service_tag": "website_build", "service_type": "strategic", "requires_strategy_call": True},
+    "landing_page": {"service_tag": "conversion_optimization", "service_type": "project", "requires_strategy_call": True},
+    "app_lite": {"service_tag": "app_development", "service_type": "project", "requires_strategy_call": True},
+    "app_growth": {"service_tag": "app_development", "service_type": "strategic", "requires_strategy_call": True},
+    "paid_ads_setup": {"service_tag": "paid_advertising", "service_type": "strategic", "requires_strategy_call": True},
+    "paid_ads_management": {"service_tag": "paid_advertising", "service_type": "strategic", "requires_strategy_call": True},
+    "brand_logo": {"service_tag": "brand_strategy", "service_type": "quick_win", "requires_strategy_call": False},
+    "brand_full": {"service_tag": "brand_strategy", "service_type": "strategic", "requires_strategy_call": True},
+    "ops_automation": {"service_tag": "automation_setup", "service_type": "strategic", "requires_strategy_call": True},
+    "ops_admin_support": {"service_tag": "automation_setup", "service_type": "project", "requires_strategy_call": True},
+    "ops_process_cleanup": {"service_tag": "automation_setup", "service_type": "project", "requires_strategy_call": True},
+    "analytics_advanced": {"service_tag": "conversion_optimization", "service_type": "strategic", "requires_strategy_call": True},
+    "strategy_session": {"service_tag": "strategy_session", "service_type": "strategic", "requires_strategy_call": True},
+}
+
+
+def normalize_service_metadata(service: Dict[str, Any]) -> Dict[str, Any]:
+    defaults = SERVICE_METADATA_DEFAULTS.get(service.get("id"), {})
+    normalized = {**service}
+    normalized["service_tag"] = normalized.get("service_tag") or defaults.get("service_tag") or normalized.get("category") or normalized.get("id")
+    normalized["service_type"] = normalized.get("service_type") or defaults.get("service_type") or ("project" if normalized.get("is_one_time") else "strategic")
+    normalized["requires_strategy_call"] = normalized.get("requires_strategy_call") if normalized.get("requires_strategy_call") is not None else defaults.get("requires_strategy_call", True)
+    return normalized
+
+
+def normalize_rate_card_document(rate_card: Dict[str, Any]) -> Dict[str, Any]:
+    if not rate_card:
+        rate_card = {
+            "services": DEFAULT_SERVICES,
+            "tiers": DEFAULT_TIERS,
+            "upgrade_pricing": DEFAULT_UPGRADE_PRICING,
+            "currency": "XCD",
+        }
+    services = [normalize_service_metadata(service) for service in rate_card.get("services", DEFAULT_SERVICES)]
+    return {
+        **rate_card,
+        "services": services,
+        "tiers": rate_card.get("tiers", DEFAULT_TIERS),
+        "upgrade_pricing": rate_card.get("upgrade_pricing", DEFAULT_UPGRADE_PRICING),
+        "currency": rate_card.get("currency", "XCD"),
+    }
+
+
+async def get_normalized_rate_card() -> Dict[str, Any]:
+    await ensure_rate_card_exists()
+    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
+    return normalize_rate_card_document(rate_card)
+
 
 # ============== INITIALIZATION ==============
 
@@ -432,28 +534,13 @@ async def ensure_rate_card_exists():
 @router.get("/")
 async def get_rate_card():
     """Get the current rate card configuration - PUBLIC endpoint for pricing pages"""
-    await ensure_rate_card_exists()
-    
-    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
-    if not rate_card:
-        # Return defaults if not found
-        return {
-            "services": DEFAULT_SERVICES,
-            "tiers": DEFAULT_TIERS,
-            "upgrade_pricing": DEFAULT_UPGRADE_PRICING,
-            "currency": "XCD"
-        }
-    
-    return rate_card
+    return await get_normalized_rate_card()
 
 
 @router.get("/services")
 async def get_services():
     """Get all active services"""
-    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
-    if not rate_card:
-        return {"services": DEFAULT_SERVICES}
-    
+    rate_card = await get_normalized_rate_card()
     services = rate_card.get("services", DEFAULT_SERVICES)
     # Filter active only
     active_services = [s for s in services if s.get("active", True)]
@@ -463,8 +550,8 @@ async def get_services():
 @router.get("/services/{service_id}")
 async def get_service(service_id: str):
     """Get a specific service"""
-    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
-    services = rate_card.get("services", DEFAULT_SERVICES) if rate_card else DEFAULT_SERVICES
+    rate_card = await get_normalized_rate_card()
+    services = rate_card.get("services", DEFAULT_SERVICES)
     
     service = next((s for s in services if s["id"] == service_id), None)
     if not service:
@@ -476,18 +563,15 @@ async def get_service(service_id: str):
 @router.get("/tiers")
 async def get_tiers():
     """Get all tier bundles"""
-    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
-    if not rate_card:
-        return {"tiers": DEFAULT_TIERS}
-    
+    rate_card = await get_normalized_rate_card()
     return {"tiers": rate_card.get("tiers", DEFAULT_TIERS)}
 
 
 @router.get("/tiers/{tier_id}")
 async def get_tier(tier_id: str):
     """Get a specific tier"""
-    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
-    tiers = rate_card.get("tiers", DEFAULT_TIERS) if rate_card else DEFAULT_TIERS
+    rate_card = await get_normalized_rate_card()
+    tiers = rate_card.get("tiers", DEFAULT_TIERS)
     
     tier = tiers.get(tier_id)
     if not tier:
@@ -644,8 +728,8 @@ async def update_tier(tier_id: str, tier: Dict[str, Any], current_user: dict = D
 
 async def get_pricing_for_tier(tier_id: str) -> dict:
     """Get pricing for a specific tier - called by other modules"""
-    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
-    tiers = rate_card.get("tiers", DEFAULT_TIERS) if rate_card else DEFAULT_TIERS
+    rate_card = await get_normalized_rate_card()
+    tiers = rate_card.get("tiers", DEFAULT_TIERS)
     
     tier = tiers.get(tier_id)
     if not tier:
@@ -657,8 +741,8 @@ async def get_pricing_for_tier(tier_id: str) -> dict:
 
 async def get_service_pricing(service_id: str) -> dict:
     """Get pricing for a specific service - called by other modules"""
-    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
-    services = rate_card.get("services", DEFAULT_SERVICES) if rate_card else DEFAULT_SERVICES
+    rate_card = await get_normalized_rate_card()
+    services = rate_card.get("services", DEFAULT_SERVICES)
     
     service = next((s for s in services if s["id"] == service_id), None)
     if not service:
@@ -669,8 +753,8 @@ async def get_service_pricing(service_id: str) -> dict:
 
 async def calculate_total_for_services(service_ids: List[str]) -> dict:
     """Calculate total setup and monthly cost for a list of services"""
-    rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
-    services = rate_card.get("services", DEFAULT_SERVICES) if rate_card else DEFAULT_SERVICES
+    rate_card = await get_normalized_rate_card()
+    services = rate_card.get("services", DEFAULT_SERVICES)
     
     total_setup = 0
     total_monthly = 0
@@ -681,7 +765,7 @@ async def calculate_total_for_services(service_ids: List[str]) -> dict:
             total_setup += service.get("setup_cost", 0)
             total_monthly += service.get("monthly_cost", 0)
     
-    currency = rate_card.get("currency", "XCD") if rate_card else "XCD"
+    currency = rate_card.get("currency", "XCD")
     
     return {
         "total_setup": total_setup,

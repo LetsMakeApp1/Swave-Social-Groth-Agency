@@ -1,4 +1,6 @@
 # Assessment Routes - Growth Assessment & Recommendation Engine
+import logging
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, EmailStr
 from typing import List, Optional, Dict, Any
@@ -8,6 +10,124 @@ from datetime import datetime, timezone
 from shared.database import db
 
 router = APIRouter(prefix="/assessment", tags=["Assessment"])
+logger = logging.getLogger(__name__)
+
+LANE_TAG_PRIORITY = {
+    "social": ["social_management", "content_creation", "paid_advertising", "brand_strategy"],
+    "build": ["website_build", "conversion_optimization", "app_development", "brand_strategy"],
+    "operations": ["automation_setup", "conversion_optimization", "social_management"],
+}
+
+STATE_TAG_HINTS = {
+    "posting_low_engagement": ["social_management", "content_creation"],
+    "posting_no_plan": ["social_management", "content_creation"],
+    "rarely_post": ["social_management"],
+    "no_presence": ["social_management", "brand_strategy"],
+    "site_no_convert": ["conversion_optimization", "website_build"],
+    "site_outdated": ["website_build", "brand_strategy"],
+    "no_site": ["website_build", "brand_strategy"],
+    "need_rebuild": ["website_build", "conversion_optimization"],
+    "disorganized_manual": ["automation_setup"],
+    "systems_disconnected": ["automation_setup", "conversion_optimization"],
+    "no_systems": ["automation_setup"],
+    "scaling_bottleneck": ["automation_setup", "conversion_optimization"],
+}
+
+PRIMARY_GOAL_TAG_HINTS = {
+    "expand_online": ["social_management", "website_build"],
+    "get_customers": ["conversion_optimization", "paid_advertising"],
+    "increase_revenue": ["conversion_optimization", "automation_setup"],
+    "build_brand": ["brand_strategy", "content_creation"],
+    "automate_ops": ["automation_setup", "conversion_optimization"],
+}
+
+INTEREST_TO_TAGS = {
+    "social_media_growth": ["social_management", "content_creation"],
+    "website_online_presence": ["website_build", "conversion_optimization"],
+    "automations_systems": ["automation_setup"],
+    "branding_content": ["brand_strategy", "content_creation"],
+    "lead_gen_ads": ["paid_advertising", "conversion_optimization"],
+}
+
+
+def unique_tags(*tag_groups) -> List[str]:
+    seen: List[str] = []
+    for group in tag_groups:
+        if not group:
+            continue
+        items = group if isinstance(group, list) else [group]
+        for item in items:
+            if isinstance(item, str) and item and item not in seen:
+                seen.append(item)
+    return seen
+
+
+def get_tag_priority_scores(data: "AssessmentSubmission") -> Dict[str, int]:
+    service_tags = unique_tags(data.service_tags or [])
+    lane_priority = LANE_TAG_PRIORITY.get(data.lane or "", [])
+    state_tags = STATE_TAG_HINTS.get(data.current_state or "", [])
+    goal_tags = PRIMARY_GOAL_TAG_HINTS.get(data.primary_goal or "", [])
+    interest_tags = unique_tags(*[INTEREST_TO_TAGS.get(interest, []) for interest in (data.additional_interests or []) if interest != "not_sure"])
+
+    candidates = unique_tags(service_tags, lane_priority, state_tags, goal_tags, interest_tags)
+    scores = {tag: 0 for tag in candidates}
+
+    for idx, tag in enumerate(lane_priority):
+        scores[tag] = scores.get(tag, 0) + max(12, 30 - (idx * 6))
+    for tag in service_tags:
+        scores[tag] = scores.get(tag, 0) + 35
+    for idx, tag in enumerate(state_tags):
+        scores[tag] = scores.get(tag, 0) + (120 if idx == 0 else 75)
+    for idx, tag in enumerate(goal_tags):
+        scores[tag] = scores.get(tag, 0) + (90 if idx == 0 else 55)
+    for idx, tag in enumerate(interest_tags):
+        scores[tag] = scores.get(tag, 0) + (16 if idx == 0 else 10)
+
+    return scores
+
+
+def determine_priority_service_tags(data: "AssessmentSubmission") -> Dict[str, Any]:
+    scores = get_tag_priority_scores(data)
+    lane_priority = LANE_TAG_PRIORITY.get(data.lane or "", [])
+    current_service_tags = unique_tags(data.service_tags or [])
+
+    def sort_key(tag: str):
+        lane_rank = lane_priority.index(tag) if tag in lane_priority else 999
+        explicit_rank = current_service_tags.index(tag) if tag in current_service_tags else 999
+        return (-scores.get(tag, 0), lane_rank, explicit_rank, tag)
+
+    ranked_tags = sorted(scores.keys(), key=sort_key)
+    if not ranked_tags and current_service_tags:
+        ranked_tags = current_service_tags
+
+    primary_service_tag = ranked_tags[0] if ranked_tags else None
+    secondary_service_tags = [tag for tag in ranked_tags[1:] if tag != primary_service_tag][:2]
+
+    return {
+        "primary_service_tag": primary_service_tag,
+        "secondary_service_tags": secondary_service_tags,
+        "priority_scores": {tag: scores.get(tag, 0) for tag in ranked_tags[:5]},
+    }
+
+
+def determine_requires_strategy_call(primary_service_tag: Optional[str], rate_card_services: List[Dict[str, Any]]) -> bool:
+    if not primary_service_tag:
+        return True
+    matching = [service for service in rate_card_services if service.get("active", True) and service.get("service_tag") == primary_service_tag]
+    if not matching:
+        return True
+    return all(service.get("requires_strategy_call", True) for service in matching)
+
+
+async def get_rate_card_services() -> List[Dict[str, Any]]:
+    try:
+        from routes.rate_card import get_normalized_rate_card
+
+        rate_card = await get_normalized_rate_card()
+        return rate_card.get("services", [])
+    except Exception as exc:
+        logger.warning(f"Could not load normalized rate card for assessment priority logic: {exc}")
+        return []
 
 # ============== MODELS ==============
 
@@ -353,6 +473,9 @@ async def submit_assessment(submission: AssessmentSubmission):
     insights = generate_insights(submission, tier)
     challenges_addressed = generate_challenge_solutions(submission)
     investment = calculate_investment(tier_info, website_pkg, app_pkg)
+    priority = determine_priority_service_tags(submission)
+    rate_card_services = await get_rate_card_services()
+    requires_strategy_call = determine_requires_strategy_call(priority.get("primary_service_tag"), rate_card_services)
     
     result_id = str(uuid.uuid4())
     
@@ -362,6 +485,11 @@ async def submit_assessment(submission: AssessmentSubmission):
         "current_state": submission.current_state,
         "service_tags": submission.service_tags or [],
         "additional_interests": submission.additional_interests or [],
+        "primary_intent": submission.primary_goal,
+        "primary_service_tag": priority.get("primary_service_tag"),
+        "secondary_service_tags": priority.get("secondary_service_tags", []),
+        "requires_strategy_call": requires_strategy_call,
+        "service_priority_scores": priority.get("priority_scores", {}),
         "contact_name": submission.contact_name,
         "email": submission.email,
         "phone": submission.phone,
@@ -419,9 +547,6 @@ async def email_assessment_estimate(result_id: str):
     """Send the assessment estimate to the user's email"""
     import resend
     import os
-    import logging
-    logger = logging.getLogger(__name__)
-    
     result = await db.assessment_results.find_one({"id": result_id}, {"_id": 0})
     if not result:
         raise HTTPException(status_code=404, detail="Assessment result not found")
@@ -584,8 +709,14 @@ async def create_lead_from_assessment(result_id: str):
             {"email": email},
             {"$set": {
                 "assessment_result_id": result_id,
+                "service_tags": result.get("service_tags", []),
+                "additional_interests": result.get("additional_interests", []),
                 "recommended_tier": result.get("recommended_tier"),
                 "readiness_score": result.get("readiness_score"),
+                "primary_intent": result.get("primary_intent"),
+                "primary_service_tag": result.get("primary_service_tag"),
+                "secondary_service_tags": result.get("secondary_service_tags", []),
+                "requires_strategy_call": result.get("requires_strategy_call", True),
                 "updated_at": datetime.now(timezone.utc).isoformat()
             }}
         )
@@ -614,6 +745,10 @@ async def create_lead_from_assessment(result_id: str):
         "current_state": result.get("current_state"),
         "service_tags": result.get("service_tags", []),
         "additional_interests": result.get("additional_interests", []),
+        "primary_intent": result.get("primary_intent"),
+        "primary_service_tag": result.get("primary_service_tag"),
+        "secondary_service_tags": result.get("secondary_service_tags", []),
+        "requires_strategy_call": result.get("requires_strategy_call", True),
         "recommended_tier": result.get("recommended_tier", "growth"),
         "readiness_score": result.get("readiness_score", 50),
         "role": "lead",
@@ -680,6 +815,17 @@ async def schedule_call_from_assessment(
     """
     from routes.strategy_calls import schedule_strategy_call as _schedule
     from routes.strategy_calls import ScheduleCallRequest as StrategyCallRequest
+
+    result_doc = await db.assessment_results.find_one({"id": result_id}, {"_id": 0, "requires_strategy_call": 1})
+    if not result_doc:
+        raise HTTPException(status_code=404, detail="Assessment result not found")
+
+    if result_doc.get("requires_strategy_call", True):
+        try:
+            await create_lead_from_assessment(result_id)
+        except HTTPException as exc:
+            if exc.status_code not in {404}:
+                raise
     
     # Delegate to the canonical strategy_calls endpoint
     strategy_request = StrategyCallRequest(

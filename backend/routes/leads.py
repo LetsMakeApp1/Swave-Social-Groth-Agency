@@ -174,6 +174,11 @@ def enrich_lead(lead: dict, assessment: Optional[dict] = None) -> dict:
         assessment.get("additional_interests"),
         submission.get("additional_interests"),
     )
+    secondary_service_tags = unique_list(
+        lead.get("secondary_service_tags"),
+        assessment.get("secondary_service_tags"),
+        submission.get("secondary_service_tags"),
+    )
     breakdown = calculate_score_breakdown(lead, assessment)
     score = min(sum(breakdown.values()), 10)
 
@@ -190,6 +195,10 @@ def enrich_lead(lead: dict, assessment: Optional[dict] = None) -> dict:
         "investment_mindset": first_non_empty(lead.get("investment_mindset"), assessment.get("investment_mindset"), submission.get("investment_mindset")) or "",
         "service_tags": service_tags,
         "additional_interests": additional_interests,
+        "primary_intent": first_non_empty(lead.get("primary_intent"), assessment.get("primary_intent"), submission.get("primary_goal")) or "",
+        "primary_service_tag": first_non_empty(lead.get("primary_service_tag"), assessment.get("primary_service_tag")) or (service_tags[0] if service_tags else ""),
+        "secondary_service_tags": secondary_service_tags,
+        "requires_strategy_call": first_non_empty(lead.get("requires_strategy_call"), assessment.get("requires_strategy_call"), True),
         "business_stage": first_non_empty(lead.get("business_stage"), assessment.get("business_stage"), submission.get("business_stage")) or "",
         "primary_goal": first_non_empty(lead.get("primary_goal"), assessment.get("primary_goal"), submission.get("primary_goal")) or "",
         "recommended_tier": first_non_empty(lead.get("recommended_tier"), lead.get("tier"), assessment.get("recommended_tier"), submission.get("recommended_tier")) or "",
@@ -439,6 +448,10 @@ async def create_manual_lead(data: ManualLeadCreate, admin: dict = Depends(requi
         "business_name": (data.business_name or "").strip(),
         "phone": (data.phone or "").strip(),
         "source": data.source,
+        "primary_intent": "",
+        "primary_service_tag": "",
+        "secondary_service_tags": [],
+        "requires_strategy_call": False,
         "status": "new",
         "status_history": [{"from": None, "to": "new", "at": now, "by": admin.get("id"), "mode": "manual"}],
         "notes": (data.notes or "").strip(),

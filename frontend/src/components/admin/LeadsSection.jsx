@@ -118,6 +118,29 @@ function ConvertModal({ lead, onClose, onConverted, token }) {
   useEffect(() => {
     axios.get(`${API_URL}/rate-card/services`).then(r => { setServices(r.data?.services || r.data || []); }).catch(() => {});
   }, []);
+  useEffect(() => {
+    if (!services.length) return;
+    if (form.assigned_services.length > 0) return;
+
+    const serviceTypeOrder = { quick_win: 0, project: 1, strategic: 2 };
+    const prioritizedTags = [lead.primary_service_tag, ...(lead.secondary_service_tags || []), ...(lead.service_tags || [])].filter(Boolean);
+    const selected = new Set();
+
+    prioritizedTags.forEach((tag) => {
+      const match = [...services]
+        .filter((service) => service.service_tag === tag)
+        .sort((a, b) => {
+          const typeDiff = (serviceTypeOrder[a.service_type] ?? 99) - (serviceTypeOrder[b.service_type] ?? 99);
+          if (typeDiff !== 0) return typeDiff;
+          return (Number(a.setup_cost || 0) + Number(a.monthly_cost || 0)) - (Number(b.setup_cost || 0) + Number(b.monthly_cost || 0));
+        })[0];
+      if (match) selected.add(match.id);
+    });
+
+    if (selected.size > 0) {
+      setForm((prev) => ({ ...prev, assigned_services: [...selected] }));
+    }
+  }, [services, lead, form.assigned_services.length]);
   const toggleService = (id) => setForm(f => ({ ...f, assigned_services: f.assigned_services.includes(id) ? f.assigned_services.filter(s => s !== id) : [...f.assigned_services, id] }));
   const handleConvert = async () => {
     setSaving(true);
@@ -351,11 +374,33 @@ function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert, on
           )}
 
           {/* Services + Interests */}
-          {((detail.service_tags?.length > 0) || (detail.additional_interests?.length > 0)) && (
+          {((detail.service_tags?.length > 0) || (detail.additional_interests?.length > 0) || detail.primary_service_tag || detail.primary_intent) && (
             <div>
               <h4 className="text-xs font-semibold text-swave-text-muted uppercase tracking-wider mb-2">Services & Interests</h4>
+              <div className="grid gap-2 mb-3 sm:grid-cols-2">
+                <Card className="bg-swave-bg border-swave-border">
+                  <CardContent className="p-3 space-y-1">
+                    <p className="text-[10px] uppercase tracking-wider text-swave-text-muted">Primary intent</p>
+                    <p className="text-sm text-white" data-testid="lead-detail-primary-intent">{(detail.primary_intent || detail.primary_goal || '—').replace(/_/g, ' ')}</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-swave-bg border-swave-border">
+                  <CardContent className="p-3 space-y-1">
+                    <p className="text-[10px] uppercase tracking-wider text-swave-text-muted">Primary service</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline" className="text-xs capitalize border-swave-primary/30 text-swave-primary" data-testid="lead-detail-primary-service-tag">
+                        {(detail.primary_service_tag || '—').replace(/_/g, ' ')}
+                      </Badge>
+                      <Badge variant="outline" className={`text-[10px] ${detail.requires_strategy_call ? 'border-amber-500/30 text-amber-300' : 'border-emerald-500/30 text-emerald-300'}`} data-testid="lead-detail-call-requirement">
+                        {detail.requires_strategy_call ? 'Call required' : 'Call optional'}
+                      </Badge>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {(detail.service_tags || []).map(t => <Badge key={t} variant="outline" className="text-xs capitalize border-swave-primary/30 text-swave-primary">{t.replace(/_/g, ' ')}</Badge>)}
+                {(detail.secondary_service_tags || []).map(t => <Badge key={`secondary-${t}`} variant="outline" className="text-xs capitalize border-amber-500/30 text-amber-300">Next: {t.replace(/_/g, ' ')}</Badge>)}
                 {(detail.additional_interests || []).map(i => <Badge key={i} variant="outline" className="text-xs capitalize border-amber-500/30 text-amber-400">{i.replace(/_/g, ' ')}</Badge>)}
               </div>
             </div>
@@ -718,8 +763,12 @@ export default function LeadsSection() {
                       <p className="font-medium text-white">{TIMELINE_LABELS[lead.timeline] || '—'}</p>
                     </div>
                     <div className="text-center w-24">
-                      <p className="text-[10px] uppercase tracking-wider mb-0.5">Services</p>
-                      <p className="font-medium text-white truncate">{(lead.service_tags || []).length > 0 ? lead.service_tags.slice(0, 2).map(t => t.replace(/_/g, ' ')).join(', ') : '—'}</p>
+                      <p className="text-[10px] uppercase tracking-wider mb-0.5">Primary</p>
+                      <p className="font-medium text-white truncate" data-testid={`lead-primary-service-${lead.id}`}>{lead.primary_service_tag ? lead.primary_service_tag.replace(/_/g, ' ') : '—'}</p>
+                    </div>
+                    <div className="text-center w-20">
+                      <p className="text-[10px] uppercase tracking-wider mb-0.5">Call</p>
+                      <p className={`font-medium ${lead.requires_strategy_call ? 'text-amber-300' : 'text-emerald-300'}`} data-testid={`lead-call-requirement-${lead.id}`}>{lead.requires_strategy_call ? 'Yes' : 'Skip'}</p>
                     </div>
                     <div className="text-center w-20">
                       <p className="text-[10px] uppercase tracking-wider mb-0.5">Stage</p>

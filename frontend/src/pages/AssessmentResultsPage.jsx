@@ -5,9 +5,9 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import {
   Loader2, AlertCircle, Phone, Mail, ArrowRight, CheckCircle2,
-  Sparkles, Target, TrendingUp, BarChart3, DollarSign, Clock,
-  Globe, Smartphone, Share2, Zap, Play, Users, Star, ChevronRight,
-  ShieldAlert, Crosshair, ListChecks, Briefcase, Lightbulb
+  Sparkles, Target, TrendingUp, BarChart3, Clock,
+  Globe, Smartphone, Share2, Zap, Play, Users,
+  Crosshair, Briefcase, Layers3
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -45,6 +45,23 @@ const SERVICE_ICONS = {
   conversion_optimization: Crosshair,
   automation_setup: Zap,
   strategy_session: Briefcase
+};
+
+const TAG_LABELS = {
+  social_management: 'Social Media Management',
+  content_creation: 'Content Creation',
+  website_build: 'Website Build',
+  conversion_optimization: 'Conversion Optimization',
+  app_development: 'App Development',
+  automation_setup: 'Automation & Systems',
+  paid_advertising: 'Paid Advertising',
+  brand_strategy: 'Brand Strategy'
+};
+
+const SERVICE_TYPE_LABELS = {
+  strategic: 'Strategic',
+  project: 'Project',
+  quick_win: 'Quick Win'
 };
 
 // Map primary_goal values to human-readable intent
@@ -113,18 +130,6 @@ const TAG_PROBLEMS = {
   }
 };
 
-// Map service_tags to rate card service IDs for lookup
-const TAG_TO_RATE_CARD = {
-  social_management: ['social_starter', 'social_growth', 'social_premium'],
-  content_creation: ['content_creation', 'video_reels'],
-  website_build: ['website_rapid', 'website_growth', 'website_premium', 'landing_page'],
-  conversion_optimization: ['website_growth', 'website_premium', 'landing_page'],
-  app_development: ['app_lite', 'app_growth'],
-  automation_setup: ['ops_automation', 'ops_process_cleanup'],
-  paid_advertising: ['paid_ads_setup', 'paid_ads_management'],
-  brand_strategy: ['brand_logo', 'brand_full']
-};
-
 // Lane relevance — which tags are most relevant per lane
 const LANE_TAG_PRIORITY = {
   social: ['social_management', 'content_creation', 'paid_advertising', 'brand_strategy'],
@@ -142,25 +147,6 @@ const TAG_OUTCOMES = {
   automation_setup: "Hours saved weekly by automating repetitive tasks and workflows.",
   paid_advertising: "Targeted reach to new audiences beyond your organic following.",
   brand_strategy: "A cohesive brand identity that builds recognition and trust."
-};
-
-// Map additional_interests to human-readable labels and descriptions
-const INTEREST_LABELS = {
-  social_media_growth: { label: 'Social Media Growth', desc: 'Build a consistent presence and engaged audience across platforms.' },
-  website_online_presence: { label: 'Website & Online Presence', desc: 'Create or improve your digital storefront so customers can find and trust you.' },
-  automations_systems: { label: 'Automations & Systems', desc: 'Save time by automating bookings, follow-ups, invoicing, and other repetitive tasks.' },
-  branding_content: { label: 'Branding & Content Creation', desc: 'Develop a strong visual identity and professional content that builds recognition.' },
-  lead_gen_ads: { label: 'Lead Generation & Ads', desc: 'Reach new audiences and turn traffic into paying customers through targeted campaigns.' },
-  not_sure: { label: 'Exploring Options', desc: "No worries — we'll help you figure out the right priorities during your strategy call." }
-};
-
-// Map additional_interests to service_tags for enhanced service recommendations
-const INTEREST_TO_TAGS = {
-  social_media_growth: ['social_management', 'content_creation'],
-  website_online_presence: ['website_build', 'conversion_optimization'],
-  automations_systems: ['automation_setup'],
-  branding_content: ['brand_strategy', 'content_creation'],
-  lead_gen_ads: ['paid_advertising', 'conversion_optimization']
 };
 
 // ========================================================
@@ -217,63 +203,36 @@ function generateOutcomes(serviceTags, lane) {
   return sorted.map(tag => TAG_OUTCOMES[tag]).filter(Boolean).slice(0, 4);
 }
 
-function matchRateCardServices(serviceTags, lane, rateCardServices, additionalInterests) {
-  if (!rateCardServices?.length) return [];
-
-  // Merge additional_interests into service tags for enhanced matching
-  const allTags = new Set(serviceTags);
-  (additionalInterests || []).forEach(interest => {
-    (INTEREST_TO_TAGS[interest] || []).forEach(tag => allTags.add(tag));
-  });
-
-  // Build a set of relevant rate card IDs from merged tags
-  const relevantIds = new Set();
-  allTags.forEach(tag => {
-    (TAG_TO_RATE_CARD[tag] || []).forEach(id => relevantIds.add(id));
-  });
-
-  // Filter rate card services
-  const matched = rateCardServices.filter(s => relevantIds.has(s.id) && s.active !== false);
-
-  // Deduplicate by category — keep the most relevant tier per category
-  const byCat = {};
-  matched.forEach(s => {
-    const cat = s.category || s.id;
-    if (!byCat[cat]) {
-      byCat[cat] = s;
-    } else {
-      // Keep the cheaper one unless the more expensive one is clearly better matched
-      if (s.monthly_cost > 0 && byCat[cat].monthly_cost === 0) byCat[cat] = s;
-    }
-  });
-
-  // Sort: lane-relevant services first
-  const lanePriority = lane ? (LANE_TAG_PRIORITY[lane] || []) : [];
-  return Object.values(byCat).sort((a, b) => {
-    const aTag = serviceTags.find(t => (TAG_TO_RATE_CARD[t] || []).includes(a.id));
-    const bTag = serviceTags.find(t => (TAG_TO_RATE_CARD[t] || []).includes(b.id));
-    const ai = aTag ? lanePriority.indexOf(aTag) : -1;
-    const bi = bTag ? lanePriority.indexOf(bTag) : -1;
-    if (ai === -1 && bi === -1) return 0;
-    if (ai === -1) return 1;
-    if (bi === -1) return -1;
-    return ai - bi;
-  });
+function getServicesForTag(serviceTag, rateCardServices) {
+  if (!serviceTag || !rateCardServices?.length) return [];
+  const typeOrder = { quick_win: 0, project: 1, strategic: 2 };
+  return rateCardServices
+    .filter(service => service.active !== false && service.service_tag === serviceTag)
+    .sort((a, b) => {
+      const typeDiff = (typeOrder[a.service_type] ?? 99) - (typeOrder[b.service_type] ?? 99);
+      if (typeDiff !== 0) return typeDiff;
+      const aCost = Number(a.setup_cost || 0) + Number(a.monthly_cost || 0);
+      const bCost = Number(b.setup_cost || 0) + Number(b.monthly_cost || 0);
+      return aCost - bCost;
+    });
 }
 
-function isHighIntent(result) {
+function buildPrimaryReason(result, primaryTag) {
   const submission = result.submission || {};
-  const budgetRange = submission.budget_range || '';
-  const timeline = submission.timeline || '';
-  const investmentMindset = submission.investment_mindset || '';
-  const decisionMaker = submission.decision_maker || '';
-  
-  let score = 0;
-  if (['500_1000', '1000_2500', '2500_plus'].includes(budgetRange)) score++;
-  if (['asap', 'this_month', '1_3_months'].includes(timeline)) score++;
-  if (['invest_now', 'ready_to_invest'].includes(investmentMindset)) score++;
-  if (decisionMaker === 'yes') score++;
-  return score >= 2;
+  const stateText = STATE_LABELS[result.current_state || submission.current_state] || 'working through a growth bottleneck';
+  const goalText = GOAL_LABELS[submission.primary_goal] || 'move your business forward';
+  const problemText = TAG_PROBLEMS[primaryTag]?.problem || `${TAG_LABELS[primaryTag] || 'this service'} is the clearest first priority right now.`;
+  return `Because you're currently ${stateText} and want to ${goalText}, ${problemText.toLowerCase()}`;
+}
+
+function buildSecondaryReason(tag) {
+  return TAG_PROBLEMS[tag]?.action || `This supports your main solution once the first priority is underway.`;
+}
+
+function primaryNeedsStrategyCall(result, primaryServices) {
+  if (typeof result?.requires_strategy_call === 'boolean') return result.requires_strategy_call;
+  if (!primaryServices?.length) return true;
+  return primaryServices.every(service => service.requires_strategy_call !== false);
 }
 
 // ========================================================
@@ -369,7 +328,7 @@ export default function AssessmentResultsPage() {
             tier: result.recommended_tier,
             assessment_id: resultId,
             from_assessment: true,
-            requires_strategy_call: true,
+            requires_strategy_call: result.requires_strategy_call !== false,
             lane: result.lane
           }
         });
@@ -385,7 +344,7 @@ export default function AssessmentResultsPage() {
           tier: result.recommended_tier,
           assessment_id: resultId,
           from_assessment: true,
-          requires_strategy_call: true,
+          requires_strategy_call: result.requires_strategy_call !== false,
           lane: result.lane
         }
       });
@@ -431,16 +390,16 @@ export default function AssessmentResultsPage() {
   const firstName = result.contact_name?.split(' ')[0] || 'there';
   const lane = result.lane;
   const serviceTags = result.service_tags || [];
-  const additionalInterests = result.additional_interests || [];
-  const highIntent = isHighIntent(result);
+  const primaryServiceTag = result.primary_service_tag || serviceTags[0] || '';
+  const secondaryServiceTags = result.secondary_service_tags || [];
   const situationSummary = generateSituationSummary(result);
-  const problems = generateProblems(serviceTags, lane);
-  const actions = generateActions(serviceTags, lane);
-  const outcomes = generateOutcomes(serviceTags, lane);
-  const matchedServices = matchRateCardServices(serviceTags, lane, rateCardServices, additionalInterests);
-  
-  // Filter additional_interests to exclude those already strongly covered by service_tags
-  const interestsToShow = additionalInterests.filter(i => i !== 'not_sure' && INTEREST_LABELS[i]);
+  const outcomes = generateOutcomes([primaryServiceTag, ...secondaryServiceTags].filter(Boolean), lane);
+  const primaryServices = getServicesForTag(primaryServiceTag, rateCardServices);
+  const primaryReason = buildPrimaryReason(result, primaryServiceTag);
+  const requiresCall = primaryNeedsStrategyCall(result, primaryServices);
+  const secondarySuggestions = secondaryServiceTags
+    .map(tag => ({ tag, services: getServicesForTag(tag, rateCardServices) }))
+    .filter(item => item.tag);
 
   const LANE_LABELS = {
     social: { tag: 'Social Growth Focus', color: 'bg-pink-500/20 text-pink-400 border-pink-500/30' },
@@ -450,6 +409,8 @@ export default function AssessmentResultsPage() {
   const laneLabel = lane ? LANE_LABELS[lane] : null;
 
   const sectionDelay = (i) => ({ delay: 0.1 + i * 0.08 });
+  const headerAction = requiresCall ? handleBookCall : handleStartNow;
+  const headerActionLabel = requiresCall ? 'Book Strategy Call' : 'Start Now';
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep">
@@ -461,12 +422,12 @@ export default function AssessmentResultsPage() {
             <span className="font-outfit font-bold text-lg text-white">SWAVE</span>
           </Link>
           <Button 
-            onClick={handleBookCall}
+            onClick={headerAction}
             className="btn-cta"
-            data-testid="header-book-call-btn"
+            data-testid="header-primary-cta-btn"
           >
-            <Phone className="w-4 h-4 mr-2" />
-            Book Strategy Call
+            {requiresCall ? <Phone className="w-4 h-4 mr-2" /> : <ArrowRight className="w-4 h-4 mr-2" />}
+            {headerActionLabel}
           </Button>
         </div>
       </header>
@@ -518,134 +479,136 @@ export default function AssessmentResultsPage() {
           </Card>
         </motion.section>
 
-        {/* ====== 2. WHAT'S HOLDING YOU BACK ====== */}
-        {problems.length > 0 && (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={sectionDelay(1)}
-            data-testid="holding-back-section"
-          >
-            <div className="flex items-center gap-2 mb-4">
-              <ShieldAlert className="w-5 h-5 text-red-400" />
-              <h2 className="font-outfit text-xl font-bold">What&apos;s Holding You Back</h2>
-            </div>
-            <Card className="bg-swave-surface border-red-500/20">
-              <CardContent className="p-6">
-                <ul className="space-y-3">
-                  {problems.map((item, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <div className="w-6 h-6 rounded-full bg-red-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <AlertCircle className="w-3.5 h-3.5 text-red-400" />
+        {/* ====== 2. MAIN SOLUTION ====== */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={sectionDelay(1)}
+          data-testid="main-solution-section"
+        >
+          <div className="flex items-center gap-2 mb-4">
+            <Zap className="w-5 h-5 text-swave-primary" />
+            <h2 className="font-outfit text-xl font-bold">Main Solution</h2>
+          </div>
+          <Card className="bg-swave-surface border-swave-primary/25 overflow-hidden">
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="bg-swave-primary/15 text-swave-primary border-swave-primary/25" data-testid="primary-service-tag-badge">
+                  {TAG_LABELS[primaryServiceTag] || primaryServiceTag.replace(/_/g, ' ')}
+                </Badge>
+                <Badge variant="outline" className={requiresCall ? 'border-amber-500/30 text-amber-300' : 'border-emerald-500/30 text-emerald-300'} data-testid="primary-service-call-badge">
+                  {requiresCall ? 'Strategy call required' : 'Can start without a call'}
+                </Badge>
+              </div>
+              <CardTitle className="font-outfit text-2xl">{TAG_LABELS[primaryServiceTag] || 'Recommended service'}</CardTitle>
+              <CardDescription className="text-swave-text-muted leading-relaxed" data-testid="primary-service-reason">
+                {primaryReason}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {primaryServices.length > 0 ? (
+                <div className="grid gap-3">
+                  {primaryServices.slice(0, 3).map((service) => {
+                    const Icon = SERVICE_ICONS[service.id] || SERVICE_ICONS[service.service_tag] || SERVICE_ICONS[service.category] || Sparkles;
+                    const hasSetup = Number(service.setup_cost || 0) > 0;
+                    const hasMonthly = Number(service.monthly_cost || 0) > 0;
+                    return (
+                      <div key={service.id} className="rounded-2xl border border-swave-border bg-swave-bg/70 p-4" data-testid={`primary-service-option-${service.id}`}>
+                        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <div className="w-11 h-11 rounded-xl bg-swave-primary/15 flex items-center justify-center flex-shrink-0">
+                              <Icon className="w-5 h-5 text-swave-primary" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="font-semibold text-sm">{service.name}</h3>
+                                <Badge variant="outline" className="border-swave-border/60 text-swave-text-muted text-[10px]">
+                                  {SERVICE_TYPE_LABELS[service.service_type] || service.service_type}
+                                </Badge>
+                              </div>
+                              <p className="text-xs text-swave-text-muted mt-1">{service.description}</p>
+                              {service.features?.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 mt-2">
+                                  {service.features.slice(0, 4).map((feature) => (
+                                    <span key={feature} className="text-[10px] px-2 py-0.5 rounded-full bg-swave-surface border border-swave-border/60 text-swave-text-muted">
+                                      {feature}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-left md:text-right shrink-0">
+                            {hasSetup && <p className="text-xs text-swave-text-muted">Setup <span className="font-semibold text-white">EC${service.setup_cost}</span></p>}
+                            {hasMonthly && <p className="text-xs text-swave-text-muted">Monthly <span className="font-semibold text-white">EC${service.monthly_cost}/mo</span></p>}
+                            {!hasSetup && !hasMonthly && <Badge variant="outline" className="border-green-500/30 text-green-400">Included</Badge>}
+                          </div>
+                        </div>
                       </div>
-                      <p className="text-sm text-swave-text-body">{item.problem}</p>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          </motion.section>
-        )}
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-swave-border bg-swave-bg/60 p-5 text-sm text-swave-text-muted" data-testid="primary-service-empty-state">
+                  We&apos;ll confirm the exact service package during the next step, but this is the clearest first priority from your assessment.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.section>
 
-        {/* ====== 3. WHAT YOU SHOULD DO NEXT ====== */}
-        {actions.length > 0 && (
+        {/* ====== 3. STRONG SECONDARY SUGGESTIONS ====== */}
+        {secondarySuggestions.length > 0 && (
           <motion.section
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={sectionDelay(2)}
-            data-testid="action-plan-section"
+            data-testid="secondary-suggestions-section"
           >
             <div className="flex items-center gap-2 mb-4">
-              <ListChecks className="w-5 h-5 text-swave-primary" />
-              <h2 className="font-outfit text-xl font-bold">What You Should Do Next</h2>
+              <Layers3 className="w-5 h-5 text-amber-400" />
+              <h2 className="font-outfit text-xl font-bold">Also Worth Improving Next</h2>
             </div>
-            <Card className="bg-swave-surface border-swave-primary/20">
-              <CardContent className="p-6">
-                <ol className="space-y-3">
-                  {actions.map((action, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <span className="w-6 h-6 rounded-full bg-swave-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5 text-xs font-bold text-swave-primary">
-                        {i + 1}
-                      </span>
-                      <p className="text-sm text-swave-text-body">{action}</p>
-                    </li>
-                  ))}
-                </ol>
-              </CardContent>
-            </Card>
+            <div className="grid gap-3 md:grid-cols-2">
+              {secondarySuggestions.map(({ tag, services }) => {
+                const featured = services[0];
+                const Icon = SERVICE_ICONS[tag] || SERVICE_ICONS[featured?.id] || Sparkles;
+                return (
+                  <Card key={tag} className="bg-swave-surface border-swave-border" data-testid={`secondary-service-${tag}`}>
+                    <CardContent className="p-5 space-y-3">
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-amber-500/15 flex items-center justify-center flex-shrink-0">
+                          <Icon className="w-4 h-4 text-amber-300" />
+                        </div>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-semibold text-sm">{TAG_LABELS[tag] || tag.replace(/_/g, ' ')}</h3>
+                            {featured && (
+                              <Badge variant="outline" className="border-swave-border/60 text-swave-text-muted text-[10px]">
+                                {SERVICE_TYPE_LABELS[featured.service_type] || featured.service_type}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-swave-text-muted mt-1">{buildSecondaryReason(tag)}</p>
+                        </div>
+                      </div>
+                      {featured && (
+                        <div className="rounded-xl border border-swave-border/60 bg-swave-bg/60 p-3 text-xs text-swave-text-muted">
+                          <p className="font-medium text-white">{featured.name}</p>
+                          <p className="mt-1">{featured.description}</p>
+                          <p className="mt-2">
+                            {Number(featured.setup_cost || 0) > 0 && <span className="mr-3">Setup <span className="text-white font-semibold">EC${featured.setup_cost}</span></span>}
+                            {Number(featured.monthly_cost || 0) > 0 && <span>Monthly <span className="text-white font-semibold">EC${featured.monthly_cost}/mo</span></span>}
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
           </motion.section>
         )}
-
-        {/* ====== 4. RECOMMENDED SERVICES ====== */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={sectionDelay(3)}
-          data-testid="recommended-services-section"
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <Zap className="w-5 h-5 text-swave-primary" />
-            <h2 className="font-outfit text-xl font-bold">Recommended Services</h2>
-          </div>
-          <div className="space-y-3">
-            {matchedServices.length > 0 ? matchedServices.map((service, i) => {
-              const Icon = SERVICE_ICONS[service.id] || SERVICE_ICONS[service.category] || Sparkles;
-              const hasMonthly = service.monthly_cost > 0;
-              const hasSetup = service.setup_cost > 0;
-              return (
-                <Card key={i} className="bg-swave-surface border-swave-border hover:border-swave-primary/30 transition-all">
-                  <CardContent className="p-5">
-                    <div className="flex items-start gap-4">
-                      <div className="w-11 h-11 rounded-xl bg-swave-primary/15 flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-5 h-5 text-swave-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <h3 className="font-medium text-sm">{service.name}</h3>
-                            <p className="text-xs text-swave-text-muted mt-0.5">{service.description}</p>
-                          </div>
-                          <div className="text-right flex-shrink-0">
-                            {hasSetup && (
-                              <p className="text-xs text-swave-text-muted">
-                                Setup: <span className="font-semibold text-white">EC${service.setup_cost}</span>
-                              </p>
-                            )}
-                            {hasMonthly && (
-                              <p className="text-xs text-swave-text-muted">
-                                Monthly: <span className="font-semibold text-white">EC${service.monthly_cost}/mo</span>
-                              </p>
-                            )}
-                            {!hasSetup && !hasMonthly && (
-                              <Badge variant="outline" className="text-xs border-green-500/30 text-green-400">Included</Badge>
-                            )}
-                          </div>
-                        </div>
-                        {service.features?.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 mt-2">
-                            {service.features.slice(0, 4).map((f, j) => (
-                              <span key={j} className="text-[10px] px-2 py-0.5 rounded-full bg-swave-bg border border-swave-border/50 text-swave-text-muted">
-                                {f}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            }) : (
-              <Card className="bg-swave-surface border-swave-border">
-                <CardContent className="p-6 text-center">
-                  <p className="text-swave-text-muted text-sm">
-                    We&apos;ll recommend specific services during your strategy call based on your goals.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </motion.section>
 
         {/* ====== 5. EXPECTED OUTCOMES ====== */}
         {outcomes.length > 0 && (
@@ -682,45 +645,6 @@ export default function AssessmentResultsPage() {
           </motion.section>
         )}
 
-        {/* ====== 5.5 WHAT YOU MAY ALSO WANT TO IMPROVE ====== */}
-        {interestsToShow.length > 0 && (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={sectionDelay(4.5)}
-            data-testid="additional-interests-section"
-          >
-            <div className="flex items-center gap-2 mb-4">
-              <Lightbulb className="w-5 h-5 text-amber-400" />
-              <h2 className="font-outfit text-xl font-bold">What You May Also Want to Improve</h2>
-            </div>
-            <Card className="bg-swave-surface border-swave-border">
-              <CardContent className="p-6">
-                <p className="text-xs text-swave-text-muted mb-4">
-                  Based on what you told us, here are some additional areas we can help with:
-                </p>
-                <div className="space-y-3">
-                  {interestsToShow.map((interest, i) => {
-                    const info = INTEREST_LABELS[interest];
-                    if (!info) return null;
-                    return (
-                      <div key={i} className="flex items-start gap-3">
-                        <div className="w-6 h-6 rounded-full bg-amber-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
-                          <Sparkles className="w-3 h-3 text-amber-400" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium">{info.label}</p>
-                          <p className="text-xs text-swave-text-muted mt-0.5">{info.desc}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          </motion.section>
-        )}
-
         {/* ====== 6. NEXT STEPS (CTAs) ====== */}
         <motion.section
           initial={{ opacity: 0, y: 20 }}
@@ -739,7 +663,9 @@ export default function AssessmentResultsPage() {
                   Ready to move forward?
                 </h3>
                 <p className="text-sm text-swave-text-muted">
-                  Pick the option that works best for you.
+                  {requiresCall
+                    ? 'This main solution starts with a strategy call so we can scope it properly.'
+                    : 'You can move ahead directly, or request a proposal if you want a custom quote first.'}
                 </p>
               </div>
 
@@ -766,69 +692,96 @@ export default function AssessmentResultsPage() {
                   </p>
                 </button>
 
-                {/* Book Strategy Call — visually emphasized if high intent */}
-                <button
-                  onClick={handleBookCall}
-                  className={`p-6 rounded-xl text-left group relative overflow-hidden transition-all ${
-                    highIntent
-                      ? 'border-2 border-swave-cta bg-swave-cta/10 hover:bg-swave-cta/20 ring-1 ring-swave-cta/20'
-                      : 'border-2 border-swave-primary bg-swave-primary/10 hover:bg-swave-primary/20'
-                  }`}
-                  data-testid="book-call-btn"
-                >
-                  <div className="absolute top-2 right-2">
-                    <Badge className="bg-swave-cta text-white text-xs">Recommended</Badge>
-                  </div>
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform ${
-                    highIntent ? 'bg-swave-cta/30' : 'bg-swave-primary/30'
-                  }`}>
-                    <Phone className={`w-6 h-6 ${highIntent ? 'text-swave-cta' : 'text-swave-primary'}`} />
-                  </div>
-                  <h4 className="font-semibold mb-1 text-sm">Book Your Strategy Call</h4>
-                  <p className="text-xs text-swave-text-muted">
-                    Let&apos;s discuss your plan and next moves
-                  </p>
-                </button>
+                {requiresCall ? (
+                  <>
+                    <button
+                      onClick={handleBookCall}
+                      className="p-6 rounded-xl text-left group relative overflow-hidden transition-all border-2 border-swave-cta bg-swave-cta/10 hover:bg-swave-cta/20 ring-1 ring-swave-cta/20"
+                      data-testid="book-call-btn"
+                    >
+                      <div className="absolute top-2 right-2">
+                        <Badge className="bg-swave-cta text-white text-xs">Primary</Badge>
+                      </div>
+                      <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform bg-swave-cta/30">
+                        <Phone className="w-6 h-6 text-swave-cta" />
+                      </div>
+                      <h4 className="font-semibold mb-1 text-sm">Book Strategy Call</h4>
+                      <p className="text-xs text-swave-text-muted">
+                        Scope the right package before activation or invoicing.
+                      </p>
+                    </button>
 
-                {/* Start Now */}
-                <button
-                  onClick={handleStartNow}
-                  disabled={startingNow}
-                  className="p-6 rounded-xl border border-swave-border bg-swave-surface hover:border-green-500/50 transition-all text-left group disabled:opacity-60"
-                  data-testid="start-now-btn"
-                >
-                  <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                    {startingNow ? (
-                      <Loader2 className="w-6 h-6 text-green-400 animate-spin" />
-                    ) : (
-                      <ArrowRight className="w-6 h-6 text-green-400" />
-                    )}
-                  </div>
-                  <h4 className="font-semibold mb-1 text-sm">Start Now</h4>
-                  <p className="text-xs text-swave-text-muted">
-                    Create your account and begin onboarding
-                  </p>
-                </button>
+                    <RequestProposalButton 
+                      assessmentId={resultId}
+                      variant="outline"
+                      className="h-auto w-full justify-start rounded-xl border-swave-border bg-swave-surface p-6 text-left hover:border-swave-primary/50"
+                    >
+                      <div>
+                        <h4 className="font-semibold mb-1 text-sm">Request Proposal</h4>
+                        <p className="text-xs text-swave-text-muted">Prefer a custom scope before the call? Send the brief.</p>
+                      </div>
+                    </RequestProposalButton>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={handleStartNow}
+                      disabled={startingNow}
+                      className="p-6 rounded-xl text-left group relative overflow-hidden transition-all border-2 border-green-500/40 bg-green-500/10 hover:bg-green-500/15 disabled:opacity-60"
+                      data-testid="start-now-btn"
+                    >
+                      <div className="absolute top-2 right-2">
+                        <Badge className="bg-green-500 text-white text-xs">Primary</Badge>
+                      </div>
+                      <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        {startingNow ? (
+                          <Loader2 className="w-6 h-6 text-green-400 animate-spin" />
+                        ) : (
+                          <ArrowRight className="w-6 h-6 text-green-400" />
+                        )}
+                      </div>
+                      <h4 className="font-semibold mb-1 text-sm">Start Now</h4>
+                      <p className="text-xs text-swave-text-muted">
+                        Create your account and move straight into the next step.
+                      </p>
+                    </button>
+
+                    <RequestProposalButton 
+                      assessmentId={resultId}
+                      variant="outline"
+                      className="h-auto w-full justify-start rounded-xl border-swave-border bg-swave-surface p-6 text-left hover:border-swave-primary/50"
+                    >
+                      <div>
+                        <h4 className="font-semibold mb-1 text-sm">Request Proposal</h4>
+                        <p className="text-xs text-swave-text-muted">Want a custom quote before you commit? Send the brief here.</p>
+                      </div>
+                    </RequestProposalButton>
+                  </>
+                )}
               </div>
 
               <div className="mt-6 p-4 rounded-lg bg-swave-bg border border-swave-border/50 flex items-start gap-3">
                 <Clock className="w-5 h-5 text-swave-text-muted flex-shrink-0 mt-0.5" />
                 <p className="text-sm text-swave-text-muted">
-                  <strong className="text-white">Note:</strong> Service activation requires a strategy call with our team to ensure we&apos;re aligned on your goals.
+                  <strong className="text-white">Note:</strong>{' '}
+                  {requiresCall
+                    ? 'This primary service is classified as strategic or larger scope, so the flow stays assessment → lead → strategy call → approval.'
+                    : 'This primary service can move forward without forcing a strategy call, though you can still book one if you want guidance.'}
                 </p>
               </div>
 
-              {/* Custom Proposal Option */}
-              <div className="mt-6 pt-6 border-t border-swave-border/30 text-center">
-                <p className="text-sm text-swave-text-muted mb-3">
-                  Need something custom?
-                </p>
-                <RequestProposalButton 
-                  assessmentId={resultId}
-                  variant="outline"
-                  className="border-swave-border hover:border-swave-primary/50"
-                />
-              </div>
+              {!requiresCall && (
+                <div className="mt-6 pt-6 border-t border-swave-border/30 text-center">
+                  <button
+                    onClick={handleBookCall}
+                    className="inline-flex items-center justify-center rounded-full border border-swave-border px-4 py-2 text-sm text-swave-text-muted hover:border-swave-primary/40 hover:text-white transition"
+                    data-testid="optional-book-call-btn"
+                  >
+                    <Phone className="w-4 h-4 mr-2" />
+                    Prefer to talk first? Book a strategy call
+                  </button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </motion.section>
