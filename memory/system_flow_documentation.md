@@ -55,7 +55,7 @@ Header/body copy:
 
 | Order | Exact question wording | Field | Input type | Required | Options |
 |---|---|---|---|---|---|
-| 1 | `What are you trying to fix or improve right now?` (implemented as the primary goal card grid) | `primary_goal` | Single-select card grid | Yes | `expand_online` = `Get more visibility / reach`; `get_customers` = `Generate more leads or customers`; `increase_revenue` = `Improve conversion (turn views into sales)`; `build_brand` = `Build a strong online presence`; `automate_ops` = `Organize and streamline operations`; `not_sure` = `Not sure yet — help me figure it out` |
+| 1 | `What are you trying to fix or improve right now?` (implemented as the primary goal card grid) | `primary_goal` | Single-select card grid | Yes | `expand_online` = `Grow my social presence`; `get_customers` = `Get more leads/customers`; `increase_revenue` = `Improve conversions/sales`; `build_brand` = `Build or improve my website/app`; `automate_ops` = `Streamline my operations`; `not_sure` = `Not sure — I need guidance` |
 
 ### 1.3 Phase: `business`
 
@@ -95,51 +95,52 @@ Phase heading/subheading depends entirely on lane.
 
 | Lane | Phase heading | Phase subheading |
 |---|---|---|
-| `social` | `Your Content & Engagement` | `Let's understand your social media rhythm and challenges` |
-| `build` | `Your Website & Digital Presence` | `Let's assess your current digital situation and goals` |
-| `operations` | `Your Systems & Operations` | `Let's map out where time is being wasted` |
+| `social` | `Your Social Media Presence` | `Tell us how your social media is working right now.` |
+| `build` | `Your Website / App` | `Tell us what you need your website or app to do for the business.` |
+| `operations` | `Your Systems & Workflow` | `Tell us where your workflow is slowing the business down.` |
 
 #### A. Social lane questions
 
 | Order | Exact question wording | Field | Input type | Required | Options |
 |---|---|---|---|---|---|
-| 1 | `Which platforms are you active on? * (Select all)` | `social_platforms` | Multi-select card grid | Yes | `instagram`, `facebook`, `tiktok`, `linkedin`, `whatsapp`, `none` |
-| 2 | `How consistent is your posting right now? *` | `posting_frequency` | Single-select stacked cards | Yes | `never` = `Never or rarely`; `monthly` = `A few times a month`; `weekly` = `Weekly`; `multiple_weekly` = `Multiple times per week`; `daily` = `Daily or more` |
-| 3 | `What's your biggest social media struggle? *` | `social_struggle` | Single-select stacked cards | Yes | `low_engagement` = `I post but get very little engagement`; `no_strategy` = `I don't have a content strategy or plan`; `no_time` = `I don't have time to post consistently`; `wrong_audience` = `I'm not reaching the right audience`; `no_growth` = `My following isn't growing` |
-| 4 | `How would you describe your content strategy?` | `content_strategy_status` | Single-select stacked cards | No | `none` = `No strategy — I wing it`; `basic` = `I have ideas but nothing structured`; `some_planning` = `I plan occasionally, not consistently`; `structured` = `I have a solid strategy in place` |
-| 5 | `What type of content would you like help with? (Select all)` | `content_types` | Multi-select card grid | No | `photos`, `reels`, `stories`, `carousels`, `long_video`, `not_sure` |
+| 1 | `What platforms are you currently active on? * (Select all)` | `social_platforms` | Multi-select card grid | Yes | `instagram`, `facebook`, `tiktok`, `linkedin`, `whatsapp`, `none` |
+| 2 | `How often are you posting right now? *` | `posting_frequency` | Single-select stacked cards | Yes | `daily` = `Daily`; `multiple_weekly` = `A few times a week`; `weekly` = `About once a week`; `monthly` = `Rarely`; `never` = `Not at all` |
+| 3 | `What’s your biggest struggle with social media? *` | `social_struggle` | Single-select stacked cards | Yes | `no_strategy` = `Creating content`; `no_time` = `Staying consistent`; `low_engagement` = `Getting engagement`; `no_growth` = `Growing followers`; `wrong_audience` = `Turning followers into customers` |
+| 4 | `Do you currently have a content strategy?` | `content_strategy_status` | Single-select stacked cards | No | `structured` = `Yes — working well`; `basic` = `Yes — but it is not working`; `some_planning` = `Some planning, but inconsistent`; `none` = `No` |
+| 5 | `What type of content do you mostly create? (Select all that apply)` | `content_types` | Multi-select card grid | No | `photos` = `Photos`; `reels` = `Reels`; `stories` = `Promotional`; `carousels` = `Educational`; `not_sure` = `None` |
 
 #### B. Build lane questions
 
 | Order | Exact question wording | Field | Input type | Required | Options |
 |---|---|---|---|---|---|
 | 1 | `What best describes your current situation? *` | `build_situation` | Single-select stacked cards | Yes | `no_site` = `I don't have a website yet`; `improve` = `I have a site but it needs improvement`; `rebuild` = `I need a full rebuild from scratch`; `app` = `I want to build an app (mobile or web)` |
-| 2 | `What's the main goal for your digital build? *` | `build_goal` | Single-select stacked cards | Yes | `get_found` = `Get found online and look professional`; `generate_leads` = `Generate leads and capture enquiries`; `sell_online` = `Sell products or services online`; `build_platform` = `Build a custom digital platform` |
-| 3 | `How's your branding? *` | `branding_readiness` | Single-select stacked cards | Yes | `nothing` = `I have nothing — no logo or branding`; `basic_logo` = `I have a logo but no full brand identity`; `partial` = `I have branding but it needs a refresh`; `strong` = `I have strong, consistent branding` |
+| 2 | `What is the main goal of your website/app? *` | `build_goal` | Single-select stacked cards | Yes | `sell_online` = `Sell online`; `generate_leads` = `Generate leads / bookings`; `get_found` = `Showcase my business professionally`; `build_platform` = `Build a platform or custom experience` |
+| 3 | `Do you already have branding/assets ready? *` | `branding_readiness` | Single-select stacked cards | Yes | `nothing` = `I have nothing — no logo or branding`; `basic_logo` = `I have a logo but no full brand identity`; `partial` = `I have branding but it needs a refresh`; `strong` = `I have strong, consistent branding` |
 | 4 | `What features do you need? (Select all that apply)` | `build_features` | Multi-select card grid | No | `booking`, `ecommerce`, `portfolio`, `blog`, `crm`, `payments`, `membership` |
+| 5 | `How soon do you want this completed?` | `timeline` | Single-select card grid | Conditionally surfaced earlier in build UX | `asap` = `ASAP - Need this yesterday`; `month` = `Within 1 month`; `quarter` = `Within 3 months`; `exploring` = `Just exploring options` |
 
 #### C. Operations lane questions
 
 | Order | Exact question wording | Field | Input type | Required | Options |
 |---|---|---|---|---|---|
-| 1 | `What do you still manage manually? * (Select all)` | `ops_manual_tasks` | Multi-select card grid | Yes | `invoicing`, `scheduling`, `follow_ups`, `social_posting`, `reporting`, `inventory` |
-| 2 | `What tools do you currently use? (Select all)` | `ops_tools` | Multi-select card grid | No | `spreadsheets`, `whatsapp`, `paper`, `basic_software`, `crm`, `nothing` |
-| 3 | `What's your biggest time drain? *` | `ops_time_drain` | Single-select stacked cards | Yes | `manual_data`, `chasing_payments`, `client_comms`, `scheduling_chaos`, `reporting` |
-| 4 | `How automated is your business currently?` | `ops_automation_status` | Single-select stacked cards | No | `none`, `minimal`, `some`, `good` |
-| 5 | `What outcome matters most to you?` | `ops_desired_outcome` | Single-select stacked cards | No | `save_time`, `reduce_errors`, `scale_capacity`, `better_visibility`, `professional` |
+| 1 | `What are you currently managing manually? * (Select all)` | `ops_manual_tasks` | Multi-select card grid | Yes | `invoicing`, `scheduling`, `follow_ups`, `social_posting`, `reporting`, `inventory` |
+| 2 | `What tools are you currently using? (Select all)` | `ops_tools` | Multi-select card grid | No | `spreadsheets`, `whatsapp`, `paper`, `basic_software`, `crm`, `nothing` |
+| 3 | `Where are you losing the most time? *` | `ops_time_drain` | Single-select stacked cards | Yes | `manual_data`, `chasing_payments`, `client_comms`, `scheduling_chaos`, `reporting` |
+| 4 | `Do you currently have any automation set up?` | `ops_automation_status` | Single-select stacked cards | No | `none` = `No automation set up yet`; `minimal` = `A few small pieces are automated`; `some` = `Some automation exists, but it is disconnected`; `good` = `Yes — most of the basics are automated` |
+| 5 | `What would success look like for you?` | `ops_desired_outcome` | Single-select stacked cards | No | `save_time`, `reduce_errors`, `scale_capacity`, `better_visibility`, `professional` |
 
 ### 1.5 Phase: `growth`
 
 Phase title/subtitle:
 
 - `Your Growth Investment`
-- `Help us understand your budget and timeline`
+- `Help us understand your budget and how you think about investment.`
 
 | Order | Exact question wording | Field | Input type | Required | Options |
 |---|---|---|---|---|---|
 | 1 | `What's your monthly budget for growth services? *` | `budget_range` | Single-select stacked cards | Yes | `under_500` = `Under EC$500/month`; `500_1500` = `EC$500 - EC$1,500/month`; `1500_3000` = `EC$1,500 - EC$3,000/month`; `over_3000` = `EC$3,000+/month`; `flexible` = `Flexible for right solution` |
 | 2 | `What's your investment mindset? *` | `investment_mindset` | Single-select stacked cards | Yes | `cheapest` = `Need the most affordable option`; `value` = `Want good value for money`; `results` = `Focused on results, willing to invest`; `premium` = `Want the best, price is secondary` |
-| 3 | `When do you want to get started? *` | `timeline` | Single-select card grid | Yes | `asap` = `ASAP - Need this yesterday`; `month` = `Within 1 month`; `quarter` = `Within 3 months`; `exploring` = `Just exploring options` |
+| 3 | `When do you want to get started? *` | `timeline` | Single-select card grid | Yes, but only shown in `growth` when lane is not `build` or the build lane did not already capture it | `asap` = `ASAP - Need this yesterday`; `month` = `Within 1 month`; `quarter` = `Within 3 months`; `exploring` = `Just exploring options` |
 | 4 | `Are you the decision maker for this investment?` | `decision_maker` | Single-select card grid | No | `yes` = `Yes, I decide`; `partner` = `Need to discuss with partner`; `team` = `Team decision` |
 | 5 | `Beyond this, what else would you like help improving? (Select all that apply)` | `additional_interests` | Multi-select card grid | No | `social_media_growth`; `website_online_presence`; `automations_systems`; `branding_content`; `lead_gen_ads`; `not_sure` |
 
@@ -179,6 +180,7 @@ Current phase-gating logic (`canProceed()`):
 - `lane_focus` content branches completely by lane.
 - `business.current_state` options branch by lane.
 - Business and lane intro copy branch by lane.
+- In the `build` lane, the same `timeline` field is asked earlier inside `lane_focus`; the `growth` phase only re-renders it if it has not already been answered.
 - If no lane exists, the `lane_focus` phase shows only: `Please go back and select a lane to continue.`
 
 #### Hidden/computed fields actually in use
@@ -195,7 +197,7 @@ These are not directly asked in the current UI, but they exist in state/schema a
 | `app_interest` | Forced to `ready` when `build_situation === 'app'` |
 | `wants_automation` | Derived from `ops_manual_tasks` in operations lane submit mapping |
 | `additional_interests` | Explicit UI field, but also reused later to add extra service tags on results page |
-| `team_size`, `secondary_goals`, `content_help_needed`, `app_features`, `relies_on_bookings`, `current_booking_method`, `build_timeline` | Present in state/schema, but **not currently rendered in the questionnaire UI** |
+| `team_size`, `secondary_goals`, `content_help_needed`, `app_features`, `relies_on_bookings`, `current_booking_method`, `build_timeline` | Present in state/schema. `build_timeline` is no longer rendered in the live UI; the build lane now writes directly into `timeline` earlier in the flow. |
 
 ---
 
@@ -213,19 +215,19 @@ Some values are also mirrored to top-level `assessment_results` fields, and some
 
 | Question / field | Stored in `assessment_results` | Stored in `leads` | Transformations / downstream use |
 |---|---|---|---|
-| `primary_goal` | `submission.primary_goal` | Not directly copied by `create_lead`; available through linked assessment and lead enrichment | Used by `determine_tier()`, `computeServiceTags()`, `generateSituationSummary()` |
+| `primary_goal` | `submission.primary_goal` | Not directly copied by `create_lead`; available through linked assessment and lead enrichment | Used by `determine_tier()`, `computeServiceTags()`, `generateSituationSummary()`. Refreshed UI labels are business-facing, but values stay legacy-compatible (`expand_online`, `get_customers`, `increase_revenue`, `build_brand`, `automate_ops`, `not_sure`). |
 | `business_name` | Top-level `business_name` + `submission.business_name` | `leads.business_name` | Used in results hero, emails, lead records, user creation |
 | `business_type` | `submission.business_type` | `leads.business_type` gets first entry only (`primary_business_type`) | Used in auth onboarding seed and personalization |
 | `business_stage` | `submission.business_stage` | Not directly copied on create-lead; available via linked assessment and lead enrichment | Used by readiness scoring and tier determination |
 | `current_state` | Top-level `current_state` + `submission.current_state` | `leads.current_state` | Used by `computeServiceTags()` and `generateSituationSummary()` |
 | `location` | `submission.location` | Not copied to lead | Stored only in assessment submission currently |
 | `social_platforms` | `submission.social_platforms`; also top-level `social_media.platforms` | Not copied to lead | Used for social display and onboarding seed social account placeholders |
-| `posting_frequency` | `submission.posting_frequency` | Not copied to lead | Used by `computeServiceTags()` |
-| `social_struggle` | `submission.social_struggle` | Not copied to lead | Mapped to legacy `challenges`; also used by `computeServiceTags()` |
-| `content_strategy_status` | `submission.content_strategy_status` | Not copied to lead | Used by `computeServiceTags()` |
-| `content_types` | `submission.content_types` | Not copied to lead | Used by `computeServiceTags()` |
+| `posting_frequency` | `submission.posting_frequency` | Not copied to lead | Used by `computeServiceTags()`. Refreshed labels map to the same stored values (`daily`, `multiple_weekly`, `weekly`, `monthly`, `never`). |
+| `social_struggle` | `submission.social_struggle` | Not copied to lead | Mapped to legacy `challenges`; also used by `computeServiceTags()`. Refreshed labels still write the same values (`no_strategy`, `no_time`, `low_engagement`, `no_growth`, `wrong_audience`). |
+| `content_strategy_status` | `submission.content_strategy_status` | Not copied to lead | Used by `computeServiceTags()`. Refreshed copy still writes `structured`, `basic`, `some_planning`, `none`. |
+| `content_types` | `submission.content_types` | Not copied to lead | Used by `computeServiceTags()`. Refreshed labels map to existing values (`photos`, `reels`, `stories`, `carousels`, `not_sure`). |
 | `build_situation` | `submission.build_situation` | Not copied to lead | Mapped to `website_status`; may force `app_interest = ready`; used by `computeServiceTags()` |
-| `build_goal` | `submission.build_goal` | Not copied to lead | Mapped to legacy `challenges`; used by `computeServiceTags()` |
+| `build_goal` | `submission.build_goal` | Not copied to lead | Mapped to legacy `challenges`; used by `computeServiceTags()`. Refreshed wording still writes legacy-compatible values (`sell_online`, `generate_leads`, `get_found`, `build_platform`). |
 | `branding_readiness` | `submission.branding_readiness` | Not copied to lead | Used by `computeServiceTags()` |
 | `build_features` | `submission.build_features` | Not copied to lead | Mapped to `website_needs`; influences `computeServiceTags()` |
 | `ops_manual_tasks` | `submission.ops_manual_tasks` | Not copied to lead | Mapped to `wants_automation`; used by `computeServiceTags()` |
@@ -235,7 +237,7 @@ Some values are also mirrored to top-level `assessment_results` fields, and some
 | `ops_desired_outcome` | `submission.ops_desired_outcome` | Not copied to lead | Stored only in assessment submission currently |
 | `budget_range` | `submission.budget_range` | `leads` enriched from assessment submission; not explicitly copied in create-lead | Used by `determine_tier()`, lead scoring, `isHighIntent()` |
 | `investment_mindset` | `submission.investment_mindset` | `leads` enriched from assessment submission; not explicitly copied in create-lead | Used by readiness scoring, tiering, lead scoring, `isHighIntent()` |
-| `timeline` | `submission.timeline` | `leads` enriched from assessment submission; not explicitly copied in create-lead | Used by readiness scoring, lead scoring, `isHighIntent()` |
+| `timeline` | `submission.timeline` | `leads` enriched from assessment submission; not explicitly copied in create-lead | Used by readiness scoring and lead scoring. In the refreshed UI it is captured in build `lane_focus` first, or in `growth` for other lanes / fallback cases. |
 | `decision_maker` | `submission.decision_maker` | Not copied to lead | Used by readiness scoring and `isHighIntent()` |
 | `additional_interests` | Top-level `additional_interests` + `submission.additional_interests` | `leads.additional_interests` | Used by results-page extra services and additional improvements section |
 | `contact_name` | Top-level `contact_name` + `submission.contact_name` | `leads.contact_name` | Used in results hero, emails, lead record, user creation |
@@ -381,7 +383,7 @@ These mappings happen in `handleSubmit()` before the payload is sent.
 | `build_goal: get_found` | append challenge `no_website` |
 | `build_goal: generate_leads` | append challenge `no_leads` |
 | `build_goal: sell_online` | append challenge `no_leads` |
-| `build_timeline` | copied into `timeline` only if `timeline` empty |
+| `timeline` | captured directly in build `lane_focus`; legacy `build_timeline` fallback still exists in submit mapping, but the live UI no longer writes to it |
 
 #### Operations lane
 
@@ -1097,14 +1099,14 @@ Only current mismatches / duplicated logic / missing links / inconsistencies are
 
 1. **Admin dashboard assessment feed mismatch:** current assessment submit writes to `assessment_results`, but `AdminDashboard.jsx` still loads `/api/admin/quiz-results`, which reads `db.quiz_results`.
 2. **Admin dashboard bookings mismatch:** current strategy-call flow writes to `db.strategy_calls`, but `AdminDashboard.jsx` still loads `/api/admin/bookings`, which reads legacy `db.bookings`.
-3. **Results-page “Recommended” logic mismatch:** `isHighIntent()` checks old values (`500_1000`, `1000_2500`, `2500_plus`, `this_month`, `1_3_months`, `invest_now`, `ready_to_invest`) while the live questionnaire uses `500_1500`, `1500_3000`, `over_3000`, `month`, `quarter`, `results`, `premium`.
+3. **Questionnaire copy now maps some new business-facing language onto legacy stored values:** for example, the welcome option labeled `Build or improve my website/app` still stores `primary_goal = build_brand`, and some refreshed build-goal wording still maps onto older `build_goal` values like `get_found` / `generate_leads`.
 4. **Email-plan service matching is narrower than results-page service matching:** the email flow uses a smaller `tag_to_rc` map than the results page.
 5. **Bundle/tier display split:** assessment backend computes tier/package recommendations from `get_pricing_config()`, while the results page displays individual service cards from `/api/rate-card/`; these are related but not rendered as one unified bundle model.
-6. **Questionnaire schema contains legacy/unused fields:** `team_size`, `secondary_goals`, `content_help_needed`, `app_features`, `relies_on_bookings`, `current_booking_method`, and `build_timeline` exist in state/schema but are not currently asked in the UI.
-7. **`content_help_needed` tag path is effectively dormant:** `computeServiceTags()` checks it, but the questionnaire never sets it in the current UI.
-8. **Existing-lead refresh is partial:** when `/create-lead` finds an existing lead, it only updates `assessment_result_id`, `recommended_tier`, `readiness_score`, `updated_at`, not the full assessment-derived profile.
+6. **Questionnaire schema contains legacy/unused fields:** `team_size`, `secondary_goals`, `content_help_needed`, `app_features`, `relies_on_bookings`, `current_booking_method`, and `build_timeline` still exist in state/schema even though the refreshed UI does not ask them directly.
+7. **`content_help_needed` tag path is effectively dormant:** `computeServiceTags()` checks it, but the refreshed questionnaire still never sets it in the live UI.
+8. **Existing-lead refresh is still partial:** when `/create-lead` finds an existing lead, it now refreshes more assessment-linked fields (`service_tags`, `additional_interests`, priority fields, tier, readiness), but it still does not fully overwrite the entire lead profile from the latest assessment.
 9. **Self-registration does not fully move lead pipeline status:** `auth.register` sets `converted = true`, `user_id`, `converted_at` on the lead, but does not set the 6-stage lead `status = converted`; that status change is handled more fully in the admin lead conversion flow.
-10. **Results-page “Current Situation” ignores most lane-specific nuance:** it uses generic summary templates based on state/goal labels rather than lane-specific narrative templates.
+10. **Results-page “Current Situation” still uses generic summary templates:** it is driven by state/goal labels and does not fully mirror all of the refreshed consultative wording from the questionnaire itself.
 11. **No current dedicated admin strategy-call screen is wired in the main admin dashboard:** strategy-call data is accessible by API and in lead detail, but not as a first-class tab in `AdminDashboard.jsx`.
 12. **Proposal flow is intake + manual ops only:** proposal submission does not generate pricing or a quote automatically; conversion still depends on manual admin invoice creation/linking.
 13. **Environment fallbacks are still present in email/call links:** several flows still fall back to default `FRONTEND_URL`, `SENDER_EMAIL`, or `ADMIN_EMAIL` values if env values are not set.

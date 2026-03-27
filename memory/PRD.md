@@ -49,6 +49,7 @@ Give SWAVE operators one system to:
 - **Client Billing, Content Hub, Calendar view, and My Services now match the compact premium dashboard treatment**
 - **Assessment recommendations now resolve to one primary service, up to two secondary suggestions, and a selective strategy-call requirement**
 - **Assessment questionnaire copy and lane-focus UX refreshed without changing backend contracts, scoring, or submission structure**
+- **System flow documentation refreshed so questionnaire wording and timeline behavior match the live form again**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -95,6 +96,7 @@ Score bands:
 - Extended lead records and admin lead views with `primary_intent`, `primary_service_tag`, `secondary_service_tags`, and `requires_strategy_call`
 - Refined the assessment questionnaire wording across welcome, lane_focus, and growth phases to be more consultative while preserving field names, validation, scoring inputs, and downstream mappings
 - Moved the build-lane timeline question earlier in the UX (same `timeline` field) while keeping compatibility with existing validation and payloads
+- Updated `/app/memory/system_flow_documentation.md` to reflect the refreshed questionnaire wording, field-label mappings, build timeline behavior, and current questionnaire-related limitations
 
 ## File References
 - `/app/backend/routes/leads.py`
