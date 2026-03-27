@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Globe, Smartphone, Package, Clock, CheckCircle2, Loader2, AlertCircle
+  Globe, Smartphone, Package, Clock, CheckCircle2, Loader2
 } from 'lucide-react';
 import { Card, CardContent } from '../ui/card';
 import { Badge } from '../ui/badge';
@@ -67,9 +67,13 @@ export default function ProjectsSection({ token }) {
     }
   };
 
+  const pendingCount = projects.filter((project) => project.status === 'pending').length;
+  const inProgressCount = projects.filter((project) => project.status === 'in_progress').length;
+  const completedCount = projects.filter((project) => project.status === 'completed').length;
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16">
+      <div className="flex items-center justify-center py-16" data-testid="projects-loading-state">
         <Loader2 className="w-8 h-8 animate-spin text-swave-primary" />
       </div>
     );
@@ -78,12 +82,27 @@ export default function ProjectsSection({ token }) {
   if (projects.length === 0) {
     return (
       <div className="space-y-4" data-testid="projects-section">
-        <h2 className="font-outfit text-xl font-bold">My Services</h2>
+        <Card className="overflow-hidden border-swave-primary/20 bg-gradient-to-r from-swave-primary/10 via-swave-secondary/10 to-transparent">
+          <CardContent className="relative p-4 md:p-5">
+            <div className="absolute inset-0 bg-swave-bg/84" />
+            <div className="relative">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">My Services</Badge>
+                <Badge variant="outline" className="border-swave-border/70 text-swave-text-muted">0 active projects</Badge>
+              </div>
+              <h2 className="font-outfit text-2xl font-bold tracking-tight">Your delivery tracker will appear here.</h2>
+              <p className="mt-2 max-w-2xl text-sm text-swave-text-muted leading-relaxed">
+                As soon as SWAVE assigns a website, app, or custom service, you&apos;ll see each stage, progress percentage, and latest update in one place.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
         <Card className="bg-swave-surface border-swave-border">
           <CardContent className="p-8 text-center">
             <Package className="w-12 h-12 text-swave-text-muted mx-auto mb-3" />
-            <p className="text-swave-text-muted text-sm">No active projects yet.</p>
-            <p className="text-swave-text-muted text-xs mt-1">Projects will appear here when services are assigned.</p>
+            <p className="text-sm font-medium text-swave-text">No active projects yet.</p>
+            <p className="text-swave-text-muted text-xs mt-1">Projects will appear automatically when services are assigned or custom work is converted.</p>
           </CardContent>
         </Card>
       </div>
@@ -92,8 +111,38 @@ export default function ProjectsSection({ token }) {
 
   return (
     <div className="space-y-4" data-testid="projects-section">
-      <h2 className="font-outfit text-xl font-bold">My Services</h2>
-      <div className="grid gap-4">
+      <Card className="overflow-hidden border-swave-primary/20 bg-gradient-to-r from-swave-primary/10 via-swave-secondary/10 to-transparent">
+        <CardContent className="relative p-4 md:p-5">
+          <div className="absolute inset-0 bg-swave-bg/84" />
+          <div className="relative grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.85fr)] xl:items-start">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">My Services</Badge>
+                <Badge variant="outline" className="border-swave-border/70 text-swave-text-muted">{projects.length} active project{projects.length === 1 ? '' : 's'}</Badge>
+              </div>
+              <h2 className="font-outfit text-2xl font-bold tracking-tight">Track each service from kickoff through completion.</h2>
+              <p className="mt-2 max-w-2xl text-sm text-swave-text-muted leading-relaxed">
+                Every non-social service gets its own progress tracker so you can see where the work sits right now.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5" data-testid="projects-summary-metrics">
+              {[
+                { label: 'Pending', value: pendingCount, tone: 'text-yellow-400' },
+                { label: 'In progress', value: inProgressCount, tone: 'text-blue-400' },
+                { label: 'Completed', value: completedCount, tone: 'text-green-400' },
+              ].map((item) => (
+                <div key={item.label} className="rounded-2xl border border-swave-border/70 bg-swave-surface/80 p-3">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-swave-text-muted">{item.label}</p>
+                  <p className={`mt-1 text-lg font-semibold ${item.tone}`}>{item.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-3 xl:grid-cols-2">
         {projects.map((project, i) => {
           const Icon = getIcon(project.service_id, project.service_name);
           const statusStyle = STATUS_STYLES[project.status] || STATUS_STYLES.pending;
@@ -108,9 +157,9 @@ export default function ProjectsSection({ token }) {
               transition={{ delay: i * 0.05 }}
             >
               <Card className="bg-swave-surface border-swave-border hover:border-swave-primary/20 transition-all" data-testid={`project-card-${project.id}`}>
-                <CardContent className="p-5">
+                <CardContent className="p-4">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-swave-primary/15 flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-swave-primary/15 flex items-center justify-center flex-shrink-0">
                       <Icon className="w-5 h-5 text-swave-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -156,11 +205,11 @@ export default function ProjectsSection({ token }) {
                       </div>
 
                       {/* Footer: notes + last update */}
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-3 border-t border-swave-border/50 pt-2.5">
                         {project.notes ? (
                           <p className="text-xs text-swave-text-muted truncate max-w-[70%]">{project.notes}</p>
                         ) : (
-                          <span />
+                          <span className="text-[10px] uppercase tracking-[0.16em] text-swave-text-muted">{stageLabel}</span>
                         )}
                         <span className="text-[10px] text-swave-text-muted flex items-center gap-1">
                           <Clock className="w-3 h-3" />

@@ -118,7 +118,7 @@ class TestInvoiceCheckout:
             f"{BASE_URL}/api/payments/invoice-checkout",
             json={
                 "invoice_id": "non-existent-invoice",
-                "origin_url": "https://lead-intake-1.preview.emergentagent.com"
+                "origin_url": "https://swave-growth-os-1.preview.emergentagent.com"
             },
             headers=headers
         )

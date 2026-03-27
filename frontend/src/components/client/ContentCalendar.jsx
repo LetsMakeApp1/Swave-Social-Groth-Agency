@@ -2,9 +2,7 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  ChevronLeft, ChevronRight, Calendar as CalendarIcon, 
-  Instagram, Facebook, Twitter, Music, Eye, CheckCircle2,
-  Clock, AlertCircle, Image, Play
+  ChevronLeft, ChevronRight, Calendar as CalendarIcon, Eye, Play
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
@@ -132,67 +130,82 @@ export function ContentCalendar({ posts = [], onPostClick }) {
     return stats;
   }, [currentDate, posts]);
 
+  const selectedDateLabel = selectedDate
+    ? new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+    : null;
+
   return (
-    <div className="space-y-4" data-testid="content-calendar">
+    <div className="space-y-3" data-testid="content-calendar">
       {/* Calendar Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-swave-surface rounded-xl border border-swave-border">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
+      <div className="rounded-2xl border border-swave-border bg-swave-surface/90 p-4 md:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <Badge className="bg-swave-primary/10 text-swave-primary border border-swave-primary/20">Calendar View</Badge>
+              <Badge variant="outline" className="border-swave-border/70 text-swave-text-muted">{monthStats.total} post{monthStats.total === 1 ? '' : 's'} this month</Badge>
+            </div>
+            <h2 className="font-outfit text-xl sm:text-2xl font-bold">Content schedule at a glance</h2>
+            <p className="mt-1 text-sm text-swave-text-muted max-w-2xl">
+              Navigate by month, inspect each posting day, and open any scheduled asset without leaving the dashboard.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3 lg:items-end">
+            <div className="flex items-center gap-2 self-start lg:self-auto">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={goToPreviousMonth}
+                className="h-9 w-9 rounded-xl border-swave-border"
+                data-testid="calendar-prev-month"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <div className="min-w-[190px] rounded-xl border border-swave-border/70 bg-swave-bg/60 px-4 py-2 text-center">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-swave-text-muted">Current month</p>
+                <p className="font-outfit text-lg font-semibold">{MONTHS[calendarData.month]} {calendarData.year}</p>
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={goToNextMonth}
+                className="h-9 w-9 rounded-xl border-swave-border"
+                data-testid="calendar-next-month"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
             <Button
               variant="outline"
-              size="icon"
-              onClick={goToPreviousMonth}
-              className="h-9 w-9 border-swave-border"
-              data-testid="calendar-prev-month"
+              size="sm"
+              onClick={goToToday}
+              className="rounded-xl border-swave-border text-swave-secondary"
+              data-testid="calendar-today-btn"
             >
-              <ChevronLeft className="w-4 h-4" />
+              Today
             </Button>
-            <h2 className="font-outfit text-xl font-bold min-w-[180px] text-center">
-              {MONTHS[calendarData.month]} {calendarData.year}
-            </h2>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={goToNextMonth}
-              className="h-9 w-9 border-swave-border"
-              data-testid="calendar-next-month"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={goToToday}
-            className="text-swave-secondary"
-          >
-            Today
-          </Button>
-        </div>
-        
-        {/* Month Stats */}
-        <div className="flex items-center gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span className="text-swave-text-muted">{monthStats.published} Published</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-blue-500" />
-            <span className="text-swave-text-muted">{monthStats.scheduled} Scheduled</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-yellow-500" />
-            <span className="text-swave-text-muted">{monthStats.pending} Pending</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {[
+                { label: 'Published', value: monthStats.published, dot: 'bg-emerald-500' },
+                { label: 'Scheduled', value: monthStats.scheduled, dot: 'bg-blue-500' },
+                { label: 'Pending', value: monthStats.pending, dot: 'bg-yellow-500' },
+              ].map((item) => (
+                <span key={item.label} className="inline-flex items-center gap-2 rounded-full border border-swave-border/60 bg-swave-bg/60 px-3 py-1 text-swave-text-muted">
+                  <span className={`h-2 w-2 rounded-full ${item.dot}`} />
+                  {item.value} {item.label}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </div>
       
       {/* Calendar Grid */}
-      <div className="bg-swave-surface rounded-xl border border-swave-border overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-swave-border bg-swave-surface">
         {/* Day Headers */}
         <div className="grid grid-cols-7 border-b border-swave-border">
           {DAYS.map(day => (
-            <div key={day} className="p-3 text-center text-sm font-medium text-swave-text-muted bg-swave-bg">
+            <div key={day} className="bg-swave-bg px-2 py-2.5 text-center text-[11px] font-medium uppercase tracking-[0.16em] text-swave-text-muted">
               {day}
             </div>
           ))}
@@ -205,7 +218,7 @@ export function ContentCalendar({ posts = [], onPostClick }) {
               {week.map((dayData, dayIndex) => (
                 <motion.div
                   key={dayIndex}
-                  className={`min-h-[100px] p-2 transition-colors ${
+                  className={`min-h-[88px] sm:min-h-[96px] p-1.5 sm:p-2 transition-colors ${
                     dayData 
                       ? dayData.isToday 
                         ? 'bg-swave-primary/5' 
@@ -248,7 +261,7 @@ export function ContentCalendar({ posts = [], onPostClick }) {
                             );
                           })}
                           {dayData.posts.length > 3 && (
-                            <div className="text-xs text-swave-text-muted pl-1">
+                            <div className="pl-1 text-[11px] text-swave-text-muted">
                               +{dayData.posts.length - 3} more
                             </div>
                           )}
@@ -270,12 +283,13 @@ export function ContentCalendar({ posts = [], onPostClick }) {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="bg-swave-surface rounded-xl border border-swave-border overflow-hidden"
+            className="overflow-hidden rounded-2xl border border-swave-border bg-swave-surface"
+            data-testid="calendar-selected-date-panel"
           >
-            <div className="p-4 border-b border-swave-border bg-swave-bg">
+            <div className="border-b border-swave-border bg-swave-bg px-4 py-3">
               <h3 className="font-outfit font-semibold flex items-center gap-2">
                 <CalendarIcon className="w-4 h-4 text-swave-secondary" />
-                Posts on {new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                Posts on {selectedDateLabel}
               </h3>
             </div>
             <div className="divide-y divide-swave-border">
@@ -349,10 +363,12 @@ export function ContentCalendar({ posts = [], onPostClick }) {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="p-8 text-center bg-swave-surface rounded-xl border border-swave-border"
+          className="rounded-2xl border border-swave-border bg-swave-surface p-8 text-center"
+          data-testid="calendar-empty-selected-date"
         >
           <CalendarIcon className="w-10 h-10 mx-auto mb-2 text-swave-text-muted opacity-50" />
-          <p className="text-swave-text-muted">No posts scheduled for this date</p>
+          <p className="font-medium text-swave-text">No posts scheduled for {selectedDateLabel}</p>
+          <p className="mt-1 text-sm text-swave-text-muted">Try another day or switch back to your feed and list views.</p>
         </motion.div>
       )}
     </div>

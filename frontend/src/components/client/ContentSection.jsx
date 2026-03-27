@@ -155,55 +155,68 @@ export default function ContentSection({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Header with View Toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="font-outfit text-lg sm:text-xl font-bold">Content Approval</h2>
-          <p className="text-xs sm:text-sm text-swave-text-muted">Review and approve content</p>
-        </div>
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <Button
-            variant={viewMode === 'feed' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setViewMode('feed')}
-            className={`text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3 ${viewMode === 'feed' ? 'bg-swave-primary' : 'border-swave-border'}`}
-            data-testid="view-mode-feed"
-          >
-            <Activity className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-            <span className="hidden sm:inline">Feed</span>
-          </Button>
-          <Button
-            variant={viewMode === 'list' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setViewMode('list')}
-            className={`text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3 ${viewMode === 'list' ? 'bg-swave-primary' : 'border-swave-border'}`}
-            data-testid="view-mode-list"
-          >
-            <List className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-            <span className="hidden sm:inline">List</span>
-          </Button>
-          <Button
-            variant={viewMode === 'grid' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setViewMode('grid')}
-            className={`text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3 ${viewMode === 'grid' ? 'bg-swave-primary' : 'border-swave-border'}`}
-            data-testid="view-mode-grid"
-          >
-            <PieChart className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-            <span className="hidden sm:inline">Grid</span>
-          </Button>
-          <Button
-            variant={viewMode === 'calendar' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setViewMode('calendar')}
-            className={`text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3 ${viewMode === 'calendar' ? 'bg-swave-primary' : 'border-swave-border'}`}
-            data-testid="view-mode-calendar"
-          >
-            <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-            <span className="hidden sm:inline">Calendar</span>
-          </Button>
-        </div>
-      </div>
+      <Card className="overflow-hidden border-swave-primary/20 bg-gradient-to-r from-swave-primary/10 via-swave-secondary/10 to-transparent" data-testid="content-hub-shell">
+        <CardContent className="relative p-4 sm:p-5">
+          <div className="absolute inset-0 bg-swave-bg/84" />
+          <div className="relative flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <Badge className="bg-pink-500/10 text-pink-400 border border-pink-500/20">Content Hub</Badge>
+                <Badge variant="outline" className="border-swave-border/70 text-swave-text-muted">{contentPosts.length} total assets</Badge>
+              </div>
+              <h2 className="font-outfit text-xl sm:text-2xl font-bold tracking-tight">Review, schedule, and approve content without losing context.</h2>
+              <div className="mt-2 flex flex-wrap gap-2 text-xs text-swave-text-muted">
+                <span className="rounded-full border border-swave-border/60 bg-swave-surface/70 px-3 py-1">{pendingApprovals.length} pending</span>
+                <span className="rounded-full border border-swave-border/60 bg-swave-surface/70 px-3 py-1">{approvedPosts.length} approved</span>
+                <span className="rounded-full border border-swave-border/60 bg-swave-surface/70 px-3 py-1">{publishedPosts.length} published</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-swave-border/70 bg-swave-surface/90 p-1">
+              <Button
+                variant={viewMode === 'feed' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('feed')}
+                className={`text-xs sm:text-sm h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl ${viewMode === 'feed' ? 'bg-swave-primary text-white hover:bg-swave-primary-glow' : 'text-swave-text-muted hover:text-white'}`}
+                data-testid="view-mode-feed"
+              >
+                <Activity className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                <span className="hidden sm:inline">Feed</span>
+              </Button>
+              <Button
+                variant={viewMode === 'list' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('list')}
+                className={`text-xs sm:text-sm h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl ${viewMode === 'list' ? 'bg-swave-primary text-white hover:bg-swave-primary-glow' : 'text-swave-text-muted hover:text-white'}`}
+                data-testid="view-mode-list"
+              >
+                <List className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                <span className="hidden sm:inline">List</span>
+              </Button>
+              <Button
+                variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('grid')}
+                className={`text-xs sm:text-sm h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl ${viewMode === 'grid' ? 'bg-swave-primary text-white hover:bg-swave-primary-glow' : 'text-swave-text-muted hover:text-white'}`}
+                data-testid="view-mode-grid"
+              >
+                <PieChart className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                <span className="hidden sm:inline">Grid</span>
+              </Button>
+              <Button
+                variant={viewMode === 'calendar' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('calendar')}
+                className={`text-xs sm:text-sm h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl ${viewMode === 'calendar' ? 'bg-swave-primary text-white hover:bg-swave-primary-glow' : 'text-swave-text-muted hover:text-white'}`}
+                data-testid="view-mode-calendar"
+              >
+                <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                <span className="hidden sm:inline">Calendar</span>
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Content Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">

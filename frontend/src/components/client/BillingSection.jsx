@@ -1,6 +1,6 @@
 // Billing Section Component
 import { useState } from 'react';
-import { CreditCard, AlertCircle, CheckCircle2, Loader2, X, Calendar, FileText, Download, ExternalLink, Mail, Globe, Printer, Clock } from 'lucide-react';
+import { CreditCard, AlertCircle, CheckCircle2, Loader2, X, ExternalLink, Mail, Globe, Printer, Clock } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
@@ -26,6 +26,8 @@ const formatContractPeriod = (invoice) => {
   if (!invoice?.contract_start_date || !invoice?.contract_end_date) return null;
   return `${new Date(invoice.contract_start_date).toLocaleDateString()} → ${new Date(invoice.contract_end_date).toLocaleDateString()}`;
 };
+
+const formatCurrency = (amount) => `EC$${Number(amount || 0).toFixed(2)}`;
 
 // Professional Invoice Detail Modal (PDF-style)
 const InvoiceDetailModal = ({ invoice, onClose, onPay, paying }) => {
@@ -56,12 +58,12 @@ const InvoiceDetailModal = ({ invoice, onClose, onPay, paying }) => {
         {/* Action Bar (hidden on print) */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200 print:hidden">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handlePrint} className="border-gray-300 text-gray-700 hover:bg-gray-100">
+            <Button variant="outline" size="sm" onClick={handlePrint} className="border-gray-300 text-gray-700 hover:bg-gray-100" data-testid="invoice-print-btn">
               <Printer className="w-4 h-4 mr-2" />
               Print
             </Button>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose} className="text-gray-500 hover:text-gray-700">
+          <Button variant="ghost" size="sm" onClick={onClose} className="text-gray-500 hover:text-gray-700" data-testid="invoice-modal-close-btn">
             <X className="w-5 h-5" />
           </Button>
         </div>
@@ -244,6 +246,7 @@ const InvoiceDetailModal = ({ invoice, onClose, onPay, paying }) => {
               onClick={() => onPay(invoice)}
               disabled={paying}
               className="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold py-3"
+              data-testid="invoice-modal-pay-btn"
             >
               {paying ? (
                 <>
@@ -273,9 +276,13 @@ export function BillingSection({
   handlePayInvoice
 }) {
   const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const paidInvoices = invoices.filter((invoice) => invoice.status === 'paid');
+  const overdueCount = pendingInvoices.filter((invoice) => invoice.status === 'overdue').length;
+  const outstandingTotal = pendingInvoices.reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0);
+  const latestPaidInvoice = paidInvoices[0];
   
   return (
-    <div className="space-y-6">
+    <div className="space-y-4" data-testid="billing-section">
       {/* Invoice Detail Modal */}
       <AnimatePresence>
         {selectedInvoice && (
@@ -291,81 +298,127 @@ export function BillingSection({
         )}
       </AnimatePresence>
       
-      {/* Plan Overview */}
-      <Card className={`bg-gradient-to-r ${tier.gradient} bg-opacity-10 border-2 ${tier.border}`}>
-        <CardContent className="p-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <p className="text-sm text-swave-text-muted mb-1">Current Plan</p>
-              <h2 className={`font-outfit text-3xl font-bold ${tier.color}`}>{tier.name}</h2>
-              <p className="text-swave-text-muted mt-1">
-                EC${tierUsage?.monthly_cost || 0}/month
+      <Card className={`overflow-hidden border ${tier.border} bg-gradient-to-r ${tier.gradient}`} data-testid="billing-overview-card">
+        <CardContent className="relative p-4 md:p-5">
+          <div className="absolute inset-0 bg-swave-bg/82" />
+          <div className="relative grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.9fr)] xl:items-start">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <Badge className={`${tier.bg} ${tier.color} border border-current/20`} data-testid="billing-plan-badge">{tier.name} Plan</Badge>
+                <Badge variant="outline" className="border-swave-border/70 text-swave-text-muted">Billing Overview</Badge>
+              </div>
+              <h2 className="font-outfit text-2xl lg:text-3xl font-bold tracking-tight">Everything tied to your plan, invoices, and contract dates.</h2>
+              <p className="text-sm text-swave-text-muted mt-2 max-w-2xl leading-relaxed">
+                Keep track of what&apos;s due, what&apos;s been paid, and whether any recurring contract needs attention.
               </p>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs text-swave-text-muted">
+                <span className="inline-flex items-center gap-1 rounded-full border border-swave-border/60 bg-swave-surface/70 px-3 py-1">
+                  <Clock className="w-3 h-3" />
+                  {pendingInvoices.length} open invoice{pendingInvoices.length === 1 ? '' : 's'}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-swave-border/60 bg-swave-surface/70 px-3 py-1">
+                  <CheckCircle2 className="w-3 h-3 text-green-400" />
+                  {paidInvoices.length} paid
+                </span>
+              </div>
             </div>
-            <Button className="bg-swave-secondary hover:bg-swave-secondary-glow">
-              Upgrade Plan
-            </Button>
+
+            <div className="grid grid-cols-2 gap-2.5" data-testid="billing-summary-metrics">
+              {[
+                { label: 'Monthly plan', value: formatCurrency(tierUsage?.monthly_cost), tone: tier.color },
+                { label: 'Outstanding', value: formatCurrency(outstandingTotal), tone: pendingInvoices.length > 0 ? 'text-amber-300' : 'text-swave-text' },
+                { label: 'Overdue', value: String(overdueCount), tone: overdueCount > 0 ? 'text-red-400' : 'text-swave-text-muted' },
+                { label: 'Latest payment', value: latestPaidInvoice ? new Date(latestPaidInvoice.paid_at || latestPaidInvoice.created_at).toLocaleDateString() : '—', tone: latestPaidInvoice ? 'text-green-300' : 'text-swave-text-muted' },
+              ].map((item) => (
+                <div key={item.label} className="rounded-2xl border border-swave-border/70 bg-swave-surface/80 p-3">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-swave-text-muted">{item.label}</p>
+                  <p className={`mt-1 text-sm sm:text-base font-semibold ${item.tone}`}>{item.value}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </CardContent>
       </Card>
       
       {/* Pending Invoices */}
       {pendingInvoices.length > 0 && (
-        <Card className="bg-gradient-to-r from-orange-500/10 to-red-500/10 border-orange-500/30">
-          <CardHeader>
-            <CardTitle className="font-outfit flex items-center gap-2">
+        <Card className="border-orange-500/30 bg-gradient-to-r from-orange-500/10 to-red-500/10">
+          <CardHeader className="pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle className="font-outfit flex items-center gap-2 text-base">
               <AlertCircle className="w-5 h-5 text-orange-500" />
               Outstanding Invoices
-            </CardTitle>
+              </CardTitle>
+              <div className="flex items-center gap-2">
+                <Badge className="bg-orange-500/15 text-orange-300 border border-orange-500/25" data-testid="billing-open-invoices-badge">
+                  {pendingInvoices.length} open
+                </Badge>
+                <Badge variant="outline" className="border-orange-500/25 text-orange-200">
+                  {formatCurrency(outstandingTotal)} due
+                </Badge>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-0">
             <div className="space-y-3">
               {pendingInvoices.map((invoice) => (
                 <div 
                   key={invoice.id} 
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-swave-surface rounded-xl cursor-pointer hover:bg-swave-surface-highlight transition-colors group"
+                  className="flex flex-col gap-3 rounded-2xl border border-swave-border/70 bg-swave-surface/90 p-4 cursor-pointer transition-colors hover:border-orange-500/30 hover:bg-swave-surface-highlight group"
                   onClick={() => setSelectedInvoice(invoice)}
                   data-testid={`invoice-row-${invoice.id}`}
                 >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium truncate">{invoice.description || 'Monthly Service'}</p>
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-medium truncate">{invoice.description || 'Monthly Service'}</p>
+                        <Badge className={invoice.status === 'overdue' ? 'bg-red-500/10 text-red-400 border border-red-500/25' : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/25'}>
+                          {invoice.status === 'overdue' ? 'Overdue' : 'Pending'}
+                        </Badge>
+                        {invoice.is_recurring_contract && (
+                          <Badge variant="outline" className="border-swave-border/70 text-swave-text-muted">Recurring</Badge>
+                        )}
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-swave-text-muted">
+                        <span>Due {new Date(invoice.due_date).toLocaleDateString()}</span>
+                        {invoice.is_recurring_contract && <span>{formatContractPeriod(invoice)}</span>}
+                        {invoice.invoice_number && <span>{invoice.invoice_number}</span>}
+                      </div>
+                      {invoice.contract_warning && (
+                        <p className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${contractWarningClasses[invoice.contract_warning_variant] || contractWarningClasses.info}`}>
+                          {invoice.contract_warning}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 lg:justify-end">
+                      <div className="text-left lg:text-right">
+                        <p className="text-[11px] uppercase tracking-[0.16em] text-swave-text-muted">Amount due</p>
+                        <p className="font-semibold text-lg">{formatCurrency(invoice.amount)}</p>
+                      </div>
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePayInvoice(invoice);
+                        }}
+                        disabled={payingInvoiceId === invoice.id}
+                        className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold px-4 py-2 shadow-lg hover:shadow-green-500/25 transition-all"
+                        data-testid={`pay-invoice-${invoice.id}`}
+                      >
+                        {payingInvoiceId === invoice.id ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Processing...
+                          </>
+                        ) : (
+                          <>
+                            <CreditCard className="w-4 h-4 mr-2" />
+                            Pay Now
+                          </>
+                        )}
+                      </Button>
                       <ExternalLink className="w-4 h-4 text-swave-text-muted opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
-                    <p className="text-sm text-swave-text-muted">
-                      Due: {new Date(invoice.due_date).toLocaleDateString()}
-                    </p>
-                    {invoice.is_recurring_contract && <p className="text-xs text-swave-text-muted mt-1">{formatContractPeriod(invoice)}</p>}
-                    {invoice.contract_warning && <p className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${contractWarningClasses[invoice.contract_warning_variant] || contractWarningClasses.info}`}>{invoice.contract_warning}</p>}
-                  </div>
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    <div className="text-right">
-                      <p className="font-bold text-lg">EC${invoice.amount}</p>
-                      <Badge className={invoice.status === 'overdue' ? 'bg-red-500/10 text-red-400' : 'bg-yellow-500/10 text-yellow-400'}>
-                        {invoice.status === 'overdue' ? 'Overdue' : 'Pending'}
-                      </Badge>
-                    </div>
-                    <Button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handlePayInvoice(invoice);
-                      }}
-                      disabled={payingInvoiceId === invoice.id}
-                      className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold px-4 py-2 shadow-lg hover:shadow-green-500/25 transition-all"
-                      data-testid={`pay-invoice-${invoice.id}`}
-                    >
-                      {payingInvoiceId === invoice.id ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          <CreditCard className="w-4 h-4 mr-2" />
-                          Pay Now
-                        </>
-                      )}
-                    </Button>
                   </div>
                 </div>
               ))}
@@ -375,17 +428,22 @@ export function BillingSection({
       )}
       
       {/* Payment History */}
-      <Card className="bg-swave-surface border-swave-border">
-        <CardHeader>
-          <CardTitle className="font-outfit">Payment History</CardTitle>
+        <Card className="bg-swave-surface border-swave-border">
+          <CardHeader className="pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle className="font-outfit text-base">Payment History</CardTitle>
+              <Badge variant="outline" className="border-swave-border/70 text-swave-text-muted" data-testid="billing-paid-history-badge">
+                {paidInvoices.length} payment{paidInvoices.length === 1 ? '' : 's'}
+              </Badge>
+            </div>
         </CardHeader>
-        <CardContent>
-          {invoices.filter(i => i.status === 'paid').length > 0 ? (
+          <CardContent className="pt-0">
+          {paidInvoices.length > 0 ? (
             <div className="space-y-3">
-              {invoices.filter(i => i.status === 'paid').map((invoice) => (
+              {paidInvoices.map((invoice) => (
                 <div 
                   key={invoice.id} 
-                  className="flex items-center justify-between p-4 bg-swave-bg rounded-xl cursor-pointer hover:bg-swave-surface-highlight transition-colors group"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-swave-border/70 bg-swave-bg/60 p-4 cursor-pointer hover:bg-swave-surface-highlight transition-colors group"
                   onClick={() => setSelectedInvoice(invoice)}
                   data-testid={`paid-invoice-row-${invoice.id}`}
                 >
@@ -405,14 +463,15 @@ export function BillingSection({
                       {invoice.contract_warning && <p className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${contractWarningClasses[invoice.contract_warning_variant] || contractWarningClasses.info}`}>{invoice.contract_warning}</p>}
                     </div>
                   </div>
-                  <p className="font-bold">EC${invoice.amount}</p>
+                  <p className="font-semibold">{formatCurrency(invoice.amount)}</p>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-swave-text-muted">
+            <div className="text-center py-8 text-swave-text-muted" data-testid="billing-history-empty-state">
               <CreditCard className="w-10 h-10 mx-auto mb-2 opacity-50" />
-              <p>No payment history yet</p>
+              <p className="text-sm font-medium">No payment history yet</p>
+              <p className="mt-1 text-xs">Paid invoices will appear here once your billing cycle starts.</p>
             </div>
           )}
         </CardContent>
