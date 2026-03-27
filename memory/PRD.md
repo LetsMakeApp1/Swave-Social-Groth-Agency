@@ -42,17 +42,21 @@ Give SWAVE operators one system to:
 - Assessment funnel refined to a shorter lane-adaptive flow
 - WhatsApp notifications stabilized with SMS fallback
 - **Leads admin tab completed and tested**
+- **Leads pipeline upgraded to a professional 6-stage flow with lightweight automation**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
 
 Included:
 - summary stats bar
+- horizontal SWAVE-specific pipeline strip
 - transparent 0-10 lead scoring
 - quick filters + search + status/source filtering
 - manual lead creation
 - detailed lead view with assessment/proposal/call context
 - convert-to-client action using existing SWAVE client setup patterns
+- lost reasons and status history
+- light automations: notes → qualified, invoice → proposal sent, convert → converted
 
 Excluded:
 - tasks
@@ -74,6 +78,8 @@ Score bands:
 - Fixed Twilio rendering/auth/fallback issues
 - Added `additional_interests` to assessment flow and results
 - Added admin Leads tab with backend enrichment, scoring, filters, detail view, and conversion flow
+- Refined Leads into a professional SWAVE pipeline: New, Contacted, Qualified, Proposal Sent, Converted, Lost
+- Added lost-reason enforcement, pipeline history tracking, converted de-emphasis, and invoice-triggered proposal stage automation
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -88,6 +94,7 @@ Score bands:
 - Iteration 59: pre-launch cleanup passed
 - Iteration 60: assessment refinement passed
 - Iteration 61: leads feature passed (backend + frontend)
+- Iteration 62: leads pipeline refinement passed (backend + frontend)
 
 ## Known Mocked Areas
 - Social listening data

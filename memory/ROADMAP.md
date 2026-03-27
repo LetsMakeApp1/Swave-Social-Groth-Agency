@@ -6,6 +6,7 @@
 ## P1
 - Replace mocked social listening data with real integration
 - Enhance AI Strategies with real data generation
+- Add lightweight saved pipeline views such as `Hot This Week`, `Needs Follow-up`, and `Proposal Sent`
 
 ## P2
 - Let clients delete their own accounts

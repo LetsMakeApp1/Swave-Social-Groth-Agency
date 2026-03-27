@@ -2,6 +2,16 @@
 
 ## 2026-03-27
 
+### Leads Pipeline Refinement
+- Upgraded the Leads experience into a clearer SWAVE pipeline: **New → Contacted → Qualified → Proposal Sent → Converted**, with **Lost** tracked separately for insight retention.
+- Added lightweight automation rules: notes can auto-qualify new/contacted leads, invoice creation can auto-move a related open lead to `proposal_sent`, and converted leads stay visible but visually de-emphasized.
+- Added lost reason enforcement (`no_budget`, `not_ready`, `ghosted`) plus stage history tracking in the lead detail panel.
+
+### Verification
+- Self-tested auto-qualification, lost reason validation, and invoice-driven proposal stage automation with cleanup.
+- `/app/test_reports/iteration_62.json`: 100% backend + frontend pass for the upgraded Leads pipeline.
+- Specialist frontend/backend verification also passed for the new pipeline UI and automation rules.
+
 ### Leads Tab Complete
 - Finished `/app/backend/routes/leads.py` with admin auth, lead enrichment, stats, transparent score calculation, detail endpoint, manual lead creation, status updates, conversion flow, and cleanup-safe responses.
 - Finished `/app/frontend/src/components/admin/LeadsSection.jsx` with summary cards, score formula card, quick filters, searchable lead list, detail drawer, notes editing, and convert-to-client modal.
