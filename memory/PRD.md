@@ -95,6 +95,7 @@ Score bands:
 - Iteration 60: assessment refinement passed
 - Iteration 61: leads feature passed (backend + frontend)
 - Iteration 62: leads pipeline refinement passed (backend + frontend)
+- 2026-03-27 hotfix: client dashboard login crash (`onboardingStatus` undefined) fixed and manually re-verified
 
 ## Known Mocked Areas
 - Social listening data

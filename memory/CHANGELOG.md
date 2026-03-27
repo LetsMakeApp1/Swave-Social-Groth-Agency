@@ -2,6 +2,10 @@
 
 ## 2026-03-27
 
+### Client Dashboard Login Crash Fix
+- Fixed a frontend runtime crash in `/app/frontend/src/pages/ClientDashboard.jsx` by restoring the missing `onboardingStatus` state initialization.
+- Reproduced the client login flow, confirmed `/app/dashboard` renders correctly, and verified backend auth was not the source of the issue.
+
 ### Leads Pipeline Refinement
 - Upgraded the Leads experience into a clearer SWAVE pipeline: **New → Contacted → Qualified → Proposal Sent → Converted**, with **Lost** tracked separately for insight retention.
 - Added lightweight automation rules: notes can auto-qualify new/contacted leads, invoice creation can auto-move a related open lead to `proposal_sent`, and converted leads stay visible but visually de-emphasized.
