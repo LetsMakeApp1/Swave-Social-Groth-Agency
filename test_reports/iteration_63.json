@@ -1,0 +1,101 @@
+{
+  "summary": "Contract Expiration Duration for Recurring Invoices - All 13 backend tests passed (100%) and frontend UI verified working. Create Invoice modal shows contract fields (start date, duration months, end date) for recurring types. Package-based defaults (starter=3, growth=6, scale=12 months) work correctly with admin override. Invoice view modal displays Recurring Contract section with period, duration, and default source. Contract warnings (active, expiring_soon, expired) computed correctly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_invoice_contracts.py",
+    "/app/test_reports/pytest/pytest_invoice_contracts.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_invoice_contracts.py"
+  ],
+  "success_rate": {
+    "backend": "100% (13/13 tests passed)",
+    "frontend": "100% - All contract UI elements verified"
+  },
+  "test_credentials": {
+    "admin": "admin@swave.com / demoadmin"
+  },
+  "seed_data_creation": "Test clients and invoices created during backend testing with TEST_ prefix (auto-cleaned)",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 63 verified Contract Expiration Duration for Recurring Invoices: (1) Create Invoice modal shows invoice type selector with Monthly, Subscription, Recurring Contract options, (2) Contract Duration section appears for recurring types with Contract Start Date, Duration (Months), Contract End Date fields, (3) Package default badge shows tier-based defaults (starter=3, growth=6, scale=12 months), (4) Admin can override contract duration/dates, (5) Invoice view modal shows RECURRING CONTRACT section with Contract Period, Duration, Default Source, (6) Contract warnings computed: active (no warning), expiring_soon (within 14 days), expired (past end date), (7) Non-recurring types (Setup Fee, Add-on, Custom) do NOT show contract fields, (8) Invoice list shows 'Contract · Xm' badge for recurring invoices, (9) Client billing section shows contract period and warnings, (10) Edit invoice updates contract dates correctly with auto-recalculation.",
+  "features_verified": {
+    "create_invoice_modal": {
+      "status": "VERIFIED",
+      "details": "Shows invoice type selector, contract duration section for recurring types"
+    },
+    "invoice_type_options": {
+      "status": "VERIFIED",
+      "details": "Monthly, Subscription, Recurring Contract, Setup Fee, Add-on, Custom all available"
+    },
+    "contract_duration_fields": {
+      "status": "VERIFIED",
+      "details": "Contract Start Date, Duration (Months), Contract End Date with date pickers"
+    },
+    "package_default_badge": {
+      "status": "VERIFIED",
+      "details": "Shows 'Default: X months' based on client tier (starter=3, growth=6, scale=12)"
+    },
+    "admin_override": {
+      "status": "VERIFIED",
+      "details": "Admin can modify duration/dates, source changes to admin_override"
+    },
+    "invoice_view_contract_section": {
+      "status": "VERIFIED",
+      "details": "RECURRING CONTRACT section shows Contract Period, Duration, Default Source"
+    },
+    "contract_warning_computation": {
+      "status": "VERIFIED",
+      "details": "active (no warning), expiring_soon (warning variant), expired (expired variant)"
+    },
+    "non_recurring_no_contract": {
+      "status": "VERIFIED",
+      "details": "Setup Fee, Add-on, Custom types do NOT show contract settings"
+    },
+    "invoice_list_contract_badge": {
+      "status": "VERIFIED",
+      "details": "Invoice list shows 'Contract · Xm' badge for recurring invoices"
+    },
+    "edit_invoice_contract": {
+      "status": "VERIFIED",
+      "details": "Edit invoice updates contract dates with auto-recalculation"
+    },
+    "client_billing_contract_display": {
+      "status": "VERIFIED",
+      "details": "Client billing section shows contract period and warnings"
+    },
+    "regression_non_recurring": {
+      "status": "VERIFIED",
+      "details": "Non-recurring/custom invoice creation still works without contract fields"
+    }
+  },
+  "backend_tests_summary": {
+    "test_create_recurring_invoice_with_duration_months": "PASSED - Creates invoice with start_date + duration, auto-calculates end_date",
+    "test_create_recurring_invoice_with_end_date": "PASSED - Creates invoice with start_date + end_date, auto-calculates duration",
+    "test_create_custom_invoice_no_contract_fields": "PASSED - Custom type has no contract fields",
+    "test_starter_tier_default_3_months": "PASSED - Starter tier defaults to 3 months",
+    "test_growth_tier_default_6_months": "PASSED - Growth tier defaults to 6 months",
+    "test_scale_tier_default_12_months": "PASSED - Scale tier defaults to 12 months",
+    "test_active_contract_no_warning": "PASSED - Active contract has no warning",
+    "test_expiring_soon_contract_warning": "PASSED - Contract expiring within 14 days shows warning",
+    "test_expired_contract_warning": "PASSED - Expired contract shows expired warning",
+    "test_client_invoices_include_contract_fields": "PASSED - Client endpoint returns decorated contract fields",
+    "test_edit_invoice_contract_duration": "PASSED - Editing duration recalculates end_date",
+    "test_edit_invoice_contract_end_date": "PASSED - Editing end_date recalculates duration",
+    "test_admin_invoices_list_loads": "PASSED - Admin invoices endpoint returns list with contract fields"
+  },
+  "mocked_apis": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": []
+  }
+}

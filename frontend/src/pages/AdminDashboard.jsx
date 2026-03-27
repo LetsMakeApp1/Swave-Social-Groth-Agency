@@ -143,7 +143,7 @@ export default function AdminDashboard() {
   });
   const [replyText, setReplyText] = useState('');
   const [newInvoice, setNewInvoice] = useState({
-    client_id: '', amount: '', description: '', type: 'monthly', due_date: ''
+    client_id: '', amount: '', description: '', type: 'monthly', due_date: '', notes: '', line_items: [], contract_start_date: '', contract_duration_months: '', contract_end_date: ''
   });
   const [newTeamInvite, setNewTeamInvite] = useState({
     email: '', name: '', role: 'content_manager'
@@ -967,19 +967,27 @@ export default function AdminDashboard() {
   };
 
   // Invoice actions
-  const createInvoice = async () => {
-    if (!newInvoice.client_id || !newInvoice.amount || !newInvoice.description) {
+  const createInvoice = async (invoicePayload = null) => {
+    const payload = invoicePayload || newInvoice;
+    if (!payload.client_id || !payload.amount || !payload.description) {
       toast.error('Please fill all required fields');
       return;
     }
     try {
       const token = localStorage.getItem('swave_token');
+      const normalizedPayload = {
+        ...payload,
+        amount: parseFloat(payload.amount),
+        line_items: payload.line_items || payload.items || [],
+        contract_start_date: payload.contract_start_date || null,
+        contract_duration_months: payload.contract_duration_months ? parseInt(payload.contract_duration_months, 10) : null,
+        contract_end_date: payload.contract_end_date || null,
+      };
       await axios.post(`${API_URL}/admin/invoices`, {
-        ...newInvoice,
-        amount: parseFloat(newInvoice.amount)
+        ...normalizedPayload
       }, { headers: { Authorization: `Bearer ${token}` } });
       toast.success('Invoice created and sent to client');
-      setNewInvoice({ client_id: '', amount: '', description: '', type: 'monthly', due_date: '' });
+      setNewInvoice({ client_id: '', amount: '', description: '', type: 'monthly', due_date: '', notes: '', line_items: [], contract_start_date: '', contract_duration_months: '', contract_end_date: '' });
       loadAllData();
     } catch (error) {
       toast.error('Failed to create invoice');
@@ -1027,7 +1035,10 @@ export default function AdminDashboard() {
         discount_amount: parseFloat(editingInvoice.discount_amount) || 0,
         discount_percent: parseFloat(editingInvoice.discount_percent) || 0,
         discount_reason: editingInvoice.discount_reason || '',
-        notes: editingInvoice.notes || ''
+        notes: editingInvoice.notes || '',
+        contract_start_date: editingInvoice.contract_start_date || null,
+        contract_duration_months: editingInvoice.contract_duration_months ? parseInt(editingInvoice.contract_duration_months, 10) : null,
+        contract_end_date: editingInvoice.contract_end_date || null
       }, { headers: { Authorization: `Bearer ${token}` } });
       toast.success('Invoice updated');
       setEditingInvoice(null);

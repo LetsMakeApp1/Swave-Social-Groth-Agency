@@ -49,6 +49,44 @@ const statusConfig = {
   draft: { bg: 'bg-purple-500/10', text: 'text-purple-400', label: 'Draft', icon: FileText },
 };
 
+const RECURRING_TYPES = ['monthly', 'subscription', 'recurring'];
+const PACKAGE_CONTRACT_DEFAULTS = { starter: 3, growth: 6, scale: 12 };
+
+const isRecurringType = (type) => RECURRING_TYPES.includes(type);
+
+const formatContractPeriod = (invoice) => {
+  if (!invoice?.contract_start_date || !invoice?.contract_end_date) return 'No contract period';
+  return `${new Date(invoice.contract_start_date).toLocaleDateString()} → ${new Date(invoice.contract_end_date).toLocaleDateString()}`;
+};
+
+const contractWarningClasses = {
+  expired: 'bg-red-500/10 text-red-300 border-red-500/20',
+  warning: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
+  info: 'bg-blue-500/10 text-blue-300 border-blue-500/20',
+};
+
+const addMonthsToDate = (startDate, months) => {
+  if (!startDate || !months) return '';
+  const start = new Date(`${startDate}T00:00:00`);
+  if (Number.isNaN(start.getTime())) return '';
+  const end = new Date(start);
+  end.setMonth(end.getMonth() + Number(months));
+  end.setDate(end.getDate() - 1);
+  return end.toISOString().split('T')[0];
+};
+
+const getMonthsBetweenDates = (startDate, endDate) => {
+  if (!startDate || !endDate) return '';
+  const start = new Date(`${startDate}T00:00:00`);
+  const end = new Date(`${endDate}T00:00:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return '';
+  const inclusiveEnd = new Date(end);
+  inclusiveEnd.setDate(inclusiveEnd.getDate() + 1);
+  let months = (inclusiveEnd.getFullYear() - start.getFullYear()) * 12 + (inclusiveEnd.getMonth() - start.getMonth());
+  if (inclusiveEnd.getDate() > start.getDate()) months += 1;
+  return Math.max(months, 1);
+};
+
 // Invoice Line Item Component with Custom Service Support
 const InvoiceLineItem = ({ item, index, onUpdate, onRemove, isEditable = true }) => {
   const selectedService = SERVICE_CATALOG.find(s => s.id === item.service_id);
@@ -317,6 +355,31 @@ const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
               </div>
             </div>
           </div>
+
+          {invoice.is_recurring_contract && (
+            <div className="mb-8">
+              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Recurring Contract</h3>
+              <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Contract Period</span>
+                  <span className="font-medium text-right">{formatContractPeriod(invoice)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Duration</span>
+                  <span className="font-medium">{invoice.contract_duration_months || invoice.contract_default_months || '—'} months</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Default Source</span>
+                  <span className="font-medium capitalize">{(invoice.contract_default_source || 'package_default').replace('_', ' ')}</span>
+                </div>
+                {invoice.contract_warning && (
+                  <div className={`rounded-lg border px-3 py-2 text-sm ${contractWarningClasses[invoice.contract_warning_variant] || contractWarningClasses.info}`} data-testid="invoice-contract-warning">
+                    {invoice.contract_warning}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           
           {/* Line Items Table */}
           <div className="mb-8">
@@ -440,13 +503,37 @@ const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
 const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
   const [selectedClientId, setSelectedClientId] = useState('');
   const [items, setItems] = useState([{ service_id: '', quantity: 1, rate: 0, description: '' }]);
+  const [invoiceType, setInvoiceType] = useState('monthly');
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
+  const today = new Date().toISOString().split('T')[0];
+  const [contractStartDate, setContractStartDate] = useState(today);
+  const [contractDurationMonths, setContractDurationMonths] = useState(3);
+  const [contractEndDate, setContractEndDate] = useState(addMonthsToDate(today, 3));
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({ client: false, items: false });
   
   const selectedClient = clients.find(c => c.id === selectedClientId);
   const subtotal = items.reduce((sum, item) => sum + ((item.quantity || 1) * (item.rate || 0)), 0);
+  const packageDefaultMonths = PACKAGE_CONTRACT_DEFAULTS[selectedClient?.tier] || 6;
+
+  const handleContractStartChange = (date) => {
+    const nextStart = date ? date.toISOString().split('T')[0] : '';
+    setContractStartDate(nextStart);
+    if (contractDurationMonths) setContractEndDate(addMonthsToDate(nextStart, contractDurationMonths));
+  };
+
+  const handleDurationChange = (value) => {
+    const months = parseInt(value, 10) || '';
+    setContractDurationMonths(months);
+    if (contractStartDate && months) setContractEndDate(addMonthsToDate(contractStartDate, months));
+  };
+
+  const handleEndDateChange = (date) => {
+    const nextEnd = date ? date.toISOString().split('T')[0] : '';
+    setContractEndDate(nextEnd);
+    if (contractStartDate && nextEnd) setContractDurationMonths(getMonthsBetweenDates(contractStartDate, nextEnd));
+  };
   
   const addItem = () => {
     setItems([...items, { service_id: '', quantity: 1, rate: 0, description: '' }]);
@@ -500,6 +587,7 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
     try {
       await onSave({
         client_id: selectedClientId,
+        type: invoiceType,
         items: validItems.map(item => ({
           ...item,
           description: item.is_custom 
@@ -509,6 +597,9 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
         amount: subtotal,
         due_date: dueDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         notes,
+        contract_start_date: isRecurringType(invoiceType) ? contractStartDate : '',
+        contract_duration_months: isRecurringType(invoiceType) ? contractDurationMonths : '',
+        contract_end_date: isRecurringType(invoiceType) ? contractEndDate : '',
         description: validItems.map(i => 
           i.is_custom 
             ? (i.custom_name || 'Custom Service')
@@ -558,13 +649,19 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
         {/* Content */}
         <div className="p-6 space-y-6">
           {/* Client Selection */}
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-3 gap-4">
             <div>
               <Label className="text-sm font-medium">Client *</Label>
               <Select 
                 value={selectedClientId} 
                 onValueChange={(value) => {
                   setSelectedClientId(value);
+                  const client = clients.find(c => c.id === value);
+                  const defaultMonths = PACKAGE_CONTRACT_DEFAULTS[client?.tier] || 6;
+                  if (isRecurringType(invoiceType)) {
+                    setContractDurationMonths(defaultMonths);
+                    setContractEndDate(addMonthsToDate(contractStartDate, defaultMonths));
+                  }
                   if (errors.client) setErrors(e => ({ ...e, client: false }));
                 }}
               >
@@ -600,6 +697,28 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
               )}
             </div>
             <div>
+              <Label className="text-sm font-medium">Invoice Type</Label>
+              <Select value={invoiceType} onValueChange={(value) => {
+                setInvoiceType(value);
+                if (isRecurringType(value)) {
+                  setContractDurationMonths(packageDefaultMonths);
+                  setContractEndDate(addMonthsToDate(contractStartDate, packageDefaultMonths));
+                }
+              }}>
+                <SelectTrigger className="bg-swave-bg mt-1 border-swave-border" data-testid="invoice-type-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="monthly">Monthly</SelectItem>
+                  <SelectItem value="subscription">Subscription</SelectItem>
+                  <SelectItem value="recurring">Recurring Contract</SelectItem>
+                  <SelectItem value="setup">Setup Fee</SelectItem>
+                  <SelectItem value="addon">Add-on</SelectItem>
+                  <SelectItem value="custom">Custom</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
               <Label className="text-sm font-medium">Due Date</Label>
               <div className="mt-1">
                 <DatePicker
@@ -611,6 +730,41 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
               </div>
             </div>
           </div>
+
+          {isRecurringType(invoiceType) && (
+            <div className="rounded-2xl border border-swave-border bg-swave-bg/70 p-4 space-y-4" data-testid="invoice-contract-settings">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <Label className="text-sm font-medium">Contract Duration</Label>
+                  <p className="text-xs text-swave-text-muted mt-1">Prefilled from the client package, with full admin override.</p>
+                </div>
+                <span className="text-xs px-2 py-1 rounded-full bg-swave-surface border border-swave-border text-swave-text-muted" data-testid="invoice-contract-default-badge">
+                  {selectedClient?.tier ? `${selectedClient.tier} default: ${packageDefaultMonths} months` : 'Default: 6 months'}
+                </span>
+              </div>
+              <div className="grid md:grid-cols-3 gap-4">
+                <div>
+                  <Label className="text-sm font-medium">Contract Start Date</Label>
+                  <div className="mt-1">
+                    <DatePicker date={contractStartDate ? new Date(contractStartDate) : undefined} onDateChange={handleContractStartChange} placeholder="Select contract start" />
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Duration (Months)</Label>
+                  <Input type="number" min="1" value={contractDurationMonths} onChange={(e) => handleDurationChange(e.target.value)} className="bg-swave-surface border-swave-border mt-1" data-testid="invoice-contract-duration-months" />
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Contract End Date</Label>
+                  <div className="mt-1">
+                    <DatePicker date={contractEndDate ? new Date(contractEndDate) : undefined} onDateChange={handleEndDateChange} placeholder="Select contract end" />
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200" data-testid="invoice-contract-warning-note">
+                SWAVE will continue generating recurring invoices after contract expiry, but expired contracts will be flagged clearly in billing history.
+              </div>
+            </div>
+          )}
           
           {/* Line Items */}
           <div>
@@ -718,19 +872,8 @@ export const InvoicesSection = ({
   }, [viewingInvoice, clients]);
   
   const handleCreateInvoice = async (invoiceData) => {
-    // Update newInvoice state and call createInvoice
-    setNewInvoice({
-      client_id: invoiceData.client_id,
-      amount: invoiceData.amount,
-      description: invoiceData.description,
-      type: 'custom',
-      due_date: invoiceData.due_date,
-      items: invoiceData.items,
-      notes: invoiceData.notes
-    });
-    
-    // Trigger the actual create
-    await createInvoice();
+    setNewInvoice(invoiceData);
+    await createInvoice(invoiceData);
   };
   
   return (
@@ -917,11 +1060,25 @@ export const InvoicesSection = ({
                             <span className={`text-xs px-2 py-0.5 rounded ${status.bg} ${status.text}`}>
                               {status.label}
                             </span>
+                            {invoice.is_recurring_contract && (
+                              <span className="text-[10px] px-2 py-0.5 rounded border border-swave-border text-swave-text-muted">
+                                Contract · {invoice.contract_duration_months || invoice.contract_default_months || '—'}m
+                              </span>
+                            )}
                           </div>
                           <p className="text-sm text-swave-text-muted">{invoice.client_name}</p>
                           <p className="text-xs text-swave-text-muted">
                             {invoice.description} • Due: {new Date(invoice.due_date).toLocaleDateString()}
                           </p>
+                          {invoice.is_recurring_contract && (
+                            <p className="text-[11px] text-swave-text-muted mt-1">{formatContractPeriod(invoice)}</p>
+                          )}
+                          {invoice.contract_warning && (
+                            <p className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${contractWarningClasses[invoice.contract_warning_variant] || contractWarningClasses.info}`}>
+                              <AlertCircle className="w-3 h-3" />
+                              {invoice.contract_warning}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1159,6 +1316,74 @@ export const InvoicesSection = ({
                       </div>
                     </div>
                   </div>
+                  {isRecurringType(editingInvoice.type) && (
+                    <div className="rounded-xl border border-swave-border bg-swave-bg p-4 space-y-3" data-testid="edit-invoice-contract-settings">
+                      <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <Label className="text-xs font-semibold text-swave-text-muted">Contract Duration</Label>
+                        <span className="text-[10px] px-2 py-1 rounded-full bg-swave-surface border border-swave-border text-swave-text-muted">
+                          Default: {editingInvoice.contract_default_months || PACKAGE_CONTRACT_DEFAULTS[editingInvoice.client_tier] || 6} months
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div>
+                          <Label className="text-xs">Contract Start</Label>
+                          <div className="mt-1">
+                            <DatePicker
+                              date={editingInvoice.contract_start_date ? new Date(editingInvoice.contract_start_date) : undefined}
+                              onDateChange={(date) => {
+                                const contractStartDate = date ? date.toISOString().split('T')[0] : '';
+                                setEditingInvoice({
+                                  ...editingInvoice,
+                                  contract_start_date: contractStartDate,
+                                  contract_end_date: addMonthsToDate(contractStartDate, editingInvoice.contract_duration_months || editingInvoice.contract_default_months || 6)
+                                });
+                              }}
+                              placeholder="Select contract start"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <Label className="text-xs">Duration (Months)</Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            value={editingInvoice.contract_duration_months || ''}
+                            onChange={(e) => {
+                              const months = parseInt(e.target.value, 10) || '';
+                              setEditingInvoice({
+                                ...editingInvoice,
+                                contract_duration_months: months,
+                                contract_end_date: addMonthsToDate(editingInvoice.contract_start_date, months)
+                              });
+                            }}
+                            className="bg-swave-surface border-swave-border mt-1"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">Contract End</Label>
+                          <div className="mt-1">
+                            <DatePicker
+                              date={editingInvoice.contract_end_date ? new Date(editingInvoice.contract_end_date) : undefined}
+                              onDateChange={(date) => {
+                                const contractEndDate = date ? date.toISOString().split('T')[0] : '';
+                                setEditingInvoice({
+                                  ...editingInvoice,
+                                  contract_end_date: contractEndDate,
+                                  contract_duration_months: getMonthsBetweenDates(editingInvoice.contract_start_date, contractEndDate)
+                                });
+                              }}
+                              placeholder="Select contract end"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      {editingInvoice.contract_warning && (
+                        <div className={`rounded-lg border px-3 py-2 text-xs ${contractWarningClasses[editingInvoice.contract_warning_variant] || contractWarningClasses.info}`}>
+                          {editingInvoice.contract_warning}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div>
                     <Label className="text-xs">Notes (internal)</Label>
                     <Textarea 

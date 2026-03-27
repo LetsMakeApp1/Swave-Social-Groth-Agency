@@ -13,6 +13,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from shared.database import db, PRICING_TIERS, UPLOADS_DIR
+from shared.invoice_contracts import decorate_invoice_contract
 
 # Auth dependency
 from routes.auth import get_current_user
@@ -298,7 +299,7 @@ async def get_client_invoices(current_user: dict = Depends(get_current_user)):
     
     return {
         "payments": payments,
-        "invoices": invoices,
+        "invoices": [decorate_invoice_contract(invoice) for invoice in invoices],
         "upcoming": {
             "monthly_charge": tier_info["monthly_cost"],
             "next_charge_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()

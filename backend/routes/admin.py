@@ -16,6 +16,7 @@ from shared.database import db, TEAM_ROLES, UPLOADS_DIR, FRONTEND_URL, PRICING_T
 
 # Auth dependencies
 from routes.auth import get_current_user, hash_password, create_token
+from shared.invoice_contracts import build_contract_fields, decorate_invoice_contract
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +85,10 @@ class InvoiceCreate(BaseModel):
     type: str = "monthly"
     due_date: Optional[str] = None
     line_items: Optional[List[Dict[str, Any]]] = None
+    contract_start_date: Optional[str] = None
+    contract_duration_months: Optional[int] = None
+    contract_end_date: Optional[str] = None
+    is_recurring_contract: Optional[bool] = None
 
 class InvoiceUpdate(BaseModel):
     amount: Optional[float] = None
@@ -97,6 +102,9 @@ class InvoiceUpdate(BaseModel):
     discount_percent: Optional[float] = None
     discount_reason: Optional[str] = None
     notes: Optional[str] = None
+    contract_start_date: Optional[str] = None
+    contract_duration_months: Optional[int] = None
+    contract_end_date: Optional[str] = None
 
 class SettingsUpdate(BaseModel):
     posting_limits: Optional[Dict[str, Any]] = None
@@ -2182,7 +2190,7 @@ async def check_user_permissions(current_user: dict = Depends(require_team_membe
 async def get_all_invoices(user: dict = Depends(require_permission("invoices.read"))):
     """Get all invoices - requires invoices.read permission"""
     invoices = await db.invoices.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
-    return {"invoices": invoices}
+    return {"invoices": [decorate_invoice_contract(invoice) for invoice in invoices]}
 
 @router.post("/admin/invoices")
 async def create_invoice(invoice: InvoiceCreate, user: dict = Depends(require_permission("invoices.write"))):
@@ -2192,6 +2200,13 @@ async def create_invoice(invoice: InvoiceCreate, user: dict = Depends(require_pe
         raise HTTPException(status_code=404, detail="Client not found")
     
     invoice_number = f"SWAVE-{datetime.now().strftime('%Y%m%d')}-{str(uuid.uuid4())[:4].upper()}"
+    contract_fields = build_contract_fields(
+        invoice.type,
+        client.get("tier"),
+        contract_start_date=invoice.contract_start_date,
+        contract_duration_months=invoice.contract_duration_months,
+        contract_end_date=invoice.contract_end_date,
+    )
     
     invoice_doc = {
         "id": str(uuid.uuid4()),
@@ -2199,6 +2214,7 @@ async def create_invoice(invoice: InvoiceCreate, user: dict = Depends(require_pe
         "client_id": invoice.client_id,
         "client_email": client["email"],
         "client_name": client.get("business_name", client["email"]),
+        "client_tier": client.get("tier"),
         "amount": invoice.amount,
         "currency": invoice.currency,
         "description": invoice.description,
@@ -2207,7 +2223,8 @@ async def create_invoice(invoice: InvoiceCreate, user: dict = Depends(require_pe
         "line_items": invoice.line_items or [{"description": invoice.description, "amount": invoice.amount}],
         "status": "pending",
         "created_by": user["id"],
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        **contract_fields,
     }
     await db.invoices.insert_one(invoice_doc)
 
@@ -2223,7 +2240,7 @@ async def create_invoice(invoice: InvoiceCreate, user: dict = Depends(require_pe
         logger.warning(f"Could not auto-move related lead to proposal_sent for invoice {invoice_doc['id']}: {e}")
 
     invoice_doc.pop("_id", None)
-    return invoice_doc
+    return decorate_invoice_contract(invoice_doc)
 
 @router.put("/admin/invoices/{invoice_id}/status")
 async def update_invoice_status(invoice_id: str, status: str, admin: dict = Depends(require_admin)):
@@ -2279,6 +2296,25 @@ async def update_invoice(invoice_id: str, updates: InvoiceUpdate, admin: dict = 
         update_data["line_items"] = updates.line_items
     if updates.notes is not None:
         update_data["notes"] = updates.notes
+
+    if (
+        updates.type is not None or
+        updates.contract_start_date is not None or
+        updates.contract_duration_months is not None or
+        updates.contract_end_date is not None or
+        invoice.get("is_recurring_contract")
+    ):
+        contract_fields = build_contract_fields(
+            updates.type or invoice.get("type"),
+            invoice.get("client_tier"),
+            contract_start_date=updates.contract_start_date,
+            contract_duration_months=updates.contract_duration_months,
+            contract_end_date=updates.contract_end_date,
+            existing_contract=invoice,
+        )
+        update_data.update(contract_fields)
+        if contract_fields.get("is_recurring_contract"):
+            changes.append("Contract period updated")
     
     # Handle discounts
     discount_amount = 0
@@ -2335,14 +2371,14 @@ async def update_invoice(invoice_id: str, updates: InvoiceUpdate, admin: dict = 
     
     # Get updated invoice to return
     updated_invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
-    return {"status": "updated", "invoice": updated_invoice}
+    return {"status": "updated", "invoice": decorate_invoice_contract(updated_invoice)}
 
 @router.get("/admin/invoices/{invoice_id}")
 async def get_invoice(invoice_id: str, admin: dict = Depends(require_admin)):
     invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
-    return invoice
+    return decorate_invoice_contract(invoice)
 
 @router.delete("/admin/invoices/{invoice_id}")
 async def delete_invoice(invoice_id: str, admin: dict = Depends(require_admin)):

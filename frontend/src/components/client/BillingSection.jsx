@@ -16,6 +16,17 @@ const SERVICE_CATALOG = {
   'scale_monthly': { name: 'Scale Plan - Monthly', description: '30+ posts/month, unlimited platforms' },
 };
 
+const contractWarningClasses = {
+  expired: 'bg-red-50 text-red-700 border-red-200',
+  warning: 'bg-amber-50 text-amber-700 border-amber-200',
+  info: 'bg-blue-50 text-blue-700 border-blue-200',
+};
+
+const formatContractPeriod = (invoice) => {
+  if (!invoice?.contract_start_date || !invoice?.contract_end_date) return null;
+  return `${new Date(invoice.contract_start_date).toLocaleDateString()} → ${new Date(invoice.contract_end_date).toLocaleDateString()}`;
+};
+
 // Professional Invoice Detail Modal (PDF-style)
 const InvoiceDetailModal = ({ invoice, onClose, onPay, paying }) => {
   if (!invoice) return null;
@@ -103,6 +114,29 @@ const InvoiceDetailModal = ({ invoice, onClose, onPay, paying }) => {
               </p>
             </div>
           </div>
+
+          {invoice.is_recurring_contract && (
+            <div className="mb-8">
+              <p className="text-xs font-semibold text-gray-400 uppercase mb-3">Recurring Contract</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs font-semibold text-gray-400 uppercase mb-2">Contract Period</p>
+                  <p className="font-medium text-gray-900">{formatContractPeriod(invoice)}</p>
+                  <p className="text-sm text-gray-500 mt-1">{invoice.contract_duration_months || invoice.contract_default_months || '—'} months</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs font-semibold text-gray-400 uppercase mb-2">Contract Status</p>
+                  <p className="font-medium text-gray-900 capitalize">{(invoice.contract_status || 'active').replace('_', ' ')}</p>
+                  <p className="text-sm text-gray-500 mt-1 capitalize">{(invoice.contract_default_source || 'package_default').replace('_', ' ')}</p>
+                </div>
+              </div>
+              {invoice.contract_warning && (
+                <div className={`mt-3 rounded-lg border px-4 py-3 text-sm ${contractWarningClasses[invoice.contract_warning_variant] || contractWarningClasses.info}`}>
+                  {invoice.contract_warning}
+                </div>
+              )}
+            </div>
+          )}
           
           {/* Line Items */}
           <div className="mb-8">
@@ -301,6 +335,8 @@ export function BillingSection({
                     <p className="text-sm text-swave-text-muted">
                       Due: {new Date(invoice.due_date).toLocaleDateString()}
                     </p>
+                    {invoice.is_recurring_contract && <p className="text-xs text-swave-text-muted mt-1">{formatContractPeriod(invoice)}</p>}
+                    {invoice.contract_warning && <p className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${contractWarningClasses[invoice.contract_warning_variant] || contractWarningClasses.info}`}>{invoice.contract_warning}</p>}
                   </div>
                   <div className="flex items-center gap-3 sm:gap-4">
                     <div className="text-right">
@@ -365,6 +401,8 @@ export function BillingSection({
                       <p className="text-sm text-swave-text-muted">
                         {new Date(invoice.paid_at || invoice.created_at).toLocaleDateString()}
                       </p>
+                      {invoice.is_recurring_contract && <p className="text-xs text-swave-text-muted mt-1">{formatContractPeriod(invoice)}</p>}
+                      {invoice.contract_warning && <p className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${contractWarningClasses[invoice.contract_warning_variant] || contractWarningClasses.info}`}>{invoice.contract_warning}</p>}
                     </div>
                   </div>
                   <p className="font-bold">EC${invoice.amount}</p>

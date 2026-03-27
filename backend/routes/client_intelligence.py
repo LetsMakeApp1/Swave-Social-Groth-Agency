@@ -9,6 +9,7 @@ import uuid
 from datetime import datetime, timezone, timedelta
 
 from shared.database import db
+from shared.invoice_contracts import build_contract_fields, decorate_invoice_contract
 
 # Auth dependency
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -1055,6 +1056,17 @@ async def get_revenue_by_client(admin: dict = Depends(require_admin)):
 
 # ============== AUTO-INVOICING & BILLING INTELLIGENCE ==============
 
+async def get_client_contract_template(client_id: str, client_email: str) -> Optional[dict]:
+    matches = await db.invoices.find(
+        {
+            "$or": [{"client_id": client_id}, {"client_email": client_email}],
+            "type": {"$in": ["monthly", "subscription", "recurring"]},
+            "is_recurring_contract": True,
+        },
+        {"_id": 0},
+    ).sort("created_at", -1).to_list(1)
+    return matches[0] if matches else None
+
 @router.get("/billing/reconciliation")
 async def get_billing_reconciliation(admin: dict = Depends(require_admin)):
     """
@@ -1326,6 +1338,12 @@ async def generate_auto_invoices(admin: dict = Depends(require_admin)):
             # Generate invoice
             invoice_number = f"SWAVE-{now.strftime('%Y%m')}-{str(uuid.uuid4())[:6].upper()}"
             due_date = (now + timedelta(days=14)).isoformat()
+            contract_template = await get_client_contract_template(client_id, client.get("email"))
+            contract_fields = build_contract_fields(
+                "monthly",
+                client_tier,
+                existing_contract=contract_template,
+            )
             
             invoice_doc = {
                 "id": str(uuid.uuid4()),
@@ -1333,6 +1351,7 @@ async def generate_auto_invoices(admin: dict = Depends(require_admin)):
                 "client_id": client_id,
                 "client_name": client.get("business_name"),
                 "client_email": client.get("email"),
+                "client_tier": client_tier,
                 "amount": monthly_cost,
                 "currency": "XCD",
                 "description": f"{client_tier.capitalize()} Plan - {now.strftime('%B %Y')}",
@@ -1348,7 +1367,8 @@ async def generate_auto_invoices(admin: dict = Depends(require_admin)):
                     }
                 ],
                 "created_at": now.isoformat(),
-                "auto_generated": True
+                "auto_generated": True,
+                **contract_fields,
             }
             
             # Check for extra posts beyond limit
@@ -1395,7 +1415,7 @@ async def generate_auto_invoices(admin: dict = Depends(require_admin)):
             await db.invoices.insert_one(invoice_doc)
             invoice_doc.pop("_id", None)
             
-            generated_invoices.append(invoice_doc)
+            generated_invoices.append(decorate_invoice_contract(invoice_doc))
             
             # Send real-time notification to client
             try:
@@ -1464,6 +1484,12 @@ async def generate_client_invoice(client_id: str, admin: dict = Depends(require_
     # Generate invoice
     invoice_number = f"SWAVE-{now.strftime('%Y%m%d')}-{str(uuid.uuid4())[:6].upper()}"
     due_date = (now + timedelta(days=14)).isoformat()
+    contract_template = await get_client_contract_template(client_id, client.get("email"))
+    contract_fields = build_contract_fields(
+        "monthly",
+        client_tier,
+        existing_contract=contract_template,
+    )
     
     invoice_doc = {
         "id": str(uuid.uuid4()),
@@ -1471,6 +1497,7 @@ async def generate_client_invoice(client_id: str, admin: dict = Depends(require_
         "client_id": client_id,
         "client_name": client.get("business_name"),
         "client_email": client.get("email"),
+        "client_tier": client_tier,
         "amount": monthly_cost,
         "currency": "XCD",
         "description": f"{client_tier.capitalize()} Plan - {now.strftime('%B %Y')}",
@@ -1486,7 +1513,8 @@ async def generate_client_invoice(client_id: str, admin: dict = Depends(require_
             }
         ],
         "created_at": now.isoformat(),
-        "auto_generated": False
+        "auto_generated": False,
+        **contract_fields,
     }
     
     # Check for extra posts
@@ -1551,7 +1579,7 @@ async def generate_client_invoice(client_id: str, admin: dict = Depends(require_
     except Exception as e:
         logger.warning(f"Failed to send invoice email: {e}")
     
-    return invoice_doc
+    return decorate_invoice_contract(invoice_doc)
 
 
 @router.get("/billing/overdue")
