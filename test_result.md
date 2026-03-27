@@ -418,3 +418,18 @@ agent_communication:
       message: "Completed verification of upgraded SWAVE admin Leads pipeline UI. All requested features tested and working: ✅ Horizontal pipeline strip visible with proper layout, ✅ All 6 stages present (New, Contacted, Qualified, Proposal Sent, Converted, Lost) with correct counts and styling, ✅ Stage card filtering working with visual feedback, ✅ Lost flow opens reason-selection modal with all 3 reasons clearly visible (No budget, Not ready, Ghosted), ✅ Lead detail drawer shows score formula, breakdown, status history section, and automation guidance, ✅ No layout breakage or clipped pipeline cards (291x98px dimensions), ✅ No critical runtime issues (only non-blocking WebSocket errors). Pipeline UI is production-ready and working as specified."
     - agent: "testing"
       message: "Completed verification of upgraded SWAVE Leads backend pipeline behavior. All 9 requested pipeline rules tested and working perfectly (100% pass rate): ✅ GET /api/admin/leads/stats includes stage_counts for all 6 stages, ✅ PUT /api/admin/leads/{lead_id} with notes auto-moves new/contacted leads to qualified, ✅ PUT /api/admin/leads/{lead_id} rejects lost without lost_reason, ✅ PUT /api/admin/leads/{lead_id} accepts lost with valid reasons (no_budget, not_ready, ghosted), ✅ Lost reason is cleared when a lost lead moves to another status, ✅ Status history is recorded on transitions, ✅ Creating an invoice auto-moves a related open lead to proposal_sent when a matching email/client exists, ✅ Converted leads are not auto-moved by invoice automation, ✅ Test data cleanup successful. All professional pipeline automation rules are working correctly. Backend pipeline behavior is production-ready."
+
+  - task: "Client Dashboard - Login Flow and Crash Fix"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/ClientDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Client login flow working correctly. Tested with test account (dashboardtest@example.com). Login successful, redirects to /app/onboarding for new users (expected behavior), then navigates to /app/dashboard. Dashboard loads without crash - no error boundary, no ReferenceError for onboardingStatus. The fix in ClientDashboard.jsx line 51 (initializing onboardingStatus state with default value { status: 'not_started', progress: 0 }) is working correctly. All dashboard shell components visible: sidebar with SWAVE logo and navigation, header with controls, main content area with widgets. Navigation between tabs working without crashes. Only non-critical WebSocket warnings in console (non-blocking). Dashboard is production-ready."
+
+    - agent: "testing"
+      message: "Completed verification of client login flow and dashboard crash fix. ✅ Client login working correctly (tested with dashboardtest@example.com), ✅ Dashboard loads successfully at /app/dashboard without crash, ✅ No error boundary or runtime crash detected, ✅ Dashboard shell components all visible (sidebar with SWAVE logo and 6 nav items, header with theme toggle and controls, main content area with dashboard widgets), ✅ No onboardingStatus ReferenceError in console, ✅ Navigation between tabs working without crashes. The fix in ClientDashboard.jsx (line 51: initializing onboardingStatus state with default value) is working correctly. Only non-critical WebSocket warnings in console (non-blocking). Dashboard is production-ready."

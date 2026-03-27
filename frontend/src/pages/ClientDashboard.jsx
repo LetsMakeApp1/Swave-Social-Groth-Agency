@@ -48,6 +48,7 @@ export default function DashboardPage() {
   const [notifications, setNotifications] = useState([]);
   const [growthPlan, setGrowthPlan] = useState(null);
   const [allGrowthPlans, setAllGrowthPlans] = useState([]);
+  const [onboardingStatus, setOnboardingStatus] = useState({ status: 'not_started', progress: 0 });
   
   // UI states
   const [showNotifications, setShowNotifications] = useState(false);
