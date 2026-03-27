@@ -48,6 +48,7 @@ Give SWAVE operators one system to:
 - **Full system flow documentation generated for the current Questionnaire → Lead → Client journey**
 - **Client Billing, Content Hub, Calendar view, and My Services now match the compact premium dashboard treatment**
 - **Assessment recommendations now resolve to one primary service, up to two secondary suggestions, and a selective strategy-call requirement**
+- **Assessment questionnaire copy and lane-focus UX refreshed without changing backend contracts, scoring, or submission structure**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -92,6 +93,8 @@ Score bands:
 - Added rate-card-driven service classification metadata (`service_tag`, `service_type`, `requires_strategy_call`) and assessment priority logic for `primary_service_tag` + `secondary_service_tags`
 - Updated results page CTA behavior so strategic services route into the strategy-call path while quick-win/project services can proceed with Start Now / Request Proposal without forcing a call
 - Extended lead records and admin lead views with `primary_intent`, `primary_service_tag`, `secondary_service_tags`, and `requires_strategy_call`
+- Refined the assessment questionnaire wording across welcome, lane_focus, and growth phases to be more consultative while preserving field names, validation, scoring inputs, and downstream mappings
+- Moved the build-lane timeline question earlier in the UX (same `timeline` field) while keeping compatibility with existing validation and payloads
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -101,6 +104,7 @@ Score bands:
 - `/app/backend/routes/proposals.py`
 - `/app/backend/routes/rate_card.py`
 - `/app/frontend/src/pages/AssessmentResultsPage.jsx`
+- `/app/frontend/src/pages/GrowthAssessmentPage.jsx`
 - `/app/frontend/src/components/admin/LeadsSection.jsx`
 - `/app/frontend/src/components/client/BillingSection.jsx`
 - `/app/frontend/src/components/client/ContentCalendar.jsx`
@@ -124,6 +128,8 @@ Score bands:
 - 2026-03-27: user chose to skip the extra dedicated frontend testing pass after smoke verification
 - 2026-03-27: assessment alignment pass verified by frontend tester on strategic vs quick-win result pages and admin leads visibility
 - 2026-03-27: backend tester verified rate-card classification, strategic lead→call flow, quick-win lead creation path, and admin lead API visibility
+- 2026-03-27: questionnaire UX refresh verified across social, build, and operations lanes; all three complete `/start → assessment → results` successfully
+- 2026-03-27: backend verification confirmed questionnaire copy changes did not alter API contracts, scoring inputs, `service_tags`, or `primary_service_tag` behavior
 
 ## Known Mocked Areas
 - Social listening data
