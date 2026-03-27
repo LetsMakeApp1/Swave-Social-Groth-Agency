@@ -708,3 +708,43 @@ agent_communication:
 
     - agent: "testing"
       message: "Completed SWAVE service-classification rule update backend API verification. ALL REQUIREMENTS PASSED WITH 100% SUCCESS RATE (4/4 tests): ✅ Build-lane brand-strategy result (c1fbb75d-9099-4127-949d-734eae727512) correctly returns lane='build', primary_service_tag='brand_strategy', requires_strategy_call=True, ✅ Social-lane brand-strategy result (71ca7597-4753-4748-967e-f0a007dd186e) correctly returns lane='social', primary_service_tag='brand_strategy', requires_strategy_call=False, ✅ API contract regression check passed - all essential fields present with correct data types, ✅ Other build services (website_build, app_development) still require strategy calls as expected. CONCLUSION: The targeted rule update in backend/routes/assessment.py lines 118-119 is working perfectly. Build-related services now force requires_strategy_call=true for website_build, app_development, and brand_strategy when lane=build. Social and operations behavior remains unchanged. No API regressions detected. Backend classification rule update is production-ready."
+
+  - task: "Project Delivery Workflow - Client View"
+    implemented: true
+    working: true
+    file: "frontend/src/components/client/ProjectsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ CLIENT VIEW - PASS. Successfully tested client view for 'Workflow QA Project' with testclient@swave.com credentials. ALL REQUIREMENTS VERIFIED: ✅ Project found in 'My Services' section with correct details (name: 'Workflow QA Project', status: 'In Progress', type: 'Website', workflow-enabled badge visible), ✅ Current stage displays 'Wireframe / Structure' correctly, ✅ Progress bar shows 22% as expected, ✅ Stage timeline component present and rendering all stages (Discovery-COMPLETED, Planning/Strategy-COMPLETED, Wireframe/Structure-ACTIVE, Design/UI/UX-PENDING, Development-PENDING, Review/Revisions-PENDING, Final Approval-PENDING, Launch-PENDING, Post-Launch Support-PENDING), ✅ Updates feed component present showing project updates (3 updates visible including 'Noted — we will revise the homepage structure', 'Project moved to Planning / Strategy', 'Created for workflow QA'), ✅ Feedback section component present showing 1 resolved feedback item ('planning strategy' with SWAVE response), ✅ All action buttons present and functional: 'Submit feedback' button, 'Request revision' button, 'Approve stage' button, ✅ Layout is clean and usable with no broken elements or overflow issues. Client view is fully functional and production-ready."
+
+  - task: "Project Delivery Workflow - Admin View"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/ClientProfileSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ ADMIN VIEW - PASS. Successfully tested admin workflow UI for 'Workflow QA Project' with admin@swave.com credentials. ALL REQUIREMENTS VERIFIED (9/9 components): ✅ Admin workflow UI is accessible via Clients → Test Client Business → Projects tab, ✅ 'Workflow QA Project' found in admin projects list (ID: bdec9d1a-e064-41db-87d2-6e6b1fdead73), ✅ Stage controls present: 'Move back' button, 'Move forward' button, 'Complete stage' button, ✅ Stage timeline component present showing all 9 stages with correct status indicators (Discovery-COMPLETED, Planning/Strategy-COMPLETED, Wireframe/Structure-ACTIVE, remaining stages-PENDING), ✅ Update composer fully functional with textarea for composing updates, ✅ 'Add client-visible update' button present, ✅ 'Add internal update' button present, ✅ Updates feed component present showing 5 project updates (including 'Client approved Planning / Strategy', 'Noted — we will revise the homepage structure', 'Feedback submitted for Planning / Strategy', 'Project moved to Planning / Strategy', 'Created for workflow QA'), ✅ Feedback list component present showing 1 feedback item with 'RESOLVED' status and SWAVE response visible, ✅ Resolve action functionality available for feedback items. Layout is clean with no overflow or broken elements. Admin workflow UI is fully functional and production-ready."
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 5
+
+test_plan:
+  current_focus:
+    - "Project Delivery Workflow feature verified for both client and admin views"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "testing"
+      message: "Completed comprehensive testing of SWAVE Project Delivery Workflow feature. BOTH CLIENT AND ADMIN VIEWS PASS ALL REQUIREMENTS. ✅ CLIENT VIEW: Successfully accessed 'Workflow QA Project' in My Services section, verified current stage (Wireframe / Structure), progress (22%), stage timeline (9 stages with correct status), updates feed (3 updates), feedback section (1 resolved item), and all action buttons (Submit feedback, Request revision, Approve stage). Layout is clean and usable. ✅ ADMIN VIEW: Successfully accessed admin workflow UI via Clients → Test Client Business → Projects tab, verified all 9/9 required components including stage controls (Move back/forward/complete), stage timeline, update composer (textarea + client-visible/internal buttons), updates feed (5 updates), and feedback list with resolve action. Layout is clean and functional. ⚠ MINOR ISSUES (non-blocking): WebSocket connection errors in console (non-critical), some CDN/Cloudflare network errors (not affecting functionality). CONCLUSION: The Project Delivery Workflow feature is fully functional and production-ready for both client and admin users. No critical issues found."

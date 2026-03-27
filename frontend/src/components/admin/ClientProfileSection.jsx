@@ -20,6 +20,10 @@ import { Label } from '../ui/label';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { TIER_CONFIG, STATUS_CONFIG, CHURN_RISK_CONFIG, CONTENT_STATUS_CONFIG } from '../../config/adminConfig';
+import { ProjectStageTimeline } from '../project/ProjectStageTimeline';
+import { ProjectUpdatesFeed } from '../project/ProjectUpdatesFeed';
+import { ProjectFeedbackList } from '../project/ProjectFeedbackList';
+import { PROJECT_TYPE_LABELS, getCurrentStage, getProgress } from '../project/projectWorkflow';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -415,35 +419,27 @@ const AssessmentDataTab = ({ data }) => {
 };
 
 // Stage presets
-const PROJECT_STAGE_PRESETS = {
-  website: ["discovery", "design", "development", "review", "launch"],
-  app: ["planning", "ui_ux", "development", "testing", "deployment"],
-  default: ["discovery", "planning", "design", "development", "review", "completed"]
-};
-const PROJECT_STAGE_LABELS = {
-  discovery: "Discovery", planning: "Planning", design: "Design", ui_ux: "UI/UX",
-  development: "Development", review: "Review", testing: "Testing",
-  launch: "Launch", deployment: "Deployment", completed: "Completed"
-};
-
-function getStagePreset(serviceId, serviceName) {
-  const s = ((serviceId || '') + (serviceName || '')).toLowerCase();
-  if (s.includes('website')) return PROJECT_STAGE_PRESETS.website;
-  if (s.includes('app') || s.includes('mobile')) return PROJECT_STAGE_PRESETS.app;
-  return PROJECT_STAGE_PRESETS.default;
-}
-
 // Admin Projects Tab (inline)
 const AdminProjectsTab = ({ clientId, projects, onReload }) => {
   const [showCreate, setShowCreate] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [form, setForm] = useState({ service_name: '', status: 'pending', stage: 'discovery', progress: 0, notes: '' });
+  const [form, setForm] = useState({ service_name: '', status: 'pending', stage: '', progress: 0, notes: '', project_type: 'custom' });
   const [saving, setSaving] = useState(false);
+  const [stagePresetDefinitions, setStagePresetDefinitions] = useState({});
+  const [updateDrafts, setUpdateDrafts] = useState({});
+  const [feedbackResponses, setFeedbackResponses] = useState({});
+  const [resolvingId, setResolvingId] = useState(null);
   const token = localStorage.getItem('swave_token');
   const headers = { Authorization: `Bearer ${token}` };
 
+  useEffect(() => {
+    axios.get(`${API_URL}/projects/stage-presets`, { headers }).then((res) => {
+      setStagePresetDefinitions(res.data?.definitions || {});
+    }).catch(() => {});
+  }, []);
+
   const resetForm = () => {
-    setForm({ service_name: '', status: 'pending', stage: 'discovery', progress: 0, notes: '' });
+    setForm({ service_name: '', status: 'pending', stage: '', progress: 0, notes: '', project_type: 'custom' });
     setShowCreate(false);
     setEditId(null);
   };
@@ -461,8 +457,9 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
         if (!form.service_name.trim()) { toast.error('Service name required'); setSaving(false); return; }
         await axios.post(`${API_URL}/projects/`, {
           client_id: clientId, service_name: form.service_name,
-          status: form.status, stage: form.stage,
-          progress: parseInt(form.progress) || 0, notes: form.notes
+          status: form.status, stage: form.stage || undefined,
+          progress: parseInt(form.progress) || 0, notes: form.notes,
+          project_type: form.project_type
         }, { headers });
         toast.success('Project created');
       }
@@ -484,13 +481,37 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
 
   const startEdit = (p) => {
     setEditId(p.id);
-    setForm({ service_name: p.service_name, status: p.status, stage: p.stage, progress: p.progress, notes: p.notes || '' });
+    setForm({ service_name: p.service_name, status: p.status, stage: p.current_stage || p.stage || '', progress: getProgress(p), notes: p.notes || '', project_type: p.project_type || 'custom' });
     setShowCreate(true);
   };
 
-  const stages = editId
-    ? (projects.find(p => p.id === editId)?.stages || PROJECT_STAGE_PRESETS.default)
-    : getStagePreset('', form.service_name);
+  const selectedPresetStages = stagePresetDefinitions[form.project_type] || [];
+
+  const callProjectAction = async (projectId, action, body = {}) => {
+    try {
+      await axios.post(`${API_URL}/projects/${projectId}/${action}`, body, { headers });
+      toast.success('Project updated');
+      onReload();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Failed to update project');
+    }
+  };
+
+  const resolveFeedback = async (projectId, feedbackId) => {
+    setResolvingId(feedbackId);
+    try {
+      await axios.post(`${API_URL}/projects/${projectId}/feedback/${feedbackId}/resolve`, {
+        response_message: feedbackResponses[feedbackId] || 'Resolved by SWAVE team',
+      }, { headers });
+      toast.success('Feedback resolved');
+      setFeedbackResponses((prev) => ({ ...prev, [feedbackId]: '' }));
+      onReload();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Failed to resolve feedback');
+    } finally {
+      setResolvingId(null);
+    }
+  };
 
   return (
     <div className="space-y-4" data-testid="admin-projects-tab">
@@ -507,13 +528,23 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
           <CardContent className="p-4 space-y-3">
             <p className="text-sm font-medium">{editId ? 'Edit Project' : 'New Project'}</p>
             {!editId && (
-              <Input
-                placeholder="Service name (e.g. Website - Growth)"
-                value={form.service_name}
-                onChange={e => setForm(f => ({ ...f, service_name: e.target.value }))}
-                className="bg-swave-surface border-swave-border"
-                data-testid="project-service-name-input"
-              />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Input
+                  placeholder="Service name (e.g. Website - Growth)"
+                  value={form.service_name}
+                  onChange={e => setForm(f => ({ ...f, service_name: e.target.value }))}
+                  className="bg-swave-surface border-swave-border"
+                  data-testid="project-service-name-input"
+                />
+                <Select value={form.project_type} onValueChange={v => setForm(f => ({ ...f, project_type: v, stage: '' }))}>
+                  <SelectTrigger className="bg-swave-surface border-swave-border"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(PROJECT_TYPE_LABELS).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             )}
             <div className="grid grid-cols-3 gap-2">
               <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
@@ -527,9 +558,13 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
               <Select value={form.stage} onValueChange={v => setForm(f => ({ ...f, stage: v }))}>
                 <SelectTrigger className="bg-swave-surface border-swave-border"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {stages.map(s => (
-                    <SelectItem key={s} value={s}>{PROJECT_STAGE_LABELS[s] || s}</SelectItem>
-                  ))}
+                  {(editId ? (projects.find(p => p.id === editId)?.stages || []) : selectedPresetStages).map(stage => {
+                    const stageValue = stage.id || stage;
+                    const stageLabel = stage.name || stage.id || stage;
+                    return (
+                      <SelectItem key={stageValue} value={stageValue}>{stageLabel}</SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
               <div className="flex items-center gap-2">
@@ -572,6 +607,7 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <span className="font-medium text-sm">{p.service_name}</span>
+                <Badge variant="outline" className="text-[10px] border-swave-border/60 text-swave-text-muted">{PROJECT_TYPE_LABELS[p.project_type] || 'Custom'}</Badge>
                 <Badge className={`text-xs ${
                   p.status === 'completed' ? 'bg-green-500/15 text-green-400' :
                   p.status === 'in_progress' ? 'bg-blue-500/15 text-blue-400' :
@@ -589,13 +625,90 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
             </div>
             <div className="flex items-center gap-2 mb-2">
               <span className="text-xs text-swave-text-muted">Stage:</span>
-              <span className="text-xs font-medium">{PROJECT_STAGE_LABELS[p.stage] || p.stage}</span>
+              <span className="text-xs font-medium">{p.current_stage_name || getCurrentStage(p)?.name || p.stage}</span>
             </div>
             <div className="flex items-center gap-3 mb-1">
-              <Progress value={p.progress} className="flex-1 h-1.5" />
-              <span className="text-xs text-swave-text-muted">{p.progress}%</span>
+              <Progress value={getProgress(p)} className="flex-1 h-1.5" />
+              <span className="text-xs text-swave-text-muted">{getProgress(p)}%</span>
             </div>
             {p.notes && <p className="text-xs text-swave-text-muted mt-2">{p.notes}</p>}
+
+            {p.workflow_ready ? (
+              <div className="mt-4 space-y-4 border-t border-swave-border/50 pt-4">
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => callProjectAction(p.id, 'stage/back')} data-testid={`project-stage-back-${p.id}`}>Move back</Button>
+                  <Button size="sm" variant="outline" onClick={() => callProjectAction(p.id, 'stage/forward')} data-testid={`project-stage-forward-${p.id}`}>Move forward</Button>
+                  <Button size="sm" onClick={() => callProjectAction(p.id, 'stage/complete')} className="bg-swave-primary hover:bg-swave-primary-glow" data-testid={`project-stage-complete-${p.id}`}>Complete stage</Button>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="rounded-xl border border-swave-border/60 bg-swave-surface/60 p-3">
+                    <p className="mb-3 text-sm font-medium">Stage timeline</p>
+                    <ProjectStageTimeline project={p} compact dataTestIdPrefix={`admin-project-${p.id}`} />
+                  </div>
+
+                  <div className="rounded-xl border border-swave-border/60 bg-swave-surface/60 p-3 space-y-3">
+                    <p className="text-sm font-medium">Add update</p>
+                    <Textarea
+                      value={updateDrafts[p.id] || ''}
+                      onChange={(e) => setUpdateDrafts((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                      className="bg-swave-bg border-swave-border min-h-[80px]"
+                      placeholder="Log a progress update"
+                      data-testid={`project-update-message-${p.id}`}
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => callProjectAction(p.id, 'updates', { message: updateDrafts[p.id], visible_to_client: true })}
+                        disabled={!updateDrafts[p.id]?.trim()}
+                        data-testid={`project-update-client-visible-${p.id}`}
+                      >
+                        Add client-visible update
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => callProjectAction(p.id, 'updates', { message: updateDrafts[p.id], visible_to_client: false })}
+                        disabled={!updateDrafts[p.id]?.trim()}
+                        data-testid={`project-update-internal-${p.id}`}
+                      >
+                        Add internal update
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="rounded-xl border border-swave-border/60 bg-swave-surface/60 p-3">
+                    <p className="mb-3 text-sm font-medium">Updates feed</p>
+                    <ProjectUpdatesFeed updates={p.project_updates || []} dataTestId={`admin-project-updates-${p.id}`} />
+                  </div>
+
+                  <div className="rounded-xl border border-swave-border/60 bg-swave-surface/60 p-3 space-y-3">
+                    <p className="text-sm font-medium">Client feedback</p>
+                    <ProjectFeedbackList
+                      feedback={p.project_feedback || []}
+                      isAdmin
+                      resolvingId={resolvingId}
+                      onResolve={(feedbackId) => resolveFeedback(p.id, feedbackId)}
+                      dataTestId={`admin-project-feedback-${p.id}`}
+                    />
+                    {(p.project_feedback || []).filter(item => item.status !== 'resolved').map((item) => (
+                      <Textarea
+                        key={`response-${item.id}`}
+                        value={feedbackResponses[item.id] || ''}
+                        onChange={(e) => setFeedbackResponses((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                        className="bg-swave-bg border-swave-border min-h-[70px]"
+                        placeholder="Optional response before resolving"
+                        data-testid={`project-feedback-response-${item.id}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-swave-text-muted">Legacy project — full workflow tools apply to newer projects only.</p>
+            )}
           </CardContent>
         </Card>
       ))}

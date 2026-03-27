@@ -1,0 +1,78 @@
+export const PROJECT_TYPE_LABELS = {
+  social: 'Social',
+  website: 'Website',
+  app: 'App',
+  branding: 'Branding',
+  campaign: 'Campaign',
+  automation: 'Automation',
+  custom: 'Custom',
+};
+
+export const STAGE_LABELS = {
+  discovery: 'Discovery',
+  planning_strategy: 'Planning / Strategy',
+  wireframe_structure: 'Wireframe / Structure',
+  design_ui_ux: 'Design (UI/UX)',
+  development: 'Development',
+  review_revisions: 'Review / Revisions',
+  final_approval: 'Final Approval',
+  launch: 'Launch',
+  post_launch_support: 'Post-Launch Support',
+  concept_development: 'Concept Development',
+  design_drafts: 'Design Drafts',
+  final_delivery: 'Final Delivery',
+  audit_current_process: 'Audit Current Process',
+  system_design: 'System Design',
+  setup_integration: 'Setup / Integration',
+  testing: 'Testing',
+  deployment: 'Deployment',
+  creative_buildout: 'Creative Buildout',
+  optimization_reporting: 'Optimization / Reporting',
+  strategy_setup: 'Strategy Setup',
+  content_planning: 'Content Planning',
+  content_creation: 'Content Creation',
+  publishing_reporting: 'Publishing / Reporting',
+  delivery: 'Delivery',
+};
+
+export function normalizeStages(project) {
+  const raw = project?.stages || [];
+  if (!raw.length) return [];
+  if (typeof raw[0] === 'string') {
+    const currentStage = project?.current_stage || project?.stage || raw[0];
+    const currentIndex = raw.indexOf(currentStage);
+    return raw.map((stageId, index) => ({
+      id: stageId,
+      name: STAGE_LABELS[stageId] || stageId.replace(/_/g, ' '),
+      status: index < currentIndex ? 'completed' : index === currentIndex ? 'active' : 'pending',
+      started_at: null,
+      completed_at: null,
+    }));
+  }
+  return raw.map((stage) => ({
+    ...stage,
+    id: stage.id || stage.name,
+    name: stage.name || STAGE_LABELS[stage.id] || stage.id,
+  }));
+}
+
+export function getCurrentStage(project) {
+  const stages = normalizeStages(project);
+  return stages.find((stage) => stage.status === 'active') || stages[stages.length - 1] || null;
+}
+
+export function getProgress(project) {
+  return project?.progress_percentage ?? project?.progress ?? 0;
+}
+
+export function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString();
+}
