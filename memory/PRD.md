@@ -45,6 +45,8 @@ Give SWAVE operators one system to:
 - **Leads pipeline upgraded to a professional 6-stage flow with lightweight automation**
 - **Recurring invoice contracts implemented with duration/end-date handling and expired-contract warnings**
 - **Client dashboard shell refined to a tighter premium layout matching the admin experience more closely**
+- **Full system flow documentation generated for the current Questionnaire → Lead → Client journey**
+- **Client Billing, Content Hub, Calendar view, and My Services now match the compact premium dashboard treatment**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -84,15 +86,25 @@ Score bands:
 - Added lost-reason enforcement, pipeline history tracking, converted de-emphasis, and invoice-triggered proposal stage automation
 - Added recurring invoice contract metadata: contract start, duration months, contract end, package defaults, admin override, and expired-contract warnings across admin/client billing views
 - Tightened the full client dashboard shell, kept sidebar footer actions in view, removed Growth Tips / Best Times to Post, and reduced excess spacing in Growth Hub
+- Added `/app/memory/system_flow_documentation.md` documenting the exact current Questionnaire → Results → Recommendations → Rate Card → Leads → Calls → Clients flow
+- Applied compact premium UI polish to client Billing, Content Hub header/calendar surfaces, and My Services cards for denser, more consistent presentation
 
 ## File References
 - `/app/backend/routes/leads.py`
 - `/app/backend/routes/assessment.py`
 - `/app/backend/routes/strategy_calls.py`
 - `/app/backend/routes/whatsapp.py`
+- `/app/backend/routes/proposals.py`
+- `/app/backend/routes/rate_card.py`
 - `/app/frontend/src/components/admin/LeadsSection.jsx`
+- `/app/frontend/src/components/client/BillingSection.jsx`
+- `/app/frontend/src/components/client/ContentCalendar.jsx`
+- `/app/frontend/src/components/client/ContentSection.jsx`
+- `/app/frontend/src/components/client/ProjectsSection.jsx`
 - `/app/frontend/src/pages/AdminDashboard.jsx`
+- `/app/frontend/src/pages/ClientDashboard.jsx`
 - `/app/frontend/src/config/adminConfig.js`
+- `/app/memory/system_flow_documentation.md`
 
 ## Testing Status
 - Iteration 59: pre-launch cleanup passed
@@ -102,12 +114,19 @@ Score bands:
 - 2026-03-27 hotfix: client dashboard login crash (`onboardingStatus` undefined) fixed and manually re-verified
 - Iteration 63: recurring invoice contract implementation passed (backend + frontend)
 - Iteration 64: client shell + Growth Hub refinement passed (frontend)
+- 2026-03-27: manual frontend smoke test passed for client login → My Services → Content Hub calendar → Billing using `testclient@swave.com`
+- 2026-03-27: backend verification passed for client dashboard APIs, seeded projects, and seeded invoices via `deep_testing_backend_v2`
+- 2026-03-27: user chose to skip the extra dedicated frontend testing pass after smoke verification
 
 ## Known Mocked Areas
 - Social listening data
 - AI strategies data generation
 
 ## Next Build Priorities
-- Replace mocked social listening with real integration
-- Improve AI strategies with real data generation
-- Post-launch account deletion and OAuth improvements
+- **P1:** Replace mocked social listening with real integration
+- **P1:** Improve AI strategies with real data generation
+- **P2:** Add client self-delete account option
+- **P2:** Implement OAuth flows for social media platforms
+- **P2:** Create and send automated weekly performance reports
+- **P2:** Add automatic email status updates for upgrade/service requests
+- **P2:** Refactor large client components (`SettingsSection.jsx`, `ClientProfileSection.jsx`)
