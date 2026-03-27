@@ -1,773 +1,1110 @@
-# SWAVE System Flow Documentation
+# SWAVE — Full System Flow (Questionnaire → Lead → Client)
 
-_Generated from the current codebase. This describes how the system works today without proposing changes._
+_This document is an extraction of the current implementation only. It does not propose changes._
 
-## 1. Public entry points and top-level routes
+## Source of truth used for this document
 
-The current public acquisition flow starts from lane selection and routes into the assessment funnel.
-
-- **Lane entry**: the assessment page reads `location.state?.lane` in `/app/frontend/src/pages/GrowthAssessmentPage.jsx`
-- **Assessment page**: `/assessment`
-- **Results page**: `/assessment/results/:resultId`
-- **Book call page CTA target**: `/book-call`
-- **Account creation CTA target**: `/register`
-- **Existing account CTA target**: `/login`
-- **Custom proposal CTA**: opens `CustomProposalModal` and submits to `/api/proposals/request`
-
-Primary backend services involved in this path:
-
-- `/api/assessment/*`
-- `/api/rate-card/*`
-- `/api/proposals/*`
-- `/api/strategy-calls/*`
-- `/api/auth/*`
-- `/api/admin/leads/*`
-- `/api/admin/invoices`
-
-Main collections touched end-to-end:
-
-- `assessment_results`
-- `leads`
-- `strategy_calls`
-- `proposals`
-- `users`
-- `projects`
-- `invoices`
-- `email_logs`
-- `client_notifications`
-- `payment_transactions`
+- Frontend assessment: `/app/frontend/src/pages/GrowthAssessmentPage.jsx`
+- Frontend results page: `/app/frontend/src/pages/AssessmentResultsPage.jsx`
+- Assessment backend: `/app/backend/routes/assessment.py`
+- Leads backend: `/app/backend/routes/leads.py`
+- Rate card backend: `/app/backend/routes/rate_card.py`
+- Strategy calls backend: `/app/backend/routes/strategy_calls.py`
+- Auth backend: `/app/backend/routes/auth.py`
+- Proposals backend: `/app/backend/routes/proposals.py`
+- Admin shell: `/app/frontend/src/pages/AdminDashboard.jsx`
+- Admin nav config: `/app/frontend/src/config/adminConfig.js`
 
 ---
 
-## 2. Questionnaire structure and lane-adaptive flow
+## 1) FULL QUESTIONNAIRE SYSTEM
 
-The frontend assessment is a **5-phase flow** in `GrowthAssessmentPage.jsx`:
+### 1.1 Global phase order
 
-1. `welcome`
-2. `business`
-3. `lane_focus`
-4. `growth`
-5. `contact`
+All current lanes use the same 5-phase order.
 
-Current supported lanes:
+| Step | Phase ID | Phase title shown in UI |
+|---|---|---|
+| 1 | `welcome` | `Welcome` |
+| 2 | `business` | `Your Business` |
+| 3 | `lane_focus` | `Deep Dive` |
+| 4 | `growth` | `Growth Intent` |
+| 5 | `contact` | `Get Results` |
+
+Current lane IDs:
 
 - `social`
 - `build`
 - `operations`
 
-All three lanes currently keep the same 5-phase order, but the copy and the `lane_focus` questions change.
+Lane-specific intro copy:
 
-### Phase requirements
+| Lane | Welcome title | Welcome description |
+|---|---|---|
+| `social` | `Let's Build Your Social Growth Plan` | `We'll assess your social media presence and create a plan to grow your audience and engagement.` |
+| `build` | `Let's Plan Your Digital Build` | `We'll assess your website and app needs to design the right digital experience for your business.` |
+| `operations` | `Let's Optimize Your Operations` | `We'll assess your systems and processes to find automation and efficiency opportunities.` |
 
-#### Welcome
-- Required: `primary_goal`
+### 1.2 Phase: `welcome`
 
-#### Business
-- Required: `business_name`
-- Required: at least one `business_type`
-- Required: `business_stage`
-- Required: `current_state`
+Header/body copy:
 
-#### Lane focus
-- **Social lane** requires:
-  - `social_platforms`
-  - `posting_frequency`
-  - `social_struggle`
-- **Build lane** requires:
-  - `build_situation`
-  - `build_goal`
-  - `branding_readiness`
-- **Operations lane** requires:
-  - `ops_manual_tasks`
-  - `ops_time_drain`
+- H1: lane title above, or fallback `Let's Build Your Growth Plan`
+- Subtitle: `What are you trying to fix or improve right now?`
+- Footer helper: `Takes about 3 minutes — no commitment required`
 
-#### Growth
-- Required: `budget_range`
-- Required: `investment_mindset`
-- Required: `timeline`
+| Order | Exact question wording | Field | Input type | Required | Options |
+|---|---|---|---|---|---|
+| 1 | `What are you trying to fix or improve right now?` (implemented as the primary goal card grid) | `primary_goal` | Single-select card grid | Yes | `expand_online` = `Get more visibility / reach`; `get_customers` = `Generate more leads or customers`; `increase_revenue` = `Improve conversion (turn views into sales)`; `build_brand` = `Build a strong online presence`; `automate_ops` = `Organize and streamline operations`; `not_sure` = `Not sure yet — help me figure it out` |
 
-#### Contact
-- Required: `contact_name`
-- Required: `email`
+### 1.3 Phase: `business`
 
-### Core answer groups collected
+This phase changes its heading/subheading by lane, but the questions stay structurally the same.
 
-- Business profile
-- Goals and current state
-- Digital presence
-- App interest
-- Operations inputs
-- Growth intent
-- Additional interests
-- Contact details
-- Lane-specific detail answers
+#### Phase header copy by lane
 
-The page blocks progress until required fields for the current phase are filled.
+| Lane | Header | Subtext |
+|---|---|---|
+| `social` | `About You & Your Social Presence` | `Help us understand your business and where your social media stands today` |
+| `build` | `About You & Your Digital Setup` | `Help us understand your business and your current digital foundation` |
+| `operations` | `About You & Your Current Systems` | `Help us understand your business and how your operations run today` |
+| no lane | `Tell Us About Your Business` | `Help us understand what you do so we can tailor our recommendations` |
+
+#### Questions
+
+| Order | Exact question wording | Field | Input type | Required | Options |
+|---|---|---|---|---|---|
+| 1 | `Business Name *` | `business_name` | Text input | Yes | Free text |
+| 2 | `What type of business are you? * (Select all that apply)` | `business_type` | Multi-select card grid | Yes | `service` = `Service Business`; `ecommerce` = `E-commerce`; `local` = `Local Business`; `creator` = `Creator/Influencer`; `startup` = `Startup`; `agency` = `Agency`; `other` = `Other` |
+| 3 | `What stage is your business? *` | `business_stage` | Single-select card grid | Yes | `idea` = `Just an idea`; `launching` = `Launching soon`; `new` = `New business`; `established` = `Established`; `scaling` = `Ready to scale` |
+| 4 | `Which best describes your current situation? *` | `current_state` | Single-select stacked cards | Yes | Lane-specific; see below |
+| 5 | `Location (City/Parish)` | `location` | Text input | No | Free text |
+
+#### `current_state` options by lane
+
+| Lane | Options |
+|---|---|
+| `social` | `posting_low_engagement` = `I post consistently but see low engagement`; `posting_no_plan` = `I post occasionally with no real plan`; `rarely_post` = `I rarely post on social media`; `no_presence` = `I don't have any social presence yet` |
+| `build` | `site_no_convert` = `I have a website but it doesn't convert visitors`; `site_outdated` = `I have something basic but outdated`; `no_site` = `I don't have a proper website or app yet`; `need_rebuild` = `I need a full digital rebuild` |
+| `operations` | `disorganized_manual` = `Things are disorganized and mostly manual`; `systems_disconnected` = `I have some systems but they don't connect`; `no_systems` = `I don't have structured systems yet`; `scaling_bottleneck` = `My current setup can't handle more growth` |
+| no lane fallback | `early_stage` = `I'm just getting started — need direction`; `some_pieces` = `I have some pieces in place but gaps remain`; `needs_improvement` = `Things are running, but underperforming`; `ready_to_scale` = `I'm ready to level up and invest in growth` |
+
+### 1.4 Phase: `lane_focus`
+
+Phase heading/subheading depends entirely on lane.
+
+| Lane | Phase heading | Phase subheading |
+|---|---|---|
+| `social` | `Your Content & Engagement` | `Let's understand your social media rhythm and challenges` |
+| `build` | `Your Website & Digital Presence` | `Let's assess your current digital situation and goals` |
+| `operations` | `Your Systems & Operations` | `Let's map out where time is being wasted` |
+
+#### A. Social lane questions
+
+| Order | Exact question wording | Field | Input type | Required | Options |
+|---|---|---|---|---|---|
+| 1 | `Which platforms are you active on? * (Select all)` | `social_platforms` | Multi-select card grid | Yes | `instagram`, `facebook`, `tiktok`, `linkedin`, `whatsapp`, `none` |
+| 2 | `How consistent is your posting right now? *` | `posting_frequency` | Single-select stacked cards | Yes | `never` = `Never or rarely`; `monthly` = `A few times a month`; `weekly` = `Weekly`; `multiple_weekly` = `Multiple times per week`; `daily` = `Daily or more` |
+| 3 | `What's your biggest social media struggle? *` | `social_struggle` | Single-select stacked cards | Yes | `low_engagement` = `I post but get very little engagement`; `no_strategy` = `I don't have a content strategy or plan`; `no_time` = `I don't have time to post consistently`; `wrong_audience` = `I'm not reaching the right audience`; `no_growth` = `My following isn't growing` |
+| 4 | `How would you describe your content strategy?` | `content_strategy_status` | Single-select stacked cards | No | `none` = `No strategy — I wing it`; `basic` = `I have ideas but nothing structured`; `some_planning` = `I plan occasionally, not consistently`; `structured` = `I have a solid strategy in place` |
+| 5 | `What type of content would you like help with? (Select all)` | `content_types` | Multi-select card grid | No | `photos`, `reels`, `stories`, `carousels`, `long_video`, `not_sure` |
+
+#### B. Build lane questions
+
+| Order | Exact question wording | Field | Input type | Required | Options |
+|---|---|---|---|---|---|
+| 1 | `What best describes your current situation? *` | `build_situation` | Single-select stacked cards | Yes | `no_site` = `I don't have a website yet`; `improve` = `I have a site but it needs improvement`; `rebuild` = `I need a full rebuild from scratch`; `app` = `I want to build an app (mobile or web)` |
+| 2 | `What's the main goal for your digital build? *` | `build_goal` | Single-select stacked cards | Yes | `get_found` = `Get found online and look professional`; `generate_leads` = `Generate leads and capture enquiries`; `sell_online` = `Sell products or services online`; `build_platform` = `Build a custom digital platform` |
+| 3 | `How's your branding? *` | `branding_readiness` | Single-select stacked cards | Yes | `nothing` = `I have nothing — no logo or branding`; `basic_logo` = `I have a logo but no full brand identity`; `partial` = `I have branding but it needs a refresh`; `strong` = `I have strong, consistent branding` |
+| 4 | `What features do you need? (Select all that apply)` | `build_features` | Multi-select card grid | No | `booking`, `ecommerce`, `portfolio`, `blog`, `crm`, `payments`, `membership` |
+
+#### C. Operations lane questions
+
+| Order | Exact question wording | Field | Input type | Required | Options |
+|---|---|---|---|---|---|
+| 1 | `What do you still manage manually? * (Select all)` | `ops_manual_tasks` | Multi-select card grid | Yes | `invoicing`, `scheduling`, `follow_ups`, `social_posting`, `reporting`, `inventory` |
+| 2 | `What tools do you currently use? (Select all)` | `ops_tools` | Multi-select card grid | No | `spreadsheets`, `whatsapp`, `paper`, `basic_software`, `crm`, `nothing` |
+| 3 | `What's your biggest time drain? *` | `ops_time_drain` | Single-select stacked cards | Yes | `manual_data`, `chasing_payments`, `client_comms`, `scheduling_chaos`, `reporting` |
+| 4 | `How automated is your business currently?` | `ops_automation_status` | Single-select stacked cards | No | `none`, `minimal`, `some`, `good` |
+| 5 | `What outcome matters most to you?` | `ops_desired_outcome` | Single-select stacked cards | No | `save_time`, `reduce_errors`, `scale_capacity`, `better_visibility`, `professional` |
+
+### 1.5 Phase: `growth`
+
+Phase title/subtitle:
+
+- `Your Growth Investment`
+- `Help us understand your budget and timeline`
+
+| Order | Exact question wording | Field | Input type | Required | Options |
+|---|---|---|---|---|---|
+| 1 | `What's your monthly budget for growth services? *` | `budget_range` | Single-select stacked cards | Yes | `under_500` = `Under EC$500/month`; `500_1500` = `EC$500 - EC$1,500/month`; `1500_3000` = `EC$1,500 - EC$3,000/month`; `over_3000` = `EC$3,000+/month`; `flexible` = `Flexible for right solution` |
+| 2 | `What's your investment mindset? *` | `investment_mindset` | Single-select stacked cards | Yes | `cheapest` = `Need the most affordable option`; `value` = `Want good value for money`; `results` = `Focused on results, willing to invest`; `premium` = `Want the best, price is secondary` |
+| 3 | `When do you want to get started? *` | `timeline` | Single-select card grid | Yes | `asap` = `ASAP - Need this yesterday`; `month` = `Within 1 month`; `quarter` = `Within 3 months`; `exploring` = `Just exploring options` |
+| 4 | `Are you the decision maker for this investment?` | `decision_maker` | Single-select card grid | No | `yes` = `Yes, I decide`; `partner` = `Need to discuss with partner`; `team` = `Team decision` |
+| 5 | `Beyond this, what else would you like help improving? (Select all that apply)` | `additional_interests` | Multi-select card grid | No | `social_media_growth`; `website_online_presence`; `automations_systems`; `branding_content`; `lead_gen_ads`; `not_sure` |
+
+### 1.6 Phase: `contact`
+
+Phase title/subtitle:
+
+- `Almost Done!`
+- `Enter your details to get your personalized growth plan`
+
+| Order | Exact question wording | Field | Input type | Required | Options |
+|---|---|---|---|---|---|
+| 1 | `Your Name *` | `contact_name` | Text input | Yes | Free text |
+| 2 | `Email Address *` | `email` | Email input | Yes | Free text |
+| 3 | `Phone Number` | `phone` | Tel input | No | Free text |
+| 4 | `Preferred contact method` | `preferred_contact` | Single-select card row | No | `email`, `phone`, `whatsapp` |
+| 5 | `Anything else we should know?` | `notes` | Textarea | No | Free text |
+
+### 1.7 Required vs optional logic
+
+Current phase-gating logic (`canProceed()`):
+
+- `welcome`: requires `primary_goal`
+- `business`: requires `business_name`, at least one `business_type`, `business_stage`, `current_state`
+- `lane_focus`:
+  - `social`: requires `social_platforms`, `posting_frequency`, `social_struggle`
+  - `build`: requires `build_situation`, `build_goal`, `branding_readiness`
+  - `operations`: requires `ops_manual_tasks`, `ops_time_drain`
+- `growth`: requires `budget_range`, `investment_mindset`, `timeline`
+- `contact`: requires `contact_name`, `email`
+
+### 1.8 Conditional logic and hidden/computed fields
+
+#### Conditional logic actually in use
+
+- Lane is **not chosen inside the form**; it comes from `location.state?.lane`.
+- `lane_focus` content branches completely by lane.
+- `business.current_state` options branch by lane.
+- Business and lane intro copy branch by lane.
+- If no lane exists, the `lane_focus` phase shows only: `Please go back and select a lane to continue.`
+
+#### Hidden/computed fields actually in use
+
+These are not directly asked in the current UI, but they exist in state/schema and/or are computed on submit:
+
+| Field | Current behavior |
+|---|---|
+| `lane` | Computed from navigation state and attached before submit |
+| `service_tags` | Computed by `computeServiceTags(data)` before submit |
+| `challenges` | Legacy scoring field; populated indirectly from lane-specific mappings |
+| `website_status` | Derived from `build_situation` in build lane submit mapping |
+| `website_needs` | Derived from `build_features` in build lane submit mapping |
+| `app_interest` | Forced to `ready` when `build_situation === 'app'` |
+| `wants_automation` | Derived from `ops_manual_tasks` in operations lane submit mapping |
+| `additional_interests` | Explicit UI field, but also reused later to add extra service tags on results page |
+| `team_size`, `secondary_goals`, `content_help_needed`, `app_features`, `relies_on_bookings`, `current_booking_method`, `build_timeline` | Present in state/schema, but **not currently rendered in the questionnaire UI** |
 
 ---
 
-## 3. Frontend answer mapping before submission
+## 2) QUESTION → DATA → SYSTEM MAPPING
 
-Before calling the backend, the frontend transforms answers into a normalized payload.
+### 2.1 Global storage rule
 
-### Service tag generation
+Every submitted answer is stored inside:
 
-`computeServiceTags(data)` in `GrowthAssessmentPage.jsx` derives `service_tags` from:
+- `assessment_results.submission.<field>`
 
-- posting frequency
-- content help needed
-- website status
-- app interest
-- selected challenges
-- automation wants
-- primary goal
-- current state
-- lane-specific answers
+Some values are also mirrored to top-level `assessment_results` fields, and some are copied into `leads` only when the user triggers lead creation.
 
-Current output tags used downstream:
+### 2.2 Per-question mapping table
 
-- `social_management`
-- `content_creation`
-- `website_build`
-- `conversion_optimization`
-- `app_development`
-- `automation_setup`
-- `brand_strategy`
+| Question / field | Stored in `assessment_results` | Stored in `leads` | Transformations / downstream use |
+|---|---|---|---|
+| `primary_goal` | `submission.primary_goal` | Not directly copied by `create_lead`; available through linked assessment and lead enrichment | Used by `determine_tier()`, `computeServiceTags()`, `generateSituationSummary()` |
+| `business_name` | Top-level `business_name` + `submission.business_name` | `leads.business_name` | Used in results hero, emails, lead records, user creation |
+| `business_type` | `submission.business_type` | `leads.business_type` gets first entry only (`primary_business_type`) | Used in auth onboarding seed and personalization |
+| `business_stage` | `submission.business_stage` | Not directly copied on create-lead; available via linked assessment and lead enrichment | Used by readiness scoring and tier determination |
+| `current_state` | Top-level `current_state` + `submission.current_state` | `leads.current_state` | Used by `computeServiceTags()` and `generateSituationSummary()` |
+| `location` | `submission.location` | Not copied to lead | Stored only in assessment submission currently |
+| `social_platforms` | `submission.social_platforms`; also top-level `social_media.platforms` | Not copied to lead | Used for social display and onboarding seed social account placeholders |
+| `posting_frequency` | `submission.posting_frequency` | Not copied to lead | Used by `computeServiceTags()` |
+| `social_struggle` | `submission.social_struggle` | Not copied to lead | Mapped to legacy `challenges`; also used by `computeServiceTags()` |
+| `content_strategy_status` | `submission.content_strategy_status` | Not copied to lead | Used by `computeServiceTags()` |
+| `content_types` | `submission.content_types` | Not copied to lead | Used by `computeServiceTags()` |
+| `build_situation` | `submission.build_situation` | Not copied to lead | Mapped to `website_status`; may force `app_interest = ready`; used by `computeServiceTags()` |
+| `build_goal` | `submission.build_goal` | Not copied to lead | Mapped to legacy `challenges`; used by `computeServiceTags()` |
+| `branding_readiness` | `submission.branding_readiness` | Not copied to lead | Used by `computeServiceTags()` |
+| `build_features` | `submission.build_features` | Not copied to lead | Mapped to `website_needs`; influences `computeServiceTags()` |
+| `ops_manual_tasks` | `submission.ops_manual_tasks` | Not copied to lead | Mapped to `wants_automation`; used by `computeServiceTags()` |
+| `ops_tools` | `submission.ops_tools` | Not copied to lead | Stored only in assessment submission currently |
+| `ops_time_drain` | `submission.ops_time_drain` | Not copied to lead | Mapped to legacy `challenges`; used by `computeServiceTags()` |
+| `ops_automation_status` | `submission.ops_automation_status` | Not copied to lead | Used by `computeServiceTags()` |
+| `ops_desired_outcome` | `submission.ops_desired_outcome` | Not copied to lead | Stored only in assessment submission currently |
+| `budget_range` | `submission.budget_range` | `leads` enriched from assessment submission; not explicitly copied in create-lead | Used by `determine_tier()`, lead scoring, `isHighIntent()` |
+| `investment_mindset` | `submission.investment_mindset` | `leads` enriched from assessment submission; not explicitly copied in create-lead | Used by readiness scoring, tiering, lead scoring, `isHighIntent()` |
+| `timeline` | `submission.timeline` | `leads` enriched from assessment submission; not explicitly copied in create-lead | Used by readiness scoring, lead scoring, `isHighIntent()` |
+| `decision_maker` | `submission.decision_maker` | Not copied to lead | Used by readiness scoring and `isHighIntent()` |
+| `additional_interests` | Top-level `additional_interests` + `submission.additional_interests` | `leads.additional_interests` | Used by results-page extra services and additional improvements section |
+| `contact_name` | Top-level `contact_name` + `submission.contact_name` | `leads.contact_name` | Used in results hero, emails, lead record, user creation |
+| `email` | Top-level `email` + `submission.email` | `leads.email` | Key linkage across assessment, leads, auth, proposals, strategy calls |
+| `phone` | Top-level `phone` + `submission.phone` | `leads.phone` | Used in calls, users, lead detail |
+| `preferred_contact` | Top-level `preferred_contact` + `submission.preferred_contact` | Not copied to lead | Stored in assessment only currently |
+| `notes` | `submission.notes` | Not copied to lead on create-lead | Stored in assessment only currently |
 
-### Lane-specific backward-compatibility mapping
+### 2.3 Computed/derived data mapping
 
-The frontend also maps lane answers into older scoring fields before submit:
+| Derived field | Stored in `assessment_results` | Stored in `leads` | How created / used |
+|---|---|---|---|
+| `lane` | Top-level `lane` + `submission.lane` | `leads.lane` | Injected from router state before submit |
+| `service_tags` | Top-level `service_tags` + `submission.service_tags` | `leads.service_tags` | Computed on frontend before submit; drives results + rate card matching |
+| `challenges` | `submission.challenges` | Not copied directly | Populated from lane-specific mapping for legacy scoring/insights |
+| `website_status` | `submission.website_status` | Not copied directly | Derived from build lane to support package logic |
+| `website_needs` | `submission.website_needs` | Not copied directly | Derived from build features |
+| `app_interest` | `submission.app_interest` | Not copied directly | May be forced to `ready` in build lane |
+| `wants_automation` | `submission.wants_automation` | Not copied directly | Derived from ops tasks; used in tier determination |
+| `recommended_tier` | Top-level `recommended_tier` | `leads.recommended_tier` | Calculated in backend `determine_tier()` |
+| `readiness_score` | Top-level `readiness_score` | `leads.readiness_score` | Calculated in backend `calculate_readiness_score()` |
+
+---
+
+## 3) SCORING + INTELLIGENCE LAYER
+
+### 3.1 Assessment readiness score (`assessment_results.readiness_score`)
+
+Backend function: `calculate_readiness_score()` in `assessment.py`
+
+Base score starts at `50`.
+
+| Input | Mapping |
+|---|---|
+| `business_stage` | `idea -10`, `launching +5`, `new +10`, `established +20`, `scaling +30` |
+| `investment_mindset` | `cheapest -5`, `value +10`, `results +20`, `premium +25` |
+| `timeline` | `asap +15`, `month +10`, `quarter +5`, `exploring -5` |
+| `decision_maker` | `yes +10`, `partner +5`, `team +0` |
+| `challenges` | `min(len(challenges), 5) * 3` |
+
+Final score is clamped to `0-100`.
+
+### 3.2 Tier determination (`assessment_results.recommended_tier`)
+
+Backend function: `determine_tier()`
+
+| Input | Mapping |
+|---|---|
+| `budget_range` | `under_500 0`, `500_1500 2`, `1500_3000 4`, `over_3000 5`, `flexible 3` |
+| `business_stage` | `idea 0`, `launching 1`, `new 2`, `established 3`, `scaling 4` |
+| `primary_goal` | `get_customers 2`, `build_brand 2`, `automate_ops 3`, `increase_revenue 3`, `expand_online 2`, `launch_properly 1`, fallback `1` |
+| `investment_mindset` | `cheapest 0`, `value 1`, `results 2`, `premium 3` |
+| `wants_automation` length | `>=4 => +2`, `>=2 => +1` |
+
+Tier thresholds:
+
+- score `<= 5` → `starter`
+- score `<= 10` → `growth`
+- score `> 10` → `scale`
+
+### 3.3 Lead score (`leads.lead_score` in enrichment)
+
+Lead score formula exposed to admin:
+
+`Budget (0-3) + Timeline (0-3) + Mindset (0-2) + Service Fit (0-2)`
+
+Bands:
+
+- `high`: `7-10`
+- `medium`: `4-6`
+- `low`: `0-3`
+
+### 3.4 Service tag generation (`service_tags`)
+
+Frontend function: `computeServiceTags(data)`
+
+#### Direct mapping rules
+
+| Condition | Tag(s) added |
+|---|---|
+| `posting_frequency in ['never', 'monthly']` | `social_management` |
+| `content_help_needed === true` | `content_creation` |
+| `website_status in ['none', 'outdated']` | `website_build` |
+| `website_status === 'basic'` | `conversion_optimization` |
+| `app_interest in ['considering', 'ready']` | `app_development` |
+| `challenges` contains `no_social` | `social_management` |
+| `challenges` contains `no_website` or `poor_brand` | `website_build` |
+| `challenges` contains `no_leads` | `conversion_optimization` |
+| `challenges` contains `manual_bookings`, `time_wasted`, `no_followup`, or `cant_scale` | `automation_setup` |
+| `wants_automation.length >= 2` | `automation_setup` |
+| `primary_goal in ['expand_online', 'build_brand']` | `social_management` |
+| `primary_goal === 'increase_revenue'` | `conversion_optimization` |
+| `primary_goal === 'automate_ops'` | `automation_setup` |
+| `current_state` is social underperformance state | `social_management` |
+| `current_state === 'site_no_convert'` | `conversion_optimization` |
+| `current_state in ['site_outdated', 'no_site', 'need_rebuild']` | `website_build` |
+| `current_state` is operations inefficiency state | `automation_setup` |
+
+#### Lane-specific tag rules
+
+| Lane answer | Tag(s) added |
+|---|---|
+| `social_struggle in ['low_engagement', 'no_strategy', 'no_time', 'no_growth']` | `social_management` |
+| `content_strategy_status in ['none', 'basic']` | `content_creation` |
+| `content_types` contains `reels` or `long_video` | `content_creation` |
+| `build_situation in ['no_site', 'rebuild']` | `website_build` |
+| `build_situation === 'improve'` | `conversion_optimization` |
+| `build_situation === 'app'` | `app_development` |
+| `branding_readiness in ['nothing', 'basic_logo']` | `brand_strategy` |
+| `build_features` contains `ecommerce` | `conversion_optimization` |
+| `build_features` contains `booking` | `automation_setup` |
+| `build_goal in ['generate_leads', 'sell_online']` | `conversion_optimization` |
+| `ops_manual_tasks.length >= 2` | `automation_setup` |
+| `ops_automation_status in ['none', 'minimal']` | `automation_setup` |
+| `ops_time_drain in ['manual_data', 'chasing_payments', 'scheduling_chaos']` | `automation_setup` |
+
+Final tag set is deduplicated by `Set` and returned as an array.
+
+### 3.5 Lane-specific legacy answer → `challenges` mappings
+
+These mappings happen in `handleSubmit()` before the payload is sent.
 
 #### Social lane
-- `social_struggle` may append mapped legacy `challenges`
-  - `low_engagement` → `no_social`
-  - `no_strategy` → `no_social`
-  - `no_time` → `time_wasted`
-  - `wrong_audience` → `no_leads`
-  - `no_growth` → `no_social`
+
+| Source | Mapped `challenges` value |
+|---|---|
+| `low_engagement` | `no_social` |
+| `no_strategy` | `no_social` |
+| `no_time` | `time_wasted` |
+| `wrong_audience` | `no_leads` |
+| `no_growth` | `no_social` |
 
 #### Build lane
-- `build_situation` maps to `website_status`
-  - `no_site` → `none`
-  - `improve` → `basic`
-  - `rebuild` → `outdated`
-  - `app` → `modern`
-- `build_features` populate `website_needs`
-- `build_situation === 'app'` forces `app_interest = 'ready'`
-- `build_goal` may append legacy challenges
-  - `get_found` → `no_website`
-  - `generate_leads` → `no_leads`
-  - `sell_online` → `no_leads`
-- `build_timeline` fills `timeline` if not already set
+
+| Source | Derived field |
+|---|---|
+| `build_situation: no_site` | `website_status = none` |
+| `build_situation: improve` | `website_status = basic` |
+| `build_situation: rebuild` | `website_status = outdated` |
+| `build_situation: app` | `website_status = modern` |
+| `build_features` except `booking`, `membership` | copied into `website_needs` |
+| `build_situation: app` | `app_interest = ready` |
+| `build_goal: get_found` | append challenge `no_website` |
+| `build_goal: generate_leads` | append challenge `no_leads` |
+| `build_goal: sell_online` | append challenge `no_leads` |
+| `build_timeline` | copied into `timeline` only if `timeline` empty |
 
 #### Operations lane
-- `ops_manual_tasks` becomes `wants_automation`
-- `ops_time_drain` may append legacy challenges
-  - `manual_data` → `time_wasted`
-  - `chasing_payments` → `manual_bookings`
-  - `client_comms` → `no_followup`
-  - `scheduling_chaos` → `manual_bookings`
-  - `reporting` → `time_wasted`
 
-### Submit request
+| Source | Derived field |
+|---|---|
+| `ops_manual_tasks` | copied into `wants_automation` |
+| `ops_time_drain: manual_data` | append challenge `time_wasted` |
+| `ops_time_drain: chasing_payments` | append challenge `manual_bookings` |
+| `ops_time_drain: client_comms` | append challenge `no_followup` |
+| `ops_time_drain: scheduling_chaos` | append challenge `manual_bookings` |
+| `ops_time_drain: reporting` | append challenge `time_wasted` |
 
-The frontend posts the final payload to:
+### 3.6 Additional interests → extra service matching
 
-- `POST /api/assessment/submit`
+Results page mapping `INTEREST_TO_TAGS`:
 
-On success it routes to:
+| `additional_interests` value | Extra tags added for recommendation matching |
+|---|---|
+| `social_media_growth` | `social_management`, `content_creation` |
+| `website_online_presence` | `website_build`, `conversion_optimization` |
+| `automations_systems` | `automation_setup` |
+| `branding_content` | `brand_strategy`, `content_creation` |
+| `lead_gen_ads` | `paid_advertising`, `conversion_optimization` |
+| `not_sure` | none |
 
-- `/assessment/results/{id}`
+This mapping affects:
 
----
-
-## 4. Backend assessment engine and persistence
-
-The backend model lives in `/app/backend/routes/assessment.py` as `AssessmentSubmission`.
-
-### Recommendation calculations performed on submit
-
-When `POST /api/assessment/submit` runs, it performs:
-
-1. `get_pricing_config()`
-2. `determine_tier(submission)`
-3. `calculate_readiness_score(submission)`
-4. `determine_website_package(submission, tier, website_packages)`
-5. `determine_app_package(submission, tier, app_packages)`
-6. `generate_insights(submission, tier)`
-7. `generate_challenge_solutions(submission)`
-8. `calculate_investment(tier_info, website_pkg, app_pkg)`
-
-### Current readiness score logic
-
-`calculate_readiness_score()` starts from `50` and adjusts using:
-
-- `business_stage`
-- `investment_mindset`
-- `timeline`
-- `decision_maker`
-- number of `challenges`
-
-Output is clamped to `0-100`.
-
-### Current tier logic
-
-`determine_tier()` scores from:
-
-- `budget_range`
-- `business_stage`
-- `primary_goal`
-- `investment_mindset`
-- count of `wants_automation`
-
-Tier output:
-
-- `starter`
-- `growth`
-- `scale`
-
-### Assessment result document shape
-
-The saved `assessment_results` document includes:
-
-- `id`
-- `lane`
-- `current_state`
-- `service_tags`
-- `additional_interests`
-- contact fields
-- business fields
-- `recommended_tier`
-- `tier_details`
-- `readiness_score`
-- `social_media`
-- `website_recommendation`
-- `app_recommendation`
-- `insights`
-- `challenges_addressed`
-- `investment_breakdown`
-- `setup_investment`
-- `monthly_investment`
-- raw `submission`
-- `created_at`
-- `status: "new"`
-
-Read endpoint:
-
-- `GET /api/assessment/result/{result_id}`
+- `Recommended Services` section
+- `What You May Also Want to Improve` section
 
 ---
 
-## 5. Results page generation and recommendation assembly
+## 4) RESULTS PAGE ENGINE (CRITICAL)
 
-The results page is in `/app/frontend/src/pages/AssessmentResultsPage.jsx`.
+### 4.1 Data load
 
-It loads:
+The results page loads two things:
 
 - `GET /api/assessment/result/{resultId}`
 - `GET /api/rate-card/`
 
-### How the page turns result data into the displayed plan
+It then derives its display state from:
 
-It does not render raw backend copy only. It derives its own display content from maps.
+- `result`
+- `result.submission`
+- `result.service_tags`
+- `result.additional_interests`
+- public rate-card `services`
 
-#### Situation summary
-Built by `generateSituationSummary(result)` from:
+### 4.2 Section-by-section build logic
 
-- `submission.business_type`
-- `current_state`
-- `primary_goal`
-- `business_name`
+| Section | Data source | Exact build logic | Template / map used | Lane-specific behavior |
+|---|---|---|---|---|
+| `Your Current Situation` | `result.current_state`, `result.submission.primary_goal`, `result.business_name`, `result.submission.business_type` | `generateSituationSummary(result)` builds one sentence | `STATE_LABELS`, `GOAL_LABELS` | No different sentence template by lane; lane only affects the labels available from earlier answers |
+| `What's Holding You Back` | `result.service_tags` | `generateProblems(serviceTags, lane)` sorts tags by lane priority, maps to diagnostic problem objects, filters blanks, takes first 4 | `TAG_PROBLEMS`, `LANE_TAG_PRIORITY` | Yes — tag sort order changes by lane |
+| `What You Should Do Next` | same as above | `generateActions(serviceTags, lane)` reuses the problems output and extracts each `.action` | `TAG_PROBLEMS.action` | Yes — inherits lane sort order |
+| `Recommended Services` | `result.service_tags`, `result.additional_interests`, `/api/rate-card/` | `matchRateCardServices()` merges extra tags from interests, expands tag→service IDs, filters active services, deduplicates by category, sorts by lane relevance | `TAG_TO_RATE_CARD`, `INTEREST_TO_TAGS`, `LANE_TAG_PRIORITY` | Yes — lane changes service order |
+| `Expected Outcomes` | `result.service_tags` | `generateOutcomes(serviceTags, lane)` sorts tags by lane priority and maps to outcome text, first 4 only | `TAG_OUTCOMES`, `LANE_TAG_PRIORITY` | Yes — lane changes order |
+| `What You May Also Want to Improve` | `result.additional_interests` | filters out `not_sure`; for each interest looks up display label/description | `INTEREST_LABELS` | No lane-specific variation |
+| `Next Steps` | `result`, `result.email`, `result.contact_name`, `result.business_name`, `result.recommended_tier`, `result.lane` | renders CTA cards and binds handlers | `handleEmailPlan`, `handleBookCall`, `handleStartNow`, `RequestProposalButton` | Only the “Recommended” emphasis uses `isHighIntent(result)` |
 
-#### Problem statements
-Built by `generateProblems(serviceTags, lane)` using `TAG_PROBLEMS` and lane priority order.
+### 4.3 Rate card service card rendering logic
 
-#### Recommended actions
-Built by `generateActions(serviceTags, lane)` from the problem action copy.
+For each matched service card:
 
-#### Expected outcomes
-Built by `generateOutcomes(serviceTags, lane)` using `TAG_OUTCOMES`.
+- icon comes from `SERVICE_ICONS[service.id]` or `SERVICE_ICONS[service.category]`
+- pricing display shows:
+  - `Setup: EC$...` if `setup_cost > 0`
+  - `Monthly: EC$.../mo` if `monthly_cost > 0`
+  - `Included` badge if both are `0`
+- up to 4 `features` chips are shown
 
-#### Rate card matching
-`matchRateCardServices()`:
+### 4.4 “Recommended” CTA logic on results page
 
-1. merges `service_tags` with tags implied by `additional_interests`
-2. maps tags to rate-card IDs using `TAG_TO_RATE_CARD`
-3. filters active services from `/api/rate-card/`
-4. deduplicates by category
-5. sorts by lane relevance
+Function: `isHighIntent(result)`
 
-This is the bridge from questionnaire answers to visible, priced service recommendations.
+Current implementation gives 1 point each for:
 
-### Result page sections currently shown
+- `budget_range in ['500_1000', '1000_2500', '2500_plus']`
+- `timeline in ['asap', 'this_month', '1_3_months']`
+- `investment_mindset in ['invest_now', 'ready_to_invest']`
+- `decision_maker === 'yes'`
 
-1. Your Current Situation
-2. What's Holding You Back
-3. What You Should Do Next
-4. Recommended Services
-5. Expected Outcomes
-6. What You May Also Want to Improve
-7. Next Steps
-
----
-
-## 6. CTA behavior from the results page
-
-The result page exposes four forward actions.
-
-### A. Get This Plan by Email
-- Frontend handler: `handleEmailPlan()`
-- Backend endpoint: `POST /api/assessment/result/{result_id}/email-estimate`
-
-### B. Book Your Strategy Call
-- Frontend handler: `handleBookCall()`
-- Behavior: client-side navigation to `/book-call`
-- Navigation state includes:
-  - `assessmentId`
-  - full result payload
-  - `flowType: 'strategy_call'`
-
-### C. Start Now
-- Frontend handler: `handleStartNow()`
-- Backend endpoint: `POST /api/assessment/result/{result_id}/create-lead`
-- If backend responds `status === 'exists'`, user is routed to `/login`
-- Otherwise user is routed to `/register` with assessment-derived prefill
-
-Register navigation state includes:
-
-- `email`
-- `business_name`
-- `contact_name`
-- `phone`
-- `tier`
-- `assessment_id`
-- `from_assessment: true`
-- `requires_strategy_call: true`
-- `lane`
-
-### D. Request Custom Proposal
-- UI component: `RequestProposalButton`
-- Opens `CustomProposalModal`
-- Backend endpoint: `POST /api/proposals/request`
+If score `>= 2`, the Book Call card is emphasized as recommended.
 
 ---
 
-## 7. Email plan flow and exact behavior
+## 5) RATE CARD INTEGRATION
 
-When the user clicks **Get This Plan by Email**, `/api/assessment/result/{id}/email-estimate` does the following:
+### 5.1 Current public rate-card endpoint used by the results page
 
-1. loads the `assessment_results` document
-2. requires an email on the result
-3. requires `RESEND_API_KEY`
-4. loads the master rate card from `db.rate_card`
-5. maps `service_tags` to a smaller email-specific service ID map
-6. builds HTML email content
-7. sends through Resend
-8. writes a log entry into `email_logs`
+- `GET /api/rate-card/`
 
-The email currently contains:
+This returns the master rate-card document with:
 
-- business name
-- contact name
-- primary lane label
-- matched services with setup/monthly pricing when available
-- button back to `/assessment/results/{result_id}`
+- `services`
+- `tiers`
+- `upgrade_pricing`
+- `currency`
 
-Email log document fields include:
+### 5.2 How services are selected from recommendations
+
+The results page **does not** use bundles directly for display.
+
+It uses this flow:
+
+1. take `result.service_tags`
+2. add extra tags from `result.additional_interests`
+3. map tags to rate-card service IDs using `TAG_TO_RATE_CARD`
+4. filter `rateCardServices` from `/api/rate-card/` to only matching IDs with `active !== false`
+5. deduplicate by `category`
+6. sort by lane priority
+
+### 5.3 Exact `service_tags` → rate-card IDs mapping used on the results page
+
+| Tag | Rate-card IDs |
+|---|---|
+| `social_management` | `social_starter`, `social_growth`, `social_premium` |
+| `content_creation` | `content_creation`, `video_reels` |
+| `website_build` | `website_rapid`, `website_growth`, `website_premium`, `landing_page` |
+| `conversion_optimization` | `website_growth`, `website_premium`, `landing_page` |
+| `app_development` | `app_lite`, `app_growth` |
+| `automation_setup` | `ops_automation`, `ops_process_cleanup` |
+| `paid_advertising` | `paid_ads_setup`, `paid_ads_management` |
+| `brand_strategy` | `brand_logo`, `brand_full` |
+
+### 5.4 Bundles vs individual services
+
+Current behavior:
+
+- **Assessment backend** uses a separate pricing config (`get_pricing_config()`) for tier/package recommendations and investment totals.
+- **Results page UI** displays **individual rate-card service items** from `/api/rate-card/`.
+- **Rate-card bundles / tiers** from `/api/rate-card/tiers` are **not currently rendered in the results page**.
+- Deduplication by category means multiple services under one category are collapsed to one chosen item.
+
+### 5.5 Email-plan rate-card mapping is different
+
+`POST /api/assessment/result/{id}/email-estimate` uses a narrower backend mapping:
+
+| Tag | Email mapping IDs |
+|---|---|
+| `social_management` | `social_starter`, `social_growth` |
+| `content_creation` | `content_creation` |
+| `website_build` | `website_rapid`, `website_growth` |
+| `conversion_optimization` | `website_growth` |
+| `app_development` | `app_lite` |
+| `automation_setup` | `ops_automation` |
+| `paid_advertising` | `paid_ads_setup`, `paid_ads_management` |
+| `brand_strategy` | `brand_logo`, `brand_full` |
+
+---
+
+## 6) EMAIL SYSTEM (FULL FLOW)
+
+### 6.1 Email types currently in the Questionnaire → Lead → Client path
+
+| Email type | Trigger | Endpoint / code path | Data source | Template summary |
+|---|---|---|---|---|
+| Assessment plan email | User clicks `Get This Plan by Email` | `POST /api/assessment/result/{result_id}/email-estimate` | `assessment_results`, `db.rate_card` | Lane label, recommended services, pricing, link back to results page |
+| Strategy call confirmation | Strategy call scheduled | `POST /api/strategy-calls/schedule` | `assessment_results`, schedule request | Date/time card + “What to expect” list |
+| Strategy call 24h reminder | Reminder scheduler or manual send | `call_reminders` + `send_call_reminder(call_id, '24h')` | `strategy_calls` | Reminder email saying call is in 24 hours |
+| Strategy call 1h reminder | Reminder scheduler or manual send | `call_reminders` + `send_call_reminder(call_id, '1h')` | `strategy_calls` | Reminder email saying call is in 1 hour |
+| Strategy approved onboarding/payment email | Admin sets outcome `approved` | `POST /api/strategy-calls/{call_id}/outcome` | `strategy_calls`, linked `assessment_results`, generated invoice | Payment link + onboarding instructions |
+| Strategy follow-up email | Admin sets outcome `follow_up` | `POST /api/strategy-calls/{call_id}/outcome` | `strategy_calls` | Reschedule/follow-up link |
+| Strategy not-interested email | Admin sets outcome `not_interested` | `POST /api/strategy-calls/{call_id}/outcome` | `strategy_calls` | Thank-you + alternative options |
+| Self-registration welcome email | Register from Start Now | `POST /api/auth/register` background task | auth registration payload | Welcome + login details using the password the user chose |
+| Admin-created client welcome email | Admin creates client manually | `POST /api/admin/clients/create` | admin client payload | Welcome + temporary password + login button |
+| Lead conversion welcome email | Admin converts lead | `POST /api/admin/leads/{lead_id}/convert` | lead + temp password | Welcome + temporary password |
+| Proposal request confirmation | User submits proposal request | `POST /api/proposals/request` | proposal form data | Acknowledgement + request summary |
+| Proposal admin alert email | Proposal submitted | `POST /api/proposals/request` | proposal form data | Business/contact/description + admin link |
+
+### 6.2 Assessment plan email flow
+
+Trigger chain:
+
+1. user clicks CTA on results page
+2. frontend calls `POST /api/assessment/result/{result_id}/email-estimate`
+3. backend loads `assessment_results`
+4. backend requires `result.email`
+5. backend loads `db.rate_card` master document
+6. backend maps `service_tags` to rate-card service IDs via `tag_to_rc`
+7. backend renders HTML and sends via Resend
+8. backend writes `email_logs`
+
+`email_logs` document written:
 
 - `id`
-- `type: "assessment_estimate_email"`
+- `type = "assessment_estimate_email"`
 - `result_id`
 - `email`
 - `tier`
 - `sent_at`
 
----
+### 6.3 Booking confirmation + reminder scheduling
 
-## 8. Lead creation, qualification, and pipeline logic
+When `POST /api/strategy-calls/schedule` succeeds:
 
-The lightweight CRM layer lives in `/app/backend/routes/leads.py`.
+- `strategy_calls` row is inserted
+- `assessment_results` is updated with:
+  - `strategy_call_scheduled = true`
+  - `strategy_call_id = <call_id>`
+- confirmation email is sent immediately
+- reminder records are inserted into `call_reminders` for:
+  - `24h`
+  - `1h`
 
-### Result-to-lead creation
+Reminder insert conditions:
 
-`POST /api/assessment/result/{result_id}/create-lead`:
+- reminder time is calculated by parsing `date + time_slot`
+- only inserted if reminder time is in the future
 
-1. loads the assessment result
-2. checks if a `users` record already exists for the email
-3. if yes, returns `status: "exists"`
-4. checks if a lead already exists
-5. if yes, updates limited assessment linkage fields and returns `status: "updated"`
-6. otherwise creates a new lead with source `assessment`
+### 6.4 Lead/client emails and what data they include
 
-New assessment lead fields include:
-
-- `status: "new"`
-- `status_history` seeded with `mode: "auto_assessment"`
-- `onboarding_status: "assessment_completed"`
-- `subscription_status: "pending"`
-- `organization_status: "lead"`
-- `assessment_result_id`
-- `recommended_tier`
-- `readiness_score`
-- `service_tags`
-- `additional_interests`
-
-### Lead score formula
-
-The admin pipeline uses:
-
-`Budget (0-3) + Timeline (0-3) + Mindset (0-2) + Service Fit (0-2)`
-
-Score bands:
-
-- `high`: 7-10
-- `medium`: 4-6
-- `low`: 0-3
-
-### Pipeline stages
-
-Valid statuses:
-
-- `new`
-- `contacted`
-- `qualified`
-- `proposal_sent`
-- `converted`
-- `lost`
-
-Lost reasons:
-
-- `no_budget`
-- `not_ready`
-- `ghosted`
-
-### Built-in automations
-
-#### Notes → Qualified
-If admin updates a lead with non-empty `notes` while status is `new` or `contacted`, and no explicit status is supplied, the backend auto-moves the lead to `qualified` with:
-
-- `qualification_mode: "auto_notes"`
-- status history entry `mode: "auto"`
-
-#### Invoice creation → Proposal Sent
-When admin creates an invoice in `/api/admin/invoices`, the backend calls `move_related_lead_to_proposal_sent()`.
-
-That function:
-
-- finds the latest open lead for the same email
-- skips leads already in `proposal_sent`, `converted`, or `lost`
-- sets status to `proposal_sent`
-- records `proposal_sent_at`
-- stores `latest_invoice_id` when available
-- appends status history with `mode: "auto_invoice"`
-
-#### Manual conversion
-`POST /api/admin/leads/{lead_id}/convert` converts the lead to a real client user and marks lead status `converted`.
-
-### Lead reporting endpoints
-
-- `GET /api/admin/leads/stats`
-- `GET /api/admin/leads`
-- `GET /api/admin/leads/{lead_id}`
-- `PUT /api/admin/leads/{lead_id}`
-- `POST /api/admin/leads`
-- `POST /api/admin/leads/{lead_id}/convert`
+| Flow | Key data included |
+|---|---|
+| Self-registration welcome | business name, chosen password, tier |
+| Admin-created client welcome | business name, email, temp password, tier, login link |
+| Lead conversion welcome | contact name, email, temp password |
+| Approved strategy call email | business name, payment link, onboarding next steps |
+| Follow-up strategy email | business name, reschedule link |
+| Not-interested email | business name, services link, callback link |
 
 ---
 
-## 9. Proposal request flow
+## 7) STRATEGY CALL SYSTEM
 
-The custom proposal flow is intentionally lightweight and manual.
+### 7.1 How booking works from the results page
 
-### Frontend
+Current results-page behavior:
 
-`CustomProposalModal.jsx` collects:
+- CTA handler: `handleBookCall()`
+- It **does not call the backend directly**.
+- It navigates to `/book-call` with router state:
+  - `assessmentId`
+  - full `result`
+  - `flowType = 'strategy_call'`
 
-- `name`
-- `email`
-- `business_name`
-- `description`
-- optional `attachments`
-- optional `user_id`
-- optional `assessment_id`
-
-Allowed attachments:
-
-- images
-- PDF
-- Word docs
-- plain text
-- CSV
-
-Client-side limits:
-
-- max 10MB per file
-- max 5 files retained in the UI
-
-### Backend
-
-`POST /api/proposals/request`:
-
-1. accepts multipart form data
-2. uploads attachments to object storage under `proposals/{proposal_id}`
-3. stores a `proposals` document with `status: "new"`
-4. emails a confirmation to the requester
-5. creates an admin notification
-6. emails the admin inbox
-
-Proposal statuses currently used:
-
-- `new`
-- `reviewing`
-- `converted`
-- `closed`
-
-Supporting endpoints:
-
-- `GET /api/proposals/`
-- `GET /api/proposals/my-proposals?email=...`
-- `GET /api/proposals/{proposal_id}`
-- `PUT /api/proposals/{proposal_id}/status`
-- `PUT /api/proposals/{proposal_id}/link-invoice`
-- `GET /api/proposals/{proposal_id}/attachment/{index}`
-
-### Proposal → client delivery linkage
-
-If admin links an invoice using `/api/proposals/{proposal_id}/link-invoice`:
-
-- proposal is marked `converted`
-- `converted_invoice_id` is saved
-- the system tries to auto-create a `projects` record for the matching client email
-
----
-
-## 10. Strategy call scheduling and outcome flow
-
-The canonical strategy-call workflow lives in `/app/backend/routes/strategy_calls.py`.
-
-### Scheduling
-
-Primary endpoint:
+Canonical backend booking endpoint:
 
 - `POST /api/strategy-calls/schedule`
 
-Assessment wrapper endpoint:
+Assessment wrapper endpoint also exists:
 
 - `POST /api/assessment/result/{result_id}/schedule-call`
 
-The assessment wrapper just delegates into the canonical strategy-call route.
+That wrapper just converts the payload and delegates to `schedule_strategy_call()`.
 
-### What scheduling does
+### 7.2 What is stored in `strategy_calls`
 
-When a call is scheduled:
+On schedule, the backend stores:
 
-1. assessment is loaded by `assessment_id`
-2. contact info falls back to the assessment if not sent in request
-3. a `strategy_calls` document is created with `status: "scheduled"`
-4. the linked assessment is updated with:
-   - `strategy_call_scheduled: true`
-   - `strategy_call_id`
-5. a confirmation email is sent
-6. an admin notification is created
-7. reminder records are scheduled for 24h and 1h before the call when parsing succeeds
+- `id`
+- `assessment_id`
+- `email`
+- `name`
+- `phone`
+- `business_name`
+- `date`
+- `time_slot`
+- `notes`
+- `status = 'scheduled'`
+- `outcome = None`
+- `outcome_notes = None`
+- `recommended_tier`
+- `recommended_services` (pulled from assessment, if present)
+- `readiness_score`
+- `created_at`
+- `updated_at`
+- `confirmation_sent`
+- `reminder_24h_sent`
+- `reminder_1h_sent`
 
-### Outcome handling
+### 7.3 What is stored in `call_reminders`
 
-Admin closes the call with:
+Each reminder record stores:
 
+- `id`
+- `call_id`
+- `reminder_type` (`24h` or `1h`)
+- `scheduled_for`
+- `sent`
+- `created_at`
+
+### 7.4 `bookings` collection status
+
+Current state:
+
+- Admin dashboard still fetches `GET /api/admin/bookings`
+- That endpoint reads from legacy `db.bookings`
+- The current strategy-call flow writes to `db.strategy_calls`, **not** `db.bookings`
+
+### 7.5 How admin sees calls
+
+Backend endpoints that expose strategy calls:
+
+- `GET /api/strategy-calls/`
+- `GET /api/strategy-calls/{call_id}`
 - `POST /api/strategy-calls/{call_id}/outcome`
-
-Supported outcomes:
-
-- `approved`
-- `follow_up`
-- `not_interested`
-
-#### Approved outcome
-Current behavior:
-
-1. marks the call completed
-2. stores approved services
-3. loads the linked assessment
-4. auto-creates an invoice in `db.invoices`
-5. generates a frontend payment link `/pay/{invoice_id}`
-6. emails the client with onboarding/payment next steps
-7. creates an admin notification
-
-#### Follow-up outcome
-Current behavior:
-
-1. marks the call completed
-2. stores `follow_up_link`
-3. stores optional `follow_up_date`
-4. emails a rescheduling link
-5. creates an admin reminder notification
-
-#### Not interested outcome
-Current behavior:
-
-1. marks the call completed
-2. sends a thank-you email
-3. points the lead toward lower-commitment alternatives
-
-Reminder endpoint:
-
 - `POST /api/strategy-calls/{call_id}/send-reminder`
 
+Current admin dashboard wiring:
+
+- loads `/api/admin/bookings` (legacy bookings)
+- there is **no dedicated current admin section wired to `strategy_calls` in `AdminDashboard.jsx`**
+- lead detail view **does** surface `strategy_calls` for a specific lead via `/api/admin/leads/{lead_id}`
+
+### 7.6 Outcome flows
+
+#### Outcome: `approved`
+
+`POST /api/strategy-calls/{call_id}/outcome`
+
+What happens:
+
+1. call marked `status = completed`
+2. `outcome = approved`
+3. `approved_services` stored from request
+4. linked assessment is loaded
+5. invoice is auto-created in `db.invoices`
+6. payment link is built as `{FRONTEND_URL}/pay/{invoice_id}`
+7. onboarding/payment email is sent
+8. admin notification is created
+
+#### Outcome: `follow_up`
+
+What happens:
+
+1. call marked completed
+2. `follow_up_link` saved as `{FRONTEND_URL}/book-call?assessment=...&followup=true`
+3. optional `follow_up_date` stored
+4. follow-up email sent
+5. admin reminder notification created
+
+#### Outcome: `not_interested`
+
+What happens:
+
+1. call marked completed
+2. thank-you/alternative-options email sent
+3. no invoice/user creation happens here
+
 ---
 
-## 11. Registration, login, and the lead → client transition
+## 8) LEAD CREATION SYSTEM
 
-There are two distinct ways someone becomes a client user.
+### 8.1 When a lead is created
 
-### Path A: Self-registration from the results page
+A lead is **not** created on assessment submit.
 
-After **Start Now**, the frontend routes to register with assessment data in navigation state.
+Lead creation from this funnel currently happens when:
 
-`POST /api/auth/register` then:
+- user clicks `Start Now` on the results page and frontend calls `POST /api/assessment/result/{result_id}/create-lead`
 
-1. checks if email already exists
-2. sets `tier = "pending"` when `requires_strategy_call` is true
-3. optionally loads the linked assessment
-4. creates a `users` document
-5. pre-seeds `onboarding_checklist_data` from the assessment when available
-6. updates the lead record with:
-   - `converted: True`
+Other non-assessment lead sources that also exist:
+
+- admin manual lead creation: `POST /api/admin/leads`
+
+### 8.2 Step-by-step: assessment result → lead
+
+Flow:
+
+1. assessment result already exists in `assessment_results`
+2. user clicks `Start Now`
+3. frontend calls `POST /api/assessment/result/{result_id}/create-lead`
+4. backend loads the assessment result
+5. backend checks `db.users` by email
+6. if user exists, returns `status = exists`
+7. otherwise checks `db.leads` by email
+8. if lead exists, updates only:
+   - `assessment_result_id`
+   - `recommended_tier`
+   - `readiness_score`
+   - `updated_at`
+9. if no lead exists, creates a new lead document
+10. creates admin notification about the new lead
+
+### 8.3 Exact data stored in the lead on assessment-driven creation
+
+Lead document fields set by `create_lead_from_assessment()`:
+
+- `id`
+- `email`
+- `contact_name`
+- `business_name`
+- `phone`
+- `business_type` (first business type only)
+- `lane`
+- `current_state`
+- `service_tags`
+- `additional_interests`
+- `recommended_tier`
+- `readiness_score`
+- `role = 'lead'`
+- `is_admin = false`
+- `created_at`
+- `updated_at`
+- `status = 'new'`
+- `status_history = [{ from: null, to: 'new', mode: 'auto_assessment', ... }]`
+- `onboarding_status = 'assessment_completed'`
+- `onboarding_complete = false`
+- `subscription_status = 'pending'`
+- `organization_status = 'lead'`
+- `assessment_result_id`
+- `source = 'assessment'`
+
+### 8.4 What CTA clicks do and do not create leads
+
+| CTA | Creates lead? | Notes |
+|---|---|---|
+| `Get This Plan by Email` | No | Sends email only |
+| `Book Your Strategy Call` | No | Navigates to booking flow only |
+| `Start Now` | Yes | Calls `create-lead` endpoint first |
+| `Request Custom Proposal` | No lead; creates `proposals` row | Proposal is separate intake flow |
+
+### 8.5 Duplications / gaps in lead creation
+
+Current duplicate protection:
+
+- blocks if a user already exists by email
+- updates an existing lead by email instead of creating a second lead
+
+Current gap:
+
+- existing lead update path does **not** refresh all assessment-derived fields; it updates only `assessment_result_id`, `recommended_tier`, `readiness_score`, `updated_at`
+
+---
+
+## 9) LEAD → CLIENT CONVERSION FLOW
+
+### 9.1 Actual system paths
+
+There are two different current paths from this funnel into a client account.
+
+#### Path A — self-registration after `Start Now`
+
+`Assessment` → `Lead` → `Register` → `User`
+
+#### Path B — admin conversion from Leads
+
+`Assessment` → `Lead` → `Admin convert` → `User`
+
+### 9.2 Path A: `Start Now` self-registration flow
+
+1. results page calls `POST /api/assessment/result/{result_id}/create-lead`
+2. if no existing user, frontend navigates to `/register`
+3. frontend passes state:
+   - `email`
+   - `business_name`
+   - `contact_name`
+   - `phone`
+   - `tier`
+   - `assessment_id`
+   - `from_assessment = true`
+   - `requires_strategy_call = true`
+   - `lane`
+4. frontend registration submits `POST /api/auth/register`
+5. backend creates `users` row
+6. if `requires_strategy_call = true`, user tier is forced to `pending`
+7. backend seeds onboarding data from the assessment when available
+8. backend updates matching lead by email with:
+   - `converted = true`
    - `user_id`
    - `converted_at`
-7. creates a welcome `client_notifications` item
-8. sends a Resend welcome email in the background
-9. returns JWT + user payload
+9. backend creates welcome client notification
+10. backend sends welcome email in background
+11. backend returns JWT + user object
 
-Important current status values for a self-registered user:
+#### Flags/statuses created in Path A user record
 
-- `onboarding_status: "converted"`
-- `subscription_status: "pending"`
-- `organization_status: "onboarding"`
-- `requires_strategy_call` may still be true
-- `service_activation_approved` is false when strategy call is required
+- `role = client`
+- `tier = pending` when strategy call required
+- `assessment_id = <assessment id>`
+- `recommended_tier = <assessment recommended tier>`
+- `requires_strategy_call = true`
+- `strategy_call_completed = false`
+- `service_activation_approved = false`
+- `onboarding_status = 'converted'`
+- `onboarding_complete = false`
+- `subscription_status = 'pending'`
+- `organization_status = 'onboarding'`
 
-### Path B: Admin conversion from the leads pipeline
+### 9.3 Path B: admin converts lead from Leads section
 
-`POST /api/admin/leads/{lead_id}/convert`:
+Endpoint:
 
-1. checks for existing user
-2. loads linked assessment if present
-3. optionally calculates assigned service totals from the rate card
-4. creates a client user with temp password
-5. optionally auto-creates `projects` for assigned services
-6. marks the lead `converted`
-7. sends a welcome email with temp password when Resend is configured
+- `POST /api/admin/leads/{lead_id}/convert`
 
-Important current status values for an admin-converted user:
+Flow:
 
-- `role: "client"`
-- `subscription_status: "pending"`
-- `organization_status: "active"` if onboarding skipped, otherwise `"onboarding"`
-- `onboarding_status: "skipped"` or `"pending"`
-- `service_activation_approved: true`
-- `strategy_call_completed: true`
+1. backend loads lead
+2. if user already exists for that email, lead is marked `converted` and linked to existing user
+3. otherwise linked `assessment_results` is loaded
+4. assigned services totals are calculated from rate card when services are selected
+5. new `users` row is created with temp password
+6. optional projects are auto-created for assigned services
+7. lead status is updated to `converted`
+8. welcome email with temp password is sent if Resend is configured
 
-### Login
+#### Flags/statuses created in Path B user record
 
-`POST /api/auth/login`:
+- `role = client`
+- `tier = <selected tier>`
+- `converted_from_lead = <lead_id>`
+- `lead_source = <lead.source>`
+- `assessment_id = <assessment_id>`
+- `recommended_tier = lead.recommended_tier or assessment.recommended_tier`
+- `assigned_services = [...]`
+- `subscription_status = 'pending'`
+- `organization_status = 'active'` if `skip_onboarding`, else `onboarding`
+- `onboarding_complete = skip_onboarding`
+- `onboarding_skipped = skip_onboarding`
+- `onboarding_status = 'skipped'` or `pending`
+- `requires_strategy_call = false`
+- `strategy_call_completed = true`
+- `service_activation_approved = true`
 
-- verifies bcrypt password
-- updates `last_login_at`
-- returns JWT + user state used for dashboard navigation
+### 9.4 Manual vs automatic in lead → client conversion
 
-Read-current-user endpoint:
-
-- `GET /api/auth/me`
-
----
-
-## 12. Client dashboard: what the client sees after conversion
-
-The client shell lives in `/app/frontend/src/pages/ClientDashboard.jsx`.
-
-### Initial data load
-
-On authenticated load, the dashboard requests:
-
-- `GET /api/client/profile`
-- `GET /api/client/usage`
-- `GET /api/client/content`
-- `GET /api/client/invoices`
-- `GET /api/client/monthly-reports`
-- `GET /api/growth-plans/latest`
-- `GET /api/onboarding/status`
-
-### Current client navigation tabs
-
-- `hub` → Growth Hub
-- `cockpit` → Dashboard
-- `services` → My Services / projects
-- `content` → Content Hub
-- `billing` → Billing
-- `support` → Support
-
-### Billing flow
-
-From the client dashboard:
-
-- unpaid invoices call `POST /api/payments/invoice-checkout`
-- successful Stripe redirect is verified by `POST /api/payments/verify-payment`
-- Stripe webhook also updates invoices to `paid`
-
-### Services / projects flow
-
-Client projects are loaded from:
-
-- `GET /api/projects/my`
-
-Projects are auto-created today from:
-
-- admin lead conversion with assigned services
-- converted proposal invoice linkage
-
-### Content Hub flow
-
-Content Hub currently supports:
-
-- feed / list / grid / calendar views
-- per-post approval
-- revision requests / feedback
-- bulk approval for pending content
-
-### Real-time behavior
-
-The dashboard subscribes to websocket updates through `useWebSocket(token)` and reacts to:
-
-- `new_content`
-- `approval_update`
-- `invoice_created`
-- `notification`
-
-### Upgrade requests
-
-Client upgrade CTA submits:
-
-- `POST /api/payments/upgrade`
-
-This creates an `upgrade_requests` record and notifies admin.
+| Step | Manual or automatic |
+|---|---|
+| Assessment submission | automatic |
+| Lead creation on Start Now | automatic after CTA click |
+| Registering a user from Start Now | user-driven/manual |
+| Admin converting a lead | manual admin action |
+| Strategy call outcome emails | manual admin outcome trigger → automatic side effects |
+| Project creation during admin conversion | automatic if assigned services provided |
 
 ---
 
-## 13. Current limitations and exact implementation notes
+## 10) CTA BEHAVIOR (VERY IMPORTANT)
 
-These are not recommendations; they are current-system facts and constraints.
+### 10.1 Results-page CTA matrix
 
-1. **Social listening data is currently mocked** in the client-facing experience.
-2. **AI strategies are currently mocked** rather than generated from live business data.
-3. The results page `isHighIntent()` still checks older enum values (`500_1000`, `this_month`, `ready_to_invest`, etc.), while the current assessment uses newer values such as `500_1500`, `month`, and `results`/`premium`. The CTA still works, but the “Recommended” emphasis logic is not fully aligned with current inputs.
-4. The email-plan service mapping is narrower than the results-page mapping. Email recommendations may therefore show fewer services than the on-page recommendation engine.
-5. Self-registration from **Start Now** updates the linked lead with `converted: true`, but the 6-stage pipeline status is not explicitly moved to `converted` in `auth.register`; explicit pipeline conversion is handled more fully in the admin leads conversion flow.
-6. The strategy-call approved flow auto-creates an invoice and payment link, but it does not by itself create a full user account; client account creation still depends on the existing auth/admin conversion paths.
-7. The assessment schedule-call route is only a wrapper; the canonical behavior is in `/api/strategy-calls/schedule`.
-8. Proposal requests are intake-only. There is no automatic quote-generation engine in the current implementation.
-9. Proposal conversion still depends on manual admin invoice linkage through `/api/proposals/{proposal_id}/link-invoice`.
-10. Admin invoice creation auto-moves a related lead to `proposal_sent`, but only for the latest matching open lead by email.
-11. Multiple backend email flows still include environment fallbacks for sender/frontend URLs; the behavior works, but the exact link destination depends on environment configuration.
-12. Twilio messaging failure shown in admin was previously traced to user-side Twilio account configuration, not application logic.
-13. Large client components such as `SettingsSection.jsx` and `ClientProfileSection.jsx` still need structural refactoring in a future phase, but they are outside this specific Questionnaire → Lead → Client flow.
+| CTA | Frontend action | Backend endpoint | Data used | Side effects |
+|---|---|---|---|---|
+| `Get This Plan by Email` | `handleEmailPlan()` | `POST /api/assessment/result/{result_id}/email-estimate` | current `resultId`, result email, service tags, rate card | Sends Resend email, writes `email_logs`, sets `emailSent=true` in UI |
+| `Book Your Strategy Call` | `handleBookCall()` | none directly from this page | `assessmentId`, full `result`, `flowType='strategy_call'` passed in router state | Navigates to `/book-call` |
+| `Start Now` | `handleStartNow()` | `POST /api/assessment/result/{result_id}/create-lead` then later `/api/auth/register` on register page | result email, name, phone, business name, recommended tier, lane, assessment id | May create lead, may redirect to login if user exists, otherwise redirects to register with `requires_strategy_call=true` |
+| `Request Custom Proposal` | `RequestProposalButton` opens modal | `POST /api/proposals/request` | modal form data + optional attachments + optional assessment id | Creates `proposals` row, uploads files, sends client + admin emails, creates admin notification |
+
+### 10.2 Start Now — full step-by-step
+
+1. user clicks `Start Now`
+2. frontend sets `startingNow = true`
+3. frontend calls `POST /api/assessment/result/{resultId}/create-lead`
+4. backend returns one of:
+   - `exists` → account already exists
+   - `updated` → lead already existed and was refreshed
+   - `created` → new lead created
+5. if response is `exists`, frontend redirects to `/login` with `state.email`
+6. otherwise frontend redirects to `/register` with:
+   - `email`
+   - `business_name`
+   - `contact_name`
+   - `phone`
+   - `tier = result.recommended_tier`
+   - `assessment_id = resultId`
+   - `from_assessment = true`
+   - `requires_strategy_call = true`
+   - `lane = result.lane`
+7. register page posts `/api/auth/register`
+8. backend creates user with `tier = pending` because `requires_strategy_call = true`
+
+---
+
+## 11) ADMIN VISIBILITY
+
+### 11.1 Admin areas and what is currently wired
+
+Admin navigation includes:
+
+- `Leads`
+- `Clients`
+- `Proposals`
+- `Billing`
+- plus other non-funnel sections
+
+### 11.2 Leads
+
+| Item | Current implementation |
+|---|---|
+| Admin page | `AdminDashboard` → `activeTab === 'leads'` → `LeadsSection` |
+| Main endpoints | `GET /api/admin/leads`, `GET /api/admin/leads/stats`, `GET /api/admin/leads/{lead_id}`, `PUT /api/admin/leads/{lead_id}`, `POST /api/admin/leads`, `POST /api/admin/leads/{lead_id}/convert` |
+| What admin can see | lead list, lead score, score band, stage, source, readiness score, service tags, status history, lost reason, linked assessment, related proposals, related strategy calls, existing user if already client |
+| Hidden / excluded | Mongo `_id`; user `password_hash` is excluded from `existing_user` |
+
+### 11.3 Assessment results
+
+| Item | Current implementation |
+|---|---|
+| Public endpoint | `GET /api/assessment/result/{result_id}` |
+| Admin dashboard wiring | `AdminDashboard.jsx` currently loads `GET /api/admin/quiz-results` |
+| Backend source for that admin endpoint | `db.quiz_results` via `GET /api/admin/quiz-results` |
+| Current assessment submit destination | `db.assessment_results` via `POST /api/assessment/submit` |
+| Meaning | Current admin dashboard is wired to a legacy quiz-results feed, not the current `assessment_results` collection |
+
+### 11.4 Strategy calls
+
+| Item | Current implementation |
+|---|---|
+| API exists | `GET /api/strategy-calls/`, `GET /api/strategy-calls/{id}`, `POST /api/strategy-calls/{id}/outcome`, `POST /api/strategy-calls/{id}/send-reminder` |
+| Dedicated admin page wiring | None in current `AdminDashboard.jsx` |
+| Where admin can still see call data | Lead detail payload from `GET /api/admin/leads/{lead_id}` includes `strategy_calls` array |
+| Legacy admin dashboard call list | `GET /api/admin/bookings` reads `db.bookings`, not `db.strategy_calls` |
+
+### 11.5 Proposals
+
+| Item | Current implementation |
+|---|---|
+| Admin page | `AdminDashboard` → `activeTab === 'proposals'` → `ProposalsSection` |
+| Endpoints | `GET /api/proposals/`, `GET /api/proposals/{proposal_id}`, `PUT /api/proposals/{proposal_id}/status`, `PUT /api/proposals/{proposal_id}/link-invoice` |
+| What admin can see | business name, requester name/email, description, attachments, linked assessment ID, converted invoice ID, admin notes, status counts |
+| Hidden / excluded | proposal list view excludes `attachments.data`; attachment downloads happen separately |
+
+### 11.6 Clients
+
+| Item | Current implementation |
+|---|---|
+| Admin page | `AdminDashboard` → `activeTab === 'clients'` |
+| Endpoints | `GET /api/admin/clients`, `POST /api/admin/clients/create`, `GET /api/admin/clients/{client_id}`, `PUT /api/admin/clients/{client_id}/status`, `GET /api/admin/clients/{client_id}/assets` |
+| What admin can see | full client profile, onboarding progress, lead info, payments, support messages, content posts, assigned services, account flags |
+| Hidden / excluded | `password_hash` excluded; encrypted social passwords / two-factor secrets removed from admin client onboarding payload |
+
+---
+
+## 12) FULL END-TO-END FLOW (MANDATORY)
+
+```text
+Homepage / start lane selection
+→ user selects lane (`social` / `build` / `operations`)
+→ frontend routes into GrowthAssessmentPage with `location.state.lane`
+→ user completes 5 phases:
+   1. Welcome / primary goal
+   2. Business profile + current state
+   3. Lane-specific deep-dive
+   4. Growth intent + additional interests
+   5. Contact details
+→ frontend computes `service_tags`
+→ frontend maps lane answers into legacy fields (`challenges`, `website_status`, `wants_automation`, etc.)
+→ frontend POSTs `/api/assessment/submit`
+→ backend writes `assessment_results`
+→ frontend redirects to `/assessment/results/{id}`
+→ results page GETs:
+   - `/api/assessment/result/{id}`
+   - `/api/rate-card/`
+→ results page builds:
+   - Current Situation
+   - What's Holding You Back
+   - What You Should Do Next
+   - Recommended Services
+   - Expected Outcomes
+   - What You May Also Want to Improve
+→ pricing shown on Recommended Services comes from `/api/rate-card/` service items
+
+Then one of four CTA paths happens:
+
+A) Email Plan
+→ POST `/api/assessment/result/{id}/email-estimate`
+→ Resend email sent
+→ `email_logs` row created
+
+B) Book Strategy Call
+→ navigate to `/book-call` with assessment/result state
+→ booking UI later POSTs `/api/strategy-calls/schedule`
+→ `strategy_calls` row created
+→ `assessment_results.strategy_call_scheduled = true`
+→ confirmation email sent
+→ 24h / 1h reminders scheduled in `call_reminders`
+→ admin can set outcome via `/api/strategy-calls/{call_id}/outcome`
+   → approved: invoice + payment link + onboarding email
+   → follow_up: reschedule link + follow-up email
+   → not_interested: thank-you email + alternatives
+
+C) Start Now
+→ POST `/api/assessment/result/{id}/create-lead`
+→ `leads` row created or updated unless user already exists
+→ frontend redirects to `/register`
+→ POST `/api/auth/register`
+→ `users` row created
+→ lead updated with converted flag + user id
+→ onboarding seeded from assessment
+→ welcome email + client notification sent
+→ user enters client dashboard with pending strategy-call flags
+
+D) Request Custom Proposal
+→ POST `/api/proposals/request`
+→ `proposals` row created
+→ attachments uploaded to object storage
+→ client confirmation email sent
+→ admin email + admin notification sent
+→ admin can later create invoice and link it to proposal
+→ linked proposal may auto-create a project if client exists
+
+Parallel admin-side visibility:
+→ Leads page reads `/api/admin/leads`
+→ Lead detail shows linked assessment + proposals + strategy calls + existing user
+→ Clients page reads `/api/admin/clients`
+→ Proposals page reads `/api/proposals/`
+→ legacy AdminDashboard still reads `/api/admin/bookings` and `/api/admin/quiz-results`
+
+Client activation / delivery:
+→ user login via `/api/auth/login`
+→ client dashboard loads profile, content, invoices, usage, onboarding, reports
+→ projects may be auto-created during admin lead conversion or proposal→invoice linking
+→ billing uses created invoices and payment flows
+```
+
+---
+
+## 13) KNOWN LIMITATIONS (NO FIXES)
+
+Only current mismatches / duplicated logic / missing links / inconsistencies are listed below.
+
+1. **Admin dashboard assessment feed mismatch:** current assessment submit writes to `assessment_results`, but `AdminDashboard.jsx` still loads `/api/admin/quiz-results`, which reads `db.quiz_results`.
+2. **Admin dashboard bookings mismatch:** current strategy-call flow writes to `db.strategy_calls`, but `AdminDashboard.jsx` still loads `/api/admin/bookings`, which reads legacy `db.bookings`.
+3. **Results-page “Recommended” logic mismatch:** `isHighIntent()` checks old values (`500_1000`, `1000_2500`, `2500_plus`, `this_month`, `1_3_months`, `invest_now`, `ready_to_invest`) while the live questionnaire uses `500_1500`, `1500_3000`, `over_3000`, `month`, `quarter`, `results`, `premium`.
+4. **Email-plan service matching is narrower than results-page service matching:** the email flow uses a smaller `tag_to_rc` map than the results page.
+5. **Bundle/tier display split:** assessment backend computes tier/package recommendations from `get_pricing_config()`, while the results page displays individual service cards from `/api/rate-card/`; these are related but not rendered as one unified bundle model.
+6. **Questionnaire schema contains legacy/unused fields:** `team_size`, `secondary_goals`, `content_help_needed`, `app_features`, `relies_on_bookings`, `current_booking_method`, and `build_timeline` exist in state/schema but are not currently asked in the UI.
+7. **`content_help_needed` tag path is effectively dormant:** `computeServiceTags()` checks it, but the questionnaire never sets it in the current UI.
+8. **Existing-lead refresh is partial:** when `/create-lead` finds an existing lead, it only updates `assessment_result_id`, `recommended_tier`, `readiness_score`, `updated_at`, not the full assessment-derived profile.
+9. **Self-registration does not fully move lead pipeline status:** `auth.register` sets `converted = true`, `user_id`, `converted_at` on the lead, but does not set the 6-stage lead `status = converted`; that status change is handled more fully in the admin lead conversion flow.
+10. **Results-page “Current Situation” ignores most lane-specific nuance:** it uses generic summary templates based on state/goal labels rather than lane-specific narrative templates.
+11. **No current dedicated admin strategy-call screen is wired in the main admin dashboard:** strategy-call data is accessible by API and in lead detail, but not as a first-class tab in `AdminDashboard.jsx`.
+12. **Proposal flow is intake + manual ops only:** proposal submission does not generate pricing or a quote automatically; conversion still depends on manual admin invoice creation/linking.
+13. **Environment fallbacks are still present in email/call links:** several flows still fall back to default `FRONTEND_URL`, `SENDER_EMAIL`, or `ADMIN_EMAIL` values if env values are not set.
