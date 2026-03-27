@@ -451,7 +451,7 @@ export default function DashboardPage() {
 
 
   return (
-    <div className="min-h-screen bg-swave-bg flex">
+    <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep flex overflow-hidden">
       {/* Upgrade Modal */}
       <AnimatePresence>
         {showUpgradeModal && (
@@ -563,86 +563,67 @@ export default function DashboardPage() {
         )}
       </AnimatePresence>
 
-      {/* Sidebar - Glassmorphism with Coral theme */}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 glass border-r border-white/5 transform transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="flex flex-col h-full">
-          {/* Logo */}
-          <div className="p-3 sm:p-4 border-b border-white/5">
-            <Link to="/" className="flex items-center gap-2 sm:gap-3 group">
-              <div className="hexagon w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center transition-transform group-hover:scale-105">
-                <AppLogo className="w-6 h-6 sm:w-8 sm:h-8 rounded" />
+      {/* Premium Client Sidebar */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-swave-surface/92 backdrop-blur-md border-r border-swave-border transform transition-transform duration-300 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="p-5 border-b border-swave-border/60">
+            <Link to="/" className="flex items-center gap-3 group">
+              <div className="hex-soft w-12 h-12 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple group-hover:scale-105">
+                <AppLogo className="w-7 h-7 rounded" />
               </div>
               <div>
-                <span className="font-outfit font-bold text-base sm:text-lg gradient-text">SWAVE</span>
-                <span className={`ml-1 sm:ml-2 text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FF6B6B]/20 to-[#FF8E53]/20 text-[#FF6B6B] border border-[#FF6B6B]/30`}>
-                  {tier.name}
-                </span>
+                <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>
+                <p className="text-xs text-swave-text-muted font-medium">Growth OS · {tier.name}</p>
               </div>
             </Link>
           </div>
-          
-          {/* Navigation */}
-          <nav className="flex-1 p-3 sm:p-4 space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
-                  className={`w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-300 ${
-                    isActive 
-                      ? 'bg-gradient-to-r from-[#FF6B6B]/20 to-[#FF8E53]/10 text-white border border-[#FF6B6B]/30 shadow-glow-coral' 
-                      : 'text-swave-text-muted hover:bg-white/5 hover:text-white'
-                  }`}
-                  data-testid={`nav-${item.id}`}
-                >
-                  <Icon className={`w-4 h-4 sm:w-5 sm:h-5 transition-colors ${isActive ? 'text-[#FF6B6B]' : ''}`} />
-                  <span className="font-medium text-sm sm:text-base">{item.label}</span>
-                  {item.id === 'content' && pendingApprovals.length > 0 && (
-                    <span className="ml-auto bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full font-bold shadow-glow-coral">
-                      {pendingApprovals.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-            
-            {/* Upgrade Button - Show if not on Scale plan */}
-            {currentTierKey !== 'scale' && (
-              <button
-                onClick={() => setShowUpgradeModal(true)}
-                className="w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-300 mt-2 bg-gradient-to-r from-purple-500/10 to-pink-500/10 text-purple-400 border border-purple-500/30 hover:border-purple-500/50 hover:from-purple-500/20 hover:to-pink-500/20"
-                data-testid="upgrade-plan-btn"
-              >
-                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="font-medium text-sm sm:text-base">Upgrade Plan</span>
-                <Sparkles className="w-3 h-3 ml-auto text-yellow-400" />
-              </button>
-            )}
+
+          <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4">
+            <div className="space-y-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${
+                      isActive
+                        ? 'bg-swave-primary/10 text-white border border-swave-primary/25 shadow-[0_0_0_1px_rgba(255,255,255,0.04)]'
+                        : 'text-swave-text-muted hover:bg-swave-bg hover:text-white'
+                    }`}
+                    data-testid={`nav-${item.id}`}
+                  >
+                    <Icon className={`w-5 h-5 ${isActive ? 'text-swave-primary' : ''}`} />
+                    <span className="font-medium text-sm">{item.label}</span>
+                    {item.id === 'content' && pendingApprovals.length > 0 && (
+                      <span className="ml-auto badge-primary">{pendingApprovals.length}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </nav>
-          
-          {/* User Info */}
-          <div className="p-3 sm:p-4 border-t border-white/5">
-            <div className="flex items-center gap-2 sm:gap-3 mb-3">
-              {/* Avatar - clickable to open profile settings */}
+
+          <div className="p-3 border-t border-swave-border/60 bg-swave-surface/95 space-y-3">
+            <div className="flex items-center gap-3 px-3 py-2 rounded-xl bg-swave-bg/60 border border-swave-border/60">
               <button
                 onClick={() => setShowProfileSettings(true)}
                 className="relative group"
                 data-testid="sidebar-avatar-btn"
               >
                 {profile?.avatar_url ? (
-                  <img 
-                    src={profile.avatar_url} 
+                  <img
+                    src={profile.avatar_url}
                     alt={user?.business_name}
-                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-swave-primary/30 group-hover:border-swave-primary transition-colors"
+                    className="w-10 h-10 rounded-full object-cover border-2 border-swave-primary/30 group-hover:border-swave-primary transition-colors"
                     onError={(e) => {
                       e.target.onerror = null;
                       e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.business_name || 'U')}&background=7B61FF&color=fff&size=80`;
                     }}
                   />
                 ) : (
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#FF6B6B] to-[#FF8E53] flex items-center justify-center font-bold text-white text-sm sm:text-base group-hover:scale-105 transition-transform">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center font-bold text-white text-sm group-hover:scale-105 transition-transform">
                     {user?.business_name?.charAt(0) || 'U'}
                   </div>
                 )}
@@ -651,59 +632,62 @@ export default function DashboardPage() {
                 </div>
               </button>
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm sm:text-base truncate">{user?.business_name}</p>
-                <p className="text-[10px] sm:text-xs text-swave-text-muted truncate">{user?.email}</p>
+                <p className="font-medium text-sm truncate">{user?.business_name}</p>
+                <p className="text-xs text-swave-text-muted truncate">{user?.email}</p>
               </div>
             </div>
-            <div className="flex gap-2">
-              {/* Account Setup Button - Always visible */}
-              <Button 
-                variant="outline" 
+
+            <div className="grid gap-2">
+              <Button
+                variant="outline"
                 size="sm"
-                className={`flex-1 border-white/10 rounded-lg transition-all text-xs ${
-                  onboardingStatus?.status === 'submitted' 
-                    ? 'text-green-400 hover:text-green-300 hover:border-green-500/50' 
+                className={`justify-start rounded-xl border-swave-border text-xs ${
+                  onboardingStatus?.status === 'submitted'
+                    ? 'text-green-400 hover:text-green-300 hover:border-green-500/50'
                     : onboardingStatus?.status === 'in_progress'
-                    ? 'text-yellow-400 hover:text-yellow-300 hover:border-yellow-500/50 animate-pulse'
+                    ? 'text-yellow-400 hover:text-yellow-300 hover:border-yellow-500/50'
                     : 'text-swave-secondary hover:text-swave-secondary hover:border-swave-secondary/50'
                 }`}
                 onClick={() => navigate('/app/onboarding')}
                 data-testid="account-setup-btn"
               >
-                {onboardingStatus?.status === 'submitted' ? (
-                  <>
-                    <CheckCircle2 className="w-3 h-3 mr-1.5" />
-                    Setup
-                  </>
-                ) : onboardingStatus?.status === 'in_progress' ? (
-                  <>
-                    <Clock className="w-3 h-3 mr-1.5" />
-                    Continue
-                  </>
-                ) : (
-                  <>
-                    <Zap className="w-3 h-3 mr-1.5" />
-                    Setup
-                  </>
-                )}
+                {onboardingStatus?.status === 'submitted' ? <CheckCircle2 className="w-3.5 h-3.5 mr-2" /> : onboardingStatus?.status === 'in_progress' ? <Clock className="w-3.5 h-3.5 mr-2" /> : <Zap className="w-3.5 h-3.5 mr-2" />}
+                {onboardingStatus?.status === 'in_progress' ? 'Continue Setup' : 'Account Setup'}
               </Button>
-              <Button 
-                variant="outline" 
+
+              {currentTierKey !== 'scale' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowUpgradeModal(true)}
+                  className="justify-start rounded-xl border-purple-500/30 bg-purple-500/8 text-purple-300 hover:border-purple-500/50 hover:bg-purple-500/12 text-xs"
+                  data-testid="upgrade-plan-btn"
+                >
+                  <TrendingUp className="w-3.5 h-3.5 mr-2" />
+                  Upgrade Plan
+                  <Sparkles className="w-3 h-3 ml-auto text-yellow-400" />
+                </Button>
+              )}
+
+              <Button
+                variant="outline"
                 size="sm"
-                className="flex-1 border-white/10 text-swave-text-muted hover:text-swave-primary hover:border-swave-primary/50 rounded-lg transition-all text-xs"
+                className="justify-start border-swave-border text-swave-text-muted hover:text-swave-primary hover:border-swave-primary/50 rounded-xl transition-all text-xs"
                 onClick={() => setShowProfileSettings(true)}
                 data-testid="profile-settings-btn"
               >
-                <User className="w-3 h-3 mr-1.5" />
-                Profile
+                <User className="w-3.5 h-3.5 mr-2" />
+                Profile Settings
               </Button>
-              <Button 
-                variant="outline" 
+
+              <Button
+                variant="ghost"
                 size="sm"
-                className="flex-1 border-white/10 text-swave-text-muted hover:text-swave-error hover:border-swave-error/50 rounded-lg transition-all text-xs"
+                className="justify-start text-swave-text-muted hover:text-swave-error hover:bg-swave-error/10 rounded-xl transition-all text-xs"
                 onClick={handleLogout}
+                data-testid="client-logout-btn"
               >
-                <LogOut className="w-3 h-3 mr-1.5" />
+                <LogOut className="w-3.5 h-3.5 mr-2" />
                 Sign Out
               </Button>
             </div>
@@ -717,10 +701,10 @@ export default function DashboardPage() {
       )}
       
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64 hex-grid">
+      <main className="flex-1 lg:ml-64 min-w-0 overflow-x-hidden">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 bg-swave-bg/80 backdrop-blur-xl border-b border-swave-border">
-          <div className="flex items-center justify-between px-3 sm:px-4 lg:px-8 py-3 sm:py-4">
+          <div className="flex items-center justify-between px-4 lg:px-6 py-3">
             <div className="flex items-center gap-2 sm:gap-4">
               <button 
                 onClick={() => setSidebarOpen(true)} 
@@ -729,7 +713,7 @@ export default function DashboardPage() {
                 <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
               <div>
-                <h1 className="font-outfit text-base sm:text-xl font-bold">{navItems.find(n => n.id === activeTab)?.label}</h1>
+                <h1 className="font-outfit text-lg lg:text-xl font-bold">{navItems.find(n => n.id === activeTab)?.label}</h1>
                 <p className="text-xs sm:text-sm text-swave-text-muted hidden sm:block">
                   {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
                 </p>
@@ -821,7 +805,7 @@ export default function DashboardPage() {
         )}
         
         {/* Content Area */}
-        <div className="p-3 sm:p-4 lg:p-8">
+        <div className="p-4 lg:p-6 max-w-[1520px] mx-auto">
           {/* ============== GROWTH HUB (NEW) ============== */}
           {activeTab === 'hub' && (
             <GrowthHub

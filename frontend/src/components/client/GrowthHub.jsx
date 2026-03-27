@@ -134,132 +134,6 @@ const GrowthStreak = ({ streak, longestStreak }) => {
   );
 };
 
-// Growth Tips Panel
-const GrowthTipsPanel = ({ tips }) => {
-  return (
-    <Card className="bg-swave-surface border-swave-border">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-purple-400" />
-          Growth Tips
-        </CardTitle>
-        <CardDescription>AI-powered suggestions for better engagement</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {tips.map((tip, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.1 }}
-            className={`p-3 rounded-lg border ${
-              tip.priority === 'high'
-                ? 'bg-purple-500/10 border-purple-500/30'
-                : 'bg-swave-bg border-swave-border'
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                tip.type === 'timing' ? 'bg-blue-500/20' :
-                tip.type === 'content' ? 'bg-pink-500/20' :
-                tip.type === 'engagement' ? 'bg-green-500/20' :
-                'bg-purple-500/20'
-              }`}>
-                {tip.type === 'timing' && <Clock className="w-4 h-4 text-blue-400" />}
-                {tip.type === 'content' && <Zap className="w-4 h-4 text-pink-400" />}
-                {tip.type === 'engagement' && <Heart className="w-4 h-4 text-green-400" />}
-                {tip.type === 'growth' && <TrendingUp className="w-4 h-4 text-purple-400" />}
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">{tip.title}</p>
-                <p className="text-xs text-swave-text-muted mt-1">{tip.description}</p>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </CardContent>
-    </Card>
-  );
-};
-
-// Engagement Heatmap
-const EngagementHeatmap = ({ data }) => {
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const hours = ['9AM', '12PM', '3PM', '6PM', '9PM'];
-  
-  // Default values if no data
-  const defaultData = [
-    [30, 45, 50, 75, 65],  // Mon
-    [35, 50, 55, 80, 70],  // Tue
-    [40, 55, 60, 85, 75],  // Wed
-    [35, 50, 55, 80, 70],  // Thu
-    [45, 60, 65, 70, 60],  // Fri
-    [60, 70, 65, 60, 55],  // Sat
-    [55, 65, 70, 75, 65],  // Sun
-  ];
-  
-  const getIntensity = (value) => {
-    if (value >= 80) return 'bg-green-500';
-    if (value >= 60) return 'bg-green-400';
-    if (value >= 40) return 'bg-green-300/50';
-    if (value >= 20) return 'bg-green-200/30';
-    return 'bg-swave-bg';
-  };
-  
-  const getValue = (dayIndex, hourIndex) => {
-    if (data && data[dayIndex] && typeof data[dayIndex][hourIndex] === 'number') {
-      return data[dayIndex][hourIndex];
-    }
-    return defaultData[dayIndex][hourIndex];
-  };
-  
-  return (
-    <Card className="bg-swave-surface border-swave-border">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Activity className="w-5 h-5 text-green-400" />
-          Best Times to Post
-        </CardTitle>
-        <CardDescription>When your audience is most active</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-2">
-          <div className="flex gap-1">
-            <div className="w-8" />
-            {hours.map(h => (
-              <div key={h} className="flex-1 text-center text-xs text-swave-text-muted">{h}</div>
-            ))}
-          </div>
-          {days.map((day, di) => (
-            <div key={day} className="flex gap-1 items-center">
-              <div className="w-8 text-xs text-swave-text-muted">{day}</div>
-              {hours.map((h, hi) => {
-                const value = getValue(di, hi);
-                return (
-                  <div
-                    key={h}
-                    className={`flex-1 h-6 rounded ${getIntensity(value)}`}
-                    title={`${day} ${h}: ${Math.round(value)}% engagement`}
-                  />
-                );
-              })}
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center justify-end gap-2 mt-3">
-          <span className="text-xs text-swave-text-muted">Low</span>
-          <div className="flex gap-0.5">
-            {['bg-swave-bg', 'bg-green-200/30', 'bg-green-300/50', 'bg-green-400', 'bg-green-500'].map((c, i) => (
-              <div key={i} className={`w-4 h-3 rounded-sm ${c}`} />
-            ))}
-          </div>
-          <span className="text-xs text-swave-text-muted">High</span>
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
-
 // Services Overview
 const ServicesOverview = ({ services, tier, onAddService }) => {
   return (
@@ -591,31 +465,6 @@ export default function GrowthHub({
         : `${100 - contentPosts.length} more posts to unlock`
   };
   
-  // Growth tips from API or fallback
-  const growthTips = hubData?.tips || [
-    {
-      type: 'timing',
-      priority: 'high',
-      title: 'Post at 6PM today',
-      description: 'Your audience is most active in the evening. Schedule a post for better engagement.'
-    },
-    {
-      type: 'content',
-      priority: 'medium',
-      title: 'Try video content',
-      description: 'Reels and videos get 2x more engagement than static posts.'
-    },
-    {
-      type: 'engagement',
-      priority: 'medium',
-      title: 'Engage with comments',
-      description: 'Responding to comments within 1 hour boosts visibility by 30%.'
-    }
-  ];
-  
-  // Heatmap data from API
-  const heatmapData = hubData?.heatmap || null;
-  
   // Streak from API or fallback
   const streak = hubData?.streak?.current || 0;
   const longestStreak = hubData?.streak?.longest || 0;
@@ -682,22 +531,22 @@ export default function GrowthHub({
   };
   
   return (
-    <div className="space-y-6" data-testid="growth-hub">
+    <div className="space-y-4" data-testid="growth-hub">
       {/* What's Next - Action Items Banner */}
       {actionItems.length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-r from-swave-primary/10 via-swave-secondary/10 to-swave-primary/10 border border-swave-primary/30 rounded-2xl p-5"
+          className="bg-gradient-to-r from-swave-primary/10 via-swave-secondary/10 to-swave-primary/10 border border-swave-primary/25 rounded-xl p-4"
         >
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-swave-primary/20 flex items-center justify-center">
-                <Target className="w-5 h-5 text-swave-primary" />
+              <div className="w-9 h-9 rounded-xl bg-swave-primary/20 flex items-center justify-center">
+                <Target className="w-4.5 h-4.5 text-swave-primary" />
               </div>
               <div>
-                <h3 className="font-semibold text-lg">What's Next?</h3>
-                <p className="text-sm text-swave-text-muted">Here's what you need to do to get started</p>
+                <h3 className="font-semibold text-base">What&apos;s Next?</h3>
+                <p className="text-xs text-swave-text-muted">Your immediate client actions</p>
               </div>
             </div>
             {showWelcomeBanner && (
@@ -713,14 +562,14 @@ export default function GrowthHub({
             )}
           </div>
           
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {actionItems.map((item, index) => (
               <motion.div
                 key={item.id}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className={`flex items-center gap-4 p-4 rounded-xl transition-colors ${
+                className={`flex items-center gap-3 p-3 rounded-xl transition-colors ${
                   item.priority === 'high' 
                     ? 'bg-swave-primary/10 border border-swave-primary/30' 
                     : item.priority === 'info'
@@ -728,7 +577,7 @@ export default function GrowthHub({
                     : 'bg-swave-surface border border-swave-border'
                 }`}
               >
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
                   item.priority === 'high' ? 'bg-swave-primary/20' : 
                   item.priority === 'info' ? 'bg-blue-500/20' : 'bg-swave-bg'
                 }`}>
@@ -739,12 +588,12 @@ export default function GrowthHub({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h4 className="font-medium">{item.title}</h4>
+                    <h4 className="font-medium text-sm">{item.title}</h4>
                     {item.priority === 'high' && (
                       <Badge className="bg-swave-primary/20 text-swave-primary text-xs">Priority</Badge>
                     )}
                   </div>
-                  <p className="text-sm text-swave-text-muted mt-0.5">{item.description}</p>
+                  <p className="text-xs text-swave-text-muted mt-0.5">{item.description}</p>
                   {item.progress !== undefined && item.progress > 0 && (
                     <div className="mt-2">
                       <Progress value={item.progress} className="h-1.5" />
@@ -771,8 +620,8 @@ export default function GrowthHub({
           
           {/* Progress indicator for new clients */}
           {(!onboardingStatus?.status || onboardingStatus?.status !== 'submitted') && (
-            <div className="mt-4 pt-4 border-t border-swave-border/50">
-              <div className="flex items-center justify-between text-sm">
+            <div className="mt-3 pt-3 border-t border-swave-border/50">
+              <div className="flex items-center justify-between text-xs">
                 <span className="text-swave-text-muted">Getting Started Progress</span>
                 <span className="text-swave-primary font-medium">
                   {onboardingStatus?.status === 'submitted' ? '100%' : 
@@ -793,28 +642,28 @@ export default function GrowthHub({
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`relative overflow-hidden rounded-2xl p-6 lg:p-8 bg-gradient-to-r ${tier.gradient} bg-opacity-20`}
+        className={`relative overflow-hidden rounded-xl p-5 lg:p-6 bg-gradient-to-r ${tier.gradient} bg-opacity-20`}
       >
         <div className="absolute inset-0 bg-swave-bg/80" />
         <div className="relative z-10">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <Rocket className="w-5 h-5 text-swave-secondary" />
-                <span className="text-sm text-swave-secondary">Growth Hub</span>
+                <Rocket className="w-4 h-4 text-swave-secondary" />
+                <span className="text-xs text-swave-secondary uppercase tracking-[0.18em]">Growth Hub</span>
               </div>
               <h2 className="font-outfit text-2xl lg:text-3xl font-bold mb-2" data-testid="growth-hub-title">
                 Your Growth Journey
               </h2>
-              <p className="text-sm text-swave-text-muted max-w-lg">
-                Track your progress, unlock achievements, and get personalized tips to accelerate your brand's growth.
+              <p className="text-sm text-swave-text-muted max-w-xl leading-relaxed">
+                Track progress, see what needs attention, and keep your brand moving without the clutter.
               </p>
             </div>
-            <div className={`flex items-center gap-3 px-4 py-3 rounded-xl ${tier.bg} ${tier.border} border`}>
-              <Award className={`w-8 h-8 ${tier.color}`} />
+            <div className={`flex items-center gap-3 px-4 py-3 rounded-xl ${tier.bg} ${tier.border} border self-start lg:self-auto`}>
+              <Award className={`w-7 h-7 ${tier.color}`} />
               <div>
                 <p className="text-xs text-swave-text-muted">Your Plan</p>
-                <p className={`font-bold text-lg ${tier.color}`}>{tier.name}</p>
+                <p className={`font-bold text-base ${tier.color}`}>{tier.name}</p>
               </div>
             </div>
           </div>
@@ -825,28 +674,28 @@ export default function GrowthHub({
       {(pendingApprovals.length > 0 || pendingInvoices.length > 0) && (
         <Card className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border-yellow-500/30">
           <CardContent className="p-4">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center">
-                <Zap className="w-5 h-5 text-yellow-500" />
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-9 h-9 rounded-xl bg-yellow-500/20 flex items-center justify-center">
+                <Zap className="w-4.5 h-4.5 text-yellow-500" />
               </div>
               <div>
-                <h3 className="font-outfit font-semibold">Action Required</h3>
-                <p className="text-sm text-swave-text-muted">Items needing your attention</p>
+                <h3 className="font-outfit font-semibold text-base">Action Required</h3>
+                <p className="text-xs text-swave-text-muted">Items needing your attention</p>
               </div>
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               {pendingApprovals.length > 0 && (
                 <button
                   onClick={() => setActiveTab('content')}
-                  className="flex items-center gap-3 p-4 bg-swave-surface/50 rounded-xl border border-yellow-500/30 hover:border-yellow-500 transition-all group"
+                  className="flex items-center gap-3 p-3 bg-swave-surface/50 rounded-xl border border-yellow-500/30 hover:border-yellow-500 transition-all group"
                   data-testid="action-pending-approvals"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-yellow-500/20 flex items-center justify-center">
-                    <Clock className="w-6 h-6 text-yellow-500" />
+                  <div className="w-10 h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center">
+                    <Clock className="w-5 h-5 text-yellow-500" />
                   </div>
                   <div className="flex-1 text-left">
-                    <p className="font-semibold">{pendingApprovals.length} Content Pending</p>
-                    <p className="text-sm text-swave-text-muted">Review and approve</p>
+                    <p className="font-semibold text-sm">{pendingApprovals.length} Content Pending</p>
+                    <p className="text-xs text-swave-text-muted">Review and approve</p>
                   </div>
                   <ChevronRight className="w-5 h-5 text-yellow-500" />
                 </button>
@@ -854,15 +703,15 @@ export default function GrowthHub({
               {pendingInvoices.length > 0 && (
                 <button
                   onClick={() => setActiveTab('billing')}
-                  className="flex items-center gap-3 p-4 bg-swave-surface/50 rounded-xl border border-orange-500/30 hover:border-orange-500 transition-all group"
+                  className="flex items-center gap-3 p-3 bg-swave-surface/50 rounded-xl border border-orange-500/30 hover:border-orange-500 transition-all group"
                   data-testid="action-pending-invoices"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-orange-500/20 flex items-center justify-center">
-                    <DollarSign className="w-6 h-6 text-orange-500" />
+                  <div className="w-10 h-10 rounded-xl bg-orange-500/20 flex items-center justify-center">
+                    <DollarSign className="w-5 h-5 text-orange-500" />
                   </div>
                   <div className="flex-1 text-left">
-                    <p className="font-semibold">{pendingInvoices.length} Invoice{pendingInvoices.length > 1 ? 's' : ''} Due</p>
-                    <p className="text-sm text-swave-text-muted">View and pay</p>
+                    <p className="font-semibold text-sm">{pendingInvoices.length} Invoice{pendingInvoices.length > 1 ? 's' : ''} Due</p>
+                    <p className="text-xs text-swave-text-muted">View and pay</p>
                   </div>
                   <ChevronRight className="w-5 h-5 text-orange-500" />
                 </button>
@@ -873,14 +722,14 @@ export default function GrowthHub({
       )}
       
       {/* Main Grid */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.85fr)] gap-4 items-start">
         {/* Left Column */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="space-y-4 min-w-0">
           {/* Value Delivered */}
           <ValueDeliveredCard stats={stats} tier={tier} />
           
           {/* Stats Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { label: 'Published', value: stats.publishedPosts, icon: CheckCircle2, color: 'text-green-400', bg: 'bg-green-500/10' },
               { label: 'Pending', value: pendingApprovals.length, icon: Clock, color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
@@ -888,23 +737,20 @@ export default function GrowthHub({
               { label: 'Total Posts', value: stats.postsCreated, icon: BarChart3, color: 'text-purple-400', bg: 'bg-purple-500/10' }
             ].map((stat, i) => (
               <Card key={i} className="bg-swave-surface border-swave-border">
-                <CardContent className="p-4">
-                  <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center mb-2`}>
-                    <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                <CardContent className="p-3">
+                  <div className={`w-9 h-9 rounded-xl ${stat.bg} flex items-center justify-center mb-2`}>
+                    <stat.icon className={`w-4.5 h-4.5 ${stat.color}`} />
                   </div>
-                  <p className="text-2xl font-bold">{stat.value}</p>
+                  <p className="text-xl font-bold">{stat.value}</p>
                   <p className="text-xs text-swave-text-muted">{stat.label}</p>
                 </CardContent>
               </Card>
             ))}
           </div>
-          
-          {/* Engagement Heatmap */}
-          <EngagementHeatmap data={heatmapData} />
         </div>
         
         {/* Right Column */}
-        <div className="space-y-6">
+        <div className="space-y-4 min-w-0">
           {/* My Proposals Tracker */}
           <MyProposalsTracker user={user} />
           
@@ -913,9 +759,6 @@ export default function GrowthHub({
           
           {/* Achievements */}
           <AchievementsPanel achievements={achievements} nextMilestone={nextMilestone} />
-          
-          {/* Growth Tips */}
-          <GrowthTipsPanel tips={growthTips} />
           
           {/* Services */}
           <ServicesOverview services={services} tier={tier} onAddService={handleAddService} />
