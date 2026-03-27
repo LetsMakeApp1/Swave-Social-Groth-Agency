@@ -1,0 +1,72 @@
+{
+  "summary": {
+    "passed": 8,
+    "total": 9,
+    "success_rate": "88.9%"
+  },
+  "test_results": [
+    {
+      "test": "Stats Stage Counts",
+      "success": true,
+      "details": "All 6 pipeline stages present: {'new': 48, 'contacted': 1, 'qualified': 0, 'proposal_sent': 0, 'converted': 0, 'lost': 0}",
+      "timestamp": "2026-03-27T11:48:30.303016",
+      "response_data": {
+        "new": 48,
+        "contacted": 1,
+        "qualified": 0,
+        "proposal_sent": 0,
+        "converted": 0,
+        "lost": 0
+      }
+    },
+    {
+      "test": "Notes Auto-Qualify",
+      "success": true,
+      "details": "Notes correctly auto-move new/contacted leads to qualified, but not qualified leads",
+      "timestamp": "2026-03-27T11:48:31.220357"
+    },
+    {
+      "test": "Lost Without Reason",
+      "success": true,
+      "details": "Correctly rejected lost without reason: Lost reason must be one of: ['no_budget', 'not_ready', 'ghosted']",
+      "timestamp": "2026-03-27T11:48:31.818868"
+    },
+    {
+      "test": "Lost With Valid Reasons",
+      "success": true,
+      "details": "All valid lost reasons accepted: ['no_budget', 'not_ready', 'ghosted']",
+      "timestamp": "2026-03-27T11:48:32.781314"
+    },
+    {
+      "test": "Lost Reason Cleared",
+      "success": true,
+      "details": "Lost reason correctly cleared when status changed from lost",
+      "timestamp": "2026-03-27T11:48:33.531091"
+    },
+    {
+      "test": "Status History",
+      "success": true,
+      "details": "Status history properly recorded: 4 entries",
+      "timestamp": "2026-03-27T11:48:34.284588"
+    },
+    {
+      "test": "Invoice Auto-Move",
+      "success": false,
+      "details": "Failed to create lead with matching email",
+      "timestamp": "2026-03-27T11:48:35.492646"
+    },
+    {
+      "test": "Converted Not Auto-Moved",
+      "success": true,
+      "details": "Converted lead correctly not auto-moved by invoice creation",
+      "timestamp": "2026-03-27T11:48:37.664084"
+    },
+    {
+      "test": "Cleanup",
+      "success": true,
+      "details": "Cleaned up 13/13 test items (100.0%)",
+      "timestamp": "2026-03-27T11:48:38.827519"
+    }
+  ],
+  "timestamp": "2026-03-27T11:48:39.327800"
+}

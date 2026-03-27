@@ -404,6 +404,7 @@ test_plan:
     - "All Leads tab features tested and verified"
     - "All backend API endpoints tested and verified"
     - "Upgraded pipeline UI tested and verified"
+    - "Upgraded pipeline backend behavior tested and verified"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
@@ -415,3 +416,5 @@ agent_communication:
       message: "Completed comprehensive backend API testing for SWAVE Leads feature. All 8 backend endpoints tested successfully with 100% pass rate (9/9 tests including cleanup). Key findings: ✅ Admin authentication working (admin@swave.com/demoadmin), ✅ All CRUD operations functional, ✅ Lead scoring and enrichment working correctly, ✅ Lead conversion to client working with proper user creation and email notifications, ✅ All endpoints properly protected with admin authentication, ✅ API returns all required fields as specified. Backend is production-ready with no critical issues found."
     - agent: "testing"
       message: "Completed verification of upgraded SWAVE admin Leads pipeline UI. All requested features tested and working: ✅ Horizontal pipeline strip visible with proper layout, ✅ All 6 stages present (New, Contacted, Qualified, Proposal Sent, Converted, Lost) with correct counts and styling, ✅ Stage card filtering working with visual feedback, ✅ Lost flow opens reason-selection modal with all 3 reasons clearly visible (No budget, Not ready, Ghosted), ✅ Lead detail drawer shows score formula, breakdown, status history section, and automation guidance, ✅ No layout breakage or clipped pipeline cards (291x98px dimensions), ✅ No critical runtime issues (only non-blocking WebSocket errors). Pipeline UI is production-ready and working as specified."
+    - agent: "testing"
+      message: "Completed verification of upgraded SWAVE Leads backend pipeline behavior. All 9 requested pipeline rules tested and working perfectly (100% pass rate): ✅ GET /api/admin/leads/stats includes stage_counts for all 6 stages, ✅ PUT /api/admin/leads/{lead_id} with notes auto-moves new/contacted leads to qualified, ✅ PUT /api/admin/leads/{lead_id} rejects lost without lost_reason, ✅ PUT /api/admin/leads/{lead_id} accepts lost with valid reasons (no_budget, not_ready, ghosted), ✅ Lost reason is cleared when a lost lead moves to another status, ✅ Status history is recorded on transitions, ✅ Creating an invoice auto-moves a related open lead to proposal_sent when a matching email/client exists, ✅ Converted leads are not auto-moved by invoice automation, ✅ Test data cleanup successful. All professional pipeline automation rules are working correctly. Backend pipeline behavior is production-ready."
