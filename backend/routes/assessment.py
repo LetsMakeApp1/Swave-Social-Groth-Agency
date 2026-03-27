@@ -50,6 +50,26 @@ class AssessmentSubmission(BaseModel):
     investment_mindset: Optional[str] = None
     timeline: Optional[str] = None
     decision_maker: Optional[str] = None
+    additional_interests: Optional[List[str]] = []
+    
+    # Lane-specific fields (Social)
+    social_struggle: Optional[str] = None
+    content_strategy_status: Optional[str] = None
+    content_types: Optional[List[str]] = []
+    
+    # Lane-specific fields (Build)
+    build_situation: Optional[str] = None
+    build_goal: Optional[str] = None
+    branding_readiness: Optional[str] = None
+    build_features: Optional[List[str]] = []
+    build_timeline: Optional[str] = None
+    
+    # Lane-specific fields (Operations)
+    ops_manual_tasks: Optional[List[str]] = []
+    ops_tools: Optional[List[str]] = []
+    ops_time_drain: Optional[str] = None
+    ops_automation_status: Optional[str] = None
+    ops_desired_outcome: Optional[str] = None
     
     # Contact
     contact_name: Optional[str] = None
@@ -341,6 +361,7 @@ async def submit_assessment(submission: AssessmentSubmission):
         "lane": submission.lane,
         "current_state": submission.current_state,
         "service_tags": submission.service_tags or [],
+        "additional_interests": submission.additional_interests or [],
         "contact_name": submission.contact_name,
         "email": submission.email,
         "phone": submission.phone,
@@ -592,6 +613,7 @@ async def create_lead_from_assessment(result_id: str):
         "lane": result.get("lane"),
         "current_state": result.get("current_state"),
         "service_tags": result.get("service_tags", []),
+        "additional_interests": result.get("additional_interests", []),
         "recommended_tier": result.get("recommended_tier", "growth"),
         "readiness_score": result.get("readiness_score", 50),
         "role": "lead",

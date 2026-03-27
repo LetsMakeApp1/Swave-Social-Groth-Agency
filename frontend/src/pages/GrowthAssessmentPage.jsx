@@ -18,13 +18,11 @@ import AppLogo from '../components/AppLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
-// Assessment phases
+// Assessment phases — streamlined 5-step flow
 const PHASES = [
   { id: 'welcome', title: 'Welcome', icon: Sparkles },
   { id: 'business', title: 'Your Business', icon: Building2 },
-  { id: 'goals', title: 'Your Goals', icon: Target },
-  { id: 'digital', title: 'Digital Presence', icon: Globe },
-  { id: 'operations', title: 'Operations', icon: Calendar },
+  { id: 'lane_focus', title: 'Deep Dive', icon: Target },
   { id: 'growth', title: 'Growth Intent', icon: TrendingUp },
   { id: 'contact', title: 'Get Results', icon: Star }
 ];
@@ -100,8 +98,7 @@ const LANE_ADAPTATIONS = {
     digitalHint: "We'll focus on your content strategy and platform presence",
     welcomeTitle: "Let's Build Your Social Growth Plan",
     welcomeDesc: "We'll assess your social media presence and create a plan to grow your audience and engagement.",
-    // Re-order phases: digital (social) comes earlier
-    phaseOrder: ['welcome', 'business', 'digital', 'goals', 'operations', 'growth', 'contact'],
+    phaseOrder: ['welcome', 'business', 'lane_focus', 'growth', 'contact'],
   },
   build: {
     goalHeader: "What's your primary digital build goal?",
@@ -109,8 +106,7 @@ const LANE_ADAPTATIONS = {
     digitalHint: "We'll focus on your website, app, and digital funnel needs",
     welcomeTitle: "Let's Plan Your Digital Build",
     welcomeDesc: "We'll assess your website and app needs to design the right digital experience for your business.",
-    // Re-order: digital (website/app) earlier
-    phaseOrder: ['welcome', 'business', 'digital', 'goals', 'operations', 'growth', 'contact'],
+    phaseOrder: ['welcome', 'business', 'lane_focus', 'growth', 'contact'],
   },
   operations: {
     goalHeader: "What operational improvement matters most?",
@@ -118,8 +114,7 @@ const LANE_ADAPTATIONS = {
     digitalHint: "We'll focus on automation, CRM, and workflow needs",
     welcomeTitle: "Let's Optimize Your Operations",
     welcomeDesc: "We'll assess your systems and processes to find automation and efficiency opportunities.",
-    // Re-order: operations comes earlier
-    phaseOrder: ['welcome', 'business', 'operations', 'goals', 'digital', 'growth', 'contact'],
+    phaseOrder: ['welcome', 'business', 'lane_focus', 'growth', 'contact'],
   },
 };
 
@@ -211,6 +206,26 @@ const computeServiceTags = (data) => {
   if (['site_outdated', 'no_site', 'need_rebuild'].includes(data.current_state)) tags.add('website_build');
   if (['disorganized_manual', 'systems_disconnected', 'no_systems', 'scaling_bottleneck'].includes(data.current_state)) tags.add('automation_setup');
   
+  // ===== From SOCIAL lane-specific answers =====
+  if (['low_engagement', 'no_strategy', 'no_time', 'no_growth'].includes(data.social_struggle)) tags.add('social_management');
+  if (['none', 'basic'].includes(data.content_strategy_status)) tags.add('content_creation');
+  if ((data.content_types || []).some(t => ['reels', 'long_video'].includes(t))) tags.add('content_creation');
+  
+  // ===== From BUILD lane-specific answers =====
+  if (['no_site', 'rebuild'].includes(data.build_situation)) tags.add('website_build');
+  if (data.build_situation === 'improve') tags.add('conversion_optimization');
+  if (data.build_situation === 'app') tags.add('app_development');
+  if (['nothing', 'basic_logo'].includes(data.branding_readiness)) tags.add('brand_strategy');
+  if ((data.build_features || []).includes('ecommerce')) tags.add('conversion_optimization');
+  if ((data.build_features || []).includes('booking')) tags.add('automation_setup');
+  if (data.build_goal === 'generate_leads') tags.add('conversion_optimization');
+  if (data.build_goal === 'sell_online') tags.add('conversion_optimization');
+  
+  // ===== From OPERATIONS lane-specific answers =====
+  if ((data.ops_manual_tasks || []).length >= 2) tags.add('automation_setup');
+  if (['none', 'minimal'].includes(data.ops_automation_status)) tags.add('automation_setup');
+  if (['manual_data', 'chasing_payments', 'scheduling_chaos'].includes(data.ops_time_drain)) tags.add('automation_setup');
+  
   return Array.from(tags);
 };
 
@@ -300,6 +315,117 @@ const TIMELINE = [
   { value: 'exploring', label: 'Just exploring options', urgency: 0 }
 ];
 
+// ========== LANE-SPECIFIC QUESTION OPTIONS ==========
+
+// SOCIAL LANE
+const SOCIAL_STRUGGLES = [
+  { value: 'low_engagement', label: "I post but get very little engagement" },
+  { value: 'no_strategy', label: "I don't have a content strategy or plan" },
+  { value: 'no_time', label: "I don't have time to post consistently" },
+  { value: 'wrong_audience', label: "I'm not reaching the right audience" },
+  { value: 'no_growth', label: "My following isn't growing" }
+];
+
+const CONTENT_STRATEGY_STATUS = [
+  { value: 'none', label: "No strategy — I wing it" },
+  { value: 'basic', label: "I have ideas but nothing structured" },
+  { value: 'some_planning', label: "I plan occasionally, not consistently" },
+  { value: 'structured', label: "I have a solid strategy in place" }
+];
+
+const CONTENT_TYPES = [
+  { value: 'photos', label: 'Photos / Graphics' },
+  { value: 'reels', label: 'Reels / Short-form video' },
+  { value: 'stories', label: 'Stories & behind-the-scenes' },
+  { value: 'carousels', label: 'Carousels / Infographics' },
+  { value: 'long_video', label: 'Long-form video / YouTube' },
+  { value: 'not_sure', label: "Not sure what works best" }
+];
+
+// BUILD LANE
+const BUILD_SITUATIONS = [
+  { value: 'no_site', label: "I don't have a website yet" },
+  { value: 'improve', label: "I have a site but it needs improvement" },
+  { value: 'rebuild', label: "I need a full rebuild from scratch" },
+  { value: 'app', label: "I want to build an app (mobile or web)" }
+];
+
+const BUILD_GOALS = [
+  { value: 'get_found', label: "Get found online and look professional" },
+  { value: 'generate_leads', label: "Generate leads and capture enquiries" },
+  { value: 'sell_online', label: "Sell products or services online" },
+  { value: 'build_platform', label: "Build a custom digital platform" }
+];
+
+const BRANDING_READINESS = [
+  { value: 'nothing', label: "I have nothing — no logo or branding" },
+  { value: 'basic_logo', label: "I have a logo but no full brand identity" },
+  { value: 'partial', label: "I have branding but it needs a refresh" },
+  { value: 'strong', label: "I have strong, consistent branding" }
+];
+
+const BUILD_FEATURES = [
+  { value: 'booking', label: 'Booking & Scheduling' },
+  { value: 'ecommerce', label: 'Online Store / E-commerce' },
+  { value: 'portfolio', label: 'Portfolio / Gallery' },
+  { value: 'blog', label: 'Blog / Content Hub' },
+  { value: 'crm', label: 'CRM / Lead Capture' },
+  { value: 'payments', label: 'Online Payments' },
+  { value: 'membership', label: 'Membership / Login Area' }
+];
+
+// OPERATIONS LANE
+const OPS_MANUAL_TASKS = [
+  { value: 'invoicing', label: 'Invoicing & payments' },
+  { value: 'scheduling', label: 'Scheduling & appointments' },
+  { value: 'follow_ups', label: 'Client follow-ups & reminders' },
+  { value: 'social_posting', label: 'Social media posting' },
+  { value: 'reporting', label: 'Reports & analytics' },
+  { value: 'inventory', label: 'Inventory & orders' }
+];
+
+const OPS_TOOLS = [
+  { value: 'spreadsheets', label: 'Spreadsheets (Excel, Google Sheets)' },
+  { value: 'whatsapp', label: 'WhatsApp / Phone' },
+  { value: 'paper', label: 'Paper & notebooks' },
+  { value: 'basic_software', label: 'Basic software (POS, accounting)' },
+  { value: 'crm', label: 'CRM or project tool' },
+  { value: 'nothing', label: 'No structured tools' }
+];
+
+const OPS_TIME_DRAINS = [
+  { value: 'manual_data', label: "Entering data manually into multiple places" },
+  { value: 'chasing_payments', label: "Chasing payments and invoices" },
+  { value: 'client_comms', label: "Back-and-forth client communication" },
+  { value: 'scheduling_chaos', label: "Scheduling and rescheduling appointments" },
+  { value: 'reporting', label: "Generating reports and tracking numbers" }
+];
+
+const OPS_AUTOMATION_STATUS = [
+  { value: 'none', label: "No automation at all — everything is manual" },
+  { value: 'minimal', label: "I have a few things automated (email, calendar)" },
+  { value: 'some', label: "Some systems are automated but disconnected" },
+  { value: 'good', label: "Most things are automated, need optimization" }
+];
+
+const OPS_DESIRED_OUTCOMES = [
+  { value: 'save_time', label: "Save time on repetitive tasks" },
+  { value: 'reduce_errors', label: "Reduce errors and missed follow-ups" },
+  { value: 'scale_capacity', label: "Handle more clients without more staff" },
+  { value: 'better_visibility', label: "See business performance in real time" },
+  { value: 'professional', label: "Make the business feel more professional" }
+];
+
+// ADDITIONAL INTERESTS — insight expansion
+const ADDITIONAL_INTERESTS = [
+  { value: 'social_media_growth', label: 'Social media growth' },
+  { value: 'website_online_presence', label: 'Website / online presence' },
+  { value: 'automations_systems', label: 'Automations & systems' },
+  { value: 'branding_content', label: 'Branding & content creation' },
+  { value: 'lead_gen_ads', label: 'Lead generation / ads' },
+  { value: 'not_sure', label: 'Not sure yet' }
+];
+
 export default function GrowthAssessmentPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -352,6 +478,26 @@ export default function GrowthAssessmentPage() {
     investment_mindset: '',
     timeline: '',
     decision_maker: '',
+    additional_interests: [],
+    
+    // Lane-specific fields (Social)
+    social_struggle: '',
+    content_strategy_status: '',
+    content_types: [],
+    
+    // Lane-specific fields (Build)
+    build_situation: '',
+    build_goal: '',
+    branding_readiness: '',
+    build_features: [],
+    build_timeline: '',
+    
+    // Lane-specific fields (Operations)
+    ops_manual_tasks: [],
+    ops_tools: [],
+    ops_time_drain: '',
+    ops_automation_status: '',
+    ops_desired_outcome: '',
     
     // Contact
     contact_name: '',
@@ -413,14 +559,45 @@ export default function GrowthAssessmentPage() {
       const submitData = { ...data };
       if (lane) submitData.lane = lane;
       submitData.service_tags = computeServiceTags(data);
-      console.log('Submitting assessment data:', submitData);
+      
+      // Map lane-specific answers to legacy scoring fields for backward compatibility
+      if (lane === 'social') {
+        // Map social struggle to challenges for scoring
+        if (data.social_struggle && !submitData.challenges.includes(data.social_struggle)) {
+          const struggleToChallenge = { low_engagement: 'no_social', no_strategy: 'no_social', no_time: 'time_wasted', wrong_audience: 'no_leads', no_growth: 'no_social' };
+          const mapped = struggleToChallenge[data.social_struggle];
+          if (mapped) submitData.challenges = [...(submitData.challenges || []), mapped];
+        }
+        // posting_frequency and social_platforms already exist in form
+      } else if (lane === 'build') {
+        // Map build situation to website_status for scoring
+        const sitMap = { no_site: 'none', improve: 'basic', rebuild: 'outdated', app: 'modern' };
+        submitData.website_status = sitMap[data.build_situation] || submitData.website_status;
+        // Map build_features to website_needs and app_features
+        submitData.website_needs = (data.build_features || []).filter(f => !['booking', 'membership'].includes(f));
+        if (data.build_situation === 'app') submitData.app_interest = 'ready';
+        // Map build goal to challenges
+        const goalToChallenges = { get_found: 'no_website', generate_leads: 'no_leads', sell_online: 'no_leads' };
+        const mapped = goalToChallenges[data.build_goal];
+        if (mapped) submitData.challenges = [...(submitData.challenges || []), mapped];
+        // Use build_timeline for timeline if not already set
+        if (data.build_timeline && !submitData.timeline) submitData.timeline = data.build_timeline;
+      } else if (lane === 'operations') {
+        // Map ops_manual_tasks to wants_automation for scoring
+        submitData.wants_automation = data.ops_manual_tasks || [];
+        // Map time drain to challenges
+        const drainToChallenges = { manual_data: 'time_wasted', chasing_payments: 'manual_bookings', client_comms: 'no_followup', scheduling_chaos: 'manual_bookings', reporting: 'time_wasted' };
+        const mapped = drainToChallenges[data.ops_time_drain];
+        if (mapped) submitData.challenges = [...(submitData.challenges || []), mapped];
+      }
+
+      // Include additional_interests
+      submitData.additional_interests = data.additional_interests || [];
+      
       const response = await axios.post(`${API_URL}/assessment/submit`, submitData);
-      console.log('Assessment response:', response.data);
       navigate(`/assessment/results/${response.data.id}`);
     } catch (error) {
       console.error('Assessment submission error:', error);
-      console.error('Error response:', error.response?.data);
-      console.error('Error status:', error.response?.status);
       const errorMessage = error.response?.data?.detail || 'Something went wrong. Please try again.';
       toast.error(errorMessage);
       setIsSubmitting(false);
@@ -435,12 +612,11 @@ export default function GrowthAssessmentPage() {
         return !!data.primary_goal;
       case 'business':
         return data.business_name && data.business_type.length > 0 && data.business_stage && data.current_state;
-      case 'goals':
-        return data.challenges.length > 0;
-      case 'digital':
-        return data.website_status && data.social_platforms.length > 0;
-      case 'operations':
-        return data.relies_on_bookings;
+      case 'lane_focus':
+        if (lane === 'social') return data.social_platforms.length > 0 && data.posting_frequency && data.social_struggle;
+        if (lane === 'build') return data.build_situation && data.build_goal && data.branding_readiness;
+        if (lane === 'operations') return data.ops_manual_tasks.length > 0 && data.ops_time_drain;
+        return true;
       case 'growth':
         return data.budget_range && data.investment_mindset && data.timeline;
       case 'contact':
@@ -465,15 +641,19 @@ export default function GrowthAssessmentPage() {
         if (!data.business_stage) missing.push('Business Stage');
         if (!data.current_state) missing.push('Current Situation');
         break;
-      case 'goals':
-        if (data.challenges.length === 0) missing.push('Challenges');
-        break;
-      case 'digital':
-        if (!data.website_status) missing.push('Website Status');
-        if (data.social_platforms.length === 0) missing.push('Social Platforms');
-        break;
-      case 'operations':
-        if (!data.relies_on_bookings) missing.push('Booking Info');
+      case 'lane_focus':
+        if (lane === 'social') {
+          if (data.social_platforms.length === 0) missing.push('Platforms');
+          if (!data.posting_frequency) missing.push('Posting Frequency');
+          if (!data.social_struggle) missing.push('Biggest Struggle');
+        } else if (lane === 'build') {
+          if (!data.build_situation) missing.push('Current Situation');
+          if (!data.build_goal) missing.push('Main Goal');
+          if (!data.branding_readiness) missing.push('Branding Readiness');
+        } else if (lane === 'operations') {
+          if (data.ops_manual_tasks.length === 0) missing.push('Manual Tasks');
+          if (!data.ops_time_drain) missing.push('Biggest Time Drain');
+        }
         break;
       case 'growth':
         if (!data.budget_range) missing.push('Budget');
@@ -696,396 +876,366 @@ export default function GrowthAssessmentPage() {
           </div>
         );
         
-      case 'goals':
-        const goalCopy = getAdaptiveCopy(data.business_type);
-        const laneChallengeHeader = laneAdapt?.challengeHeader || goalCopy.challengeHeader;
+      case 'lane_focus':
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
               <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                {lane === 'social' ? "What's Holding Your Social Presence Back?"
-                  : lane === 'build' ? "What's Limiting Your Digital Experience?"
-                  : lane === 'operations' ? "What Inefficiencies Are Slowing You Down?"
-                  : "What's Standing in Your Way?"}
+                {lane === 'social' ? 'Your Content & Engagement'
+                  : lane === 'build' ? 'Your Website & Digital Presence'
+                  : lane === 'operations' ? 'Your Systems & Operations'
+                  : 'Your Focus Area'}
               </h2>
               <p className="text-swave-text-muted">
-                Understanding your challenges helps us recommend the right solution
+                {lane === 'social' ? "Let's understand your social media rhythm and challenges"
+                  : lane === 'build' ? "Let's assess your current digital situation and goals"
+                  : lane === 'operations' ? "Let's map out where time is being wasted"
+                  : "Tell us about your current situation"}
               </p>
             </div>
             
-            {/* Challenges - Adaptive header */}
-            <div>
-              <Label className="text-sm font-medium mb-3 block">
-                {laneChallengeHeader} * <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
-              </Label>
-              <div className="grid sm:grid-cols-2 gap-3">
-                {CHALLENGES.map((challenge) => {
-                  const isSelected = data.challenges.includes(challenge.value);
-                  return (
-                    <motion.button
-                      key={challenge.value}
-                      onClick={() => toggleArrayValue('challenges', challenge.value)}
-                      whileTap={{ scale: 0.98 }}
-                      className={`text-left p-3 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? 'border-swave-secondary bg-swave-secondary/10'
-                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                      }`}
-                      data-testid={`assessment-challenge-${challenge.value}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
-                          isSelected ? 'border-swave-secondary bg-swave-secondary' : 'border-swave-border'
-                        }`}>
-                          {isSelected && <Check className="w-3 h-3 text-white" />}
-                        </div>
-                        <span className="font-medium text-sm">{challenge.label}</span>
-                      </div>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        );
-        
-      case 'digital':
-        const digitalCopy = getAdaptiveCopy(data.business_type);
-        const digitalHeader = lane === 'social' ? 'Your Content & Engagement'
-          : lane === 'build' ? 'Your Website & Digital Funnel'
-          : lane === 'operations' ? 'Your Digital Tools'
-          : 'Your Digital Presence';
-        const digitalSubtext = lane === 'social' ? "Let's assess your platforms, content rhythm, and audience engagement"
-          : lane === 'build' ? "Let's evaluate your website, app needs, and digital experience"
-          : lane === 'operations' ? "Let's check what digital tools and platforms you're using"
-          : "Let's see where you are online and where you want to be";
-        return (
-          <div className="max-w-3xl mx-auto space-y-8">
-            <div className="text-center mb-8">
-              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                {digitalHeader}
-              </h2>
-              <p className="text-swave-text-muted">
-                {digitalSubtext}
-              </p>
-            </div>
-            
-            {/* Website Status */}
-            <div>
-              <Label className="text-sm font-medium mb-3 block">
-                {lane === 'build' ? 'How would you rate your current website or digital storefront? *' 
-                  : lane === 'social' ? 'Do you have a website people can find you on? *'
-                  : 'How would you describe your current website? *'}
-              </Label>
-              <div className="space-y-2">
-                {WEBSITE_STATUS.map((status) => {
-                  const isSelected = data.website_status === status.value;
-                  return (
-                    <motion.button
-                      key={status.value}
-                      onClick={() => updateData('website_status', status.value)}
-                      whileTap={{ scale: 0.98 }}
-                      className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? 'border-swave-secondary bg-swave-secondary/10'
-                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                      }`}
-                      data-testid={`assessment-website-${status.value}`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                            isSelected ? 'border-swave-secondary' : 'border-swave-border'
-                          }`}>
-                            {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
-                          </div>
-                          <div>
-                            <p className="font-medium">{status.label}</p>
-                            <p className="text-xs text-swave-text-muted">{status.desc}</p>
-                          </div>
-                        </div>
-                        {status.urgency === 'high' && (
-                          <span className="text-xs px-2 py-1 rounded-full bg-red-500/10 text-red-400">High Priority</span>
-                        )}
-                      </div>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </div>
-            
-            {/* Social Platforms - With adaptive hint */}
-            <div>
-              <Label className="text-sm font-medium mb-2 block">
-                Which social platforms do you use? * <span className="text-swave-text-muted font-normal">(Select all)</span>
-              </Label>
-              <p className="text-xs text-swave-text-muted mb-3">{digitalCopy.socialHint}</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {SOCIAL_PLATFORMS.map((platform) => {
-                  const isSelected = data.social_platforms.includes(platform.value);
-                  return (
-                    <motion.button
-                      key={platform.value}
-                      onClick={() => toggleArrayValue('social_platforms', platform.value)}
-                      whileTap={{ scale: 0.98 }}
-                      className={`text-left p-3 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? 'border-swave-secondary bg-swave-secondary/10'
-                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                      }`}
-                      data-testid={`assessment-social-${platform.value}`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="text-xl">{platform.icon}</span>
-                        <span className="font-medium text-sm">{platform.label}</span>
-                        {isSelected && <Check className="w-4 h-4 text-swave-secondary ml-auto" />}
-                      </div>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </div>
-            
-            {/* Posting Frequency */}
-            <div>
-              <Label className="text-sm font-medium mb-3 block">
-                {lane === 'social' ? 'How consistent is your content schedule right now?' : 'How often do you currently post on social media?'}
-              </Label>
-              <div className="space-y-2">
-                {POSTING_FREQUENCY.map((freq) => {
-                  const isSelected = data.posting_frequency === freq.value;
-                  return (
-                    <motion.button
-                      key={freq.value}
-                      onClick={() => updateData('posting_frequency', freq.value)}
-                      whileTap={{ scale: 0.98 }}
-                      className={`w-full text-left p-3 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? 'border-swave-secondary bg-swave-secondary/10'
-                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                          isSelected ? 'border-swave-secondary' : 'border-swave-border'
-                        }`}>
-                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
-                        </div>
-                        <span className="font-medium">{freq.label}</span>
-                      </div>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </div>
-            
-            {/* App Interest */}
-            <div className="pt-4 border-t border-swave-border">
-              <Label className="text-sm font-medium mb-3 block">
-                Are you interested in a mobile app for your business?
-              </Label>
-              <div className="space-y-2">
-                {APP_INTEREST.map((interest) => {
-                  const isSelected = data.app_interest === interest.value;
-                  return (
-                    <motion.button
-                      key={interest.value}
-                      onClick={() => updateData('app_interest', interest.value)}
-                      whileTap={{ scale: 0.98 }}
-                      className={`w-full text-left p-3 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? 'border-swave-primary bg-swave-primary/10'
-                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                          isSelected ? 'border-swave-primary' : 'border-swave-border'
-                        }`}>
-                          {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-swave-primary" />}
-                        </div>
-                        <span className="font-medium">{interest.label}</span>
-                      </div>
-                    </motion.button>
-                  );
-                })}
-              </div>
-              
-              {/* App Features (conditional) */}
-              {data.app_interest && data.app_interest !== 'not_interested' && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="mt-4"
-                >
-                  <Label className="text-sm font-medium mb-3 block">
-                    What features would you want in your app?
+            {/* ===== SOCIAL LANE QUESTIONS ===== */}
+            {lane === 'social' && (
+              <>
+                {/* Q1: Platforms */}
+                <div>
+                  <Label className="text-sm font-medium mb-2 block">
+                    Which platforms are you active on? * <span className="text-swave-text-muted font-normal">(Select all)</span>
                   </Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    {APP_FEATURES.map((feature) => {
-                      const isSelected = data.app_features.includes(feature.value);
-                      const Icon = feature.icon;
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {SOCIAL_PLATFORMS.map((p) => {
+                      const isSel = data.social_platforms.includes(p.value);
                       return (
-                        <motion.button
-                          key={feature.value}
-                          onClick={() => toggleArrayValue('app_features', feature.value)}
-                          whileTap={{ scale: 0.98 }}
-                          className={`text-left p-3 rounded-xl border-2 transition-all ${
-                            isSelected
-                              ? 'border-swave-primary bg-swave-primary/10'
-                              : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                          }`}
+                        <motion.button key={p.value} onClick={() => toggleArrayValue('social_platforms', p.value)} whileTap={{ scale: 0.98 }}
+                          className={`text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                          data-testid={`assessment-social-${p.value}`}
                         >
                           <div className="flex items-center gap-2">
-                            <Icon className={`w-5 h-5 ${isSelected ? 'text-swave-primary' : 'text-swave-text-muted'}`} />
-                            <span className="font-medium text-sm">{feature.label}</span>
+                            <span className="text-xl">{p.icon}</span>
+                            <span className="font-medium text-sm">{p.label}</span>
+                            {isSel && <Check className="w-4 h-4 text-swave-secondary ml-auto" />}
                           </div>
                         </motion.button>
                       );
                     })}
                   </div>
-                </motion.div>
-              )}
-            </div>
-          </div>
-        );
-        
-      case 'operations':
-        const opsCopy = getAdaptiveCopy(data.business_type);
-        const opsHeader = lane === 'operations' ? 'How Organized Are Your Current Systems?'
-          : lane === 'social' ? 'Behind the Scenes'
-          : lane === 'build' ? 'Your Business Workflows'
-          : 'Your Business Operations';
-        const opsSubtext = lane === 'operations' ? "Let's map out your workflows and find where time is being wasted"
-          : 'Understanding your workflow helps us recommend the right automation';
-        return (
-          <div className="max-w-3xl mx-auto space-y-8">
-            <div className="text-center mb-8">
-              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                {opsHeader}
-              </h2>
-              <p className="text-swave-text-muted">
-                {opsSubtext}
-              </p>
-            </div>
-            
-            {/* Relies on Bookings - Adaptive question */}
-            <div>
-              <Label className="text-sm font-medium mb-3 block">
-                {opsCopy.bookingQuestion} *
-              </Label>
-              <div className="grid sm:grid-cols-3 gap-3">
-                {[
-                  { value: 'yes_heavily', label: 'Yes, heavily', desc: 'Core to my business', icon: '📅' },
-                  { value: 'sometimes', label: 'Sometimes', desc: 'Part of what I do', icon: '📋' },
-                  { value: 'no', label: 'Not really', desc: 'Walk-ins or inquiries', icon: '🚶' }
-                ].map((option) => {
-                  const isSelected = data.relies_on_bookings === option.value;
-                  return (
-                    <motion.button
-                      key={option.value}
-                      onClick={() => updateData('relies_on_bookings', option.value)}
-                      whileTap={{ scale: 0.98 }}
-                      className={`text-left p-4 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? 'border-swave-secondary bg-swave-secondary/10'
-                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                      }`}
-                      data-testid={`assessment-booking-${option.value}`}
-                    >
-                      <span className="text-2xl block mb-2">{option.icon}</span>
-                      <p className="font-medium">{option.label}</p>
-                      <p className="text-xs text-swave-text-muted">{option.desc}</p>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </div>
-            
-            {/* Current Booking Method (conditional) */}
-            {data.relies_on_bookings && data.relies_on_bookings !== 'no' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-              >
-                <Label className="text-sm font-medium mb-3 block">
-                  How do you currently handle bookings?
-                </Label>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  {[
-                    { value: 'phone_whatsapp', label: 'Phone calls & WhatsApp', icon: Phone },
-                    { value: 'social_dm', label: 'Social media DMs', icon: MessageSquare },
-                    { value: 'email', label: 'Email', icon: Mail },
-                    { value: 'software', label: 'Booking software', icon: Calendar },
-                    { value: 'walkin', label: 'Walk-ins only', icon: Users },
-                    { value: 'mixed', label: 'Mix of everything', icon: Zap }
-                  ].map((method) => {
-                    const isSelected = data.current_booking_method === method.value;
-                    const Icon = method.icon;
-                    return (
-                      <motion.button
-                        key={method.value}
-                        onClick={() => updateData('current_booking_method', method.value)}
-                        whileTap={{ scale: 0.98 }}
-                        className={`text-left p-3 rounded-xl border-2 transition-all ${
-                          isSelected
-                            ? 'border-swave-secondary bg-swave-secondary/10'
-                            : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <Icon className={`w-5 h-5 ${isSelected ? 'text-swave-secondary' : 'text-swave-text-muted'}`} />
-                          <span className="font-medium">{method.label}</span>
-                        </div>
-                      </motion.button>
-                    );
-                  })}
                 </div>
-              </motion.div>
+
+                {/* Q2: Posting frequency */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">How consistent is your posting right now? *</Label>
+                  <div className="space-y-2">
+                    {POSTING_FREQUENCY.map((f) => {
+                      const isSel = data.posting_frequency === f.value;
+                      return (
+                        <motion.button key={f.value} onClick={() => updateData('posting_frequency', f.value)} whileTap={{ scale: 0.98 }}
+                          className={`w-full text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium">{f.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q3: Biggest struggle */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">What's your biggest social media struggle? *</Label>
+                  <div className="space-y-2">
+                    {SOCIAL_STRUGGLES.map((s) => {
+                      const isSel = data.social_struggle === s.value;
+                      return (
+                        <motion.button key={s.value} onClick={() => updateData('social_struggle', s.value)} whileTap={{ scale: 0.98 }}
+                          className={`w-full text-left p-4 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                          data-testid={`assessment-struggle-${s.value}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium text-sm">{s.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q4: Content strategy status */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">How would you describe your content strategy?</Label>
+                  <div className="space-y-2">
+                    {CONTENT_STRATEGY_STATUS.map((c) => {
+                      const isSel = data.content_strategy_status === c.value;
+                      return (
+                        <motion.button key={c.value} onClick={() => updateData('content_strategy_status', c.value)} whileTap={{ scale: 0.98 }}
+                          className={`w-full text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium text-sm">{c.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q5: Content types */}
+                <div>
+                  <Label className="text-sm font-medium mb-2 block">
+                    What type of content would you like help with? <span className="text-swave-text-muted font-normal">(Select all)</span>
+                  </Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {CONTENT_TYPES.map((t) => {
+                      const isSel = data.content_types.includes(t.value);
+                      return (
+                        <motion.button key={t.value} onClick={() => toggleArrayValue('content_types', t.value)} whileTap={{ scale: 0.98 }}
+                          className={`text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary bg-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                            <span className="font-medium text-sm">{t.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
             )}
-            
-            {/* Automation Needs */}
-            <div>
-              <Label className="text-sm font-medium mb-3 block">
-                What would you like to automate? <span className="text-swave-text-muted font-normal">(Select all)</span>
-              </Label>
-              <div className="grid sm:grid-cols-2 gap-3">
-                {[
-                  { value: 'booking_reminders', label: 'Booking reminders', desc: 'Reduce no-shows' },
-                  { value: 'lead_followup', label: 'Lead follow-up', desc: 'Never lose a lead' },
-                  { value: 'payments', label: 'Payment collection', desc: 'Get paid faster' },
-                  { value: 'reviews', label: 'Review requests', desc: 'Build social proof' },
-                  { value: 'reporting', label: 'Reports & analytics', desc: 'Track performance' },
-                  { value: 'social_posting', label: 'Social media posting', desc: 'Stay consistent' }
-                ].map((item) => {
-                  const isSelected = data.wants_automation.includes(item.value);
-                  return (
-                    <motion.button
-                      key={item.value}
-                      onClick={() => toggleArrayValue('wants_automation', item.value)}
-                      whileTap={{ scale: 0.98 }}
-                      className={`text-left p-3 rounded-xl border-2 transition-all ${
-                        isSelected
-                          ? 'border-swave-secondary bg-swave-secondary/10'
-                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
-                          isSelected ? 'border-swave-secondary bg-swave-secondary' : 'border-swave-border'
-                        }`}>
-                          {isSelected && <Check className="w-3 h-3 text-white" />}
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm">{item.label}</p>
-                          <p className="text-xs text-swave-text-muted">{item.desc}</p>
-                        </div>
-                      </div>
-                    </motion.button>
-                  );
-                })}
+
+            {/* ===== BUILD LANE QUESTIONS ===== */}
+            {lane === 'build' && (
+              <>
+                {/* Q1: Current situation */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">What best describes your current situation? *</Label>
+                  <div className="space-y-2">
+                    {BUILD_SITUATIONS.map((s) => {
+                      const isSel = data.build_situation === s.value;
+                      return (
+                        <motion.button key={s.value} onClick={() => updateData('build_situation', s.value)} whileTap={{ scale: 0.98 }}
+                          className={`w-full text-left p-4 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                          data-testid={`assessment-build-${s.value}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium text-sm">{s.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q2: Main goal */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">What's the main goal for your digital build? *</Label>
+                  <div className="space-y-2">
+                    {BUILD_GOALS.map((g) => {
+                      const isSel = data.build_goal === g.value;
+                      return (
+                        <motion.button key={g.value} onClick={() => updateData('build_goal', g.value)} whileTap={{ scale: 0.98 }}
+                          className={`w-full text-left p-4 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium text-sm">{g.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q3: Branding readiness */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">How's your branding? *</Label>
+                  <div className="space-y-2">
+                    {BRANDING_READINESS.map((b) => {
+                      const isSel = data.branding_readiness === b.value;
+                      return (
+                        <motion.button key={b.value} onClick={() => updateData('branding_readiness', b.value)} whileTap={{ scale: 0.98 }}
+                          className={`w-full text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium text-sm">{b.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q4: Features needed */}
+                <div>
+                  <Label className="text-sm font-medium mb-2 block">
+                    What features do you need? <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+                  </Label>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {BUILD_FEATURES.map((f) => {
+                      const isSel = data.build_features.includes(f.value);
+                      return (
+                        <motion.button key={f.value} onClick={() => toggleArrayValue('build_features', f.value)} whileTap={{ scale: 0.98 }}
+                          className={`text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary bg-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                            <span className="font-medium text-sm">{f.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* ===== OPERATIONS LANE QUESTIONS ===== */}
+            {lane === 'operations' && (
+              <>
+                {/* Q1: Manual tasks */}
+                <div>
+                  <Label className="text-sm font-medium mb-2 block">
+                    What do you still manage manually? * <span className="text-swave-text-muted font-normal">(Select all)</span>
+                  </Label>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {OPS_MANUAL_TASKS.map((t) => {
+                      const isSel = data.ops_manual_tasks.includes(t.value);
+                      return (
+                        <motion.button key={t.value} onClick={() => toggleArrayValue('ops_manual_tasks', t.value)} whileTap={{ scale: 0.98 }}
+                          className={`text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                          data-testid={`assessment-ops-${t.value}`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary bg-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                            <span className="font-medium text-sm">{t.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q2: Tools used */}
+                <div>
+                  <Label className="text-sm font-medium mb-2 block">
+                    What tools do you currently use? <span className="text-swave-text-muted font-normal">(Select all)</span>
+                  </Label>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {OPS_TOOLS.map((t) => {
+                      const isSel = data.ops_tools.includes(t.value);
+                      return (
+                        <motion.button key={t.value} onClick={() => toggleArrayValue('ops_tools', t.value)} whileTap={{ scale: 0.98 }}
+                          className={`text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary bg-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                            <span className="font-medium text-sm">{t.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q3: Biggest time drain */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">What's your biggest time drain? *</Label>
+                  <div className="space-y-2">
+                    {OPS_TIME_DRAINS.map((d) => {
+                      const isSel = data.ops_time_drain === d.value;
+                      return (
+                        <motion.button key={d.value} onClick={() => updateData('ops_time_drain', d.value)} whileTap={{ scale: 0.98 }}
+                          className={`w-full text-left p-4 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium text-sm">{d.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q4: Automation status */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">How automated is your business currently?</Label>
+                  <div className="space-y-2">
+                    {OPS_AUTOMATION_STATUS.map((a) => {
+                      const isSel = data.ops_automation_status === a.value;
+                      return (
+                        <motion.button key={a.value} onClick={() => updateData('ops_automation_status', a.value)} whileTap={{ scale: 0.98 }}
+                          className={`w-full text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium text-sm">{a.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q5: Desired outcome */}
+                <div>
+                  <Label className="text-sm font-medium mb-3 block">What outcome matters most to you?</Label>
+                  <div className="space-y-2">
+                    {OPS_DESIRED_OUTCOMES.map((o) => {
+                      const isSel = data.ops_desired_outcome === o.value;
+                      return (
+                        <motion.button key={o.value} onClick={() => updateData('ops_desired_outcome', o.value)} whileTap={{ scale: 0.98 }}
+                          className={`w-full text-left p-3 rounded-xl border-2 transition-all ${isSel ? 'border-swave-secondary bg-swave-secondary/10' : 'border-swave-border bg-swave-surface hover:border-swave-border/80'}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSel ? 'border-swave-secondary' : 'border-swave-border'}`}>
+                              {isSel && <div className="w-2.5 h-2.5 rounded-full bg-swave-secondary" />}
+                            </div>
+                            <span className="font-medium text-sm">{o.label}</span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* FALLBACK if no lane (shouldn't happen) */}
+            {!lane && (
+              <div className="text-center p-8">
+                <p className="text-swave-text-muted">Please go back and select a lane to continue.</p>
               </div>
-            </div>
+            )}
           </div>
         );
         
@@ -1227,6 +1377,41 @@ export default function GrowthAssessmentPage() {
                       }`}
                     >
                       <span className="font-medium text-sm">{option.label}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Insight Expansion — Additional Interests */}
+            <div className="pt-4 border-t border-swave-border">
+              <Label className="text-sm font-medium mb-2 block">
+                Beyond this, what else would you like help improving? <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+              </Label>
+              <p className="text-xs text-swave-text-muted mb-3">This helps us give you a more complete plan — no pressure.</p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {ADDITIONAL_INTERESTS.map((interest) => {
+                  const isSel = data.additional_interests.includes(interest.value);
+                  return (
+                    <motion.button
+                      key={interest.value}
+                      onClick={() => toggleArrayValue('additional_interests', interest.value)}
+                      whileTap={{ scale: 0.98 }}
+                      className={`text-left p-3 rounded-xl border-2 transition-all ${
+                        isSel
+                          ? 'border-swave-primary bg-swave-primary/10'
+                          : 'border-swave-border bg-swave-surface hover:border-swave-border/80'
+                      }`}
+                      data-testid={`assessment-interest-${interest.value}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
+                          isSel ? 'border-swave-primary bg-swave-primary' : 'border-swave-border'
+                        }`}>
+                          {isSel && <Check className="w-3 h-3 text-white" />}
+                        </div>
+                        <span className="font-medium text-sm">{interest.label}</span>
+                      </div>
                     </motion.button>
                   );
                 })}

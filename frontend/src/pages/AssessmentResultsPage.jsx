@@ -7,7 +7,7 @@ import {
   Loader2, AlertCircle, Phone, Mail, ArrowRight, CheckCircle2,
   Sparkles, Target, TrendingUp, BarChart3, DollarSign, Clock,
   Globe, Smartphone, Share2, Zap, Play, Users, Star, ChevronRight,
-  ShieldAlert, Crosshair, ListChecks, Briefcase
+  ShieldAlert, Crosshair, ListChecks, Briefcase, Lightbulb
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -144,6 +144,25 @@ const TAG_OUTCOMES = {
   brand_strategy: "A cohesive brand identity that builds recognition and trust."
 };
 
+// Map additional_interests to human-readable labels and descriptions
+const INTEREST_LABELS = {
+  social_media_growth: { label: 'Social Media Growth', desc: 'Build a consistent presence and engaged audience across platforms.' },
+  website_online_presence: { label: 'Website & Online Presence', desc: 'Create or improve your digital storefront so customers can find and trust you.' },
+  automations_systems: { label: 'Automations & Systems', desc: 'Save time by automating bookings, follow-ups, invoicing, and other repetitive tasks.' },
+  branding_content: { label: 'Branding & Content Creation', desc: 'Develop a strong visual identity and professional content that builds recognition.' },
+  lead_gen_ads: { label: 'Lead Generation & Ads', desc: 'Reach new audiences and turn traffic into paying customers through targeted campaigns.' },
+  not_sure: { label: 'Exploring Options', desc: "No worries — we'll help you figure out the right priorities during your strategy call." }
+};
+
+// Map additional_interests to service_tags for enhanced service recommendations
+const INTEREST_TO_TAGS = {
+  social_media_growth: ['social_management', 'content_creation'],
+  website_online_presence: ['website_build', 'conversion_optimization'],
+  automations_systems: ['automation_setup'],
+  branding_content: ['brand_strategy', 'content_creation'],
+  lead_gen_ads: ['paid_advertising', 'conversion_optimization']
+};
+
 // ========================================================
 // CONTENT GENERATION FUNCTIONS
 // ========================================================
@@ -198,12 +217,18 @@ function generateOutcomes(serviceTags, lane) {
   return sorted.map(tag => TAG_OUTCOMES[tag]).filter(Boolean).slice(0, 4);
 }
 
-function matchRateCardServices(serviceTags, lane, rateCardServices) {
+function matchRateCardServices(serviceTags, lane, rateCardServices, additionalInterests) {
   if (!rateCardServices?.length) return [];
 
-  // Build a set of relevant rate card IDs from service_tags
+  // Merge additional_interests into service tags for enhanced matching
+  const allTags = new Set(serviceTags);
+  (additionalInterests || []).forEach(interest => {
+    (INTEREST_TO_TAGS[interest] || []).forEach(tag => allTags.add(tag));
+  });
+
+  // Build a set of relevant rate card IDs from merged tags
   const relevantIds = new Set();
-  serviceTags.forEach(tag => {
+  allTags.forEach(tag => {
     (TAG_TO_RATE_CARD[tag] || []).forEach(id => relevantIds.add(id));
   });
 
@@ -406,12 +431,16 @@ export default function AssessmentResultsPage() {
   const firstName = result.contact_name?.split(' ')[0] || 'there';
   const lane = result.lane;
   const serviceTags = result.service_tags || [];
+  const additionalInterests = result.additional_interests || [];
   const highIntent = isHighIntent(result);
   const situationSummary = generateSituationSummary(result);
   const problems = generateProblems(serviceTags, lane);
   const actions = generateActions(serviceTags, lane);
   const outcomes = generateOutcomes(serviceTags, lane);
-  const matchedServices = matchRateCardServices(serviceTags, lane, rateCardServices);
+  const matchedServices = matchRateCardServices(serviceTags, lane, rateCardServices, additionalInterests);
+  
+  // Filter additional_interests to exclude those already strongly covered by service_tags
+  const interestsToShow = additionalInterests.filter(i => i !== 'not_sure' && INTEREST_LABELS[i]);
 
   const LANE_LABELS = {
     social: { tag: 'Social Growth Focus', color: 'bg-pink-500/20 text-pink-400 border-pink-500/30' },
@@ -648,6 +677,45 @@ export default function AssessmentResultsPage() {
                 <p className="text-xs text-swave-text-muted mt-4 italic">
                   * We&apos;ll discuss specific expectations during your strategy call.
                 </p>
+              </CardContent>
+            </Card>
+          </motion.section>
+        )}
+
+        {/* ====== 5.5 WHAT YOU MAY ALSO WANT TO IMPROVE ====== */}
+        {interestsToShow.length > 0 && (
+          <motion.section
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={sectionDelay(4.5)}
+            data-testid="additional-interests-section"
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <Lightbulb className="w-5 h-5 text-amber-400" />
+              <h2 className="font-outfit text-xl font-bold">What You May Also Want to Improve</h2>
+            </div>
+            <Card className="bg-swave-surface border-swave-border">
+              <CardContent className="p-6">
+                <p className="text-xs text-swave-text-muted mb-4">
+                  Based on what you told us, here are some additional areas we can help with:
+                </p>
+                <div className="space-y-3">
+                  {interestsToShow.map((interest, i) => {
+                    const info = INTEREST_LABELS[interest];
+                    if (!info) return null;
+                    return (
+                      <div key={i} className="flex items-start gap-3">
+                        <div className="w-6 h-6 rounded-full bg-amber-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <Sparkles className="w-3 h-3 text-amber-400" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">{info.label}</p>
+                          <p className="text-xs text-swave-text-muted mt-0.5">{info.desc}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </CardContent>
             </Card>
           </motion.section>
