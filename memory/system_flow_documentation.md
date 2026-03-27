@@ -411,8 +411,8 @@ Results page mapping `INTEREST_TO_TAGS`:
 
 This mapping affects:
 
-- `Recommended Services` section
-- `What You May Also Want to Improve` section
+- the assessment-side priority engine when computing `secondary_service_tags`
+- which follow-on services appear in `Also Worth Improving Next`
 
 ---
 
@@ -438,36 +438,46 @@ It then derives its display state from:
 | Section | Data source | Exact build logic | Template / map used | Lane-specific behavior |
 |---|---|---|---|---|
 | `Your Current Situation` | `result.current_state`, `result.submission.primary_goal`, `result.business_name`, `result.submission.business_type` | `generateSituationSummary(result)` builds one sentence | `STATE_LABELS`, `GOAL_LABELS` | No different sentence template by lane; lane only affects the labels available from earlier answers |
-| `What's Holding You Back` | `result.service_tags` | `generateProblems(serviceTags, lane)` sorts tags by lane priority, maps to diagnostic problem objects, filters blanks, takes first 4 | `TAG_PROBLEMS`, `LANE_TAG_PRIORITY` | Yes — tag sort order changes by lane |
-| `What You Should Do Next` | same as above | `generateActions(serviceTags, lane)` reuses the problems output and extracts each `.action` | `TAG_PROBLEMS.action` | Yes — inherits lane sort order |
-| `Recommended Services` | `result.service_tags`, `result.additional_interests`, `/api/rate-card/` | `matchRateCardServices()` merges extra tags from interests, expands tag→service IDs, filters active services, deduplicates by category, sorts by lane relevance | `TAG_TO_RATE_CARD`, `INTEREST_TO_TAGS`, `LANE_TAG_PRIORITY` | Yes — lane changes service order |
-| `Expected Outcomes` | `result.service_tags` | `generateOutcomes(serviceTags, lane)` sorts tags by lane priority and maps to outcome text, first 4 only | `TAG_OUTCOMES`, `LANE_TAG_PRIORITY` | Yes — lane changes order |
-| `What You May Also Want to Improve` | `result.additional_interests` | filters out `not_sure`; for each interest looks up display label/description | `INTEREST_LABELS` | No lane-specific variation |
-| `Next Steps` | `result`, `result.email`, `result.contact_name`, `result.business_name`, `result.recommended_tier`, `result.lane` | renders CTA cards and binds handlers | `handleEmailPlan`, `handleBookCall`, `handleStartNow`, `RequestProposalButton` | Only the “Recommended” emphasis uses `isHighIntent(result)` |
+| `Main Solution` | `result.primary_service_tag`, `result.requires_strategy_call`, `/api/rate-card/`, `result.current_state`, `result.submission.primary_goal` | builds the primary recommendation from `primary_service_tag`, filters rate-card services by `service.service_tag`, shows up to 3 options, and renders a short reason using the current-state/goal summary + `TAG_PROBLEMS` | `TAG_LABELS`, `TAG_PROBLEMS`, `STATE_LABELS`, `GOAL_LABELS`, `getServicesForTag()`, `buildPrimaryReason()` | Yes — lane still influences the underlying tag priority that produced `primary_service_tag` |
+| `Also Worth Improving Next` | `result.secondary_service_tags`, `/api/rate-card/` | maps up to 2 secondary tags, picks the first matching classified rate-card service under each tag, and shows them as follow-on improvements | `TAG_LABELS`, `TAG_PROBLEMS.action`, `getServicesForTag()` | Indirectly yes, because lane priority influences which secondary tags were computed |
+| `Expected Outcomes` | `result.primary_service_tag`, `result.secondary_service_tags` | `generateOutcomes([primary, ...secondary], lane)` sorts tags by lane priority and maps to outcome text, first 4 only | `TAG_OUTCOMES`, `LANE_TAG_PRIORITY` | Yes — lane changes order |
+| `Next Steps` | `result`, `/api/rate-card/` | renders CTA cards and binds handlers. CTA presentation is now driven by `result.requires_strategy_call` (or, if missing, the primary services' metadata) instead of a separate high-intent scoring helper | `handleEmailPlan`, `handleBookCall`, `handleStartNow`, `RequestProposalButton`, `primaryNeedsStrategyCall()` | Yes — strategic/call-required results emphasize `Book Strategy Call`; quick-win/project results emphasize `Start Now / Request Proposal` |
 
-### 4.3 Rate card service card rendering logic
+### 4.3 Main Solution / Secondary Suggestion card rendering logic
 
-For each matched service card:
+For each rendered service option card:
 
-- icon comes from `SERVICE_ICONS[service.id]` or `SERVICE_ICONS[service.category]`
-- pricing display shows:
+- icon comes from `SERVICE_ICONS[service.id]`, then `SERVICE_ICONS[service.service_tag]`, then `SERVICE_ICONS[service.category]`
+- the primary section shows:
+  - a `primary_service_tag` badge
+  - a `Strategy call required` or `Can start without a call` badge
+  - up to 3 rate-card options under the primary tag
+- option cards show:
+  - `service_type` badge (`strategic`, `project`, `quick_win`)
   - `Setup: EC$...` if `setup_cost > 0`
   - `Monthly: EC$.../mo` if `monthly_cost > 0`
   - `Included` badge if both are `0`
-- up to 4 `features` chips are shown
+  - up to 4 `features` chips
+- the secondary section shows one compact summary card per secondary tag, using the first matching rate-card service as the visible example
 
-### 4.4 “Recommended” CTA logic on results page
+### 4.4 CTA logic on the live results page
 
-Function: `isHighIntent(result)`
+Current implementation:
 
-Current implementation gives 1 point each for:
+1. determine `requiresCall` from `result.requires_strategy_call`
+2. if that field is missing, fall back to `primaryNeedsStrategyCall(result, primaryServices)`
+3. `primaryNeedsStrategyCall()` returns `true` only if all primary services still require a strategy call
 
-- `budget_range in ['500_1000', '1000_2500', '2500_plus']`
-- `timeline in ['asap', 'this_month', '1_3_months']`
-- `investment_mindset in ['invest_now', 'ready_to_invest']`
-- `decision_maker === 'yes'`
+Displayed CTA behavior:
 
-If score `>= 2`, the Book Call card is emphasized as recommended.
+- if `requiresCall === true`
+  - primary CTA is `Book Strategy Call`
+  - `Request Proposal` is also shown
+  - `Start Now` is not the primary path on the results page
+- if `requiresCall === false`
+  - primary CTA is `Start Now`
+  - `Request Proposal` is also shown
+  - `Book Strategy Call` becomes an optional lower-emphasis action
 
 ---
 
@@ -490,23 +500,31 @@ The results page **does not** use bundles directly for display.
 
 It uses this flow:
 
-1. take `result.service_tags`
-2. add extra tags from `result.additional_interests`
-3. map tags to rate-card service IDs using `TAG_TO_RATE_CARD`
-4. filter `rateCardServices` from `/api/rate-card/` to only matching IDs with `active !== false`
-5. deduplicate by `category`
-6. sort by lane priority
+1. take `result.primary_service_tag` for the `Main Solution` section
+2. take `result.secondary_service_tags` for the `Also Worth Improving Next` section
+3. load classified services from `/api/rate-card/`
+4. filter by `service.service_tag === <tag>` with `active !== false`
+5. sort services by `service_type` and price for display (`quick_win` → `project` → `strategic`)
+6. render up to 3 options for the primary tag and 1 representative option per secondary tag
 
-### 5.3 Exact `service_tags` → rate-card IDs mapping used on the results page
+### 5.3 Rate-card classification used by the results page
 
-| Tag | Rate-card IDs |
+| Field on each rate-card service | Purpose |
 |---|---|
-| `social_management` | `social_starter`, `social_growth`, `social_premium` |
+| `service_tag` | Groups a service under the recommendation tag used by the results page (`social_management`, `website_build`, `brand_strategy`, etc.) |
+| `service_type` | Controls the presentation order and positioning (`strategic`, `project`, `quick_win`) |
+| `requires_strategy_call` | Drives whether the live results page emphasizes `Book Strategy Call` or allows `Start Now / Request Proposal` without forcing a call |
+
+Representative classified services currently used by the results page include:
+
+| service_tag | Example services |
+|---|---|
+| `social_management` | `social_starter`, `social_growth`, `social_premium`, `social_management` |
 | `content_creation` | `content_creation`, `video_reels` |
-| `website_build` | `website_rapid`, `website_growth`, `website_premium`, `landing_page` |
-| `conversion_optimization` | `website_growth`, `website_premium`, `landing_page` |
+| `website_build` | `website_rapid`, `website_growth`, `website_premium` |
+| `conversion_optimization` | `landing_page`, `website_growth`, `website_premium`, `analytics_advanced` |
 | `app_development` | `app_lite`, `app_growth` |
-| `automation_setup` | `ops_automation`, `ops_process_cleanup` |
+| `automation_setup` | `ops_automation`, `ops_admin_support`, `ops_process_cleanup` |
 | `paid_advertising` | `paid_ads_setup`, `paid_ads_management` |
 | `brand_strategy` | `brand_logo`, `brand_full` |
 
@@ -514,10 +532,10 @@ It uses this flow:
 
 Current behavior:
 
-- **Assessment backend** uses a separate pricing config (`get_pricing_config()`) for tier/package recommendations and investment totals.
-- **Results page UI** displays **individual rate-card service items** from `/api/rate-card/`.
+- **Assessment backend** still uses a separate pricing config (`get_pricing_config()`) for tier/package recommendations and investment totals.
+- **Results page UI** now displays **classified rate-card service items** grouped under the computed primary and secondary recommendation tags.
 - **Rate-card bundles / tiers** from `/api/rate-card/tiers` are **not currently rendered in the results page**.
-- Deduplication by category means multiple services under one category are collapsed to one chosen item.
+- The live UI no longer uses the old generic `Recommended Services` / `What You May Also Want to Improve` layout; it uses `Main Solution` and `Also Worth Improving Next` built from the classified service catalog.
 
 ### 5.5 Email-plan rate-card mapping is different
 
@@ -735,7 +753,8 @@ A lead is **not** created on assessment submit.
 
 Lead creation from this funnel currently happens when:
 
-- user clicks `Start Now` on the results page and frontend calls `POST /api/assessment/result/{result_id}/create-lead`
+- user clicks `Start Now` on a no-call / quick-win style result and frontend calls `POST /api/assessment/result/{result_id}/create-lead`
+- user schedules a strategy call through `POST /api/assessment/result/{result_id}/schedule-call` for a call-required result; the assessment wrapper creates/refreshes the lead before delegating to the strategy-call scheduler
 
 Other non-assessment lead sources that also exist:
 
@@ -752,8 +771,14 @@ Flow:
 5. backend checks `db.users` by email
 6. if user exists, returns `status = exists`
 7. otherwise checks `db.leads` by email
-8. if lead exists, updates only:
+8. if lead exists, refreshes key assessment-linked fields including:
    - `assessment_result_id`
+   - `service_tags`
+   - `additional_interests`
+   - `primary_intent`
+   - `primary_service_tag`
+   - `secondary_service_tags`
+   - `requires_strategy_call`
    - `recommended_tier`
    - `readiness_score`
    - `updated_at`
@@ -774,6 +799,10 @@ Lead document fields set by `create_lead_from_assessment()`:
 - `current_state`
 - `service_tags`
 - `additional_interests`
+- `primary_intent`
+- `primary_service_tag`
+- `secondary_service_tags`
+- `requires_strategy_call`
 - `recommended_tier`
 - `readiness_score`
 - `role = 'lead'`
@@ -794,8 +823,8 @@ Lead document fields set by `create_lead_from_assessment()`:
 | CTA | Creates lead? | Notes |
 |---|---|---|
 | `Get This Plan by Email` | No | Sends email only |
-| `Book Your Strategy Call` | No | Navigates to booking flow only |
-| `Start Now` | Yes | Calls `create-lead` endpoint first |
+| `Book Strategy Call` | Conditional yes | For call-required results, the schedule-call wrapper creates/refreshes a lead before scheduling |
+| `Start Now` | Yes | Used as the primary direct path on no-call / quick-win results and calls `create-lead` first |
 | `Request Custom Proposal` | No lead; creates `proposals` row | Proposal is separate intake flow |
 
 ### 8.5 Duplications / gaps in lead creation
@@ -807,7 +836,7 @@ Current duplicate protection:
 
 Current gap:
 
-- existing lead update path does **not** refresh all assessment-derived fields; it updates only `assessment_result_id`, `recommended_tier`, `readiness_score`, `updated_at`
+- existing lead update path refreshes more recommendation fields now, but it still does **not** fully overwrite the entire lead profile from the latest assessment
 
 ---
 
@@ -815,17 +844,28 @@ Current gap:
 
 ### 9.1 Actual system paths
 
-There are two different current paths from this funnel into a client account.
+There are now two distinct live paths depending on whether the primary recommendation requires a strategy call.
 
-#### Path A — self-registration after `Start Now`
+#### Path A — strategic / call-required path
 
-`Assessment` → `Lead` → `Register` → `User`
+`Assessment` → `Lead` → `Strategy Call` → `Approval / Invoice` → `Client`
 
-#### Path B — admin conversion from Leads
+#### Path B — quick-win / no-call direct path
 
-`Assessment` → `Lead` → `Admin convert` → `User`
+`Assessment` → `Lead` → `Start Now or Proposal` → `Client / Invoice`
 
-### 9.2 Path A: `Start Now` self-registration flow
+### 9.2 Path A: strategic / call-required flow
+
+1. results page emphasizes `Book Strategy Call`
+2. booking UI posts to `POST /api/assessment/result/{result_id}/schedule-call`
+3. the assessment wrapper creates/refreshes the lead first when `requires_strategy_call = true`
+4. wrapper delegates to `POST /api/strategy-calls/schedule`
+5. `strategy_calls` row is created
+6. linked assessment is updated with `strategy_call_scheduled = true`
+7. admin later sets outcome via `/api/strategy-calls/{call_id}/outcome`
+8. approved outcomes create invoice/payment flow and can continue into client delivery
+
+### 9.3 Path B: `Start Now` self-registration flow for no-call results
 
 1. results page calls `POST /api/assessment/result/{result_id}/create-lead`
 2. if no existing user, frontend navigates to `/register`
@@ -837,11 +877,11 @@ There are two different current paths from this funnel into a client account.
    - `tier`
    - `assessment_id`
    - `from_assessment = true`
-   - `requires_strategy_call = true`
+   - `requires_strategy_call = <value from assessment result>`
    - `lane`
 4. frontend registration submits `POST /api/auth/register`
 5. backend creates `users` row
-6. if `requires_strategy_call = true`, user tier is forced to `pending`
+6. if `requires_strategy_call = true`, user tier is forced to `pending`; otherwise the normal recommended tier can continue
 7. backend seeds onboarding data from the assessment when available
 8. backend updates matching lead by email with:
    - `converted = true`
@@ -851,21 +891,21 @@ There are two different current paths from this funnel into a client account.
 10. backend sends welcome email in background
 11. backend returns JWT + user object
 
-#### Flags/statuses created in Path A user record
+#### Flags/statuses created in Path C user record
 
 - `role = client`
-- `tier = pending` when strategy call required
+- `tier = pending` only when strategy call is still required
 - `assessment_id = <assessment id>`
 - `recommended_tier = <assessment recommended tier>`
-- `requires_strategy_call = true`
-- `strategy_call_completed = false`
-- `service_activation_approved = false`
+- `requires_strategy_call = <assessment value>`
+- `strategy_call_completed = false` when the direct path is used
+- `service_activation_approved = false` when strategy call is still required
 - `onboarding_status = 'converted'`
 - `onboarding_complete = false`
 - `subscription_status = 'pending'`
 - `organization_status = 'onboarding'`
 
-### 9.3 Path B: admin converts lead from Leads section
+### 9.4 Path C: admin converts lead from Leads section
 
 Endpoint:
 
@@ -900,7 +940,7 @@ Flow:
 - `strategy_call_completed = true`
 - `service_activation_approved = true`
 
-### 9.4 Manual vs automatic in lead → client conversion
+### 9.5 Manual vs automatic in lead → client conversion
 
 | Step | Manual or automatic |
 |---|---|
@@ -920,13 +960,13 @@ Flow:
 | CTA | Frontend action | Backend endpoint | Data used | Side effects |
 |---|---|---|---|---|
 | `Get This Plan by Email` | `handleEmailPlan()` | `POST /api/assessment/result/{result_id}/email-estimate` | current `resultId`, result email, service tags, rate card | Sends Resend email, writes `email_logs`, sets `emailSent=true` in UI |
-| `Book Your Strategy Call` | `handleBookCall()` | none directly from this page | `assessmentId`, full `result`, `flowType='strategy_call'` passed in router state | Navigates to `/book-call` |
-| `Start Now` | `handleStartNow()` | `POST /api/assessment/result/{result_id}/create-lead` then later `/api/auth/register` on register page | result email, name, phone, business name, recommended tier, lane, assessment id | May create lead, may redirect to login if user exists, otherwise redirects to register with `requires_strategy_call=true` |
+| `Book Strategy Call` | `handleBookCall()` | none directly from the results page; booking UI later calls `POST /api/assessment/result/{result_id}/schedule-call` | `assessmentId`, full `result`, `flowType='strategy_call'` passed in router state | Primary CTA for call-required results; assessment wrapper auto-creates/refreshes a lead before scheduling |
+| `Start Now` | `handleStartNow()` | `POST /api/assessment/result/{result_id}/create-lead` then later `/api/auth/register` on register page | result email, name, phone, business name, recommended tier, lane, assessment id, `requires_strategy_call` | Primary CTA for no-call / quick-win results; may create lead, may redirect to login if user exists, otherwise redirects to register with the assessment's `requires_strategy_call` value |
 | `Request Custom Proposal` | `RequestProposalButton` opens modal | `POST /api/proposals/request` | modal form data + optional attachments + optional assessment id | Creates `proposals` row, uploads files, sends client + admin emails, creates admin notification |
 
 ### 10.2 Start Now — full step-by-step
 
-1. user clicks `Start Now`
+1. user clicks `Start Now` on a no-call / quick-win result
 2. frontend sets `startingNow = true`
 3. frontend calls `POST /api/assessment/result/{resultId}/create-lead`
 4. backend returns one of:
@@ -942,10 +982,10 @@ Flow:
    - `tier = result.recommended_tier`
    - `assessment_id = resultId`
    - `from_assessment = true`
-   - `requires_strategy_call = true`
+   - `requires_strategy_call = result.requires_strategy_call`
    - `lane = result.lane`
 7. register page posts `/api/auth/register`
-8. backend creates user with `tier = pending` because `requires_strategy_call = true`
+8. backend creates user; `tier` is only forced to `pending` if `requires_strategy_call = true`
 
 ---
 
@@ -1031,12 +1071,11 @@ Homepage / start lane selection
    - `/api/rate-card/`
 → results page builds:
    - Current Situation
-   - What's Holding You Back
-   - What You Should Do Next
-   - Recommended Services
+   - Main Solution
+   - Also Worth Improving Next
    - Expected Outcomes
-   - What You May Also Want to Improve
-→ pricing shown on Recommended Services comes from `/api/rate-card/` service items
+   - Next Steps
+→ pricing shown in Main Solution / Secondary Suggestions comes from classified `/api/rate-card/` service items
 
 Then one of four CTA paths happens:
 
@@ -1047,7 +1086,8 @@ A) Email Plan
 
 B) Book Strategy Call
 → navigate to `/book-call` with assessment/result state
-→ booking UI later POSTs `/api/strategy-calls/schedule`
+→ booking UI later POSTs `/api/assessment/result/{id}/schedule-call`
+→ for call-required results, the wrapper creates/refreshes a lead first
 → `strategy_calls` row created
 → `assessment_results.strategy_call_scheduled = true`
 → confirmation email sent
@@ -1066,7 +1106,7 @@ C) Start Now
 → lead updated with converted flag + user id
 → onboarding seeded from assessment
 → welcome email + client notification sent
-→ user enters client dashboard with pending strategy-call flags
+→ user enters client dashboard with `requires_strategy_call` carried through from the assessment result
 
 D) Request Custom Proposal
 → POST `/api/proposals/request`

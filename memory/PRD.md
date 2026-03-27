@@ -50,6 +50,7 @@ Give SWAVE operators one system to:
 - **Assessment recommendations now resolve to one primary service, up to two secondary suggestions, and a selective strategy-call requirement**
 - **Assessment questionnaire copy and lane-focus UX refreshed without changing backend contracts, scoring, or submission structure**
 - **System flow documentation refreshed so questionnaire wording and timeline behavior match the live form again**
+- **System flow documentation also now reflects the live results-page language: Main Solution, Also Worth Improving Next, and selective CTA paths**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -97,6 +98,7 @@ Score bands:
 - Refined the assessment questionnaire wording across welcome, lane_focus, and growth phases to be more consultative while preserving field names, validation, scoring inputs, and downstream mappings
 - Moved the build-lane timeline question earlier in the UX (same `timeline` field) while keeping compatibility with existing validation and payloads
 - Updated `/app/memory/system_flow_documentation.md` to reflect the refreshed questionnaire wording, field-label mappings, build timeline behavior, and current questionnaire-related limitations
+- Completed a final documentation pass aligning the architecture doc with the live results-page / CTA wording and the updated end-to-end lead paths
 
 ## File References
 - `/app/backend/routes/leads.py`
