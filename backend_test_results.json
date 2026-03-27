@@ -1,0 +1,105 @@
+{
+  "summary": {
+    "passed": 9,
+    "total": 9,
+    "success_rate": "100.0%"
+  },
+  "test_results": [
+    {
+      "test": "Admin Login",
+      "success": true,
+      "details": "Admin authenticated successfully. User: admin@swave.com",
+      "timestamp": "2026-03-27T10:41:07.746108",
+      "response_data": {
+        "user_role": "admin",
+        "is_admin": true
+      }
+    },
+    {
+      "test": "Leads Stats",
+      "success": true,
+      "details": "All required fields present. Total leads: 49, Hot: 2, New (7d): 3",
+      "timestamp": "2026-03-27T10:41:08.310474",
+      "response_data": {
+        "new_7d": 3,
+        "hot": 2,
+        "unassigned": 48,
+        "conversion_rate": 0.0,
+        "total": 49,
+        "score_formula": "Budget (0-3) + Timeline (0-3) + Mindset (0-2) + Service Fit (0-2)"
+      }
+    },
+    {
+      "test": "Get All Leads",
+      "success": true,
+      "details": "Retrieved 49 leads with proper enrichment. Formula: Budget (0-3) + Timeline (0-3) + Mindset (0-2) + Service Fit (0-2)",
+      "timestamp": "2026-03-27T10:41:08.873270",
+      "response_data": {
+        "leads_count": 49,
+        "sample_lead_score": 0
+      }
+    },
+    {
+      "test": "Create Manual Lead",
+      "success": true,
+      "details": "Lead created successfully. ID: 1a088a41-6320-49d9-b191-f02c73a3e0da, Email: test.lead.10ef3c13@example.com",
+      "timestamp": "2026-03-27T10:41:09.436063",
+      "response_data": {
+        "lead_id": "1a088a41-6320-49d9-b191-f02c73a3e0da",
+        "email": "test.lead.10ef3c13@example.com"
+      }
+    },
+    {
+      "test": "Get Lead Detail",
+      "success": true,
+      "details": "Lead detail retrieved with enrichment. Score: 0, Formula: Budget (0-3) + Timeline (0-3) + Mindset (0-2) + Service Fit (0-2)",
+      "timestamp": "2026-03-27T10:41:10.001259",
+      "response_data": {
+        "lead_score": 0,
+        "breakdown": {
+          "budget": 0,
+          "timeline": 0,
+          "mindset": 0,
+          "services": 0
+        },
+        "formula": "Budget (0-3) + Timeline (0-3) + Mindset (0-2) + Service Fit (0-2)"
+      }
+    },
+    {
+      "test": "Update Lead",
+      "success": true,
+      "details": "Lead updated successfully. Status changed to 'contacted'",
+      "timestamp": "2026-03-27T10:41:10.563036",
+      "response_data": {
+        "lead_id": "1a088a41-6320-49d9-b191-f02c73a3e0da",
+        "new_status": "contacted"
+      }
+    },
+    {
+      "test": "Convert Lead",
+      "success": true,
+      "details": "Lead converted successfully. Client ID: d8565d63-7da1-4b2e-abaf-498b5b8495c0, Status: converted",
+      "timestamp": "2026-03-27T10:41:11.626629",
+      "response_data": {
+        "client_id": "d8565d63-7da1-4b2e-abaf-498b5b8495c0",
+        "conversion_status": "converted"
+      }
+    },
+    {
+      "test": "Auth Protection",
+      "success": true,
+      "details": "All leads endpoints properly protected with authentication",
+      "timestamp": "2026-03-27T10:41:12.358945",
+      "response_data": {
+        "tested_endpoints": 3
+      }
+    },
+    {
+      "test": "Cleanup",
+      "success": true,
+      "details": "Test lead 1a088a41-6320-49d9-b191-f02c73a3e0da deleted successfully",
+      "timestamp": "2026-03-27T10:41:12.920015"
+    }
+  ],
+  "timestamp": "2026-03-27T10:41:13.420303"
+}

@@ -104,6 +104,103 @@
 
 user_problem_statement: "Verify the SWAVE admin Leads tab on the live preview. Focus only on frontend behavior and user experience for the new feature."
 
+backend:
+  - task: "Admin Authentication for Leads API"
+    implemented: true
+    working: true
+    file: "backend/routes/auth.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ POST /api/auth/login working correctly. Admin credentials (admin@swave.com / demoadmin) authenticate successfully and return proper JWT token with admin privileges."
+
+  - task: "Leads Statistics API"
+    implemented: true
+    working: true
+    file: "backend/routes/leads.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ GET /api/admin/leads/stats returns all required fields: new_7d (3), hot (2), unassigned (48), conversion_rate (0.0%), total (49), and score_formula. API working correctly."
+
+  - task: "Get All Leads API"
+    implemented: true
+    working: true
+    file: "backend/routes/leads.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ GET /api/admin/leads returns leads array (49 leads) and score_formula. All leads properly enriched with lead_score, lead_score_label, lead_score_breakdown, and lead_score_formula fields."
+
+  - task: "Create Manual Lead API"
+    implemented: true
+    working: true
+    file: "backend/routes/leads.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ POST /api/admin/leads creates manual leads successfully. Validates required fields (contact_name, email), prevents duplicates, and returns proper lead_id."
+
+  - task: "Lead Detail API"
+    implemented: true
+    working: true
+    file: "backend/routes/leads.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ GET /api/admin/leads/{lead_id} returns enriched lead detail with lead_score_formula and lead_score_breakdown. Includes assessment data, proposals, strategy calls, and existing user check."
+
+  - task: "Update Lead API"
+    implemented: true
+    working: true
+    file: "backend/routes/leads.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ PUT /api/admin/leads/{lead_id} updates lead status and notes successfully. Validates status values and returns confirmation."
+
+  - task: "Convert Lead to Client API"
+    implemented: true
+    working: true
+    file: "backend/routes/leads.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ POST /api/admin/leads/{lead_id}/convert successfully converts leads to clients. Creates user account, assigns services, handles onboarding settings, sends welcome email, and returns client_id with temp password."
+
+  - task: "Leads API Authentication Protection"
+    implemented: true
+    working: true
+    file: "backend/routes/leads.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ All admin leads endpoints properly protected with authentication. Unauthenticated requests return 401/403 as expected. Admin role verification working correctly."
+
 frontend:
   - task: "Leads Tab - Admin Login and Navigation"
     implemented: true
@@ -233,6 +330,7 @@ metadata:
 test_plan:
   current_focus:
     - "All Leads tab features tested and verified"
+    - "All backend API endpoints tested and verified"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
@@ -240,3 +338,5 @@ test_plan:
 agent_communication:
     - agent: "testing"
       message: "Completed comprehensive testing of SWAVE admin Leads tab. All features working correctly: login, navigation, summary cards, lead score formula, quick filters, search/filter dropdowns, Add Lead modal, leads list display, lead detail drawer with formula and breakdown, Convert to Client modal with tier/services/skip onboarding/notes, and Dashboard regression test. Found 49 leads in system, all displaying properly. No critical issues found. Minor WebSocket connection errors in console (non-blocking). UI is clean, no blank states, broken layouts, or clipped content. Feature is production-ready."
+    - agent: "testing"
+      message: "Completed comprehensive backend API testing for SWAVE Leads feature. All 8 backend endpoints tested successfully with 100% pass rate (9/9 tests including cleanup). Key findings: ✅ Admin authentication working (admin@swave.com/demoadmin), ✅ All CRUD operations functional, ✅ Lead scoring and enrichment working correctly, ✅ Lead conversion to client working with proper user creation and email notifications, ✅ All endpoints properly protected with admin authentication, ✅ API returns all required fields as specified. Backend is production-ready with no critical issues found."

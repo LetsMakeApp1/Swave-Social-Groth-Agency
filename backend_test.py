@@ -1,390 +1,442 @@
 #!/usr/bin/env python3
+"""
+SWAVE Leads Backend API Testing
+Tests all admin leads endpoints with real API calls
+"""
 
 import requests
-import sys
 import json
-from datetime import datetime
 import uuid
+from datetime import datetime
+import time
 
-class SWAVEAPITester:
-    def __init__(self, base_url="https://lead-intake-1.preview.emergentagent.com/api"):
-        self.base_url = base_url
-        self.token = None
-        self.user_id = None
-        self.tests_run = 0
-        self.tests_passed = 0
-        self.failed_tests = []
+# Configuration
+BASE_URL = "https://lead-intake-1.preview.emergentagent.com/api"
+ADMIN_EMAIL = "admin@swave.com"
+ADMIN_PASSWORD = "demoadmin"
+
+class SWAVELeadsAPITester:
+    def __init__(self):
+        self.session = requests.Session()
+        self.admin_token = None
+        self.test_lead_id = None
         self.test_results = []
-
-    def log_test(self, name, success, details="", endpoint=""):
-        """Log test result"""
-        self.tests_run += 1
-        if success:
-            self.tests_passed += 1
-            print(f"✅ {name} - PASSED")
-        else:
-            print(f"❌ {name} - FAILED: {details}")
-            self.failed_tests.append({
-                "test": name,
-                "endpoint": endpoint,
-                "error": details
-            })
         
-        self.test_results.append({
-            "name": name,
+    def log_test(self, test_name, success, details="", response_data=None):
+        """Log test results"""
+        result = {
+            "test": test_name,
             "success": success,
             "details": details,
-            "endpoint": endpoint
-        })
-
-    def run_test(self, name, method, endpoint, expected_status, data=None, headers=None):
-        """Run a single API test"""
-        url = f"{self.base_url}/{endpoint}"
-        test_headers = {'Content-Type': 'application/json'}
+            "timestamp": datetime.now().isoformat()
+        }
+        if response_data:
+            result["response_data"] = response_data
+        self.test_results.append(result)
         
-        if self.token:
-            test_headers['Authorization'] = f'Bearer {self.token}'
+        status = "✅ PASS" if success else "❌ FAIL"
+        print(f"{status} {test_name}: {details}")
         
-        if headers:
-            test_headers.update(headers)
-
-        print(f"\n🔍 Testing {name}...")
-        print(f"   URL: {url}")
-        
+    def test_admin_login(self):
+        """Test 1: POST /api/auth/login for admin authentication"""
         try:
-            if method == 'GET':
-                response = requests.get(url, headers=test_headers, timeout=30)
-            elif method == 'POST':
-                response = requests.post(url, json=data, headers=test_headers, timeout=30)
-            elif method == 'PUT':
-                response = requests.put(url, json=data, headers=test_headers, timeout=30)
-            elif method == 'DELETE':
-                response = requests.delete(url, headers=test_headers, timeout=30)
-
-            success = response.status_code == expected_status
+            response = self.session.post(
+                f"{BASE_URL}/auth/login",
+                json={
+                    "email": ADMIN_EMAIL,
+                    "password": ADMIN_PASSWORD
+                },
+                headers={"Content-Type": "application/json"}
+            )
             
-            if success:
-                self.log_test(name, True, f"Status: {response.status_code}", endpoint)
-                try:
-                    return True, response.json()
-                except:
-                    return True, response.text
-            else:
-                error_msg = f"Expected {expected_status}, got {response.status_code}"
-                try:
-                    error_detail = response.json()
-                    error_msg += f" - {error_detail}"
-                except:
-                    error_msg += f" - {response.text[:200]}"
-                
-                self.log_test(name, False, error_msg, endpoint)
-                return False, {}
-
-        except requests.exceptions.Timeout:
-            self.log_test(name, False, "Request timeout (30s)", endpoint)
-            return False, {}
-        except Exception as e:
-            self.log_test(name, False, f"Request error: {str(e)}", endpoint)
-            return False, {}
-
-    def test_health_endpoints(self):
-        """Test basic health endpoints"""
-        print("\n" + "="*50)
-        print("TESTING HEALTH ENDPOINTS")
-        print("="*50)
-        
-        # Test root endpoint
-        self.run_test("API Root", "GET", "", 200)
-        
-        # Test health endpoint
-        self.run_test("Health Check", "GET", "health", 200)
-
-    def test_pricing_endpoints(self):
-        """Test pricing endpoints"""
-        print("\n" + "="*50)
-        print("TESTING PRICING ENDPOINTS")
-        print("="*50)
-        
-        success, tiers = self.run_test("Get Pricing Tiers", "GET", "pricing/tiers", 200)
-        
-        if success and tiers:
-            print(f"   Found tiers: {list(tiers.keys())}")
-            # Validate tier structure
-            for tier_name, tier_data in tiers.items():
-                required_fields = ['name', 'setup_cost', 'monthly_cost', 'features']
-                missing_fields = [field for field in required_fields if field not in tier_data]
-                if missing_fields:
-                    self.log_test(f"Tier {tier_name} Structure", False, f"Missing fields: {missing_fields}")
+            if response.status_code == 200:
+                data = response.json()
+                if "access_token" in data and data.get("user", {}).get("is_admin"):
+                    self.admin_token = data["access_token"]
+                    self.session.headers.update({"Authorization": f"Bearer {self.admin_token}"})
+                    self.log_test(
+                        "Admin Login", 
+                        True, 
+                        f"Admin authenticated successfully. User: {data.get('user', {}).get('email')}",
+                        {"user_role": data.get("user", {}).get("role"), "is_admin": data.get("user", {}).get("is_admin")}
+                    )
+                    return True
                 else:
-                    self.log_test(f"Tier {tier_name} Structure", True)
-
-    def test_quiz_flow(self):
-        """Test quiz submission and results"""
-        print("\n" + "="*50)
-        print("TESTING QUIZ FLOW")
-        print("="*50)
-        
-        # Test quiz submission
-        quiz_data = {
-            "business_type": "hair_beauty",
-            "online_presence": "moderate",
-            "booking_needs": "advanced",
-            "growth_goals": "aggressive_growth",
-            "budget_mindset": "investment",
-            "email": f"test_{uuid.uuid4().hex[:8]}@example.com",
-            "business_name": "Test Beauty Salon",
-            "phone": "+1234567890"
-        }
-        
-        success, result = self.run_test("Submit Quiz", "POST", "quiz/submit", 200, quiz_data)
-        
-        if success and result:
-            result_id = result.get('id')
-            print(f"   Quiz result ID: {result_id}")
-            print(f"   Recommended tier: {result.get('tier')}")
+                    self.log_test("Admin Login", False, "Login successful but user is not admin")
+                    return False
+            else:
+                self.log_test("Admin Login", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Admin Login", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_leads_stats(self):
+        """Test 2: GET /api/admin/leads/stats"""
+        try:
+            response = self.session.get(f"{BASE_URL}/admin/leads/stats")
             
-            # Test getting quiz result
-            if result_id:
-                self.run_test("Get Quiz Result", "GET", f"quiz/result/{result_id}", 200)
-                return result_id
-        
-        return None
-
-    def test_auth_flow(self):
-        """Test user registration and login"""
-        print("\n" + "="*50)
-        print("TESTING AUTHENTICATION FLOW")
-        print("="*50)
-        
-        # Generate unique test user
-        test_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
-        test_password = "TestPass123!"
-        test_business = "Test Business Inc"
-        
-        # Test user registration
-        register_data = {
-            "email": test_email,
-            "password": test_password,
-            "business_name": test_business,
-            "phone": "+1234567890"
-        }
-        
-        success, register_result = self.run_test("User Registration", "POST", "auth/register", 200, register_data)
-        
-        if success and register_result:
-            self.token = register_result.get('access_token')
-            self.user_id = register_result.get('user', {}).get('id')
-            print(f"   Registered user ID: {self.user_id}")
+            if response.status_code == 200:
+                data = response.json()
+                required_fields = ["new_7d", "hot", "unassigned", "conversion_rate", "total", "score_formula"]
+                
+                missing_fields = [field for field in required_fields if field not in data]
+                if not missing_fields:
+                    self.log_test(
+                        "Leads Stats", 
+                        True, 
+                        f"All required fields present. Total leads: {data.get('total')}, Hot: {data.get('hot')}, New (7d): {data.get('new_7d')}",
+                        data
+                    )
+                    return True
+                else:
+                    self.log_test("Leads Stats", False, f"Missing fields: {missing_fields}")
+                    return False
+            else:
+                self.log_test("Leads Stats", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Leads Stats", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_get_all_leads(self):
+        """Test 3: GET /api/admin/leads"""
+        try:
+            response = self.session.get(f"{BASE_URL}/admin/leads")
             
-            # Test getting current user
-            self.run_test("Get Current User", "GET", "auth/me", 200)
+            if response.status_code == 200:
+                data = response.json()
+                if "leads" in data and "score_formula" in data:
+                    leads_count = len(data["leads"])
+                    formula = data["score_formula"]
+                    
+                    # Check if leads have required enrichment fields
+                    if leads_count > 0:
+                        sample_lead = data["leads"][0]
+                        required_fields = ["id", "email", "lead_score", "lead_score_label", "lead_score_breakdown", "lead_score_formula"]
+                        missing_fields = [field for field in required_fields if field not in sample_lead]
+                        
+                        if not missing_fields:
+                            self.log_test(
+                                "Get All Leads", 
+                                True, 
+                                f"Retrieved {leads_count} leads with proper enrichment. Formula: {formula}",
+                                {"leads_count": leads_count, "sample_lead_score": sample_lead.get("lead_score")}
+                            )
+                        else:
+                            self.log_test("Get All Leads", False, f"Leads missing enrichment fields: {missing_fields}")
+                            return False
+                    else:
+                        self.log_test("Get All Leads", True, "No leads found but API working correctly")
+                    
+                    return True
+                else:
+                    self.log_test("Get All Leads", False, "Response missing 'leads' or 'score_formula' field")
+                    return False
+            else:
+                self.log_test("Get All Leads", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Get All Leads", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_create_manual_lead(self):
+        """Test 4: POST /api/admin/leads - Create manual lead"""
+        try:
+            # Generate unique test data
+            test_email = f"test.lead.{uuid.uuid4().hex[:8]}@example.com"
+            test_name = f"Test Lead {uuid.uuid4().hex[:6]}"
+            test_business = f"Test Business {uuid.uuid4().hex[:6]}"
             
-            # Clear token for login test
-            old_token = self.token
-            self.token = None
-            
-            # Test user login
-            login_data = {
+            lead_data = {
+                "contact_name": test_name,
                 "email": test_email,
-                "password": test_password
+                "business_name": test_business,
+                "phone": "+1234567890",
+                "source": "manual",
+                "notes": "Test lead created by automated testing"
             }
             
-            success, login_result = self.run_test("User Login", "POST", "auth/login", 200, login_data)
+            response = self.session.post(
+                f"{BASE_URL}/admin/leads",
+                json=lead_data,
+                headers={"Content-Type": "application/json"}
+            )
             
-            if success and login_result:
-                self.token = login_result.get('access_token')
-                print(f"   Login successful, token received")
+            if response.status_code == 200:
+                data = response.json()
+                if data.get("status") == "created" and "lead_id" in data:
+                    self.test_lead_id = data["lead_id"]
+                    self.log_test(
+                        "Create Manual Lead", 
+                        True, 
+                        f"Lead created successfully. ID: {self.test_lead_id}, Email: {test_email}",
+                        {"lead_id": self.test_lead_id, "email": test_email}
+                    )
+                    return True
+                else:
+                    self.log_test("Create Manual Lead", False, f"Unexpected response format: {data}")
+                    return False
+            else:
+                self.log_test("Create Manual Lead", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Create Manual Lead", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_get_lead_detail(self):
+        """Test 5: GET /api/admin/leads/{lead_id} - Get enriched lead detail"""
+        if not self.test_lead_id:
+            self.log_test("Get Lead Detail", False, "No test lead ID available (create lead test failed)")
+            return False
+            
+        try:
+            response = self.session.get(f"{BASE_URL}/admin/leads/{self.test_lead_id}")
+            
+            if response.status_code == 200:
+                data = response.json()
+                required_fields = ["id", "email", "lead_score", "lead_score_formula", "lead_score_breakdown"]
+                
+                missing_fields = [field for field in required_fields if field not in data]
+                if not missing_fields:
+                    breakdown = data.get("lead_score_breakdown", {})
+                    formula = data.get("lead_score_formula", "")
+                    score = data.get("lead_score", 0)
+                    
+                    self.log_test(
+                        "Get Lead Detail", 
+                        True, 
+                        f"Lead detail retrieved with enrichment. Score: {score}, Formula: {formula}",
+                        {"lead_score": score, "breakdown": breakdown, "formula": formula}
+                    )
+                    return True
+                else:
+                    self.log_test("Get Lead Detail", False, f"Missing enrichment fields: {missing_fields}")
+                    return False
+            else:
+                self.log_test("Get Lead Detail", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Get Lead Detail", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_update_lead(self):
+        """Test 6: PUT /api/admin/leads/{lead_id} - Update lead status/notes"""
+        if not self.test_lead_id:
+            self.log_test("Update Lead", False, "No test lead ID available (create lead test failed)")
+            return False
+            
+        try:
+            update_data = {
+                "status": "contacted",
+                "notes": "Updated by automated testing - lead contacted"
+            }
+            
+            response = self.session.put(
+                f"{BASE_URL}/admin/leads/{self.test_lead_id}",
+                json=update_data,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data.get("status") == "updated" and data.get("lead_id") == self.test_lead_id:
+                    self.log_test(
+                        "Update Lead", 
+                        True, 
+                        f"Lead updated successfully. Status changed to 'contacted'",
+                        {"lead_id": self.test_lead_id, "new_status": "contacted"}
+                    )
+                    return True
+                else:
+                    self.log_test("Update Lead", False, f"Unexpected response format: {data}")
+                    return False
+            else:
+                self.log_test("Update Lead", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Update Lead", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_convert_lead(self):
+        """Test 7: POST /api/admin/leads/{lead_id}/convert - Convert lead to client"""
+        if not self.test_lead_id:
+            self.log_test("Convert Lead", False, "No test lead ID available (create lead test failed)")
+            return False
+            
+        try:
+            convert_data = {
+                "tier": "starter",
+                "assigned_services": ["social_media_management", "content_creation"],
+                "skip_onboarding": True,
+                "notes": "Test conversion by automated testing"
+            }
+            
+            response = self.session.post(
+                f"{BASE_URL}/admin/leads/{self.test_lead_id}/convert",
+                json=convert_data,
+                headers={"Content-Type": "application/json"}
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data.get("status") in ["converted", "already_client"] and "client_id" in data:
+                    client_id = data.get("client_id")
+                    temp_password = data.get("temp_password", "N/A")
+                    
+                    self.log_test(
+                        "Convert Lead", 
+                        True, 
+                        f"Lead converted successfully. Client ID: {client_id}, Status: {data.get('status')}",
+                        {"client_id": client_id, "conversion_status": data.get("status")}
+                    )
+                    return True
+                else:
+                    self.log_test("Convert Lead", False, f"Unexpected response format: {data}")
+                    return False
+            else:
+                self.log_test("Convert Lead", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Convert Lead", False, f"Exception: {str(e)}")
+            return False
+    
+    def test_auth_protection(self):
+        """Test 8: Verify auth protection on leads endpoints"""
+        try:
+            # Test without auth token
+            unauth_session = requests.Session()
+            
+            endpoints_to_test = [
+                "/admin/leads/stats",
+                "/admin/leads",
+                f"/admin/leads/{self.test_lead_id or 'test-id'}"
+            ]
+            
+            auth_protected = True
+            failed_endpoints = []
+            
+            for endpoint in endpoints_to_test:
+                response = unauth_session.get(f"{BASE_URL}{endpoint}")
+                if response.status_code != 401 and response.status_code != 403:
+                    auth_protected = False
+                    failed_endpoints.append(f"{endpoint} (returned {response.status_code})")
+            
+            if auth_protected:
+                self.log_test(
+                    "Auth Protection", 
+                    True, 
+                    "All leads endpoints properly protected with authentication",
+                    {"tested_endpoints": len(endpoints_to_test)}
+                )
                 return True
             else:
-                self.token = old_token  # Restore token if login failed
-        
-        return False
-
-    def test_leads_and_bookings(self, quiz_result_id=None):
-        """Test leads and bookings endpoints"""
-        print("\n" + "="*50)
-        print("TESTING LEADS AND BOOKINGS")
-        print("="*50)
-        
-        # Test creating a lead
-        lead_data = {
-            "email": f"lead_{uuid.uuid4().hex[:8]}@example.com",
-            "business_name": "Lead Business",
-            "phone": "+1987654321",
-            "source": "strategy_call",
-            "quiz_result_id": quiz_result_id,
-            "tier": "growth",
-            "notes": "Test lead from API testing"
-        }
-        
-        success, lead_result = self.run_test("Create Lead", "POST", "leads", 200, lead_data)
-        
-        lead_id = None
-        if success and lead_result:
-            lead_id = lead_result.get('id')
-            print(f"   Created lead ID: {lead_id}")
-        
-        # Test getting leads (requires auth)
-        if self.token:
-            self.run_test("Get Leads", "GET", "leads", 200)
-        
-        # Test creating a booking
-        if lead_id:
-            booking_data = {
-                "lead_id": lead_id,
-                "date": "2024-12-25",
-                "time_slot": "10:00 AM",
-                "notes": "Test booking"
-            }
-            
-            success, booking_result = self.run_test("Create Booking", "POST", "bookings", 200, booking_data)
-            
-            if success and booking_result:
-                print(f"   Created booking ID: {booking_result.get('id')}")
-        
-        # Test getting bookings (requires auth)
-        if self.token:
-            self.run_test("Get Bookings", "GET", "bookings", 200)
-
-    def test_payment_flow(self):
-        """Test payment endpoints"""
-        print("\n" + "="*50)
-        print("TESTING PAYMENT FLOW")
-        print("="*50)
-        
-        # Test creating checkout session
-        payment_data = {
-            "tier": "growth",
-            "origin_url": "https://lead-intake-1.preview.emergentagent.com"
-        }
-        
-        success, checkout_result = self.run_test("Create Checkout Session", "POST", "payments/checkout", 200, payment_data)
-        
-        if success and checkout_result:
-            session_id = checkout_result.get('session_id')
-            checkout_url = checkout_result.get('url')
-            print(f"   Checkout session ID: {session_id}")
-            print(f"   Checkout URL: {checkout_url}")
-            
-            # Test getting payment status
-            if session_id:
-                self.run_test("Get Payment Status", "GET", f"payments/status/{session_id}", 200)
-
-    def test_dashboard_endpoints(self):
-        """Test dashboard endpoints (requires auth)"""
-        print("\n" + "="*50)
-        print("TESTING DASHBOARD ENDPOINTS")
-        print("="*50)
-        
-        if not self.token:
-            print("⚠️  Skipping dashboard tests - no authentication token")
-            return
-        
-        self.run_test("Get Dashboard Stats", "GET", "dashboard/stats", 200)
-
-    def test_error_cases(self):
-        """Test error handling"""
-        print("\n" + "="*50)
-        print("TESTING ERROR CASES")
-        print("="*50)
-        
-        # Test invalid quiz result ID
-        self.run_test("Invalid Quiz Result", "GET", "quiz/result/invalid-id", 404)
-        
-        # Test unauthorized access
-        old_token = self.token
-        self.token = None
-        self.run_test("Unauthorized Dashboard Access", "GET", "dashboard/stats", 401)
-        self.token = old_token
-        
-        # Test invalid login
-        invalid_login = {
-            "email": "nonexistent@example.com",
-            "password": "wrongpassword"
-        }
-        self.run_test("Invalid Login", "POST", "auth/login", 401, invalid_login)
-        
-        # Test duplicate registration
-        if hasattr(self, 'test_email'):
-            duplicate_register = {
-                "email": self.test_email,
-                "password": "TestPass123!",
-                "business_name": "Duplicate Business"
-            }
-            self.run_test("Duplicate Registration", "POST", "auth/register", 400, duplicate_register)
-
-    def run_all_tests(self):
-        """Run all API tests"""
-        print("🚀 Starting SWAVE API Testing")
-        print(f"Base URL: {self.base_url}")
-        print("="*70)
-        
-        try:
-            # Test basic endpoints
-            self.test_health_endpoints()
-            self.test_pricing_endpoints()
-            
-            # Test quiz flow
-            quiz_result_id = self.test_quiz_flow()
-            
-            # Test authentication
-            auth_success = self.test_auth_flow()
-            
-            # Test leads and bookings
-            self.test_leads_and_bookings(quiz_result_id)
-            
-            # Test payments
-            self.test_payment_flow()
-            
-            # Test dashboard (requires auth)
-            if auth_success:
-                self.test_dashboard_endpoints()
-            
-            # Test error cases
-            self.test_error_cases()
-            
-        except KeyboardInterrupt:
-            print("\n⚠️  Testing interrupted by user")
+                self.log_test("Auth Protection", False, f"Unprotected endpoints: {failed_endpoints}")
+                return False
+                
         except Exception as e:
-            print(f"\n💥 Unexpected error during testing: {e}")
+            self.log_test("Auth Protection", False, f"Exception: {str(e)}")
+            return False
+    
+    def cleanup_test_data(self):
+        """Test 9: Clean up test data if possible"""
+        if not self.test_lead_id:
+            self.log_test("Cleanup", True, "No test data to clean up")
+            return True
+            
+        try:
+            # Try to delete the test lead
+            response = self.session.delete(f"{BASE_URL}/admin/leads/{self.test_lead_id}")
+            
+            if response.status_code == 200:
+                self.log_test(
+                    "Cleanup", 
+                    True, 
+                    f"Test lead {self.test_lead_id} deleted successfully"
+                )
+                return True
+            elif response.status_code == 404:
+                self.log_test(
+                    "Cleanup", 
+                    True, 
+                    f"Test lead {self.test_lead_id} not found (may have been converted)"
+                )
+                return True
+            else:
+                self.log_test("Cleanup", False, f"Failed to delete test lead: HTTP {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Cleanup", False, f"Exception during cleanup: {str(e)}")
+            return False
+    
+    def run_all_tests(self):
+        """Run all backend API tests"""
+        print("🚀 Starting SWAVE Leads Backend API Tests")
+        print("=" * 60)
         
-        # Print final results
-        self.print_summary()
+        # Test sequence
+        tests = [
+            self.test_admin_login,
+            self.test_leads_stats,
+            self.test_get_all_leads,
+            self.test_create_manual_lead,
+            self.test_get_lead_detail,
+            self.test_update_lead,
+            self.test_convert_lead,
+            self.test_auth_protection,
+            self.cleanup_test_data
+        ]
         
-        return self.tests_passed == self.tests_run
-
-    def print_summary(self):
-        """Print test summary"""
-        print("\n" + "="*70)
-        print("📊 TEST SUMMARY")
-        print("="*70)
+        passed = 0
+        total = len(tests)
         
-        success_rate = (self.tests_passed / self.tests_run * 100) if self.tests_run > 0 else 0
+        for test in tests:
+            try:
+                if test():
+                    passed += 1
+                time.sleep(0.5)  # Small delay between tests
+            except Exception as e:
+                print(f"❌ CRITICAL ERROR in {test.__name__}: {str(e)}")
         
-        print(f"Total Tests: {self.tests_run}")
-        print(f"Passed: {self.tests_passed}")
-        print(f"Failed: {len(self.failed_tests)}")
-        print(f"Success Rate: {success_rate:.1f}%")
+        print("\n" + "=" * 60)
+        print(f"📊 Test Results: {passed}/{total} tests passed")
         
-        if self.failed_tests:
-            print("\n❌ FAILED TESTS:")
-            for i, test in enumerate(self.failed_tests, 1):
-                print(f"{i}. {test['test']}")
-                print(f"   Endpoint: {test['endpoint']}")
-                print(f"   Error: {test['error']}")
+        if passed == total:
+            print("🎉 All tests passed! Backend API is working correctly.")
+        else:
+            print(f"⚠️  {total - passed} test(s) failed. See details above.")
         
-        print("\n" + "="*70)
+        return passed, total, self.test_results
 
 def main():
     """Main test execution"""
-    tester = SWAVEAPITester()
+    tester = SWAVELeadsAPITester()
+    passed, total, results = tester.run_all_tests()
     
-    try:
-        success = tester.run_all_tests()
-        return 0 if success else 1
-    except Exception as e:
-        print(f"Fatal error: {e}")
-        return 1
+    # Save detailed results
+    with open('/app/backend_test_results.json', 'w') as f:
+        json.dump({
+            "summary": {
+                "passed": passed,
+                "total": total,
+                "success_rate": f"{(passed/total)*100:.1f}%"
+            },
+            "test_results": results,
+            "timestamp": datetime.now().isoformat()
+        }, f, indent=2)
+    
+    print(f"\n📄 Detailed results saved to: /app/backend_test_results.json")
+    
+    return passed == total
 
 if __name__ == "__main__":
-    sys.exit(main())
+    success = main()
+    exit(0 if success else 1)
