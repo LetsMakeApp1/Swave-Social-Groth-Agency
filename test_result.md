@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Verify the SWAVE admin Leads tab on the live preview. Focus only on frontend behavior and user experience for the new feature."
+user_problem_statement: "Final frontend verification for the upgraded SWAVE client shell. Validate the live client dashboard UX after the premium shell refresh."
 
 backend:
   - task: "Admin Authentication for Leads API"
@@ -397,16 +397,13 @@ frontend:
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 1
+  test_sequence: 2
 
 test_plan:
   current_focus:
-    - "All Leads tab features tested and verified"
-    - "All backend API endpoints tested and verified"
-    - "Upgraded pipeline UI tested and verified"
-    - "Upgraded pipeline backend behavior tested and verified"
+    - "Client shell UI verification complete - all requirements passed"
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
@@ -418,6 +415,8 @@ agent_communication:
       message: "Completed verification of upgraded SWAVE admin Leads pipeline UI. All requested features tested and working: ✅ Horizontal pipeline strip visible with proper layout, ✅ All 6 stages present (New, Contacted, Qualified, Proposal Sent, Converted, Lost) with correct counts and styling, ✅ Stage card filtering working with visual feedback, ✅ Lost flow opens reason-selection modal with all 3 reasons clearly visible (No budget, Not ready, Ghosted), ✅ Lead detail drawer shows score formula, breakdown, status history section, and automation guidance, ✅ No layout breakage or clipped pipeline cards (291x98px dimensions), ✅ No critical runtime issues (only non-blocking WebSocket errors). Pipeline UI is production-ready and working as specified."
     - agent: "testing"
       message: "Completed verification of upgraded SWAVE Leads backend pipeline behavior. All 9 requested pipeline rules tested and working perfectly (100% pass rate): ✅ GET /api/admin/leads/stats includes stage_counts for all 6 stages, ✅ PUT /api/admin/leads/{lead_id} with notes auto-moves new/contacted leads to qualified, ✅ PUT /api/admin/leads/{lead_id} rejects lost without lost_reason, ✅ PUT /api/admin/leads/{lead_id} accepts lost with valid reasons (no_budget, not_ready, ghosted), ✅ Lost reason is cleared when a lost lead moves to another status, ✅ Status history is recorded on transitions, ✅ Creating an invoice auto-moves a related open lead to proposal_sent when a matching email/client exists, ✅ Converted leads are not auto-moved by invoice automation, ✅ Test data cleanup successful. All professional pipeline automation rules are working correctly. Backend pipeline behavior is production-ready."
+    - agent: "testing"
+      message: "Completed final verification of upgraded SWAVE client shell UI. ALL 5 REQUIREMENTS PASSED: ✅ Sidebar stays inside viewport (x=0, y=0, width=256px, fixed positioning), ✅ All action buttons visible (Sign Out, Account Setup, Upgrade Plan, Profile Settings), ✅ No horizontal overflow detected in main content or body, ✅ Growth Tips and Best Times to Post sections successfully removed, ✅ All 6 core sections present and working (Growth Hub Title, Value Delivered, Achievements, Growth Streak, Services, Custom Proposals). Sidebar remains visible after scrolling. No critical console errors. The client shell UI is working correctly and production-ready!"
 
   - task: "Client Dashboard - Login Flow and Crash Fix"
     implemented: true
@@ -445,5 +444,69 @@ agent_communication:
 
     - agent: "testing"
       message: "Completed verification of client login flow and dashboard crash fix. ✅ Client login working correctly (tested with dashboardtest@example.com), ✅ Dashboard loads successfully at /app/dashboard without crash, ✅ No error boundary or runtime crash detected, ✅ Dashboard shell components all visible (sidebar with SWAVE logo and 6 nav items, header with theme toggle and controls, main content area with dashboard widgets), ✅ No onboardingStatus ReferenceError in console, ✅ Navigation between tabs working without crashes. The fix in ClientDashboard.jsx (line 51: initializing onboardingStatus state with default value) is working correctly. Only non-critical WebSocket warnings in console (non-blocking). Dashboard is production-ready."
+
+  - task: "Client Shell UI - Sidebar Viewport Positioning"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/ClientDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Sidebar positioning verified. Sidebar is positioned at x=0, y=0 with width=256px and height=1080px, staying completely within viewport. Has fixed positioning class and computed style confirms position: fixed. Sidebar remains visible after scrolling. No viewport overflow issues detected."
+
+  - task: "Client Shell UI - Action Buttons Visibility"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/ClientDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ All action buttons verified visible: Sign Out (data-testid='client-logout-btn'), Account Setup (data-testid='account-setup-btn'), Upgrade Plan (data-testid='upgrade-plan-btn'), Profile Settings (data-testid='profile-settings-btn'). All buttons are properly rendered and accessible in the sidebar footer."
+
+  - task: "Client Shell UI - No Horizontal Overflow"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/ClientDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ No horizontal overflow detected. Verified main content, body, and html elements - all have scrollWidth <= clientWidth. Viewport width: 1920px. No elements extending beyond viewport boundaries. Layout is properly contained."
+
+  - task: "Growth Hub - Removed Legacy Sections"
+    implemented: true
+    working: true
+    file: "frontend/src/components/client/GrowthHub.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Legacy sections successfully removed. Verified 'Growth Tips' section not found (0 instances). Verified 'Best Times to Post' section not found (0 instances). Code review confirms these sections are not present in GrowthHub.jsx component."
+
+  - task: "Growth Hub - Core Sections Present"
+    implemented: true
+    working: true
+    file: "frontend/src/components/client/GrowthHub.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ All 6 core sections verified present and working: Growth Hub Title ('Your Growth Journey'), Value Delivered This Month (showing EC$0 with stats breakdown), Achievements (0/12 unlocked with progress tracking), Growth Streak (1 Day Streak with flame icon), Your Services (showing Social Media Management, Video Content, Carousel Posts, Website Development), Custom Proposals (with Request Custom Proposal button). Layout is compact and complete."
+
+    - agent: "testing"
+      message: "Completed final verification of upgraded SWAVE client shell UI. ALL 5 REQUIREMENTS PASSED: ✅ Sidebar stays inside viewport (x=0, y=0, width=256px, fixed positioning), ✅ All action buttons visible (Sign Out, Account Setup, Upgrade Plan, Profile Settings), ✅ No horizontal overflow detected in main content or body, ✅ Growth Tips and Best Times to Post sections successfully removed, ✅ All 6 core sections present and working (Growth Hub Title, Value Delivered, Achievements, Growth Streak, Services, Custom Proposals). Sidebar remains visible after scrolling. No critical console errors. The client shell UI is working correctly and production-ready!"
+
     - agent: "testing"
       message: "Completed backend auth verification for dashboard crash fix investigation. ✅ POST /api/auth/login working perfectly - returns valid JWT token for admin@swave.com with proper user data and admin privileges, ✅ GET /api/auth/me working correctly with token authentication - returns user details (email: admin@swave.com, ID: a6078d15-ded4-426c-8269-ed227f05d21f, admin: true), ✅ Security check passed - unauthenticated requests properly rejected with HTTP 401. All 3 auth tests passed with 100% success rate. CONCLUSION: Backend auth is functioning correctly and is NOT the source of the reported dashboard crash issue. The crash was frontend-related and has been resolved."
