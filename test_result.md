@@ -469,11 +469,11 @@ frontend:
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 3
+  test_sequence: 4
 
 test_plan:
   current_focus:
-    - "SWAVE assessment questionnaire UX testing complete - all three lanes verified"
+    - "SWAVE service-classification rule update verified - build-lane brand-strategy now requires call, social-lane unaffected"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -604,6 +604,8 @@ agent_communication:
     - agent: "testing"
       message: "Completed comprehensive SWAVE Assessment Alignment Pass backend verification. ALL 4 MAJOR REQUIREMENTS VERIFIED WITH 100% SUCCESS RATE (14/14 tests): ✅ Rate card classification - all services expose required fields (service_tag, service_type, requires_strategy_call) with 4/4 representative service tags found and correctly mapped, ✅ Strategic assessment result path - assessment a7270f57-7fa5-4dce-8067-7e9fe2d28a6c fully functional with all required fields and working strategy call scheduling, ✅ Quick-win assessment result path - assessment 4da06f59-e26f-4520-afdd-43bdde9519ba working correctly with requires_strategy_call=false and functional lead creation, ✅ Lead admin API visibility - both list and detail endpoints show new assessment fields for all 50 leads. Test leads call-required@example.com and quick-win@example.com verified successfully. The controlled alignment pass is working perfectly: primary solution first, up to two secondary suggestions, selective call requirement, strategic results create lead + strategy call path, quick-win results can skip the call. No regressions detected. Backend is production-ready."
     - agent: "testing"
+      message: "Completed SWAVE service-classification rule update verification. ALL REQUIREMENTS PASSED (2/2 tests): ✅ Build-lane brand-strategy result (c1fbb75d-9099-4127-949d-734eae727512) now requires strategy call - primary service tag shows 'Brand Strategy', call badge shows 'Strategy call required', 'Book Strategy Call' is primary CTA with Primary badge, 'Start Now' NOT present, header CTA shows 'Book Strategy Call'. ✅ Social-lane brand-strategy result (71ca7597-4753-4748-967e-f0a007dd186e) remains unaffected - primary service tag shows 'Brand Strategy', call badge shows 'Can start without a call', 'Start Now' is primary CTA with Primary badge and green styling, 'Book Strategy Call' NOT in main CTAs, header CTA shows 'Start Now', optional book call link present. The new classification rule (line 235: if (result?.lane === 'build' && result?.primary_service_tag === 'brand_strategy') return true;) is working correctly. Build-lane brand-strategy now forces the strategy-call path while social-lane brand-strategy continues to allow the no-call direct path. No regressions in results page CTA rendering. Feature is production-ready."
+    - agent: "testing"
       message: "Completed SWAVE assessment questionnaire UX testing for updated copy/structure. ALL 3 LANES TESTED SUCCESSFULLY: ✅ Social lane - verified heading 'Your Social Media Presence', all 5 updated questions present with correct wording (platforms, posting frequency, biggest struggle, content strategy, content types), successfully submitted and reached results page with Main Solution section, ✅ Build lane - verified heading 'Your Website / App', timeline question 'How soon do you want this completed?' correctly appears in build lane_focus section, successfully submitted and reached results page with Main Solution section, ✅ Operations lane - verified heading 'Your Systems & Workflow', all 5 updated questions present with correct wording (managing manually, tools using, losing time, automation status, success definition), successfully submitted and reached results page with Main Solution section. All three lanes complete the full flow from /start → lane selection → /assessment → questionnaire completion → results page. No broken selectors, no submission blockers, no results page rendering issues. Updated questionnaire wording is visible and working as expected across all lanes."
     - agent: "testing"
       message: "Completed SWAVE Assessment Questionnaire Backend Verification after UX/copy updates. ALL 3 LANES VERIFIED WITH 100% SUCCESS RATE: ✅ Social lane - submitted valid payload with existing field names (social_platforms, posting_frequency, social_struggle, content_strategy_status, content_types), received proper response with primary_service_tag='social_management', secondary_service_tags=['content_creation', 'conversion_optimization'], requires_strategy_call=True, ✅ Build lane - submitted valid payload with existing field names (build_situation, build_goal, branding_readiness, build_features, timeline), received proper response with primary_service_tag='brand_strategy', requires_strategy_call=False, ✅ Operations lane - submitted valid payload with existing field names (ops_manual_tasks, ops_tools, ops_time_drain, ops_automation_status, ops_desired_outcome), received proper response with primary_service_tag='automation_setup', requires_strategy_call=True. CONCLUSION: ✓ Backend scoring logic, field names, and payload contracts are unchanged, ✓ All lanes produce valid results with required service tag fields, ✓ Result page endpoints are accessible, ✓ No regressions detected from UX/copy updates. Backend behavior remains consistent after copy changes."
@@ -667,3 +669,27 @@ agent_communication:
         - working: true
           agent: "testing"
           comment: "✅ Operations lane assessment questionnaire UX verified successfully. Lane selection at /start works correctly. Updated lane_focus heading 'Your Systems & Workflow' displays correctly. All 5 updated operations questions verified with correct wording: Q1 'What are you currently managing manually? *', Q2 'What tools are you currently using?', Q3 'Where are you losing the most time? *', Q4 'Do you currently have any automation set up?', Q5 'What would success look like for you?'. Full flow tested: /start → select operations lane → /assessment → complete all phases (welcome, business, lane_focus, growth, contact) → submit successfully → results page renders with Main Solution section. No broken selectors, no validation blockers, no submission issues. Updated questionnaire copy is visible and working as expected."
+
+  - task: "SWAVE Service Classification Rule - Build-lane Brand-Strategy CTA"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Build-lane brand-strategy service classification rule verified successfully. Assessment result c1fbb75d-9099-4127-949d-734eae727512 tested. All requirements met: ✅ Primary service tag badge displays 'Brand Strategy', ✅ Call requirement badge shows 'Strategy call required', ✅ CTA treatment correct - 'Book Strategy Call' is the primary CTA with 'Primary' badge and primary styling (border-2 border-swave-cta), ✅ 'Start Now' button NOT present (correct - build-lane brand-strategy now requires call), ✅ Header CTA shows 'Book Strategy Call', ✅ No optional book call link present (correct when call is required). The new rule (line 235 in AssessmentResultsPage.jsx: if (result?.lane === 'build' && result?.primary_service_tag === 'brand_strategy') return true;) is working correctly. Build-lane brand-strategy now forces the strategy-call path as intended."
+
+  - task: "SWAVE Service Classification Rule - Social-lane Brand-Strategy CTA"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Social-lane brand-strategy service classification rule verified successfully - remains unaffected by the build-lane rule update. Assessment result 71ca7597-4753-4748-967e-f0a007dd186e tested. All requirements met: ✅ Primary service tag badge displays 'Brand Strategy', ✅ Call requirement badge shows 'Can start without a call', ✅ CTA treatment correct - 'Start Now' is the primary CTA with 'Primary' badge and green styling (border-2 border-green-500/40), ✅ 'Book Strategy Call' button NOT in main CTAs (correct), ✅ Header CTA shows 'Start Now', ✅ Optional 'Prefer to talk first? Book a strategy call' link present at bottom (correct for no-call path). Social-lane brand-strategy continues to allow the no-call direct path as expected. No regression detected."

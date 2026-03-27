@@ -231,6 +231,8 @@ function buildSecondaryReason(tag) {
 
 function primaryNeedsStrategyCall(result, primaryServices) {
   if (typeof result?.requires_strategy_call === 'boolean') return result.requires_strategy_call;
+  if (['website_build', 'app_development'].includes(result?.primary_service_tag)) return true;
+  if (result?.lane === 'build' && result?.primary_service_tag === 'brand_strategy') return true;
   if (!primaryServices?.length) return true;
   return primaryServices.every(service => service.requires_strategy_call !== false);
 }

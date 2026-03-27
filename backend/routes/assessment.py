@@ -110,8 +110,12 @@ def determine_priority_service_tags(data: "AssessmentSubmission") -> Dict[str, A
     }
 
 
-def determine_requires_strategy_call(primary_service_tag: Optional[str], rate_card_services: List[Dict[str, Any]]) -> bool:
+def determine_requires_strategy_call(primary_service_tag: Optional[str], rate_card_services: List[Dict[str, Any]], lane: Optional[str] = None) -> bool:
     if not primary_service_tag:
+        return True
+    if primary_service_tag in {"website_build", "app_development"}:
+        return True
+    if lane == "build" and primary_service_tag == "brand_strategy":
         return True
     matching = [service for service in rate_card_services if service.get("active", True) and service.get("service_tag") == primary_service_tag]
     if not matching:
@@ -475,7 +479,7 @@ async def submit_assessment(submission: AssessmentSubmission):
     investment = calculate_investment(tier_info, website_pkg, app_pkg)
     priority = determine_priority_service_tags(submission)
     rate_card_services = await get_rate_card_services()
-    requires_strategy_call = determine_requires_strategy_call(priority.get("primary_service_tag"), rate_card_services)
+    requires_strategy_call = determine_requires_strategy_call(priority.get("primary_service_tag"), rate_card_services, submission.lane)
     
     result_id = str(uuid.uuid4())
     
