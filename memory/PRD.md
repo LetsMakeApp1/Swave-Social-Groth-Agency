@@ -110,6 +110,7 @@ Score bands:
 - Added optional `target_date` to workflow stage objects, surfaced target dates and `On track / Approaching / Overdue` status in project timelines, and enabled per-stage admin date editing for `workflow_version=2` projects only
 - Rebuilt `/app/frontend/src/pages/HomePage.jsx` into a strategy-led luxury SaaS homepage with upgraded hero, proof, testimonials, services, CTA, and footer layout while preserving `navigate('/start')`, `navigate('/book-call')`, `handleDashboardClick`, `GET /api/reviews`, fallback testimonials, mobile menu animation, and `AppLogo`
 - Standardized homepage service-card routing to `/start` so the public funnel is now consistent and no longer points at the unused `/assessment?service=...` query path
+- Refined the homepage hero so the uploaded SWAVE lockup is centered, larger, and visually integrated into the page background, then reduced the proof stats to more modest figures better suited to a starting/growing business
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -160,6 +161,7 @@ Score bands:
 - 2026-03-28: frontend workflow QA re-verified for client and admin views; client workflow passed in the testing agent, and admin workflow was manually reproduced and validated via exact `view-client-*` actions, Projects tab rendering, target-date save, client-visible updates, and feedback resolution
 - 2026-03-28: homepage redesign smoke-tested on live preview for hero load, `/start` CTA routing, and service-card routing
 - 2026-03-28: focused homepage frontend QA passed (27/27) covering logged-out + logged-in header states, anchors, reviews carousel, mobile menu behavior, `/start` funnel CTAs, and `/book-call` routing
+- 2026-03-28: homepage refinement QA re-passed for centered hero logo treatment, toned-down proof stat values, `/start` routing preservation, and `/book-call` CTA behavior
 
 ## Known Mocked Areas
 - Social listening data
