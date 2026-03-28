@@ -619,20 +619,24 @@ TIER_ORDER = ["starter", "growth", "scale"]
 TIER_MONTHLY_COSTS = {"starter": 150, "growth": 350, "scale": 550}
 
 async def get_tier_limits() -> Dict[str, Any]:
-    """Get tier limits from admin settings or defaults"""
-    settings = await db.admin_settings.find_one({"type": "global"}, {"_id": 0, "pricing": 1})
-    
-    if settings and "pricing" in settings and "tiers" in settings["pricing"]:
-        tiers = settings["pricing"]["tiers"]
-        return {
-            tier: {
-                "posts_per_month": tiers[tier].get("limits", {}).get("posts_per_month", 12),
-                "reels_enabled": tiers[tier].get("limits", {}).get("reels_enabled", False),
-                "carousels_enabled": tiers[tier].get("limits", {}).get("carousels_enabled", False),
-                "monthly_cost": tiers[tier].get("monthly_cost", TIER_MONTHLY_COSTS.get(tier, 150))
+    """Get tier limits from the rate card."""
+    try:
+        from routes.rate_card import get_normalized_rate_card
+
+        rate_card = await get_normalized_rate_card()
+        tiers = rate_card.get("tiers", {})
+        if tiers:
+            return {
+                tier: {
+                    "posts_per_month": tiers.get(tier, {}).get("limits", {}).get("posts_per_month", 12),
+                    "reels_enabled": tiers.get(tier, {}).get("limits", {}).get("reels_enabled", False),
+                    "carousels_enabled": tiers.get(tier, {}).get("limits", {}).get("carousels_enabled", False),
+                    "monthly_cost": tiers.get(tier, {}).get("monthly_cost", TIER_MONTHLY_COSTS.get(tier, 150))
+                }
+                for tier in ["starter", "growth", "scale"]
             }
-            for tier in ["starter", "growth", "scale"]
-        }
+    except Exception as exc:
+        logger.warning(f"Falling back to default tier limits because rate card lookup failed: {exc}")
     
     return {
         "starter": {"posts_per_month": 12, "reels_enabled": False, "carousels_enabled": False, "monthly_cost": 150},

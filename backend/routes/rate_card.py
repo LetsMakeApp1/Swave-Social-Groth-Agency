@@ -2,7 +2,7 @@
 # All pricing throughout the application reads from this configuration
 
 from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 import uuid
@@ -10,6 +10,7 @@ import os
 import logging
 
 from shared.database import db, PRICING_TIERS
+from routes.auth import get_current_user
 
 router = APIRouter(prefix="/rate-card", tags=["Rate Card"])
 logger = logging.getLogger(__name__)
@@ -56,9 +57,57 @@ class RateCardUpdate(BaseModel):
     currency: Optional[str] = None
 
 
+class PriceRange(BaseModel):
+    min: float = 0
+    max: float = 0
+
+
+class RateCardServicePayload(BaseModel):
+    id: str
+    service_category: Optional[str] = ""
+    service_name: Optional[str] = ""
+    package_tier: Optional[str] = ""
+    service_type: Optional[str] = "strategic"
+    price_range_ec: PriceRange = Field(default_factory=PriceRange)
+    setup_fee: float = 0
+    commitment_period: Optional[str] = ""
+    whats_included: List[str] = Field(default_factory=list)
+    deliverables_output: List[str] = Field(default_factory=list)
+    content_type: Optional[str] = ""
+    platforms_covered: List[str] = Field(default_factory=list)
+    not_included: List[str] = Field(default_factory=list)
+    limitations: List[str] = Field(default_factory=list)
+    add_ons_available: List[str] = Field(default_factory=list)
+    purpose_goal: Optional[str] = ""
+    best_for: Optional[str] = ""
+    expected_outcome: Optional[str] = ""
+    client_responsibilities: List[str] = Field(default_factory=list)
+    delivery_timeline: Optional[str] = ""
+    workflow_stage: Optional[str] = ""
+    assigned_team_member: Optional[str] = ""
+    payment_structure: Optional[str] = ""
+    billing_cycle: Optional[str] = ""
+    contract_length: Optional[str] = ""
+    renewal_review_point: Optional[str] = ""
+    service_tagging: List[str] = Field(default_factory=list)
+    description: Optional[str] = ""
+    active: bool = True
+    requires_strategy_call: Optional[bool] = True
+    name: Optional[str] = None
+    category: Optional[str] = None
+    setup_cost: Optional[float] = None
+    monthly_cost: Optional[float] = None
+    is_one_time: Optional[bool] = None
+    platforms: Optional[List[str]] = None
+    features: Optional[List[str]] = None
+    service_tag: Optional[str] = None
+
+    model_config = {"extra": "allow"}
+
+
 # ============== AUTH HELPERS ==============
 
-async def require_admin(current_user: dict):
+async def require_admin(current_user: dict = Depends(get_current_user)):
     """Verify user is admin"""
     if not current_user.get("is_admin") and current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
@@ -473,14 +522,208 @@ SERVICE_METADATA_DEFAULTS = {
     "strategy_session": {"service_tag": "strategy_session", "service_type": "strategic", "requires_strategy_call": True},
 }
 
+RATE_CARD_SERVICE_DEFAULTS = {
+    "service_category": "",
+    "service_name": "",
+    "package_tier": "",
+    "service_type": "strategic",
+    "price_range_ec": {"min": 0, "max": 0},
+    "setup_fee": 0,
+    "commitment_period": "",
+    "whats_included": [],
+    "deliverables_output": [],
+    "content_type": "",
+    "platforms_covered": [],
+    "not_included": [],
+    "limitations": [],
+    "add_ons_available": [],
+    "purpose_goal": "",
+    "best_for": "",
+    "expected_outcome": "",
+    "client_responsibilities": [],
+    "delivery_timeline": "",
+    "workflow_stage": "",
+    "assigned_team_member": "",
+    "payment_structure": "",
+    "billing_cycle": "",
+    "contract_length": "",
+    "renewal_review_point": "",
+    "service_tagging": [],
+    "description": "",
+    "active": True,
+}
+
+
+def ensure_list(value: Any) -> List[str]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [str(item).strip() for item in value if str(item).strip()]
+    if isinstance(value, str):
+        cleaned = value.replace("\r", "\n")
+        return [item.strip() for item in cleaned.replace(",", "\n").split("\n") if item.strip()]
+    return [str(value).strip()] if str(value).strip() else []
+
+
+def ensure_price_range(value: Any, *, fallback_amount: float = 0) -> Dict[str, float]:
+    if isinstance(value, dict):
+        minimum = float(value.get("min") or 0)
+        maximum = float(value.get("max") or minimum or 0)
+        return {"min": minimum, "max": maximum}
+    amount = float(value or fallback_amount or 0)
+    return {"min": amount, "max": amount}
+
+
+def derive_package_tier(name: str) -> str:
+    if not name:
+        return ""
+    if " - " in name:
+        return name.split(" - ", 1)[1].strip()
+    return ""
+
+
+def calculate_upgrade_pricing(tiers: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    def monthly_cost(tier_id: str) -> float:
+        tier = tiers.get(tier_id, {})
+        return float(tier.get("monthly_cost") or 0)
+
+    return {
+        "starter_to_growth": {
+            "from_tier": "starter",
+            "to_tier": "growth",
+            "monthly_difference": max(0, monthly_cost("growth") - monthly_cost("starter")),
+            "setup_fee": 0,
+        },
+        "growth_to_scale": {
+            "from_tier": "growth",
+            "to_tier": "scale",
+            "monthly_difference": max(0, monthly_cost("scale") - monthly_cost("growth")),
+            "setup_fee": 0,
+        },
+        "starter_to_scale": {
+            "from_tier": "starter",
+            "to_tier": "scale",
+            "monthly_difference": max(0, monthly_cost("scale") - monthly_cost("starter")),
+            "setup_fee": 0,
+        },
+    }
+
+
+def service_to_rate_card_payload(service: Dict[str, Any]) -> Dict[str, Any]:
+    validated = RateCardServicePayload(**service).model_dump()
+    defaults = SERVICE_METADATA_DEFAULTS.get(validated.get("id"), {})
+    normalized = {**RATE_CARD_SERVICE_DEFAULTS, **validated}
+
+    service_name = normalized.get("service_name") or normalized.get("name") or ""
+    service_category = normalized.get("service_category") or normalized.get("category") or ""
+    is_one_time = normalized.get("is_one_time")
+    monthly_cost = float(normalized.get("monthly_cost") or 0)
+    setup_cost = float(normalized.get("setup_cost") or 0)
+
+    if is_one_time is None:
+        payment_structure = (normalized.get("payment_structure") or "").lower()
+        billing_cycle = (normalized.get("billing_cycle") or "").lower()
+        is_one_time = payment_structure in {"one_time", "project"} or billing_cycle in {"one_time", "project", "once"} or monthly_cost == 0
+
+    fallback_price = monthly_cost if (not is_one_time and monthly_cost > 0) else setup_cost
+    normalized["price_range_ec"] = ensure_price_range(normalized.get("price_range_ec"), fallback_amount=fallback_price)
+    normalized["service_name"] = service_name
+    normalized["service_category"] = service_category
+    normalized["package_tier"] = normalized.get("package_tier") or derive_package_tier(service_name)
+    normalized["setup_fee"] = float(normalized.get("setup_fee") if normalized.get("setup_fee") is not None else (0 if is_one_time else setup_cost))
+    normalized["commitment_period"] = normalized.get("commitment_period") or normalized.get("contract_length") or ""
+    normalized["contract_length"] = normalized.get("contract_length") or normalized.get("commitment_period") or ""
+    normalized["description"] = normalized.get("description") or normalized.get("purpose_goal") or validated.get("description") or ""
+    normalized["whats_included"] = ensure_list(normalized.get("whats_included") or normalized.get("features"))
+    normalized["deliverables_output"] = ensure_list(normalized.get("deliverables_output") or normalized.get("features"))
+    normalized["platforms_covered"] = ensure_list(normalized.get("platforms_covered") or normalized.get("platforms"))
+    normalized["not_included"] = ensure_list(normalized.get("not_included"))
+    normalized["limitations"] = ensure_list(normalized.get("limitations"))
+    normalized["add_ons_available"] = ensure_list(normalized.get("add_ons_available"))
+    normalized["client_responsibilities"] = ensure_list(normalized.get("client_responsibilities"))
+    normalized["service_tagging"] = ensure_list(normalized.get("service_tagging") or normalized.get("service_tag") or defaults.get("service_tag") or service_category)
+    normalized["content_type"] = normalized.get("content_type") or service_category
+    normalized["purpose_goal"] = normalized.get("purpose_goal") or normalized.get("description") or ""
+    normalized["best_for"] = normalized.get("best_for") or normalized.get("description") or ""
+    normalized["expected_outcome"] = normalized.get("expected_outcome") or normalized.get("description") or ""
+    normalized["payment_structure"] = normalized.get("payment_structure") or ("one_time" if is_one_time else "retainer")
+    normalized["billing_cycle"] = normalized.get("billing_cycle") or ("one_time" if is_one_time else "monthly")
+
+    normalized["name"] = service_name
+    normalized["category"] = service_category
+    normalized["features"] = normalized["whats_included"]
+    normalized["platforms"] = normalized["platforms_covered"]
+    normalized["service_tag"] = normalized.get("service_tag") or (normalized["service_tagging"][0] if normalized["service_tagging"] else defaults.get("service_tag") or service_category or normalized.get("id"))
+    normalized["service_type"] = normalized.get("service_type") or defaults.get("service_type") or ("project" if is_one_time else "strategic")
+    normalized["requires_strategy_call"] = normalized.get("requires_strategy_call") if normalized.get("requires_strategy_call") is not None else defaults.get("requires_strategy_call", True)
+    normalized["active"] = normalized.get("active", True)
+    normalized["is_one_time"] = bool(is_one_time)
+
+    if normalized["is_one_time"]:
+        normalized["setup_cost"] = float(setup_cost or normalized["price_range_ec"].get("max") or normalized["setup_fee"] or 0)
+        normalized["monthly_cost"] = 0
+    else:
+        normalized["setup_cost"] = float(normalized["setup_fee"] or setup_cost or 0)
+        normalized["monthly_cost"] = float(monthly_cost or normalized["price_range_ec"].get("max") or 0)
+
+    return normalized
+
 
 def normalize_service_metadata(service: Dict[str, Any]) -> Dict[str, Any]:
-    defaults = SERVICE_METADATA_DEFAULTS.get(service.get("id"), {})
-    normalized = {**service}
-    normalized["service_tag"] = normalized.get("service_tag") or defaults.get("service_tag") or normalized.get("category") or normalized.get("id")
-    normalized["service_type"] = normalized.get("service_type") or defaults.get("service_type") or ("project" if normalized.get("is_one_time") else "strategic")
-    normalized["requires_strategy_call"] = normalized.get("requires_strategy_call") if normalized.get("requires_strategy_call") is not None else defaults.get("requires_strategy_call", True)
-    return normalized
+    return service_to_rate_card_payload(service)
+
+
+def build_service_package(service: Optional[Dict[str, Any]], default_name: str, default_description: str = "") -> Dict[str, Any]:
+    normalized = normalize_service_metadata(service or {"id": default_name.lower().replace(" ", "_"), "service_name": default_name, "description": default_description})
+    price_range = normalized.get("price_range_ec", {"min": 0, "max": 0})
+    return {
+        "name": normalized.get("service_name") or default_name,
+        "description": normalized.get("description") or default_description,
+        "setup_min": float(price_range.get("min") or normalized.get("setup_cost") or 0),
+        "setup_max": float(price_range.get("max") or normalized.get("setup_cost") or 0),
+        "monthly": float(normalized.get("monthly_cost") or 0),
+        "features": normalized.get("whats_included") or normalized.get("features") or [],
+    }
+
+
+def build_rate_card_pricing_config(rate_card: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    normalized = normalize_rate_card_document(rate_card or {})
+    services = normalized.get("services", [])
+    service_map = {service.get("id"): service for service in services}
+    tiers = normalized.get("tiers", DEFAULT_TIERS)
+
+    exported_tiers = {}
+    for tier_id in ["starter", "growth", "scale"]:
+        tier = tiers.get(tier_id, DEFAULT_TIERS.get(tier_id, {}))
+        exported_tiers[tier_id] = {
+            "name": tier.get("name", tier_id.title()),
+            "description": tier.get("description", ""),
+            "monthly_cost": float(tier.get("monthly_cost") or 0),
+            "setup_min": float(tier.get("setup_cost_min") or tier.get("setup_min") or 0),
+            "setup_max": float(tier.get("setup_cost_max") or tier.get("setup_max") or 0),
+            "features": tier.get("features", []),
+            "limits": tier.get("limits", {}),
+        }
+
+    return {
+        "tiers": exported_tiers,
+        "website_packages": {
+            "rapid_launch": build_service_package(service_map.get("website_rapid"), "Rapid Launch Website"),
+            "growth_site": build_service_package(service_map.get("website_growth"), "Growth Website"),
+            "premium_platform": build_service_package(service_map.get("website_premium"), "Premium Website"),
+        },
+        "app_packages": {
+            "app_lite": build_service_package(service_map.get("app_lite"), "App Lite"),
+            "app_growth": build_service_package(service_map.get("app_growth"), "App Growth"),
+            "app_premium": build_service_package(service_map.get("app_premium"), "App Premium"),
+        },
+        "currency": normalized.get("currency", "XCD"),
+    }
+
+
+async def get_rate_card_pricing_config() -> Dict[str, Any]:
+    rate_card = await get_normalized_rate_card()
+    return build_rate_card_pricing_config(rate_card)
 
 
 def normalize_rate_card_document(rate_card: Dict[str, Any]) -> Dict[str, Any]:
@@ -488,15 +731,15 @@ def normalize_rate_card_document(rate_card: Dict[str, Any]) -> Dict[str, Any]:
         rate_card = {
             "services": DEFAULT_SERVICES,
             "tiers": DEFAULT_TIERS,
-            "upgrade_pricing": DEFAULT_UPGRADE_PRICING,
             "currency": "XCD",
         }
+    tiers = rate_card.get("tiers", DEFAULT_TIERS)
     services = [normalize_service_metadata(service) for service in rate_card.get("services", DEFAULT_SERVICES)]
     return {
         **rate_card,
         "services": services,
-        "tiers": rate_card.get("tiers", DEFAULT_TIERS),
-        "upgrade_pricing": rate_card.get("upgrade_pricing", DEFAULT_UPGRADE_PRICING),
+        "tiers": tiers,
+        "upgrade_pricing": calculate_upgrade_pricing(tiers),
         "currency": rate_card.get("currency", "XCD"),
     }
 
@@ -519,7 +762,7 @@ async def ensure_rate_card_exists():
             "type": "master",
             "services": DEFAULT_SERVICES,
             "tiers": DEFAULT_TIERS,
-            "upgrade_pricing": DEFAULT_UPGRADE_PRICING,
+            "upgrade_pricing": calculate_upgrade_pricing(DEFAULT_TIERS),
             "currency": "XCD",
             "created_at": now,
             "updated_at": now
@@ -583,15 +826,13 @@ async def get_tier(tier_id: str):
 @router.put("/", dependencies=[])
 async def update_rate_card(update: RateCardUpdate, current_user: dict = Depends(require_admin)):
     """Update rate card configuration - ADMIN ONLY"""
-    from routes.auth import get_current_user
-    
     await ensure_rate_card_exists()
-    
+    existing_rate_card = await get_normalized_rate_card()
     now = datetime.now(timezone.utc).isoformat()
     update_data = {"updated_at": now}
     
     if update.services is not None:
-        update_data["services"] = update.services
+        update_data["services"] = [normalize_service_metadata(service) for service in update.services]
     if update.tiers is not None:
         update_data["tiers"] = update.tiers
     if update.one_time_services is not None:
@@ -600,6 +841,9 @@ async def update_rate_card(update: RateCardUpdate, current_user: dict = Depends(
         update_data["upgrade_pricing"] = update.upgrade_pricing
     if update.currency is not None:
         update_data["currency"] = update.currency
+
+    merged_rate_card = normalize_rate_card_document({**existing_rate_card, **update_data})
+    update_data["upgrade_pricing"] = calculate_upgrade_pricing(merged_rate_card.get("tiers", DEFAULT_TIERS))
     
     await db.rate_card.update_one(
         {"type": "master"},
@@ -608,24 +852,23 @@ async def update_rate_card(update: RateCardUpdate, current_user: dict = Depends(
     
     logger.info(f"Rate card updated by {current_user.get('email')}")
     
-    return {"status": "updated", "updated_at": now}
+    return {"status": "updated", "updated_at": now, "rate_card": await get_normalized_rate_card()}
 
 
 @router.put("/services/{service_id}")
-async def update_service(service_id: str, service: Dict[str, Any], current_user: dict = Depends(require_admin)):
+async def update_service(service_id: str, service: RateCardServicePayload, current_user: dict = Depends(require_admin)):
     """Update a specific service"""
-    from routes.auth import get_current_user
-    
     await ensure_rate_card_exists()
     
     rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
     services = rate_card.get("services", DEFAULT_SERVICES)
+    normalized_service = normalize_service_metadata({**service.model_dump(), "id": service_id})
     
     # Find and update the service
     updated = False
     for i, s in enumerate(services):
         if s["id"] == service_id:
-            services[i] = {**s, **service, "id": service_id}
+            services[i] = normalize_service_metadata({**s, **normalized_service, "id": service_id})
             updated = True
             break
     
@@ -642,24 +885,23 @@ async def update_service(service_id: str, service: Dict[str, Any], current_user:
 
 
 @router.post("/services")
-async def add_service(service: Dict[str, Any], current_user: dict = Depends(require_admin)):
+async def add_service(service: RateCardServicePayload, current_user: dict = Depends(require_admin)):
     """Add a new service"""
-    from routes.auth import get_current_user
-    
     await ensure_rate_card_exists()
     
     rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
     services = rate_card.get("services", DEFAULT_SERVICES).copy()
+    service_data = normalize_service_metadata(service.model_dump())
     
     # Generate ID if not provided
-    if "id" not in service:
-        service["id"] = str(uuid.uuid4())[:8]
+    if "id" not in service_data:
+        service_data["id"] = str(uuid.uuid4())[:8]
     
     # Check for duplicates
-    if any(s["id"] == service["id"] for s in services):
+    if any(s["id"] == service_data["id"] for s in services):
         raise HTTPException(status_code=400, detail="Service ID already exists")
     
-    services.append(service)
+    services.append(service_data)
     
     now = datetime.now(timezone.utc).isoformat()
     await db.rate_card.update_one(
@@ -667,7 +909,7 @@ async def add_service(service: Dict[str, Any], current_user: dict = Depends(requ
         {"$set": {"services": services, "updated_at": now}}
     )
     
-    return {"status": "created", "service_id": service["id"]}
+    return {"status": "created", "service_id": service_data["id"]}
 
 
 @router.delete("/services/{service_id}")
@@ -703,8 +945,6 @@ async def delete_service(service_id: str, current_user: dict = Depends(require_a
 @router.put("/tiers/{tier_id}")
 async def update_tier(tier_id: str, tier: Dict[str, Any], current_user: dict = Depends(require_admin)):
     """Update a specific tier"""
-    from routes.auth import get_current_user
-    
     await ensure_rate_card_exists()
     
     rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
@@ -718,7 +958,7 @@ async def update_tier(tier_id: str, tier: Dict[str, Any], current_user: dict = D
     now = datetime.now(timezone.utc).isoformat()
     await db.rate_card.update_one(
         {"type": "master"},
-        {"$set": {"tiers": tiers, "updated_at": now}}
+        {"$set": {"tiers": tiers, "upgrade_pricing": calculate_upgrade_pricing(tiers), "updated_at": now}}
     )
     
     return {"status": "updated", "tier_id": tier_id}

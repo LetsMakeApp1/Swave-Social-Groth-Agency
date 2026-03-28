@@ -1409,3 +1409,128 @@ agent_communication:
 
     - agent: "testing"
       message: "SWAVE HOMEPAGE POLISH QA - COMPLETED WITH 100% SUCCESS RATE. ALL 3 POLISH REQUIREMENTS VERIFIED: ✅ A. Testimonial carousel height stability - Height remains perfectly stable at 463px during manual transitions (next/prev) and auto-rotation, no visible jumps detected. ✅ B. Smooth scroll behavior - Hero 'View Services' button, header anchor links, and footer anchor links all scroll smoothly with easeInOutCubic animation (950ms duration), no harsh jumps. ✅ C. Proof chart label placement - 'Before' and 'After SWAVE' labels positioned correctly outside and below the chart (16px gap on desktop), remain readable on mobile with no overlap. ✅ D. Preserve behavior - No regressions: homepage routing works, no mobile overflow, all sections present. Minor: 3 non-critical Cloudflare RUM network failures (analytics only). Homepage polish is production-ready with no critical issues."
+
+
+  - task: "Settings - Rate Card Tab Navigation"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Settings tab navigation verified. Rate Card tab present with correct data-testid='settings-tab-rate-card'. Legacy Pricing and Posting Limits tabs successfully removed from navigation (verified via page text search and button enumeration). Current tabs: Appearance, Rate Card, System Rules, Business Info, Notifications, Payments, Branding, Automations, Drip Campaigns."
+
+  - task: "Rate Card - Summary Stats Display"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ All 4 summary stats cards render correctly with proper data-testids: Active entries (20), Inactive entries (0), Bundles (3), Currency (EC$). Cards display with proper styling and values."
+
+  - task: "Rate Card - Tier Bundle Cards"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ All 3 tier bundle cards present and rendering correctly: Starter (EC$150/mo, Setup EC$200-EC$400, 12 posts/mo), Growth (EC$250/mo, Setup EC$300-EC$600, 30 posts/mo), Scale (EC$600/mo, Setup EC$400-EC$800, Unlimited posts). Each tier card has proper data-testid (rate-card-tier-card-starter, rate-card-tier-card-growth, rate-card-tier-card-scale)."
+
+  - task: "Rate Card - Service Catalogue Section"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Service catalogue section visible with 'Add line item' button (data-testid='rate-card-add-service-button'). Section displays service line items with proper categorization and styling."
+
+  - task: "Rate Card - Upgrade Pricing Snapshot"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Upgrade pricing snapshot section visible and rendering correctly. Shows calculated upgrade pricing differences between tiers with proper formatting."
+
+  - task: "Rate Card - Tier Editor Functionality"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Tier editor opens correctly when clicking 'Edit tier' button (data-testid='rate-card-tier-edit-starter'). All 13 editor fields render correctly: Tier name, Monthly fee, Positioning/description, Setup min, Setup max, Posts per month, Platforms, Included services, Features, Reels enabled toggle, Carousels enabled toggle, Save tier button, Cancel button. All fields have proper data-testids and accept input."
+
+  - task: "Rate Card - Service Editor Functionality"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Service editor opens correctly when clicking 'Add line item' button. All 32 expanded schema fields render correctly with proper data-testids: Service Category, Service Name, Package/Tier, Service Type, Price Range min/max, Setup Fee, Commitment Period, Content Type, Workflow Stage, Assigned Team Member, Delivery Timeline, Payment Structure, Billing Cycle, Contract Length, Renewal/Review Point, Purpose/Goal, Best For, Expected Outcome, Description, What's Included, Deliverables/Output, Platforms Covered, Not Included, Limitations, Add-Ons Available, Client Responsibilities, Service Tagging, Requires strategy call toggle, Active line item toggle, Save/Cancel buttons. Editor panel has data-testid='rate-card-service-editor' when open."
+
+  - task: "Rate Card - Critical data-testid Values"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ All critical data-testid values verified present: settings-tab-rate-card, rate-card-add-service-button, rate-card-tier-title-starter, rate-card-tier-edit-starter. Note: rate-card-service-editor and rate-card-service-save-button only appear when editor is open (expected behavior)."
+
+  - task: "Rate Card - No Layout Breaks or Errors"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ No blank screen, major layout breaks, or console-blocking frontend errors detected. Page has proper content (not blank), no horizontal overflow (viewport: 1920px, body: 1920px), no console errors or warnings. Rate Card UI is clean and functional."
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 6
+
+test_plan:
+  current_focus:
+    - "SWAVE Admin Settings -> Rate Card Refactoring - COMPLETED with 100% success rate"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "testing"
+      message: "SWAVE Admin Settings -> Rate Card QA COMPLETED WITH 100% SUCCESS RATE. ALL 8 REQUIREMENTS VERIFIED: ✅ 1. Admin login successful (admin@swave.com / demoadmin) and reaches admin dashboard, ✅ 2. Settings tab opens successfully, ✅ 3. Settings top tab row includes Rate Card tab (data-testid='settings-tab-rate-card') and does NOT show Legacy Pricing or Posting Limits tabs (verified via comprehensive page text search and button enumeration - only 9 tabs present: Appearance, Rate Card, System Rules, Business Info, Notifications, Payments, Branding, Automations, Drip Campaigns), ✅ 4. Rate Card screen renders correctly with all components: 4 summary stats cards (Active: 20, Inactive: 0, Bundles: 3, Currency: EC$), 3 tier bundle cards (Starter, Growth, Scale with proper pricing and limits), service catalogue section with Add line item button, upgrade pricing snapshot section, ✅ 5. Clicking Edit tier opens tier editor with all 13 fields rendering correctly (tier name, monthly fee, positioning, setup min/max, posts/month, platforms, included services, features, reels/carousels toggles, save/cancel buttons), ✅ 6. Clicking Add line item opens service editor with all 32 expanded schema fields rendering correctly (category, name, package/tier, type, pricing, commitment, content type, workflow, team member, timeline, payment structure, billing cycle, contract, renewal, purpose/goal, best for, outcome, description, 8 list fields for inclusions/exclusions/responsibilities/tagging, strategy call toggle, active toggle, save/cancel buttons), ✅ 7. All critical data-testid values present and functional, ✅ 8. No blank screen, major layout break, or console-blocking frontend error detected. The Rate Card refactoring is production-ready and successfully consolidates pricing, posting capacity, delivery notes, and service configuration into a single source of truth without the old split between legacy pricing and posting limits."

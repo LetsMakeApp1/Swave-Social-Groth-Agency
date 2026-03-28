@@ -128,7 +128,7 @@ const LogoUploadField = ({ currentLogoUrl, onUploadComplete }) => {
 // ============== RATE CARD EDITOR COMPONENT ==============
 // System Authority for Pricing - All pricing reads from this configuration
 
-const RateCardEditor = () => {
+const _LegacyRateCardEditor = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rateCard, setRateCard] = useState(null);
@@ -627,6 +627,830 @@ const RateCardEditor = () => {
   );
 };
 
+void _LegacyRateCardEditor;
+
+const RATE_CARD_SERVICE_TEMPLATE = {
+  id: '',
+  service_category: 'social_management',
+  service_name: '',
+  package_tier: '',
+  service_type: 'strategic',
+  price_range_ec: { min: 0, max: 0 },
+  setup_fee: 0,
+  commitment_period: '',
+  whats_included: [],
+  deliverables_output: [],
+  content_type: '',
+  platforms_covered: [],
+  not_included: [],
+  limitations: [],
+  add_ons_available: [],
+  purpose_goal: '',
+  best_for: '',
+  expected_outcome: '',
+  client_responsibilities: [],
+  delivery_timeline: '',
+  workflow_stage: '',
+  assigned_team_member: '',
+  payment_structure: 'retainer',
+  billing_cycle: 'monthly',
+  contract_length: '',
+  renewal_review_point: '',
+  service_tagging: [],
+  description: '',
+  requires_strategy_call: true,
+  active: true,
+};
+
+const RATE_CARD_CATEGORY_OPTIONS = [
+  { value: 'social_management', label: 'Social Management' },
+  { value: 'content', label: 'Content' },
+  { value: 'development', label: 'Development' },
+  { value: 'advertising', label: 'Advertising' },
+  { value: 'branding', label: 'Branding' },
+  { value: 'analytics', label: 'Analytics' },
+  { value: 'consulting', label: 'Consulting' },
+  { value: 'operations', label: 'Operations' },
+];
+
+const RATE_CARD_SERVICE_TYPE_OPTIONS = [
+  { value: 'strategic', label: 'Strategic' },
+  { value: 'project', label: 'Project' },
+  { value: 'quick_win', label: 'Quick Win' },
+];
+
+const RATE_CARD_PAYMENT_OPTIONS = [
+  { value: 'retainer', label: 'Retainer' },
+  { value: 'subscription', label: 'Subscription' },
+  { value: 'milestone', label: 'Milestone' },
+  { value: 'project', label: 'Project Fee' },
+  { value: 'one_time', label: 'One Time' },
+];
+
+const RATE_CARD_BILLING_OPTIONS = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'one_time', label: 'One Time' },
+  { value: 'custom', label: 'Custom' },
+];
+
+const RATE_CARD_LIST_FIELDS = [
+  'whats_included',
+  'deliverables_output',
+  'platforms_covered',
+  'not_included',
+  'limitations',
+  'add_ons_available',
+  'client_responsibilities',
+  'service_tagging',
+];
+
+const createRateCardService = () => JSON.parse(JSON.stringify(RATE_CARD_SERVICE_TEMPLATE));
+
+const splitRateCardList = (value) => {
+  if (Array.isArray(value)) return value.filter(Boolean);
+  return String(value || '')
+    .split(/\n|,/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+
+const joinRateCardList = (value) => (Array.isArray(value) ? value.join('\n') : '');
+
+const slugifyRateCardId = (value) =>
+  String(value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+
+const normalizeRateCardService = (service = {}) => {
+  const base = createRateCardService();
+  const normalized = {
+    ...base,
+    ...service,
+    price_range_ec: {
+      ...base.price_range_ec,
+      ...(service.price_range_ec || {}),
+    },
+  };
+
+  RATE_CARD_LIST_FIELDS.forEach((field) => {
+    normalized[field] = Array.isArray(normalized[field]) ? normalized[field] : splitRateCardList(normalized[field]);
+  });
+
+  normalized.service_name = normalized.service_name || normalized.name || '';
+  normalized.service_category = normalized.service_category || normalized.category || 'social_management';
+  normalized.package_tier = normalized.package_tier || (normalized.service_name.includes(' - ') ? normalized.service_name.split(' - ')[1] : '');
+  normalized.content_type = normalized.content_type || normalized.service_category;
+  normalized.payment_structure = normalized.payment_structure || (normalized.is_one_time ? 'one_time' : 'retainer');
+  normalized.billing_cycle = normalized.billing_cycle || (normalized.is_one_time ? 'one_time' : 'monthly');
+  normalized.id = normalized.id || slugifyRateCardId(normalized.service_name);
+
+  return normalized;
+};
+
+const getRateCardCurrency = (currency) => (currency === 'XCD' ? 'EC$' : currency || 'EC$');
+
+const getRateCardRange = (service, currency) => {
+  const min = Number(service?.price_range_ec?.min || 0);
+  const max = Number(service?.price_range_ec?.max || 0);
+  if (!min && !max) return 'Custom';
+  if (min === max) return `${currency}${max.toLocaleString()}`;
+  return `${currency}${min.toLocaleString()} – ${currency}${max.toLocaleString()}`;
+};
+
+const RateCardEditor = () => {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [rateCard, setRateCard] = useState(null);
+  const [editingTier, setEditingTier] = useState(null);
+  const [editingServiceId, setEditingServiceId] = useState(null);
+  const [serviceDraft, setServiceDraft] = useState(createRateCardService());
+
+  useEffect(() => {
+    loadRateCard();
+  }, []);
+
+  const loadRateCard = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/rate-card/`);
+      setRateCard({
+        ...res.data,
+        services: (res.data.services || []).map(normalizeRateCardService),
+      });
+    } catch (error) {
+      console.error('Failed to load rate card:', error);
+      toast.error('Failed to load rate card');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateTier = async (tierId) => {
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.put(`${API_URL}/rate-card/tiers/${tierId}`, rateCard.tiers[tierId], {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      toast.success('Tier updated');
+      setEditingTier(null);
+      await loadRateCard();
+    } catch (error) {
+      console.error('Failed to update tier:', error);
+      toast.error(error.response?.data?.detail || 'Failed to update tier');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const upsertService = async () => {
+    const payload = normalizeRateCardService({
+      ...serviceDraft,
+      id: serviceDraft.id || slugifyRateCardId(serviceDraft.service_name),
+    });
+
+    if (!payload.service_name.trim()) {
+      toast.error('Service name is required');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      if (editingServiceId === 'new') {
+        await axios.post(`${API_URL}/rate-card/services`, payload, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        toast.success('Service added');
+      } else {
+        await axios.put(`${API_URL}/rate-card/services/${editingServiceId}`, payload, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        toast.success('Service updated');
+      }
+      setEditingServiceId(null);
+      setServiceDraft(createRateCardService());
+      await loadRateCard();
+    } catch (error) {
+      console.error('Failed to save service:', error);
+      toast.error(error.response?.data?.detail || 'Failed to save service');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deactivateService = async (serviceId) => {
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.delete(`${API_URL}/rate-card/services/${serviceId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      toast.success('Service deactivated');
+      await loadRateCard();
+    } catch (error) {
+      console.error('Failed to deactivate service:', error);
+      toast.error(error.response?.data?.detail || 'Failed to deactivate service');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateTierField = (tierId, field, value) => {
+    setRateCard((prev) => ({
+      ...prev,
+      tiers: {
+        ...prev.tiers,
+        [tierId]: {
+          ...prev.tiers[tierId],
+          [field]: value,
+        },
+      },
+    }));
+  };
+
+  const updateTierLimit = (tierId, field, value) => {
+    setRateCard((prev) => ({
+      ...prev,
+      tiers: {
+        ...prev.tiers,
+        [tierId]: {
+          ...prev.tiers[tierId],
+          limits: {
+            ...(prev.tiers[tierId]?.limits || {}),
+            [field]: value,
+          },
+        },
+      },
+    }));
+  };
+
+  const openNewService = () => {
+    setEditingServiceId('new');
+    setServiceDraft(createRateCardService());
+  };
+
+  const openExistingService = (service) => {
+    setEditingServiceId(service.id);
+    setServiceDraft(normalizeRateCardService(service));
+  };
+
+  const cancelServiceEdit = () => {
+    setEditingServiceId(null);
+    setServiceDraft(createRateCardService());
+  };
+
+  const updateDraftField = (field, value) => {
+    setServiceDraft((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const renderListField = (label, field, testId) => (
+    <div>
+      <Label className="text-xs text-swave-text-muted">{label}</Label>
+      <Textarea
+        value={joinRateCardList(serviceDraft[field])}
+        onChange={(e) => updateDraftField(field, splitRateCardList(e.target.value))}
+        className="mt-1 min-h-[88px] bg-swave-bg border-swave-border"
+        placeholder="One item per line"
+        data-testid={testId}
+      />
+    </div>
+  );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-swave-primary" />
+      </div>
+    );
+  }
+
+  const services = rateCard?.services || [];
+  const tiers = rateCard?.tiers || {};
+  const currencyLabel = getRateCardCurrency(rateCard?.currency);
+
+  return (
+    <div className="space-y-6">
+      <Card className="bg-swave-surface border-swave-border overflow-hidden">
+        <CardHeader className="border-b border-swave-border/70 bg-gradient-to-r from-swave-primary/10 via-transparent to-swave-cta/10">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="space-y-2">
+              <CardTitle className="font-outfit text-lg flex items-center gap-2">
+                <Package className="w-5 h-5 text-swave-primary" />
+                Rate Card — source of truth
+              </CardTitle>
+              <CardDescription className="max-w-3xl">
+                Bundles, posting capacity, delivery notes, and service pricing now live here together — without the old split between legacy pricing and posting limits.
+              </CardDescription>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {[
+                { label: 'Active entries', value: services.filter((item) => item.active !== false).length, testId: 'rate-card-active-count' },
+                { label: 'Inactive entries', value: services.filter((item) => item.active === false).length, testId: 'rate-card-inactive-count' },
+                { label: 'Bundles', value: Object.keys(tiers).length, testId: 'rate-card-tier-count' },
+                { label: 'Currency', value: currencyLabel, testId: 'rate-card-currency-value' },
+              ].map((item) => (
+                <div key={item.label} className="rounded-2xl border border-swave-border bg-swave-bg/80 px-4 py-3" data-testid={item.testId}>
+                  <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted">{item.label}</p>
+                  <p className="mt-2 text-xl font-semibold text-swave-text">{item.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+
+      <Card className="bg-swave-surface border-swave-border">
+        <CardHeader>
+          <CardTitle className="font-outfit text-base flex items-center gap-2">
+            <DollarSign className="w-5 h-5 text-swave-secondary" />
+            Tier bundles and delivery limits
+          </CardTitle>
+          <CardDescription>
+            This is now where you manage offer positioning, setup bands, included services, and posting capacity for each bundle.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {Object.entries(tiers).map(([tierId, tier]) => {
+            const isEditing = editingTier === tierId;
+
+            return (
+              <div
+                key={tierId}
+                className={`rounded-2xl border border-swave-border p-5 ${tierId === 'starter' ? 'bg-blue-500/5' : tierId === 'growth' ? 'bg-purple-500/5' : 'bg-orange-500/5'}`}
+                data-testid={`rate-card-tier-card-${tierId}`}
+              >
+                {isEditing ? (
+                  <div className="space-y-4">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="grid gap-3 sm:grid-cols-2 lg:w-2/3">
+                        <div>
+                          <Label className="text-xs text-swave-text-muted">Tier name</Label>
+                          <Input
+                            value={tier.name}
+                            onChange={(e) => updateTierField(tierId, 'name', e.target.value)}
+                            className="mt-1 bg-swave-bg border-swave-border"
+                            data-testid={`rate-card-tier-name-${tierId}`}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs text-swave-text-muted">Monthly fee ({currencyLabel})</Label>
+                          <Input
+                            type="number"
+                            value={tier.monthly_cost || 0}
+                            onChange={(e) => updateTierField(tierId, 'monthly_cost', Number(e.target.value) || 0)}
+                            className="mt-1 bg-swave-bg border-swave-border"
+                            data-testid={`rate-card-tier-monthly-${tierId}`}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => updateTier(tierId)} data-testid={`rate-card-tier-save-${tierId}`}>
+                          {saving ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Save className="w-4 h-4 mr-1" />} Save tier
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setEditingTier(null)} className="border-swave-border" data-testid={`rate-card-tier-cancel-${tierId}`}>
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label className="text-xs text-swave-text-muted">Positioning</Label>
+                      <Textarea
+                        value={tier.description || ''}
+                        onChange={(e) => updateTierField(tierId, 'description', e.target.value)}
+                        className="mt-1 bg-swave-bg border-swave-border"
+                        data-testid={`rate-card-tier-description-${tierId}`}
+                      />
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Setup min ({currencyLabel})</Label>
+                        <Input
+                          type="number"
+                          value={tier.setup_cost_min || 0}
+                          onChange={(e) => updateTierField(tierId, 'setup_cost_min', Number(e.target.value) || 0)}
+                          className="mt-1 bg-swave-bg border-swave-border"
+                          data-testid={`rate-card-tier-setup-min-${tierId}`}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Setup max ({currencyLabel})</Label>
+                        <Input
+                          type="number"
+                          value={tier.setup_cost_max || 0}
+                          onChange={(e) => updateTierField(tierId, 'setup_cost_max', Number(e.target.value) || 0)}
+                          className="mt-1 bg-swave-bg border-swave-border"
+                          data-testid={`rate-card-tier-setup-max-${tierId}`}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Posts per month</Label>
+                        <Input
+                          type="number"
+                          value={tier.limits?.posts_per_month ?? 0}
+                          onChange={(e) => updateTierLimit(tierId, 'posts_per_month', Number(e.target.value) || 0)}
+                          className="mt-1 bg-swave-bg border-swave-border"
+                          data-testid={`rate-card-tier-posts-${tierId}`}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Platforms</Label>
+                        <Input
+                          type="number"
+                          value={tier.limits?.platforms ?? 0}
+                          onChange={(e) => updateTierLimit(tierId, 'platforms', Number(e.target.value) || 0)}
+                          className="mt-1 bg-swave-bg border-swave-border"
+                          data-testid={`rate-card-tier-platforms-${tierId}`}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 lg:grid-cols-3">
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Included service IDs</Label>
+                        <Textarea
+                          value={joinRateCardList(tier.included_services || [])}
+                          onChange={(e) => updateTierField(tierId, 'included_services', splitRateCardList(e.target.value))}
+                          className="mt-1 min-h-[88px] bg-swave-bg border-swave-border"
+                          data-testid={`rate-card-tier-services-${tierId}`}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-swave-text-muted">Features</Label>
+                        <Textarea
+                          value={joinRateCardList(tier.features || [])}
+                          onChange={(e) => updateTierField(tierId, 'features', splitRateCardList(e.target.value))}
+                          className="mt-1 min-h-[88px] bg-swave-bg border-swave-border"
+                          data-testid={`rate-card-tier-features-${tierId}`}
+                        />
+                      </div>
+                      <div className="space-y-3 rounded-2xl border border-swave-border bg-swave-bg/70 p-4">
+                        <div className="flex items-center justify-between rounded-xl border border-swave-border bg-swave-surface px-3 py-2">
+                          <div>
+                            <p className="text-sm font-medium">Reels enabled</p>
+                            <p className="text-xs text-swave-text-muted">Moved here from posting limits.</p>
+                          </div>
+                          <Switch
+                            checked={Boolean(tier.limits?.reels_enabled)}
+                            onCheckedChange={(checked) => updateTierLimit(tierId, 'reels_enabled', checked)}
+                            data-testid={`rate-card-tier-reels-${tierId}`}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between rounded-xl border border-swave-border bg-swave-surface px-3 py-2">
+                          <div>
+                            <p className="text-sm font-medium">Carousels enabled</p>
+                            <p className="text-xs text-swave-text-muted">Also controlled inside the bundle now.</p>
+                          </div>
+                          <Switch
+                            checked={Boolean(tier.limits?.carousels_enabled)}
+                            onCheckedChange={(checked) => updateTierLimit(tierId, 'carousels_enabled', checked)}
+                            data-testid={`rate-card-tier-carousels-${tierId}`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+                    <div className="space-y-3">
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted">{tierId}</p>
+                        <h3 className="text-xl font-semibold text-swave-text" data-testid={`rate-card-tier-title-${tierId}`}>{tier.name}</h3>
+                        <p className="text-sm text-swave-text-muted max-w-2xl">{tier.description}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-xs text-swave-text-muted">
+                        <span className="rounded-full border border-swave-border px-3 py-1" data-testid={`rate-card-tier-monthly-pill-${tierId}`}>{currencyLabel}{Number(tier.monthly_cost || 0).toLocaleString()}/mo</span>
+                        <span className="rounded-full border border-swave-border px-3 py-1">Setup {currencyLabel}{Number(tier.setup_cost_min || 0).toLocaleString()} – {currencyLabel}{Number(tier.setup_cost_max || 0).toLocaleString()}</span>
+                        <span className="rounded-full border border-swave-border px-3 py-1">{tier.limits?.posts_per_month === -1 ? 'Unlimited posts' : `${tier.limits?.posts_per_month || 0} posts/mo`}</span>
+                      </div>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => setEditingTier(tierId)} className="border-swave-border" data-testid={`rate-card-tier-edit-${tierId}`}>
+                      <Edit className="w-4 h-4 mr-2" /> Edit tier
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <Card className="bg-swave-surface border-swave-border">
+        <CardHeader>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <CardTitle className="font-outfit text-base flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-swave-cta" />
+                Service catalogue
+              </CardTitle>
+              <CardDescription>
+                Every line item supports the new internal rate-card headings — from pricing and workflow through exclusions and client responsibilities.
+              </CardDescription>
+            </div>
+            <Button size="sm" onClick={openNewService} data-testid="rate-card-add-service-button">
+              <Plus className="w-4 h-4 mr-1" /> Add line item
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {editingServiceId && (
+            <div className="rounded-2xl border border-swave-primary/40 bg-swave-primary/5 p-5 space-y-5" data-testid="rate-card-service-editor">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                  <h4 className="text-lg font-semibold">{editingServiceId === 'new' ? 'Add service line item' : 'Edit service line item'}</h4>
+                  <p className="text-sm text-swave-text-muted">Save once to sync pricing, recommendation tags, and service delivery context.</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button onClick={upsertService} disabled={saving} data-testid="rate-card-service-save-button">
+                    {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                    Save line item
+                  </Button>
+                  <Button variant="outline" onClick={cancelServiceEdit} className="border-swave-border" data-testid="rate-card-service-cancel-button">
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Service Category</Label>
+                  <Select value={serviceDraft.service_category} onValueChange={(value) => updateDraftField('service_category', value)}>
+                    <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-category-input">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RATE_CARD_CATEGORY_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Service Name</Label>
+                  <Input
+                    value={serviceDraft.service_name}
+                    onChange={(e) => updateDraftField('service_name', e.target.value)}
+                    className="mt-1 bg-swave-bg border-swave-border"
+                    data-testid="rate-card-service-name-input"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Package / Tier</Label>
+                  <Input
+                    value={serviceDraft.package_tier}
+                    onChange={(e) => updateDraftField('package_tier', e.target.value)}
+                    className="mt-1 bg-swave-bg border-swave-border"
+                    data-testid="rate-card-service-package-tier-input"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Service Type</Label>
+                  <Select value={serviceDraft.service_type} onValueChange={(value) => updateDraftField('service_type', value)}>
+                    <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-type-input">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RATE_CARD_SERVICE_TYPE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Price Range min ({currencyLabel})</Label>
+                  <Input
+                    type="number"
+                    value={serviceDraft.price_range_ec.min || 0}
+                    onChange={(e) => updateDraftField('price_range_ec', { ...serviceDraft.price_range_ec, min: Number(e.target.value) || 0 })}
+                    className="mt-1 bg-swave-bg border-swave-border"
+                    data-testid="rate-card-service-price-min-input"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Price Range max ({currencyLabel})</Label>
+                  <Input
+                    type="number"
+                    value={serviceDraft.price_range_ec.max || 0}
+                    onChange={(e) => updateDraftField('price_range_ec', { ...serviceDraft.price_range_ec, max: Number(e.target.value) || 0 })}
+                    className="mt-1 bg-swave-bg border-swave-border"
+                    data-testid="rate-card-service-price-max-input"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Setup Fee ({currencyLabel})</Label>
+                  <Input
+                    type="number"
+                    value={serviceDraft.setup_fee || 0}
+                    onChange={(e) => updateDraftField('setup_fee', Number(e.target.value) || 0)}
+                    className="mt-1 bg-swave-bg border-swave-border"
+                    data-testid="rate-card-service-setup-fee-input"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Commitment Period</Label>
+                  <Input
+                    value={serviceDraft.commitment_period}
+                    onChange={(e) => updateDraftField('commitment_period', e.target.value)}
+                    className="mt-1 bg-swave-bg border-swave-border"
+                    data-testid="rate-card-service-commitment-period-input"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Content Type</Label>
+                  <Input value={serviceDraft.content_type} onChange={(e) => updateDraftField('content_type', e.target.value)} className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-content-type-input" />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Workflow Stage</Label>
+                  <Input value={serviceDraft.workflow_stage} onChange={(e) => updateDraftField('workflow_stage', e.target.value)} className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-workflow-stage-input" />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Assigned Team Member</Label>
+                  <Input value={serviceDraft.assigned_team_member} onChange={(e) => updateDraftField('assigned_team_member', e.target.value)} className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-team-member-input" />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Delivery Timeline</Label>
+                  <Input value={serviceDraft.delivery_timeline} onChange={(e) => updateDraftField('delivery_timeline', e.target.value)} className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-delivery-timeline-input" />
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Payment Structure</Label>
+                  <Select value={serviceDraft.payment_structure} onValueChange={(value) => updateDraftField('payment_structure', value)}>
+                    <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-payment-structure-input">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RATE_CARD_PAYMENT_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Billing Cycle</Label>
+                  <Select value={serviceDraft.billing_cycle} onValueChange={(value) => updateDraftField('billing_cycle', value)}>
+                    <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-billing-cycle-input">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RATE_CARD_BILLING_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Contract Length</Label>
+                  <Input value={serviceDraft.contract_length} onChange={(e) => updateDraftField('contract_length', e.target.value)} className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-contract-length-input" />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Renewal / Review Point</Label>
+                  <Input value={serviceDraft.renewal_review_point} onChange={(e) => updateDraftField('renewal_review_point', e.target.value)} className="mt-1 bg-swave-bg border-swave-border" data-testid="rate-card-service-renewal-point-input" />
+                </div>
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-3">
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Purpose / Goal</Label>
+                  <Textarea value={serviceDraft.purpose_goal} onChange={(e) => updateDraftField('purpose_goal', e.target.value)} className="mt-1 min-h-[96px] bg-swave-bg border-swave-border" data-testid="rate-card-service-purpose-goal-input" />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Best For</Label>
+                  <Textarea value={serviceDraft.best_for} onChange={(e) => updateDraftField('best_for', e.target.value)} className="mt-1 min-h-[96px] bg-swave-bg border-swave-border" data-testid="rate-card-service-best-for-input" />
+                </div>
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Expected Outcome</Label>
+                  <Textarea value={serviceDraft.expected_outcome} onChange={(e) => updateDraftField('expected_outcome', e.target.value)} className="mt-1 min-h-[96px] bg-swave-bg border-swave-border" data-testid="rate-card-service-expected-outcome-input" />
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-xs text-swave-text-muted">Description</Label>
+                <Textarea value={serviceDraft.description} onChange={(e) => updateDraftField('description', e.target.value)} className="mt-1 min-h-[96px] bg-swave-bg border-swave-border" data-testid="rate-card-service-description-input" />
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
+                {renderListField('What’s Included', 'whats_included', 'rate-card-service-whats-included-input')}
+                {renderListField('Deliverables / Output', 'deliverables_output', 'rate-card-service-deliverables-input')}
+                {renderListField('Platforms Covered', 'platforms_covered', 'rate-card-service-platforms-input')}
+                {renderListField('Not Included', 'not_included', 'rate-card-service-not-included-input')}
+                {renderListField('Limitations', 'limitations', 'rate-card-service-limitations-input')}
+                {renderListField('Add-Ons Available', 'add_ons_available', 'rate-card-service-addons-input')}
+                {renderListField('Client Responsibilities', 'client_responsibilities', 'rate-card-service-client-responsibilities-input')}
+                {renderListField('Service Tagging', 'service_tagging', 'rate-card-service-tagging-input')}
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="flex items-center justify-between rounded-2xl border border-swave-border bg-swave-bg px-4 py-3">
+                  <div>
+                    <p className="text-sm font-medium">Requires strategy call</p>
+                    <p className="text-xs text-swave-text-muted">Controls CTA behaviour in recommendations.</p>
+                  </div>
+                  <Switch checked={Boolean(serviceDraft.requires_strategy_call)} onCheckedChange={(checked) => updateDraftField('requires_strategy_call', checked)} data-testid="rate-card-service-requires-call-toggle" />
+                </div>
+                <div className="flex items-center justify-between rounded-2xl border border-swave-border bg-swave-bg px-4 py-3">
+                  <div>
+                    <p className="text-sm font-medium">Active line item</p>
+                    <p className="text-xs text-swave-text-muted">Inactive items stay recorded but stop appearing publicly.</p>
+                  </div>
+                  <Switch checked={Boolean(serviceDraft.active)} onCheckedChange={(checked) => updateDraftField('active', checked)} data-testid="rate-card-service-active-toggle" />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {services.map((service) => (
+            <div key={service.id} className={`rounded-2xl border border-swave-border p-5 ${service.active === false ? 'opacity-60' : 'bg-swave-bg/40'}`} data-testid={`rate-card-service-card-${service.id}`}>
+              <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-swave-border px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-swave-text-muted">{service.service_category?.replace(/_/g, ' ') || 'service'}</span>
+                    <span className="rounded-full border border-swave-border px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-swave-text-muted">{service.service_type}</span>
+                    {service.active === false && <span className="rounded-full bg-red-500/10 px-3 py-1 text-[11px] font-medium text-red-400">Inactive</span>}
+                    {service.requires_strategy_call && <span className="rounded-full bg-yellow-500/10 px-3 py-1 text-[11px] font-medium text-yellow-400">Call required</span>}
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-semibold text-swave-text" data-testid={`rate-card-service-title-${service.id}`}>{service.service_name}</h3>
+                    <p className="text-sm text-swave-text-muted max-w-3xl">{service.description || service.purpose_goal || 'No description added yet.'}</p>
+                  </div>
+                  <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4 text-sm text-swave-text-muted">
+                    <div className="rounded-xl border border-swave-border bg-swave-surface px-3 py-2" data-testid={`rate-card-service-price-${service.id}`}>
+                      <p className="text-[11px] uppercase tracking-[0.18em]">Price range</p>
+                      <p className="mt-1 font-medium text-swave-text">{getRateCardRange(service, currencyLabel)}</p>
+                    </div>
+                    <div className="rounded-xl border border-swave-border bg-swave-surface px-3 py-2">
+                      <p className="text-[11px] uppercase tracking-[0.18em]">Setup fee</p>
+                      <p className="mt-1 font-medium text-swave-text">{service.setup_fee ? `${currencyLabel}${Number(service.setup_fee).toLocaleString()}` : '—'}</p>
+                    </div>
+                    <div className="rounded-xl border border-swave-border bg-swave-surface px-3 py-2">
+                      <p className="text-[11px] uppercase tracking-[0.18em]">Workflow</p>
+                      <p className="mt-1 font-medium text-swave-text">{service.workflow_stage || '—'}</p>
+                    </div>
+                    <div className="rounded-xl border border-swave-border bg-swave-surface px-3 py-2">
+                      <p className="text-[11px] uppercase tracking-[0.18em]">Owner</p>
+                      <p className="mt-1 font-medium text-swave-text">{service.assigned_team_member || '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-xs text-swave-text-muted">
+                    {!!service.package_tier && <span className="rounded-full border border-swave-border px-3 py-1">{service.package_tier}</span>}
+                    {!!service.billing_cycle && <span className="rounded-full border border-swave-border px-3 py-1">{service.billing_cycle}</span>}
+                    {!!service.contract_length && <span className="rounded-full border border-swave-border px-3 py-1">{service.contract_length}</span>}
+                    {(service.service_tagging || []).slice(0, 3).map((tag) => (
+                      <span key={tag} className="rounded-full border border-swave-border px-3 py-1">#{tag}</span>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex gap-2 xl:flex-col">
+                  <Button size="sm" variant="outline" onClick={() => openExistingService(service)} className="border-swave-border" data-testid={`rate-card-service-edit-${service.id}`}>
+                    <Edit className="w-4 h-4 mr-1" /> Edit
+                  </Button>
+                  {service.active !== false && (
+                    <Button size="sm" variant="outline" onClick={() => deactivateService(service.id)} className="border-red-500/30 text-red-400 hover:bg-red-500/10" data-testid={`rate-card-service-deactivate-${service.id}`}>
+                      <Trash2 className="w-4 h-4 mr-1" /> Deactivate
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card className="bg-swave-surface border-swave-border">
+        <CardHeader>
+          <CardTitle className="font-outfit text-base flex items-center gap-2">
+            <Zap className="w-5 h-5 text-yellow-500" />
+            Upgrade pricing snapshot
+          </CardTitle>
+          <CardDescription>Calculated automatically from the monthly bundle fees above.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 md:grid-cols-3">
+            {Object.entries(rateCard?.upgrade_pricing || {}).map(([key, upgrade]) => (
+              <div key={key} className="rounded-2xl border border-swave-border bg-swave-bg px-4 py-4" data-testid={`rate-card-upgrade-${key}`}>
+                <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted">{key.replace(/_/g, ' ')}</p>
+                <p className="mt-2 text-sm text-swave-text-muted">{upgrade.from_tier} → {upgrade.to_tier}</p>
+                <p className="mt-3 text-2xl font-semibold text-swave-text">+{currencyLabel}{Number(upgrade.monthly_difference || 0).toLocaleString()}/mo</p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
 // Tier Configuration
 const tierConfig = {
   starter: { label: 'Starter', color: 'text-blue-400', bg: 'bg-blue-500/10' },
@@ -770,8 +1594,6 @@ export const SettingsSection = ({
         {[
           { id: 'appearance', label: 'Appearance', icon: Palette },
           { id: 'rate-card', label: 'Rate Card', icon: DollarSign },
-          { id: 'pricing', label: 'Legacy Pricing', icon: DollarSign },
-          { id: 'posting', label: 'Posting Limits', icon: FileText },
           { id: 'system', label: 'System Rules', icon: Settings },
           { id: 'business', label: 'Business Info', icon: Globe },
           { id: 'notifications', label: 'Notifications', icon: Bell },
@@ -786,6 +1608,7 @@ export const SettingsSection = ({
             size="sm"
             onClick={() => setSettingsTab(tab.id)}
             className={settingsTab === tab.id ? 'bg-swave-primary hover:bg-swave-primary-glow' : 'border-swave-border'}
+            data-testid={`settings-tab-${tab.id}`}
           >
             <tab.icon className="w-4 h-4 mr-2" />
             {tab.label}

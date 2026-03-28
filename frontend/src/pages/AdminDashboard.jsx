@@ -162,7 +162,7 @@ export default function AdminDashboard() {
   // Settings state
   const [adminSettings, setAdminSettings] = useState(null);
   const [savingSettings, setSavingSettings] = useState(false);
-  const [settingsTab, setSettingsTab] = useState('posting');
+  const [settingsTab, setSettingsTab] = useState('rate-card');
 
   // Auth check
   useEffect(() => {

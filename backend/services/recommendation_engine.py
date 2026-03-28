@@ -48,10 +48,60 @@ class RecommendationEngine:
         self.pricing = pricing_config or DEFAULT_PRICING
     
     async def load_pricing_from_db(self):
-        """Load pricing configuration from admin settings"""
-        settings = await db.admin_settings.find_one({})
-        if settings and "pricing_config" in settings:
-            self.pricing = settings["pricing_config"]
+        """Load pricing configuration from the normalized rate card."""
+        try:
+            from routes.rate_card import get_normalized_rate_card
+
+            rate_card = await get_normalized_rate_card()
+            services = {service.get("id"): service for service in rate_card.get("services", [])}
+            tiers = rate_card.get("tiers", {})
+
+            def package_bounds(service_id: str, fallback_name: str) -> Dict[str, Any]:
+                service = services.get(service_id, {})
+                price_range = service.get("price_range_ec", {}) or {}
+                minimum = float(price_range.get("min") or service.get("setup_cost") or 0)
+                maximum = float(price_range.get("max") or service.get("setup_cost") or minimum)
+                return {
+                    "min": minimum,
+                    "max": maximum,
+                    "name": service.get("service_name") or service.get("name") or fallback_name,
+                }
+
+            def monthly_cost(service_id: str) -> float:
+                return float((services.get(service_id, {}) or {}).get("monthly_cost") or 0)
+
+            self.pricing = {
+                "tiers": {
+                    tier_id: {
+                        "min": float(tier.get("monthly_cost") or 0),
+                        "max": float(tier.get("monthly_cost") or 0),
+                        "name": tier.get("name") or tier_id.title(),
+                    }
+                    for tier_id, tier in tiers.items()
+                },
+                "website_build": {
+                    "rapid_launch": package_bounds("website_rapid", "Rapid Launch Website"),
+                    "growth": package_bounds("website_growth", "Growth Website"),
+                    "premium": package_bounds("website_premium", "Premium Website"),
+                },
+                "website_care": {
+                    "basic": monthly_cost("website_rapid"),
+                    "advanced": max(monthly_cost("website_growth"), monthly_cost("website_premium")),
+                },
+                "app_build": {
+                    "lite": package_bounds("app_lite", "App Lite"),
+                    "growth": package_bounds("app_growth", "App Growth"),
+                    "premium": package_bounds("app_premium", "App Premium"),
+                },
+                "app_care": {
+                    "lite": monthly_cost("app_lite"),
+                    "growth": monthly_cost("app_growth"),
+                    "premium": monthly_cost("app_premium"),
+                },
+                "currency": rate_card.get("currency", "EC$"),
+            }
+        except Exception:
+            self.pricing = DEFAULT_PRICING
         return self.pricing
     
     def calculate_tier(self, answers: Dict) -> Dict:
