@@ -52,6 +52,7 @@ Give SWAVE operators one system to:
 - **System flow documentation refreshed so questionnaire wording and timeline behavior match the live form again**
 - **System flow documentation also now reflects the live results-page language: Main Solution, Also Worth Improving Next, and selective CTA paths**
 - **Build-related recommendations now always force strategy-call classification, while social/operations behavior remains unchanged**
+- **Project Delivery Workflow System added for newly created structured projects, with stages, updates, feedback, approvals, and notifications**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -101,6 +102,8 @@ Score bands:
 - Updated `/app/memory/system_flow_documentation.md` to reflect the refreshed questionnaire wording, field-label mappings, build timeline behavior, and current questionnaire-related limitations
 - Completed a final documentation pass aligning the architecture doc with the live results-page / CTA wording and the updated end-to-end lead paths
 - Tightened service classification so build-lane `brand_strategy` now behaves like other build services (`website_build`, `app_development`) and requires a strategy call before direct onboarding
+- Extended the existing project system (without replacing it) with `project_type`, workflow stage presets, structured stage objects, progress tracking, updates, client feedback, approvals, and notification hooks for new workflow-enabled projects
+- Added workflow UI to client `My Services` project detail and admin client project management while keeping legacy projects on a simpler fallback display
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -116,6 +119,12 @@ Score bands:
 - `/app/frontend/src/components/client/ContentCalendar.jsx`
 - `/app/frontend/src/components/client/ContentSection.jsx`
 - `/app/frontend/src/components/client/ProjectsSection.jsx`
+- `/app/frontend/src/components/project/projectWorkflow.js`
+- `/app/frontend/src/components/project/ProjectStageTimeline.jsx`
+- `/app/frontend/src/components/project/ProjectUpdatesFeed.jsx`
+- `/app/frontend/src/components/project/ProjectFeedbackList.jsx`
+- `/app/backend/routes/projects.py`
+- `/app/backend/shared/project_workflow.py`
 - `/app/frontend/src/pages/AdminDashboard.jsx`
 - `/app/frontend/src/pages/ClientDashboard.jsx`
 - `/app/frontend/src/config/adminConfig.js`
@@ -137,6 +146,8 @@ Score bands:
 - 2026-03-27: questionnaire UX refresh verified across social, build, and operations lanes; all three complete `/start → assessment → results` successfully
 - 2026-03-27: backend verification confirmed questionnaire copy changes did not alter API contracts, scoring inputs, `service_tags`, or `primary_service_tag` behavior
 - 2026-03-27: targeted classification update verified — build-lane `brand_strategy` now requires a call, while social-lane `brand_strategy` remains no-call
+- 2026-03-27: project workflow frontend verified in both client and admin views (stage timeline, progress, updates, feedback, approvals, admin controls)
+- 2026-03-27: project workflow backend verified end-to-end (stage presets, project creation, stage transitions, feedback/approval persistence, notifications, and compatibility with legacy project endpoints)
 
 ## Known Mocked Areas
 - Social listening data
