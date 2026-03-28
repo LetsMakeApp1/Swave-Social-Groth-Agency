@@ -1358,3 +1358,54 @@ agent_communication:
       message: "Completed SWAVE Assessment Flow QA testing. CRITICAL BUG FOUND: Service card routing is broken - all service cards bypass /start page and go directly to /assessment, breaking the auto-lane selection feature. ✅ WORKING: Manual lane selection from /start works correctly, welcome phase skip logic works, homepage UI updates (logo, kicker text removal) verified. ⚠ PARTIAL: Could not complete full end-to-end build/operations flows due to test selector timeouts after business phase - needs manual verification to determine if this is a real bug or test issue. The core routing bug (service cards bypassing /start) must be fixed before the auto-lane selection feature can work as intended."
 
       message: "Completed SWAVE Project Delivery Workflow Backend Stability QA with PERFECT 100% SUCCESS RATE (22/22 tests passed). ALL REVIEW REQUIREMENTS VERIFIED: ✅ Auth login works for admin (admin@swave.com/demoadmin) and client (testclient@swave.com/client123), ✅ GET /api/projects/my returns client projects without ObjectId serialization issues - found 'Workflow QA Project' with workflow_version=2, current_stage=Post-Launch Support, progress=89%, ✅ GET /api/projects/client/{client_id} works for admin and denies unauthorized users (403), ✅ Workflow-enabled projects return workflow_version=2, normalized stages (9 stages), current_stage/current_stage_name, progress_percentage, updates, feedback, ✅ Legacy projects (workflow_version=1) return safely without breaking normalization, ✅ Admin actions working: stage forward/back/complete, updates (client-visible/internal), target-date setting, ✅ Client actions working: feedback submission, request-revision, approve-stage, ✅ Admin feedback resolution working, ✅ Negative cases verified: target-date fails on legacy project, unauthorized access blocked, ✅ Data persistence confirmed. CONCLUSION: Backend is fully stable and production-ready. No regressions or edge-case failures found. All workflow state consistency verified."
+
+  - task: "Homepage Polish - Testimonial Carousel Height Stability"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASS - Testimonial carousel height remains perfectly stable at 463px across all transitions. Tested manual next/prev button clicks and auto-rotation (6s interval) - no height jumps detected (0px difference). The min-h-[540px] on mobile and md:min-h-[400px] on desktop classes are working correctly to prevent layout shift during testimonial rotation."
+
+  - task: "Homepage Polish - Smooth Scroll Behavior"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASS - All smooth scroll functionality working correctly. Hero 'View Services' button scrolls smoothly to services section (0px → 2238px with 950ms easeInOutCubic animation). Header anchor links (Results, How It Works, Services, Testimonials) scroll smoothly to their respective sections. Footer anchor links also scroll smoothly. No harsh jumps or abrupt scrolling detected. The custom animateWindowScroll function is working as intended."
+
+  - task: "Homepage Polish - Proof Chart Label Placement"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASS - Proof chart labels ('Before' and 'After SWAVE') are correctly positioned OUTSIDE and BELOW the chart area. Desktop: 16px gap between chart bottom (558.5px) and label row top (574.5px). Mobile (390px viewport): Labels remain visible and readable with proper spacing. No overlap with the graph line detected. Labels use flex justify-between layout and are clearly separated from the chart visual."
+
+  - task: "Homepage Polish - Preserve Behavior (Regression Check)"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PASS - No regressions detected. Homepage routing works correctly (hero CTA routes to /start). No horizontal overflow on mobile (390px viewport). All 7 major sections present and rendering correctly (Hero, Proof, Testimonials, How It Works, Services, Final CTA, Footer). No layout breakage or visual regression in proof/testimonials sections. Minor: 3 non-critical network failures for Cloudflare RUM analytics (cdn-cgi/rum) - does not affect functionality."
+
+    - agent: "testing"
+      message: "SWAVE HOMEPAGE POLISH QA - COMPLETED WITH 100% SUCCESS RATE. ALL 3 POLISH REQUIREMENTS VERIFIED: ✅ A. Testimonial carousel height stability - Height remains perfectly stable at 463px during manual transitions (next/prev) and auto-rotation, no visible jumps detected. ✅ B. Smooth scroll behavior - Hero 'View Services' button, header anchor links, and footer anchor links all scroll smoothly with easeInOutCubic animation (950ms duration), no harsh jumps. ✅ C. Proof chart label placement - 'Before' and 'After SWAVE' labels positioned correctly outside and below the chart (16px gap on desktop), remain readable on mobile with no overlap. ✅ D. Preserve behavior - No regressions: homepage routing works, no mobile overflow, all sections present. Minor: 3 non-critical Cloudflare RUM network failures (analytics only). Homepage polish is production-ready with no critical issues."

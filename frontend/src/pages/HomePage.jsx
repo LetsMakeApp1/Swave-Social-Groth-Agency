@@ -229,14 +229,37 @@ const GrowthChart = () => (
     <path d="M0,50 L50,48 L100,45" fill="none" stroke="#666" strokeWidth="2" strokeDasharray="4" />
     <path d="M100,45 Q120,40 140,25 T180,10 L200,8" fill="none" stroke="#7B61FF" strokeWidth="3" className="chart-line-glow" />
     <path d="M100,45 Q120,40 140,25 T180,10 L200,8 V60 H100 Z" fill="url(#chartGradient)" />
-    <text x="50" y="55" fontSize="8" fill="#666">Before</text>
-    <text x="145" y="20" fontSize="8" fill="#7B61FF" fontWeight="bold">After SWAVE</text>
   </svg>
 );
 
 const getReviewContent = (review) => review?.content || review?.review_text || '';
 const getReviewName = (review) => review?.reviewer_name || review?.author_name || 'SWAVE Client';
 const getReviewBusiness = (review) => review?.business_type || review?.business_name || 'Growing Business';
+
+const animateWindowScroll = (targetTop, duration = 950) => {
+  const startTop = window.scrollY;
+  const distance = targetTop - startTop;
+  const startTime = window.performance.now();
+
+  const easeInOutCubic = (progress) => (
+    progress < 0.5
+      ? 4 * progress * progress * progress
+      : 1 - Math.pow(-2 * progress + 2, 3) / 2
+  );
+
+  const tick = (timestamp) => {
+    const elapsed = timestamp - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const easedProgress = easeInOutCubic(progress);
+    window.scrollTo({ top: startTop + distance * easedProgress, left: 0 });
+
+    if (progress < 1) {
+      window.requestAnimationFrame(tick);
+    }
+  };
+
+  window.requestAnimationFrame(tick);
+};
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -280,7 +303,12 @@ export default function HomePage() {
   };
 
   const scrollToSection = (sectionId) => {
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    const section = document.getElementById(sectionId);
+    if (!section) return;
+
+    const headerOffset = window.innerWidth < 768 ? 108 : 92;
+    const targetTop = section.getBoundingClientRect().top + window.scrollY - headerOffset;
+    animateWindowScroll(Math.max(targetTop, 0));
     setMobileMenuOpen(false);
   };
 
@@ -312,10 +340,10 @@ export default function HomePage() {
           </Link>
 
           <nav className="hidden items-center gap-7 md:flex" data-testid="desktop-nav">
-            <a href="#proof" className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-results">Results</a>
-            <a href="#how-it-works" className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-how-it-works">How It Works</a>
-            <a href="#services" className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-services">Services</a>
-            <a href="#testimonials" className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-testimonials">Testimonials</a>
+            <a href="#proof" onClick={(e) => { e.preventDefault(); scrollToSection('proof'); }} className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-results">Results</a>
+            <a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollToSection('how-it-works'); }} className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-how-it-works">How It Works</a>
+            <a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('services'); }} className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-services">Services</a>
+            <a href="#testimonials" onClick={(e) => { e.preventDefault(); scrollToSection('testimonials'); }} className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-testimonials">Testimonials</a>
           </nav>
 
           <div className="hidden items-center gap-3 md:flex" data-testid="desktop-auth-actions">
@@ -367,10 +395,10 @@ export default function HomePage() {
               data-testid="mobile-menu-panel"
             >
               <div className="flex flex-col gap-3">
-                <a href="#proof" onClick={() => scrollToSection('proof')} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-results">Results</a>
-                <a href="#how-it-works" onClick={() => scrollToSection('how-it-works')} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-how-it-works">How It Works</a>
-                <a href="#services" onClick={() => scrollToSection('services')} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-services">Services</a>
-                <a href="#testimonials" onClick={() => scrollToSection('testimonials')} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-testimonials">Testimonials</a>
+                <a href="#proof" onClick={(e) => { e.preventDefault(); scrollToSection('proof'); }} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-results">Results</a>
+                <a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollToSection('how-it-works'); }} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-how-it-works">How It Works</a>
+                <a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('services'); }} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-services">Services</a>
+                <a href="#testimonials" onClick={(e) => { e.preventDefault(); scrollToSection('testimonials'); }} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-testimonials">Testimonials</a>
                 <div className="h-px bg-white/10" />
                 {isAuthenticated ? (
                   <Button
@@ -406,7 +434,7 @@ export default function HomePage() {
       </header>
 
       <main data-testid="homepage-main">
-        <section className="relative isolate overflow-hidden px-4 pb-18 pt-24 sm:px-6 md:pt-28 lg:px-8 lg:pb-24" data-testid="hero-section">
+        <section className="relative isolate overflow-hidden px-4 pb-18 pt-24 scroll-mt-28 sm:px-6 md:pt-28 lg:px-8 lg:pb-24" data-testid="hero-section">
           <div className="absolute inset-0">
             <div
               className="absolute inset-0 bg-cover bg-center opacity-30"
@@ -535,7 +563,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="proof" className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="proof-section">
+        <section id="proof" className="relative scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="proof-section">
           <div className="mx-auto max-w-7xl">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-end">
               <div className="max-w-xl">
@@ -563,6 +591,10 @@ export default function HomePage() {
                   </div>
                 </div>
                 <GrowthChart />
+                <div className="mt-4 flex items-center justify-between text-[11px] uppercase tracking-[0.22em] text-swave-text-muted" data-testid="proof-chart-label-row">
+                  <span data-testid="proof-chart-label-before">Before</span>
+                  <span className="text-swave-primary" data-testid="proof-chart-label-after">After SWAVE</span>
+                </div>
               </div>
             </motion.div>
 
@@ -593,7 +625,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="testimonials" className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="testimonials-section">
+        <section id="testimonials" className="relative scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="testimonials-section">
           <div className="mx-auto max-w-7xl">
             <div className="grid gap-10 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:items-center">
               <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="max-w-lg">
@@ -615,15 +647,15 @@ export default function HomePage() {
                   {reviews.length > 0 && (
                     <motion.div
                       key={currentReviewIndex}
-                      initial={{ opacity: 0, x: 40 }}
+                      initial={{ opacity: 0, x: 18 }}
                       animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -40 }}
-                      transition={{ duration: 0.32 }}
-                      className="relative overflow-hidden rounded-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,29,0.9),rgba(8,7,14,0.96))] p-7 shadow-[0_30px_80px_rgba(0,0,0,0.38)] md:p-10"
+                      exit={{ opacity: 0, x: -18 }}
+                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                      className="relative flex min-h-[540px] flex-col overflow-hidden rounded-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,29,0.9),rgba(8,7,14,0.96))] p-7 shadow-[0_30px_80px_rgba(0,0,0,0.38)] md:min-h-[400px] md:p-10"
                       data-testid="testimonial-card"
                     >
                       <div className="absolute right-0 top-0 h-44 w-44 rounded-full bg-orange-400/10 blur-3xl" />
-                      <div className="relative z-10">
+                      <div className="relative z-10 flex h-full flex-col">
                         <div className="flex flex-wrap items-center justify-between gap-4">
                           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-swave-primary">
                             <Quote className="h-7 w-7" />
@@ -636,9 +668,11 @@ export default function HomePage() {
                           )}
                         </div>
 
-                        <p className="mt-8 text-xl leading-8 text-white/90 md:text-2xl" data-testid="testimonial-content">
-                          “{getReviewContent(currentReview)}”
-                        </p>
+                        <div className="mt-8 flex-1">
+                          <p className="min-h-[210px] text-xl leading-8 text-white/90 md:min-h-[140px] md:text-2xl" data-testid="testimonial-content">
+                            “{getReviewContent(currentReview)}”
+                          </p>
+                        </div>
 
                         <div className="mt-8 flex items-center gap-1" data-testid="testimonial-rating-row">
                           {[...Array(5)].map((_, i) => (
@@ -686,7 +720,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="how-it-works" className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="how-it-works-section">
+        <section id="how-it-works" className="relative scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="how-it-works-section">
           <div className="mx-auto max-w-7xl rounded-[36px] border border-white/10 bg-white/[0.035] px-6 py-10 backdrop-blur-xl md:px-8 md:py-12 lg:px-10">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="mx-auto max-w-3xl text-center">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="how-it-works-badge">
@@ -732,7 +766,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="services" className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="services-section">
+        <section id="services" className="relative scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="services-section">
           <div className="mx-auto max-w-7xl">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="mx-auto max-w-3xl text-center">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="services-badge">
@@ -842,10 +876,10 @@ export default function HomePage() {
             <div data-testid="footer-navigation-column">
               <h4 className="font-outfit text-lg font-medium text-white" data-testid="footer-navigation-heading">Navigation</h4>
               <ul className="mt-5 space-y-3">
-                <li><a href="#proof" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-results">Results</a></li>
-                <li><a href="#how-it-works" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-how-it-works">How It Works</a></li>
-                <li><a href="#services" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-services">Services</a></li>
-                <li><a href="#testimonials" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-testimonials">Testimonials</a></li>
+                <li><a href="#proof" onClick={(e) => { e.preventDefault(); scrollToSection('proof'); }} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-results">Results</a></li>
+                <li><a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollToSection('how-it-works'); }} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-how-it-works">How It Works</a></li>
+                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('services'); }} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-services">Services</a></li>
+                <li><a href="#testimonials" onClick={(e) => { e.preventDefault(); scrollToSection('testimonials'); }} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-testimonials">Testimonials</a></li>
               </ul>
             </div>
 
