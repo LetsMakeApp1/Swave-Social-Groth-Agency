@@ -473,8 +473,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "SWAVE service-classification rule update verified - build-lane brand-strategy now requires call, social-lane unaffected"
-  stuck_tasks: []
+    - "Admin Clients View Button Bug - Opens wrong client profile"
+    - "Project Workflow - Target Date Extension (Admin View)"
+  stuck_tasks:
+    - "Admin Clients View Button Bug - Opens wrong client profile"
   test_all: false
   test_priority: "high_first"
 
@@ -516,6 +518,8 @@ agent_communication:
 
     - agent: "testing"
       message: "Completed verification of client login flow and dashboard crash fix. ✅ Client login working correctly (tested with dashboardtest@example.com), ✅ Dashboard loads successfully at /app/dashboard without crash, ✅ No error boundary or runtime crash detected, ✅ Dashboard shell components all visible (sidebar with SWAVE logo and 6 nav items, header with theme toggle and controls, main content area with dashboard widgets), ✅ No onboardingStatus ReferenceError in console, ✅ Navigation between tabs working without crashes. The fix in ClientDashboard.jsx (line 51: initializing onboardingStatus state with default value) is working correctly. Only non-critical WebSocket warnings in console (non-blocking). Dashboard is production-ready."
+    - agent: "testing"
+      message: "SWAVE Project Delivery Workflow System - Frontend QA COMPLETED. CLIENT VIEW: ✅ ALL TESTS PASSED - Client login successful, 5 project cards found including 'Workflow QA Project', workflow-enabled badge visible, progress (100%) displayed, project detail view shows all components (delivery timeline with stage names/status/target dates, progress value, updates feed, feedback list, action buttons), feedback submission working, legacy project fallback message present. ADMIN VIEW: ✗ CRITICAL BUG - Admin Clients section View button opens wrong client profile. Clicking View for 'Test Client Business' (testclient@swave.com) consistently opens 'Tato' (stunner.361@gmail.com) profile instead, preventing access to Workflow QA Project in admin view. This blocks testing of all admin workflow controls (stage transitions, updates, feedback resolution, target dates). The bug is in the frontend admin Clients section click handler. Backend data is correct (verified via database). RECOMMENDATION: Fix admin Clients View button to correctly identify and open the selected client profile."
 
   - task: "Client Shell UI - Sidebar Viewport Positioning"
     implemented: true
@@ -709,6 +713,18 @@ agent_communication:
     - agent: "testing"
       message: "Completed SWAVE service-classification rule update backend API verification. ALL REQUIREMENTS PASSED WITH 100% SUCCESS RATE (4/4 tests): ✅ Build-lane brand-strategy result (c1fbb75d-9099-4127-949d-734eae727512) correctly returns lane='build', primary_service_tag='brand_strategy', requires_strategy_call=True, ✅ Social-lane brand-strategy result (71ca7597-4753-4748-967e-f0a007dd186e) correctly returns lane='social', primary_service_tag='brand_strategy', requires_strategy_call=False, ✅ API contract regression check passed - all essential fields present with correct data types, ✅ Other build services (website_build, app_development) still require strategy calls as expected. CONCLUSION: The targeted rule update in backend/routes/assessment.py lines 118-119 is working perfectly. Build-related services now force requires_strategy_call=true for website_build, app_development, and brand_strategy when lane=build. Social and operations behavior remains unchanged. No API regressions detected. Backend classification rule update is production-ready."
 
+  - task: "Admin Clients View Button Bug - Opens wrong client profile"
+    implemented: true
+    working: false
+    file: "frontend/src/components/admin/AdminDashboard.jsx or Clients section component"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "✗ CRITICAL BUG - Admin Clients section View button consistently opens wrong client profile. When clicking View button for 'Test Client Business' (testclient@swave.com), the UI opens 'Tato' (stunner.361@gmail.com) profile instead. This prevents admin from accessing the correct client's projects and workflow controls. The View button click handler is not correctly identifying which client to open. This blocks all admin workflow testing for workflow-enabled projects. IMPACT: Admin cannot manage workflow projects for the correct clients. RECOMMENDATION: Fix the View button click handler to correctly pass/identify the selected client ID."
+
   - task: "Project Delivery Workflow - Client View"
     implemented: true
     working: true
@@ -720,6 +736,9 @@ agent_communication:
         - working: true
           agent: "testing"
           comment: "✅ CLIENT VIEW - PASS. Successfully tested client view for 'Workflow QA Project' with testclient@swave.com credentials. ALL REQUIREMENTS VERIFIED: ✅ Project found in 'My Services' section with correct details (name: 'Workflow QA Project', status: 'In Progress', type: 'Website', workflow-enabled badge visible), ✅ Current stage displays 'Wireframe / Structure' correctly, ✅ Progress bar shows 22% as expected, ✅ Stage timeline component present and rendering all stages (Discovery-COMPLETED, Planning/Strategy-COMPLETED, Wireframe/Structure-ACTIVE, Design/UI/UX-PENDING, Development-PENDING, Review/Revisions-PENDING, Final Approval-PENDING, Launch-PENDING, Post-Launch Support-PENDING), ✅ Updates feed component present showing project updates (3 updates visible including 'Noted — we will revise the homepage structure', 'Project moved to Planning / Strategy', 'Created for workflow QA'), ✅ Feedback section component present showing 1 resolved feedback item ('planning strategy' with SWAVE response), ✅ All action buttons present and functional: 'Submit feedback' button, 'Request revision' button, 'Approve stage' button, ✅ Layout is clean and usable with no broken elements or overflow issues. Client view is fully functional and production-ready."
+        - working: true
+          agent: "testing"
+          comment: "✅ RE-TESTED CLIENT VIEW - COMPREHENSIVE PASS. Tested complete client workflow flow: ✅ Client login successful (testclient@swave.com / client123), ✅ Navigated to My Services section, ✅ Found 5 project cards including 'Workflow QA Project', ✅ Workflow-enabled badge visible on project card, ✅ Progress percentage (100%) displayed, ✅ Clicked project card and detail view opened, ✅ Delivery timeline component present with all 9 stages visible, ✅ Stage names and status indicators (COMPLETED, ACTIVE, PENDING) displayed correctly, ✅ Target date labels visible ('Target date: Apr 15', 'Target date: Mar 29'), ✅ Progress value displayed (100%), ✅ Updates feed component present with 3 updates, ✅ Feedback list component present with 1 resolved feedback, ✅ 'Feedback Required' badge visible on Post-Launch Support stage, ✅ All action buttons present (Submit feedback, Request revision, Approve stage), ✅ Feedback textarea functional, ✅ Feedback submission successful (tested), ✅ Legacy project fallback message found ('This is an older project entry, so you can still track stage and progress here, but the full feedback workflow applies to newly created workflow projects'). Client view is fully functional with no critical issues."
 
   - task: "Project Delivery Workflow - Admin View"
     implemented: true
@@ -759,15 +778,18 @@ agent_communication:
 
   - task: "Project Workflow - Target Date Extension (Admin View)"
     implemented: true
-    working: "NA"
+    working: false
     file: "frontend/src/components/admin/ClientProfileSection.jsx, frontend/src/components/project/ProjectStageTimeline.jsx"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: false
     status_history:
         - working: "NA"
           agent: "testing"
           comment: "⚠ ADMIN VIEW - INCOMPLETE TESTING. Successfully logged in as admin@swave.com and navigated to Clients section. Found Test Client Business in client list. However, unable to complete full testing due to navigation issues accessing the Projects tab within the client profile. CODE REVIEW CONFIRMS IMPLEMENTATION: ✅ Admin Projects Tab component (ClientProfileSection.jsx lines 423-744) includes target date editing functionality, ✅ Target date input fields with data-testid pattern 'admin-project-{projectId}-target-date-{stageId}', ✅ Save button with data-testid pattern 'admin-project-{projectId}-save-target-date-{stageId}', ✅ API endpoint POST /api/projects/{projectId}/stages/{stageId}/target-date implemented (lines 518-531), ✅ ProjectStageTimeline component accepts editableTargetDates prop and renders date inputs when true (ProjectStageTimeline.jsx lines 50-70). RECOMMENDATION: Manual verification needed for admin target-date editing UI and save functionality. Implementation appears correct based on code review."
+        - working: false
+          agent: "testing"
+          comment: "✗ CRITICAL BUG FOUND - Admin Clients View button opens wrong client profile. Testing revealed: ✅ Admin can login and navigate to Clients section, ✅ Test Client Business (testclient@swave.com) is visible in clients list, ✅ View button is clickable, ✗ **CRITICAL**: Clicking View button for 'Test Client Business' consistently opens 'Tato' (stunner.361@gmail.com) profile instead. This prevents admin from accessing the correct client's projects and workflow controls. The View button click handler in the admin Clients section is not correctly identifying which client to open. This is a frontend bug that blocks all admin workflow testing for the correct client. UNABLE TO TEST: Admin workflow controls (move back/forward/complete stage, add updates, resolve feedback, target date editing) because cannot access the correct client profile."
 
   - task: "Project Workflow - Target Date Extension (Backend API)"
     implemented: true
