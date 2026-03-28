@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import AppLogo from '../components/AppLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+const ASSESSMENT_BACKGROUND_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png';
 
 // Assessment phases — streamlined 5-step flow
 const PHASES = [
@@ -119,6 +120,24 @@ const LANE_ADAPTATIONS = {
 };
 
 const getLaneAdaptation = (lane) => LANE_ADAPTATIONS[lane] || null;
+
+const LANE_PRESENTATION = {
+  social: {
+    label: 'Social Growth Lane',
+    accent: 'border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200',
+    note: 'Questions tuned for visibility, content, and audience growth.'
+  },
+  build: {
+    label: 'Digital Build Lane',
+    accent: 'border-sky-400/30 bg-sky-500/10 text-sky-100',
+    note: 'Questions tuned for your website, app, and conversion flow.'
+  },
+  operations: {
+    label: 'Operations Lane',
+    accent: 'border-amber-400/30 bg-amber-500/10 text-amber-100',
+    note: 'Questions tuned for systems, automation, and internal efficiency.'
+  }
+};
 
 // Business stage options
 const BUSINESS_STAGES = [
@@ -432,6 +451,7 @@ export default function GrowthAssessmentPage() {
   const preselectedPrimaryGoal = location.state?.primaryGoal || '';
   const shouldSkipWelcome = Boolean(lane && preselectedPrimaryGoal);
   const laneAdapt = getLaneAdaptation(lane);
+  const lanePresentation = lane ? LANE_PRESENTATION[lane] : null;
   
   // Reorder phases based on lane
   const orderedPhases = laneAdapt
@@ -523,6 +543,7 @@ export default function GrowthAssessmentPage() {
   };
 
   const progress = ((currentPhase + 1) / orderedPhases.length) * 100;
+  const currentPhaseMeta = orderedPhases[currentPhase];
 
   const handleNext = () => {
     setIsTransitioning(true);
@@ -691,7 +712,7 @@ export default function GrowthAssessmentPage() {
                 {laneAdapt?.welcomeTitle || "Let's Build Your Growth Plan"}
               </h1>
               <p className="text-swave-text-muted mb-8">
-                What are you trying to fix or improve right now?
+                {laneAdapt?.welcomeDesc || 'Choose the area that feels most urgent right now and we’ll turn it into a focused plan.'}
               </p>
             </motion.div>
             
@@ -736,14 +757,14 @@ export default function GrowthAssessmentPage() {
         
       case 'business':
         const currentStateOpts = lane ? (CURRENT_STATE_OPTIONS[lane] || CURRENT_STATE_OPTIONS.default) : CURRENT_STATE_OPTIONS.default;
-        const businessHeader = lane === 'social' ? 'About You & Your Social Presence'
+        const businessHeader = lane === 'social' ? 'A Quick Picture of Your Brand & Audience'
           : lane === 'build' ? 'About You & Your Digital Setup'
           : lane === 'operations' ? 'About You & Your Current Systems'
           : 'Tell Us About Your Business';
-        const businessSubtext = lane === 'social' ? 'Help us understand your business and where your social media stands today'
-          : lane === 'build' ? 'Help us understand your business and your current digital foundation'
-          : lane === 'operations' ? 'Help us understand your business and how your operations run today'
-          : 'Help us understand what you do so we can tailor our recommendations';
+        const businessSubtext = lane === 'social' ? 'A little context helps us understand how visible your business is today and where the gaps are.'
+          : lane === 'build' ? 'A few quick answers help us understand the digital foundation you’re working with right now.'
+          : lane === 'operations' ? 'A few quick answers help us see where your workflow is creating friction or slowing growth.'
+          : 'Give us a clear snapshot of the business so the recommendations fit your reality.';
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
@@ -888,9 +909,9 @@ export default function GrowthAssessmentPage() {
                   : 'Your Focus Area'}
               </h2>
               <p className="text-swave-text-muted">
-                {lane === 'social' ? 'Tell us how your social media is working right now.'
-                  : lane === 'build' ? 'Tell us what you need your website or app to do for the business.'
-                  : lane === 'operations' ? 'Tell us where your workflow is slowing the business down.'
+                {lane === 'social' ? 'These answers help us understand where content, consistency, or traction is breaking down.'
+                  : lane === 'build' ? 'These answers help us understand what your website or app needs to achieve first.'
+                  : lane === 'operations' ? 'These answers help us pinpoint the manual work that is draining time and slowing delivery.'
                   : "Tell us about your current situation"}
               </p>
             </div>
@@ -1277,10 +1298,10 @@ export default function GrowthAssessmentPage() {
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
               <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                Your Growth Investment
+                Budget, Timing & Readiness
               </h2>
               <p className="text-swave-text-muted">
-                Help us understand your budget and how you think about investment.
+                These answers help us shape the most realistic next step and level of support.
               </p>
             </div>
             
@@ -1462,10 +1483,10 @@ export default function GrowthAssessmentPage() {
                 <CheckCircle2 className="w-8 h-8 text-white" />
               </div>
               <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                Almost Done!
+                Where should we send your plan?
               </h2>
               <p className="text-swave-text-muted">
-                Enter your details to get your personalized growth plan
+                Add your details so we can deliver your tailored recommendation and follow up the right way.
               </p>
             </div>
             
@@ -1567,17 +1588,33 @@ export default function GrowthAssessmentPage() {
   };
 
   return (
-    <div className="min-h-screen bg-swave-bg flex flex-col">
+    <div className="min-h-screen bg-swave-bg flex flex-col text-white">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: `url(${ASSESSMENT_BACKGROUND_URL})`, backgroundSize: 'cover', backgroundPosition: 'center top' }} />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(123,97,255,0.16),transparent_28%),radial-gradient(circle_at_top_right,rgba(255,122,24,0.1),transparent_24%),linear-gradient(180deg,rgba(6,4,13,0.14),rgba(6,4,13,0.96))]" />
+      </div>
+
       {/* Header */}
-      <header className="border-b border-swave-border sticky top-0 bg-swave-bg/80 backdrop-blur-xl z-40">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2" data-testid="assessment-logo">
-            <AppLogo className="h-8 w-8 object-contain" />
-            <span className="font-outfit font-bold text-lg text-white hidden sm:block">SWAVE</span>
-          </Link>
-          
-          {/* Phase indicators */}
-          <div className="hidden md:flex items-center gap-1">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-black/45 backdrop-blur-2xl">
+        <div className="max-w-6xl mx-auto px-4 py-3 sm:px-6">
+          <div className="flex items-center justify-between gap-4">
+            <Link to="/" className="flex items-center gap-3" data-testid="assessment-logo">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
+                <AppLogo className="h-6 w-6 object-contain" />
+              </div>
+              <div className="leading-none">
+                <span className="font-outfit font-semibold tracking-[0.2em] text-white hidden sm:block">SWAVE</span>
+                <span className="hidden sm:block text-[10px] uppercase tracking-[0.28em] text-swave-text-muted">Assessment Flow</span>
+              </div>
+            </Link>
+
+            <div className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-right">
+              <p className="text-[10px] uppercase tracking-[0.24em] text-swave-text-muted">Step</p>
+              <p className="text-sm font-medium text-white">{currentPhase + 1} / {orderedPhases.length}</p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1 md:hidden" data-testid="assessment-mobile-phase-row">
             {orderedPhases.map((phase, index) => {
               const Icon = phase.icon;
               const isActive = index === currentPhase;
@@ -1585,28 +1622,54 @@ export default function GrowthAssessmentPage() {
               return (
                 <div
                   key={phase.id}
-                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs transition-all ${
-                    isActive 
-                      ? 'bg-swave-secondary/20 text-swave-secondary' 
-                      : isComplete 
-                        ? 'text-green-500' 
-                        : 'text-swave-text-muted'
+                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs whitespace-nowrap ${
+                    isActive
+                      ? 'border-swave-secondary/30 bg-swave-secondary/15 text-swave-secondary'
+                      : isComplete
+                        ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
+                        : 'border-white/10 bg-white/5 text-swave-text-muted'
                   }`}
                 >
-                  {isComplete ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <Icon className="w-4 h-4" />
-                  )}
-                  <span className="hidden lg:inline">{phase.title}</span>
+                  {isComplete ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
+                  <span>{phase.title}</span>
                 </div>
               );
             })}
           </div>
-          
-          <div className="text-right">
-            <p className="text-xs text-swave-text-muted">Step {currentPhase + 1} of {orderedPhases.length}</p>
-            <p className="text-sm font-medium">{orderedPhases[currentPhase].title}</p>
+
+          <div className="hidden md:flex items-center gap-2 mt-3">
+            {orderedPhases.map((phase, index) => {
+              const Icon = phase.icon;
+              const isActive = index === currentPhase;
+              const isComplete = index < currentPhase;
+              return (
+                <div
+                  key={phase.id}
+                  className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition-all ${
+                    isActive
+                      ? 'bg-swave-secondary/20 text-swave-secondary'
+                      : isComplete
+                        ? 'text-emerald-300'
+                        : 'text-swave-text-muted'
+                  }`}
+                >
+                  {isComplete ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
+                  <span>{phase.title}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-[20px] border border-white/10 bg-white/[0.045] px-4 py-3" data-testid="assessment-phase-summary">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.24em] text-swave-text-muted">Current phase</p>
+              <p className="font-outfit text-lg font-medium text-white">{currentPhaseMeta?.title}</p>
+            </div>
+            {lanePresentation && (
+              <div className={`rounded-full border px-3 py-1.5 text-xs ${lanePresentation.accent}`} data-testid="assessment-lane-context">
+                {lanePresentation.label}
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -1617,28 +1680,39 @@ export default function GrowthAssessmentPage() {
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 py-8 px-4 overflow-y-auto">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentPhase}
-            initial={{ opacity: 0, x: isTransitioning ? 20 : 0 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-          >
-            {renderPhaseContent()}
-          </motion.div>
-        </AnimatePresence>
+      <main className="relative flex-1 overflow-y-auto px-4 pb-36 pt-5 sm:px-6 md:pt-6">
+        <div className="mx-auto max-w-6xl">
+          {lanePresentation && (
+            <div className="mb-5 rounded-[24px] border border-white/10 bg-white/[0.045] px-5 py-4 shadow-[0_20px_50px_rgba(0,0,0,0.25)]" data-testid="assessment-lane-note">
+              <p className="text-[11px] uppercase tracking-[0.24em] text-swave-text-muted">Tailored flow</p>
+              <p className="mt-2 text-sm leading-6 text-swave-text-body">{lanePresentation.note}</p>
+            </div>
+          )}
+
+          <div className="rounded-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.9),rgba(9,8,16,0.95))] p-5 shadow-[0_30px_90px_rgba(0,0,0,0.34)] backdrop-blur-2xl md:p-8 lg:p-10">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentPhase}
+                initial={{ opacity: 0, x: isTransitioning ? 20 : 0 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.3 }}
+              >
+                {renderPhaseContent()}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
       </main>
 
       {/* Navigation Footer */}
-      <footer className="border-t border-swave-border bg-swave-surface/50 backdrop-blur-xl sticky bottom-0 z-50">
-        <div className="max-w-5xl mx-auto px-4 py-4">
+      <footer className="sticky bottom-0 z-50 border-t border-white/10 bg-black/55 backdrop-blur-2xl">
+        <div className="max-w-6xl mx-auto px-4 py-4 sm:px-6" style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
           <div className="flex items-center justify-between">
             <Button
               variant="ghost"
               onClick={handleBack}
-              className="text-swave-text-muted hover:text-white"
+              className="rounded-full border border-white/10 bg-white/5 px-4 text-swave-text-muted hover:bg-white/10 hover:text-white"
               data-testid="assessment-back-btn"
             >
               <ChevronLeft className="mr-1 h-5 w-5" />
@@ -1649,7 +1723,7 @@ export default function GrowthAssessmentPage() {
               <Button
                 onClick={handleSubmit}
                 disabled={!canProceed() || isSubmitting}
-                className="bg-gradient-to-r from-swave-secondary to-orange-500 hover:opacity-90 rounded-full px-8 shadow-glow-orange"
+                  className="btn-cta px-8 text-base shadow-glow-orange"
                 data-testid="assessment-submit-btn"
               >
                 {isSubmitting ? (
@@ -1669,7 +1743,7 @@ export default function GrowthAssessmentPage() {
                 <Button
                   onClick={handleNext}
                   disabled={!canProceed()}
-                  className="bg-swave-secondary hover:bg-swave-secondary-glow rounded-full px-6 shadow-glow-orange disabled:opacity-50"
+                  className="rounded-full bg-gradient-to-r from-swave-secondary to-sky-500 px-6 text-white shadow-glow-orange disabled:opacity-50"
                   data-testid="assessment-next-btn"
                 >
                   {currentPhase === 0 ? "Let's Start" : 'Continue'}

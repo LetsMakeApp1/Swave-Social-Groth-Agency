@@ -509,7 +509,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Homepage + Assessment Flow Latest Updates - COMPLETED with 100% success rate"
+    - "SWAVE Assessment UI & Results Page Redesign - COMPLETED with 100% success rate"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -529,6 +529,8 @@ agent_communication:
       message: "Completed final verification of upgraded SWAVE client shell UI. ALL 5 REQUIREMENTS PASSED: ✅ Sidebar stays inside viewport (x=0, y=0, width=256px, fixed positioning), ✅ All action buttons visible (Sign Out, Account Setup, Upgrade Plan, Profile Settings), ✅ No horizontal overflow detected in main content or body, ✅ Growth Tips and Best Times to Post sections successfully removed, ✅ All 6 core sections present and working (Growth Hub Title, Value Delivered, Achievements, Growth Streak, Services, Custom Proposals). Sidebar remains visible after scrolling. No critical console errors. The client shell UI is working correctly and production-ready!"
     - agent: "testing"
       message: "SWAVE Homepage Latest Refinement QA - COMPLETED WITH 100% SUCCESS RATE. Tested 3 key requirements on homepage (/) only: ✅ A. Hero logo treatment - Logo renders at 560px width (large and prominent on desktop), centered with justify-center class, has drop-shadow effect for integrated treatment, wrapper has 0px border (no framed card UI), logo feels integrated into page as intended. ✅ B. Proof stats - All 4 cards show correct updated modest values: Average Reach Growth (500→2.2K, +340%), Monthly Engagement (50→240, +380%), Revenue Impact (Baseline→+12%, Typical lift), Content Published (2/month→8/month, 4x more). ✅ C. Preserve functionality - All CTA routing working: Hero CTA→/start, Service cards→/start, Final CTA→/book-call. No layout breakage on desktop, no horizontal overflow, all sections visible. Homepage refinement is production-ready with no issues found."
+    - agent: "testing"
+      message: "SWAVE Assessment UI & Results Page Redesign QA - COMPLETED WITH 100% SUCCESS RATE. ALL REQUIREMENTS VERIFIED: ✅ A. Assessment flow UX - Upgraded sticky header visible with phase indicators (Welcome, Your Business, Deep Dive, Growth Intent, Get Results), step counter showing progress (e.g., STEP 2/5), lane badge visible (Digital Build Lane, Social Growth Lane, Operations Lane), tailored flow note card present with lane-specific messaging, improved spacing and hierarchy, mobile-friendly layout with no horizontal overflow (390px viewport maintained), primary buttons remain usable, footer doesn't break interaction. ✅ B. Assessment functionality preserved - Build and operations lane entry working, welcome skip functionality confirmed (lands directly on business phase when lane selected), phase navigation working correctly, all form fields functional. ✅ C. Results page redesign - Premium hero section with gradient text and badges (Personalized badge, lane badge), summary card visible with main solution and primary CTA, current situation section present, main solution section with service tag badge and call requirement badge, secondary suggestions section showing 2 suggestions, expected outcomes section with 3 outcome items, sticky next-steps CTA area (xl:sticky class confirmed), header CTA working correctly. ✅ D. Routing/API preservation - Assessment to results routing working (/assessment → /assessment/results/:id), no missing data from results rendering, no crashes, strategic vs quick-win paths differentiated correctly (strategic shows 'Book Strategy Call', quick-win shows 'Start Now' with optional call link). ✅ E. Mobile friendliness - No horizontal overflow on mobile (390px viewport), all elements visible and properly sized, header CTA clickable on mobile (232px x 36px), cards stack vertically, text readable. Assessment UI and results page redesign is production-ready with no critical issues found."
 
   - task: "Client Dashboard - Login Flow and Crash Fix"
     implemented: true
@@ -831,6 +833,175 @@ agent_communication:
         - working: true
           agent: "testing"
           comment: "✅ SWAVE service-classification rule update backend verification completed with 100% success rate (4/4 tests passed). ALL REQUIREMENTS VERIFIED: ✅ Build-lane brand-strategy result (c1fbb75d-9099-4127-949d-734eae727512) correctly shows lane='build', primary_service_tag='brand_strategy', requires_strategy_call=True, ✅ Social-lane brand-strategy result (71ca7597-4753-4748-967e-f0a007dd186e) correctly shows lane='social', primary_service_tag='brand_strategy', requires_strategy_call=False, ✅ API contract regression check passed - all essential fields (primary_service_tag, requires_strategy_call, secondary_service_tags) present with correct types, ✅ Other build services (website_build, app_development) still require strategy calls as expected. CONCLUSION: The new classification rule in assessment.py lines 118-119 (if lane == 'build' and primary_service_tag == 'brand_strategy': return True) is working correctly. Build-lane brand-strategy now forces requires_strategy_call=true while social-lane brand-strategy remains requires_strategy_call=false. No API regressions detected. Backend rule update is production-ready."
+
+
+  - task: "Assessment Flow - Upgraded Shell UI"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Assessment flow upgraded shell UI verified successfully. All elements present: sticky header with 'SWAVE GROWTH FLOW' branding, phase indicators showing all 5 phases (Welcome, Your Business, Deep Dive, Growth Intent, Get Results) with visual progress, step counter in top right (e.g., STEP 2/5), lane badge showing selected lane (Digital Build Lane, Social Growth Lane, Operations Lane), 'TAILORED FLOW' note card with lane-specific messaging ('Questions tuned for your website, app, and conversion flow'), improved spacing and hierarchy with clean dark UI, mobile-friendly structure with no horizontal overflow. Phase navigation working correctly with Continue buttons at bottom of each phase."
+
+  - task: "Assessment Flow - Welcome Skip Functionality"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Welcome skip functionality working correctly. When user selects a lane from /start (Build, Social, or Operations), assessment skips welcome phase and lands directly on business phase ('About You & Your Digital Setup' for build, 'A Quick Picture of Your Brand & Audience' for social, 'About You & Your Current Systems' for operations). Verified with build and operations lanes - both skip welcome and start at phase 2/5."
+
+  - task: "Assessment Flow - Build Lane Entry"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx, frontend/src/pages/BusinessLanePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Build lane entry working correctly. From /start, clicking 'Build My Website or App' card and Continue navigates to /assessment with lane=build. Assessment displays 'Digital Build Lane' badge, shows tailored flow note 'Questions tuned for your website, app, and conversion flow', and presents build-specific questions in lane_focus phase: 'Your Website / App' heading, current situation options (no site, improve, rebuild, app), main goal options, branding readiness, features needed, and timeline question in lane_focus section."
+
+  - task: "Assessment Flow - Operations Lane Entry"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx, frontend/src/pages/BusinessLanePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Operations lane entry working correctly. From /start, clicking 'Streamline My Operations' card and Continue navigates to /assessment with lane=operations. Assessment displays 'Operations Lane' badge, shows tailored flow note 'Questions tuned for systems, automation, and internal efficiency', and presents operations-specific questions in lane_focus phase: 'Your Systems & Workflow' heading, manual tasks selection, tools used, biggest time drain, automation status, and desired outcome."
+
+  - task: "Assessment Flow - Mobile Layout"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Assessment flow mobile layout verified. No horizontal overflow detected on mobile (390px viewport width maintained). All elements properly sized and visible: header with phase indicators stacks appropriately, step counter visible in top right, lane badge visible, form fields properly sized for mobile input, business type cards stack vertically, Continue button accessible at bottom. Tested on /start and /assessment pages - both maintain proper mobile layout with no cutoff or overlap."
+
+  - task: "Assessment Flow - Primary Buttons Usability"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Primary buttons remain usable throughout assessment flow. Continue/Next buttons visible and clickable at bottom of each phase, Back button functional in bottom left, buttons have proper styling with hover states, validation messages appear when required fields missing (e.g., 'Please fill: Business Name, Business Type, Business Stage, Current Situation'), buttons properly sized for both desktop and mobile interaction. No footer overlap or interaction blocking detected."
+
+  - task: "Results Page - Premium Hero Section"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Results page premium hero section verified. Hero heading displays personalized message with gradient text: '[Name], here's your next best move.' with gradient from white via fuchsia to orange. Hero subtext explains assessment review process. Hero badges visible showing 'Personalized for [Business Name]' badge and lane badge (Social Growth Focus, Digital Build Focus, or Operations Focus) with appropriate colors. Premium panel styling with rounded corners (rounded-[32px]), border (border-white/10), gradient background, and shadow effects (shadow-[0_30px_80px_rgba(0,0,0,0.36)])."
+
+  - task: "Results Page - Summary Card"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Results page summary card visible and functional. Card displays 'MAIN SOLUTION' label, main service heading (e.g., 'Social Media Management'), descriptive text explaining the path (strategy call required or can start without call), and primary CTA button matching the service requirement (Book Strategy Call or Start Now). Card has premium styling with rounded corners, border, and background. Positioned in hero section grid layout alongside main heading."
+
+  - task: "Results Page - Section Cards"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ All results page section cards verified: (1) Current Situation section with user icon and personalized summary, (2) Main Solution section with premium panel styling, service badges (primary service tag, call requirement badge), service reason explanation, 'Why this first' card, and service options with pricing, (3) Also Worth Improving Next section (secondary suggestions) showing 2 secondary services with icons, descriptions, and featured service details, (4) Expected Outcomes section with 3 outcome items displayed in grid with checkmark icons. All sections have proper spacing, hierarchy, and premium styling with rounded corners and gradient backgrounds."
+
+  - task: "Results Page - Sticky Next Steps Sidebar"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Next steps CTA area verified as sticky sidebar. Section has xl:sticky class for desktop sticky positioning, positioned at top-28 with self-start. Contains: (1) Next Steps heading with arrow icon, (2) Descriptive text explaining the path, (3) Email plan button with mail icon, (4) Primary CTA (Book Strategy Call or Start Now) with appropriate badge and styling, (5) Request Proposal button, (6) Flow note card explaining the service classification. For strategic services: Book Strategy Call is primary with orange gradient styling. For quick-win services: Start Now is primary with green styling and optional book call link below."
+
+  - task: "Results Page - Header CTA"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Results page header CTA working correctly. Sticky header at top with SWAVE logo link on left and primary CTA button on right. CTA text matches service requirement: 'Book Strategy Call' for strategic services (with phone icon) or 'Start Now' for quick-win services (with arrow icon). Header has sticky positioning (top-0 z-40), dark background with backdrop blur, and border-bottom. CTA button properly styled with btn-cta class and visible on both desktop and mobile (232px x 36px on mobile)."
+
+  - task: "Results Page - Mobile Layout"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Results page mobile layout verified. No horizontal overflow detected (body width 390px, html width 390px, viewport 390px). All elements visible and properly sized on mobile: hero heading readable with proper text wrapping, summary card visible and accessible, header CTA clickable (232px x 36px), section cards stack vertically, next steps sidebar moves below main content on mobile (not sticky on mobile), all buttons properly sized for touch interaction. Tested on both strategic and quick-win results pages - both maintain proper mobile layout."
+
+  - task: "Results Page - Strategic vs Quick-Win Differentiation"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Strategic vs quick-win path differentiation working correctly. Strategic result (a7270f57-7fa5-4dce-8067-7e9fe2d28a6c): shows 'Strategy call required' badge, 'Book Strategy Call' as primary CTA with 'Primary' badge and orange styling, no 'Start Now' button, flow note explains strategic classification. Quick-win result (4da06f59-e26f-4520-afdd-43bdde9519ba): shows 'Can start without a call' badge, 'Start Now' as primary CTA with 'Primary' badge and green styling, no 'Book Strategy Call' in main CTAs, optional 'Prefer to talk first? Book a strategy call' link at bottom. Both paths correctly implemented per service classification."
+
+  - task: "Assessment & Results - Routing Preservation"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx, frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Routing and API preservation verified. Assessment submission successfully routes from /assessment to /assessment/results/:id. Results page loads correctly with all data populated from assessment API. No broken routing detected. No missing data from results rendering - all sections (hero, situation, main solution, secondary suggestions, outcomes, next steps) display correct data from API response. No crashes or error messages on results page. Rate card services properly integrated and displayed in service options. Strategic and quick-win paths correctly determined from API response fields (requires_strategy_call, primary_service_tag)."
 
     - agent: "testing"
       message: "Completed SWAVE service-classification rule update backend API verification. ALL REQUIREMENTS PASSED WITH 100% SUCCESS RATE (4/4 tests): ✅ Build-lane brand-strategy result (c1fbb75d-9099-4127-949d-734eae727512) correctly returns lane='build', primary_service_tag='brand_strategy', requires_strategy_call=True, ✅ Social-lane brand-strategy result (71ca7597-4753-4748-967e-f0a007dd186e) correctly returns lane='social', primary_service_tag='brand_strategy', requires_strategy_call=False, ✅ API contract regression check passed - all essential fields present with correct data types, ✅ Other build services (website_build, app_development) still require strategy calls as expected. CONCLUSION: The targeted rule update in backend/routes/assessment.py lines 118-119 is working perfectly. Build-related services now force requires_strategy_call=true for website_build, app_development, and brand_strategy when lane=build. Social and operations behavior remains unchanged. No API regressions detected. Backend classification rule update is production-ready."

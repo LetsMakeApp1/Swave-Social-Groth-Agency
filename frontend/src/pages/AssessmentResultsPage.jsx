@@ -10,12 +10,12 @@ import {
   Crosshair, Briefcase, Layers3
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { RequestProposalButton } from '../components/CustomProposalModal';
 import AppLogo from '../components/AppLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+const RESULTS_BACKGROUND_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png';
 
 // ========================================================
 // DATA MAPS — drive all content generation from assessment data
@@ -359,7 +359,7 @@ export default function AssessmentResultsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-swave-bg flex items-center justify-center">
+      <div className="min-h-screen bg-[#06040d] flex items-center justify-center text-white">
         <div className="text-center">
           <Loader2 className="w-12 h-12 animate-spin text-swave-primary mx-auto mb-4" />
           <p className="text-swave-text-muted">Generating your growth plan...</p>
@@ -370,19 +370,17 @@ export default function AssessmentResultsPage() {
 
   if (error || !result) {
     return (
-      <div className="min-h-screen bg-swave-bg flex items-center justify-center p-4">
-        <Card className="max-w-md w-full bg-swave-surface border-swave-border">
-          <CardContent className="p-8 text-center">
-            <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Assessment Not Found</h2>
-            <p className="text-swave-text-muted mb-6">
-              We couldn&apos;t find your growth plan. Please try again.
-            </p>
-            <Button onClick={() => navigate('/assessment')} className="btn-cta">
-              Start New Assessment
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="min-h-screen bg-[#06040d] flex items-center justify-center p-4 text-white">
+        <div className="max-w-md w-full rounded-[30px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.9),rgba(8,7,14,0.96))] p-8 text-center shadow-[0_30px_80px_rgba(0,0,0,0.36)]">
+          <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
+          <h2 className="text-2xl font-outfit font-semibold mb-2">Assessment Not Found</h2>
+          <p className="text-swave-text-muted mb-6">
+            We couldn&apos;t find your growth plan. Please try again.
+          </p>
+          <Button onClick={() => navigate('/assessment')} className="btn-cta">
+            Start New Assessment
+          </Button>
+        </div>
       </div>
     );
   }
@@ -413,19 +411,31 @@ export default function AssessmentResultsPage() {
   const sectionDelay = (i) => ({ delay: 0.1 + i * 0.08 });
   const headerAction = requiresCall ? handleBookCall : handleStartNow;
   const headerActionLabel = requiresCall ? 'Book Strategy Call' : 'Start Now';
+  const premiumPanelClass = 'rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.9),rgba(8,7,14,0.96))] shadow-[0_30px_80px_rgba(0,0,0,0.36)] backdrop-blur-2xl';
+  const secondaryPanelClass = 'rounded-[28px] border border-white/10 bg-white/[0.045] shadow-[0_20px_50px_rgba(0,0,0,0.24)] backdrop-blur-xl';
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep">
+    <div className="min-h-screen overflow-hidden bg-[#06040d] text-white">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: `url(${RESULTS_BACKGROUND_URL})`, backgroundSize: 'cover', backgroundPosition: 'center top' }} />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(123,97,255,0.2),transparent_30%),radial-gradient(circle_at_top_right,rgba(255,122,24,0.14),transparent_24%),linear-gradient(180deg,rgba(6,4,13,0.1),rgba(6,4,13,0.96))]" />
+      </div>
+
       {/* Header */}
-      <header className="border-b border-swave-border/30 bg-swave-bg/80 backdrop-blur-xl sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <AppLogo className="h-8 w-8 object-contain" />
-            <span className="font-outfit font-bold text-lg text-white">SWAVE</span>
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-black/45 backdrop-blur-2xl">
+        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex items-center gap-3" data-testid="results-logo-link">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
+              <AppLogo className="h-6 w-6 object-contain" />
+            </div>
+            <div className="leading-none">
+              <span className="font-outfit font-semibold tracking-[0.2em] text-white">SWAVE</span>
+              <span className="block text-[10px] uppercase tracking-[0.28em] text-swave-text-muted">Growth Plan</span>
+            </div>
           </Link>
           <Button 
             onClick={headerAction}
-            className="btn-cta"
+            className="btn-cta px-5"
             data-testid="header-primary-cta-btn"
           >
             {requiresCall ? <Phone className="w-4 h-4 mr-2" /> : <ArrowRight className="w-4 h-4 mr-2" />}
@@ -434,67 +444,68 @@ export default function AssessmentResultsPage() {
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden py-12 md:py-16 px-4">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-swave-primary/10 rounded-full blur-3xl" />
-        </div>
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="flex items-center justify-center gap-2 mb-4 flex-wrap">
-              <Badge className="bg-swave-primary/20 text-swave-primary border-swave-primary/30">
-                <Sparkles className="w-3 h-3 mr-1" />
-                Personalized for {result.business_name || 'Your Business'}
-              </Badge>
-              {laneLabel && (
-                <Badge className={laneLabel.color}>{laneLabel.tag}</Badge>
-              )}
+      <main className="relative px-4 pb-16 pt-8 sm:px-6 lg:px-8 lg:pt-10">
+        <section className="max-w-6xl mx-auto">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className={`${premiumPanelClass} overflow-hidden p-6 md:p-8 lg:p-10`}>
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_320px] lg:items-end">
+              <div>
+                <div className="flex flex-wrap items-center gap-2 mb-5" data-testid="results-hero-badges">
+                  <Badge className="border-swave-primary/30 bg-swave-primary/15 text-swave-primary">
+                    <Sparkles className="w-3 h-3 mr-1" />
+                    Personalized for {result.business_name || 'Your Business'}
+                  </Badge>
+                  {laneLabel && <Badge className={laneLabel.color}>{laneLabel.tag}</Badge>}
+                </div>
+
+                <h1 className="font-outfit text-4xl font-semibold tracking-[-0.04em] text-white sm:text-5xl lg:text-6xl" data-testid="results-hero-heading">
+                  {firstName}, here&apos;s <span className="bg-gradient-to-r from-white via-fuchsia-200 to-orange-200 bg-clip-text text-transparent">your next best move.</span>
+                </h1>
+                <p className="mt-5 max-w-2xl text-base leading-7 text-swave-text-body sm:text-lg" data-testid="results-hero-subtext">
+                  We reviewed the strongest signals from your assessment, prioritized the most important fix first, and mapped the supporting improvements that can follow once momentum builds.
+                </p>
+              </div>
+
+              <div className="rounded-[28px] border border-white/10 bg-white/[0.05] p-5" data-testid="results-hero-summary-card">
+                <p className="text-[11px] uppercase tracking-[0.26em] text-swave-text-muted">Main solution</p>
+                <h2 className="mt-3 font-outfit text-2xl font-medium text-white">{TAG_LABELS[primaryServiceTag] || 'Recommended service'}</h2>
+                <p className="mt-3 text-sm leading-6 text-swave-text-body">{requiresCall ? 'This path starts with a strategy call so we can scope it properly.' : 'You can move forward directly, or request a proposal before committing.'}</p>
+                <Button onClick={headerAction} className="btn-cta mt-5 w-full justify-center" data-testid="results-summary-primary-btn">
+                  {requiresCall ? <Phone className="w-4 h-4 mr-2" /> : <ArrowRight className="w-4 h-4 mr-2" />}
+                  {headerActionLabel}
+                </Button>
+              </div>
             </div>
-            <h1 className="font-outfit text-4xl md:text-5xl font-bold mb-3">
-              {firstName}, here&apos;s{' '}
-              <span className="gradient-text-primary">Your Growth Plan</span>
-            </h1>
           </motion.div>
-        </div>
-      </section>
+        </section>
 
-      {/* Main Content */}
-      <main className="max-w-5xl mx-auto px-4 pb-16 space-y-10">
+        <div className="max-w-6xl mx-auto mt-8 grid gap-8 xl:grid-cols-[minmax(0,1.08fr)_360px]">
+          <div className="space-y-6">
+            <motion.section
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={sectionDelay(0)}
+              data-testid="current-situation-section"
+              className={`${secondaryPanelClass} p-6 md:p-7`}
+            >
+              <div className="flex items-center gap-2 mb-4">
+                <Users className="w-5 h-5 text-swave-primary" />
+                <h2 className="font-outfit text-xl font-semibold">Your current situation</h2>
+              </div>
+              <p className="text-swave-text-body leading-7" data-testid="situation-summary">{situationSummary}</p>
+            </motion.section>
 
-        {/* ====== 1. YOUR CURRENT SITUATION ====== */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={sectionDelay(0)}
-          data-testid="current-situation-section"
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <Users className="w-5 h-5 text-swave-primary" />
-            <h2 className="font-outfit text-xl font-bold">Your Current Situation</h2>
-          </div>
-          <Card className="bg-swave-surface border-swave-border">
-            <CardContent className="p-6">
-              <p className="text-swave-text-body leading-relaxed" data-testid="situation-summary">
-                {situationSummary}
-              </p>
-            </CardContent>
-          </Card>
-        </motion.section>
-
-        {/* ====== 2. MAIN SOLUTION ====== */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={sectionDelay(1)}
-          data-testid="main-solution-section"
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <Zap className="w-5 h-5 text-swave-primary" />
-            <h2 className="font-outfit text-xl font-bold">Main Solution</h2>
-          </div>
-          <Card className="bg-swave-surface border-swave-primary/25 overflow-hidden">
-            <CardHeader className="pb-3">
-              <div className="flex flex-wrap items-center gap-2">
+            <motion.section
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={sectionDelay(1)}
+              data-testid="main-solution-section"
+              className={`${premiumPanelClass} p-6 md:p-7`}
+            >
+              <div className="flex flex-wrap items-center gap-3 mb-4">
+                <div className="flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-swave-primary" />
+                  <h2 className="font-outfit text-xl font-semibold">Main Solution</h2>
+                </div>
                 <Badge className="bg-swave-primary/15 text-swave-primary border-swave-primary/25" data-testid="primary-service-tag-badge">
                   {TAG_LABELS[primaryServiceTag] || primaryServiceTag.replace(/_/g, ' ')}
                 </Badge>
@@ -502,37 +513,43 @@ export default function AssessmentResultsPage() {
                   {requiresCall ? 'Strategy call required' : 'Can start without a call'}
                 </Badge>
               </div>
-              <CardTitle className="font-outfit text-2xl">{TAG_LABELS[primaryServiceTag] || 'Recommended service'}</CardTitle>
-              <CardDescription className="text-swave-text-muted leading-relaxed" data-testid="primary-service-reason">
-                {primaryReason}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {primaryServices.length > 0 ? (
-                <div className="grid gap-3">
-                  {primaryServices.slice(0, 3).map((service) => {
+
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_260px] lg:items-start">
+                <div>
+                  <h3 className="font-outfit text-3xl font-semibold text-white">{TAG_LABELS[primaryServiceTag] || 'Recommended service'}</h3>
+                  <p className="mt-4 text-base leading-7 text-swave-text-body" data-testid="primary-service-reason">{primaryReason}</p>
+                </div>
+                <div className="rounded-[24px] border border-white/10 bg-white/[0.045] p-5">
+                  <p className="text-[11px] uppercase tracking-[0.22em] text-swave-text-muted">Why this first</p>
+                  <p className="mt-3 text-sm leading-6 text-swave-text-body">It is the most direct route to removing the current bottleneck before layering on secondary improvements.</p>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                {primaryServices.length > 0 ? (
+                  primaryServices.slice(0, 3).map((service) => {
                     const Icon = SERVICE_ICONS[service.id] || SERVICE_ICONS[service.service_tag] || SERVICE_ICONS[service.category] || Sparkles;
                     const hasSetup = Number(service.setup_cost || 0) > 0;
                     const hasMonthly = Number(service.monthly_cost || 0) > 0;
                     return (
-                      <div key={service.id} className="rounded-2xl border border-swave-border bg-swave-bg/70 p-4" data-testid={`primary-service-option-${service.id}`}>
-                        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                          <div className="flex items-start gap-3 min-w-0">
-                            <div className="w-11 h-11 rounded-xl bg-swave-primary/15 flex items-center justify-center flex-shrink-0">
+                      <div key={service.id} className="rounded-[26px] border border-white/10 bg-white/[0.05] p-5" data-testid={`primary-service-option-${service.id}`}>
+                        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                          <div className="flex items-start gap-4 min-w-0">
+                            <div className="w-12 h-12 rounded-2xl bg-swave-primary/15 flex items-center justify-center flex-shrink-0">
                               <Icon className="w-5 h-5 text-swave-primary" />
                             </div>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="font-semibold text-sm">{service.name}</h3>
-                                <Badge variant="outline" className="border-swave-border/60 text-swave-text-muted text-[10px]">
+                                <h4 className="font-semibold text-white">{service.name}</h4>
+                                <Badge variant="outline" className="border-white/10 text-swave-text-muted text-[10px]">
                                   {SERVICE_TYPE_LABELS[service.service_type] || service.service_type}
                                 </Badge>
                               </div>
-                              <p className="text-xs text-swave-text-muted mt-1">{service.description}</p>
+                              <p className="mt-2 text-sm leading-6 text-swave-text-body">{service.description}</p>
                               {service.features?.length > 0 && (
-                                <div className="flex flex-wrap gap-1.5 mt-2">
+                                <div className="flex flex-wrap gap-2 mt-3">
                                   {service.features.slice(0, 4).map((feature) => (
-                                    <span key={feature} className="text-[10px] px-2 py-0.5 rounded-full bg-swave-surface border border-swave-border/60 text-swave-text-muted">
+                                    <span key={feature} className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[11px] text-swave-text-muted">
                                       {feature}
                                     </span>
                                   ))}
@@ -540,187 +557,174 @@ export default function AssessmentResultsPage() {
                               )}
                             </div>
                           </div>
-                          <div className="text-left md:text-right shrink-0">
+                          <div className="rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-left md:text-right shrink-0">
                             {hasSetup && <p className="text-xs text-swave-text-muted">Setup <span className="font-semibold text-white">EC${service.setup_cost}</span></p>}
-                            {hasMonthly && <p className="text-xs text-swave-text-muted">Monthly <span className="font-semibold text-white">EC${service.monthly_cost}/mo</span></p>}
+                            {hasMonthly && <p className="mt-1 text-xs text-swave-text-muted">Monthly <span className="font-semibold text-white">EC${service.monthly_cost}/mo</span></p>}
                             {!hasSetup && !hasMonthly && <Badge variant="outline" className="border-green-500/30 text-green-400">Included</Badge>}
                           </div>
                         </div>
                       </div>
                     );
+                  })
+                ) : (
+                  <div className="rounded-[24px] border border-white/10 bg-white/[0.05] p-5 text-sm text-swave-text-body" data-testid="primary-service-empty-state">
+                    We&apos;ll confirm the exact service package during the next step, but this is the clearest first priority from your assessment.
+                  </div>
+                )}
+              </div>
+            </motion.section>
+
+            {secondarySuggestions.length > 0 && (
+              <motion.section
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={sectionDelay(2)}
+                data-testid="secondary-suggestions-section"
+                className={`${secondaryPanelClass} p-6 md:p-7`}
+              >
+                <div className="flex items-center gap-2 mb-4">
+                  <Layers3 className="w-5 h-5 text-amber-300" />
+                  <h2 className="font-outfit text-xl font-semibold">Also Worth Improving Next</h2>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {secondarySuggestions.map(({ tag, services }) => {
+                    const featured = services[0];
+                    const Icon = SERVICE_ICONS[tag] || SERVICE_ICONS[featured?.id] || Sparkles;
+                    return (
+                      <div key={tag} className="rounded-[24px] border border-white/10 bg-black/20 p-5" data-testid={`secondary-service-${tag}`}>
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-amber-500/15 flex items-center justify-center flex-shrink-0">
+                            <Icon className="w-4 h-4 text-amber-300" />
+                          </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-semibold text-white">{TAG_LABELS[tag] || tag.replace(/_/g, ' ')}</h3>
+                              {featured && (
+                                <Badge variant="outline" className="border-white/10 text-swave-text-muted text-[10px]">
+                                  {SERVICE_TYPE_LABELS[featured.service_type] || featured.service_type}
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="mt-2 text-sm leading-6 text-swave-text-body">{buildSecondaryReason(tag)}</p>
+                          </div>
+                        </div>
+                        {featured && (
+                          <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-swave-text-body">
+                            <p className="font-medium text-white">{featured.name}</p>
+                            <p className="mt-2 text-sm leading-6">{featured.description}</p>
+                            <p className="mt-3 text-xs text-swave-text-muted">
+                              {Number(featured.setup_cost || 0) > 0 && <span className="mr-3">Setup <span className="text-white font-semibold">EC${featured.setup_cost}</span></span>}
+                              {Number(featured.monthly_cost || 0) > 0 && <span>Monthly <span className="text-white font-semibold">EC${featured.monthly_cost}/mo</span></span>}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    );
                   })}
                 </div>
-              ) : (
-                <div className="rounded-2xl border border-swave-border bg-swave-bg/60 p-5 text-sm text-swave-text-muted" data-testid="primary-service-empty-state">
-                  We&apos;ll confirm the exact service package during the next step, but this is the clearest first priority from your assessment.
+              </motion.section>
+            )}
+
+            {outcomes.length > 0 && (
+              <motion.section
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={sectionDelay(4)}
+                data-testid="expected-outcomes-section"
+                className={`${secondaryPanelClass} p-6 md:p-7`}
+              >
+                <div className="flex items-center gap-2 mb-4">
+                  <TrendingUp className="w-5 h-5 text-emerald-400" />
+                  <h2 className="font-outfit text-xl font-semibold">Expected Outcomes</h2>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </motion.section>
-
-        {/* ====== 3. STRONG SECONDARY SUGGESTIONS ====== */}
-        {secondarySuggestions.length > 0 && (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={sectionDelay(2)}
-            data-testid="secondary-suggestions-section"
-          >
-            <div className="flex items-center gap-2 mb-4">
-              <Layers3 className="w-5 h-5 text-amber-400" />
-              <h2 className="font-outfit text-xl font-bold">Also Worth Improving Next</h2>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              {secondarySuggestions.map(({ tag, services }) => {
-                const featured = services[0];
-                const Icon = SERVICE_ICONS[tag] || SERVICE_ICONS[featured?.id] || Sparkles;
-                return (
-                  <Card key={tag} className="bg-swave-surface border-swave-border" data-testid={`secondary-service-${tag}`}>
-                    <CardContent className="p-5 space-y-3">
-                      <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-amber-500/15 flex items-center justify-center flex-shrink-0">
-                          <Icon className="w-4 h-4 text-amber-300" />
-                        </div>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-semibold text-sm">{TAG_LABELS[tag] || tag.replace(/_/g, ' ')}</h3>
-                            {featured && (
-                              <Badge variant="outline" className="border-swave-border/60 text-swave-text-muted text-[10px]">
-                                {SERVICE_TYPE_LABELS[featured.service_type] || featured.service_type}
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs text-swave-text-muted mt-1">{buildSecondaryReason(tag)}</p>
-                        </div>
-                      </div>
-                      {featured && (
-                        <div className="rounded-xl border border-swave-border/60 bg-swave-bg/60 p-3 text-xs text-swave-text-muted">
-                          <p className="font-medium text-white">{featured.name}</p>
-                          <p className="mt-1">{featured.description}</p>
-                          <p className="mt-2">
-                            {Number(featured.setup_cost || 0) > 0 && <span className="mr-3">Setup <span className="text-white font-semibold">EC${featured.setup_cost}</span></span>}
-                            {Number(featured.monthly_cost || 0) > 0 && <span>Monthly <span className="text-white font-semibold">EC${featured.monthly_cost}/mo</span></span>}
-                          </p>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </motion.section>
-        )}
-
-        {/* ====== 5. EXPECTED OUTCOMES ====== */}
-        {outcomes.length > 0 && (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={sectionDelay(4)}
-            data-testid="expected-outcomes-section"
-          >
-            <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="w-5 h-5 text-green-500" />
-              <h2 className="font-outfit text-xl font-bold">Expected Outcomes</h2>
-            </div>
-            <Card className="bg-swave-surface border-swave-border">
-              <CardContent className="p-6">
-                <p className="text-xs text-swave-text-muted mb-4">
-                  Results vary by business, but here&apos;s what you can realistically expect:
+                <p className="text-sm leading-6 text-swave-text-body mb-5">
+                  Results vary by business, but here&apos;s what you can realistically expect when the right fix is implemented first.
                 </p>
-                <ul className="space-y-3">
+                <ul className="grid gap-3 md:grid-cols-2">
                   {outcomes.map((outcome, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <div className="w-5 h-5 rounded-full bg-green-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <CheckCircle2 className="w-3 h-3 text-green-500" />
+                    <li key={i} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
+                      <div className="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                       </div>
-                      <p className="text-sm text-swave-text-body">{outcome}</p>
+                      <p className="text-sm leading-6 text-swave-text-body">{outcome}</p>
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-swave-text-muted mt-4 italic">
-                  * We&apos;ll discuss specific expectations during your strategy call.
-                </p>
-              </CardContent>
-            </Card>
-          </motion.section>
-        )}
-
-        {/* ====== 6. NEXT STEPS (CTAs) ====== */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={sectionDelay(5)}
-          data-testid="next-steps-section"
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <ArrowRight className="w-5 h-5 text-swave-cta" />
-            <h2 className="font-outfit text-xl font-bold">Next Steps</h2>
+              </motion.section>
+            )}
           </div>
-          <Card className="card-gradient-border overflow-hidden">
-            <CardContent className="p-8">
-              <div className="text-center mb-8">
-                <h3 className="font-outfit text-2xl font-bold mb-2">
-                  Ready to move forward?
-                </h3>
-                <p className="text-sm text-swave-text-muted">
-                  {requiresCall
-                    ? 'This main solution starts with a strategy call so we can scope it properly.'
-                    : 'You can move ahead directly, or request a proposal if you want a custom quote first.'}
-                </p>
-              </div>
 
-              <div className="grid sm:grid-cols-3 gap-4">
-                {/* Get This Plan by Email */}
+          <motion.aside
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={sectionDelay(5)}
+            className="space-y-4 xl:sticky xl:top-28 xl:self-start"
+            data-testid="next-steps-section"
+          >
+            <div className={`${premiumPanelClass} p-6`}>
+              <div className="flex items-center gap-2 mb-3">
+                <ArrowRight className="w-5 h-5 text-swave-cta" />
+                <h2 className="font-outfit text-xl font-semibold">Next Steps</h2>
+              </div>
+              <p className="text-sm leading-6 text-swave-text-body">
+                {requiresCall
+                  ? 'This main solution starts with a strategy call so we can scope it properly.'
+                  : 'You can move ahead directly, or request a proposal first if you want a custom quote.'}
+              </p>
+
+              <div className="mt-5 space-y-3">
                 <button
                   onClick={handleEmailPlan}
                   disabled={sendingEmail || emailSent}
-                  className="p-6 rounded-xl border border-swave-border bg-swave-surface hover:border-swave-primary/50 transition-all text-left group disabled:opacity-60"
+                  className="w-full rounded-[22px] border border-white/10 bg-white/[0.05] p-5 text-left transition hover:border-swave-primary/40 disabled:opacity-60"
                   data-testid="email-plan-btn"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                    {sendingEmail ? (
-                      <Loader2 className="w-6 h-6 text-blue-400 animate-spin" />
-                    ) : emailSent ? (
-                      <CheckCircle2 className="w-6 h-6 text-green-400" />
-                    ) : (
-                      <Mail className="w-6 h-6 text-blue-400" />
-                    )}
+                  <div className="flex items-start gap-4">
+                    <div className="w-11 h-11 rounded-2xl bg-blue-500/15 flex items-center justify-center flex-shrink-0">
+                      {sendingEmail ? (
+                        <Loader2 className="w-5 h-5 text-blue-400 animate-spin" />
+                      ) : emailSent ? (
+                        <CheckCircle2 className="w-5 h-5 text-green-400" />
+                      ) : (
+                        <Mail className="w-5 h-5 text-blue-400" />
+                      )}
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-white">{emailSent ? 'Plan Sent!' : 'Get This Plan by Email'}</h3>
+                      <p className="mt-1 text-sm leading-6 text-swave-text-body">{emailSent ? 'Check your inbox to keep a copy for later.' : 'Save it to review on your own time.'}</p>
+                    </div>
                   </div>
-                  <h4 className="font-semibold mb-1 text-sm">{emailSent ? 'Plan Sent!' : 'Get This Plan by Email'}</h4>
-                  <p className="text-xs text-swave-text-muted">
-                    {emailSent ? 'Check your inbox' : 'Save it to review on your own time'}
-                  </p>
                 </button>
 
                 {requiresCall ? (
                   <>
                     <button
                       onClick={handleBookCall}
-                      className="p-6 rounded-xl text-left group relative overflow-hidden transition-all border-2 border-swave-cta bg-swave-cta/10 hover:bg-swave-cta/20 ring-1 ring-swave-cta/20"
+                      className="w-full rounded-[24px] border border-swave-cta/40 bg-swave-cta/10 p-5 text-left transition hover:bg-swave-cta/15"
                       data-testid="book-call-btn"
                     >
-                      <div className="absolute top-2 right-2">
-                        <Badge className="bg-swave-cta text-white text-xs">Primary</Badge>
+                      <div className="flex items-start gap-4">
+                        <div className="w-11 h-11 rounded-2xl bg-swave-cta/20 flex items-center justify-center flex-shrink-0">
+                          <Phone className="w-5 h-5 text-swave-cta" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold text-white">Book Strategy Call</h3>
+                            <Badge className="bg-swave-cta text-white text-[10px]">Primary</Badge>
+                          </div>
+                          <p className="mt-1 text-sm leading-6 text-swave-text-body">Scope the right package before activation or invoicing.</p>
+                        </div>
                       </div>
-                      <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform bg-swave-cta/30">
-                        <Phone className="w-6 h-6 text-swave-cta" />
-                      </div>
-                      <h4 className="font-semibold mb-1 text-sm">Book Strategy Call</h4>
-                      <p className="text-xs text-swave-text-muted">
-                        Scope the right package before activation or invoicing.
-                      </p>
                     </button>
 
-                    <RequestProposalButton 
+                    <RequestProposalButton
                       assessmentId={resultId}
                       variant="outline"
-                      className="h-auto w-full justify-start rounded-xl border-swave-border bg-swave-surface p-6 text-left hover:border-swave-primary/50"
+                      className="h-auto w-full justify-start rounded-[24px] border-white/10 bg-white/[0.05] p-5 text-left hover:border-swave-primary/40"
                     >
                       <div>
-                        <h4 className="font-semibold mb-1 text-sm">Request Proposal</h4>
-                        <p className="text-xs text-swave-text-muted">Prefer a custom scope before the call? Send the brief.</p>
+                        <h3 className="font-semibold text-white">Request Proposal</h3>
+                        <p className="mt-1 text-sm leading-6 text-swave-text-body">Prefer a custom scope before the call? Send the brief.</p>
                       </div>
                     </RequestProposalButton>
                   </>
@@ -729,70 +733,66 @@ export default function AssessmentResultsPage() {
                     <button
                       onClick={handleStartNow}
                       disabled={startingNow}
-                      className="p-6 rounded-xl text-left group relative overflow-hidden transition-all border-2 border-green-500/40 bg-green-500/10 hover:bg-green-500/15 disabled:opacity-60"
+                      className="w-full rounded-[24px] border border-emerald-500/30 bg-emerald-500/10 p-5 text-left transition hover:bg-emerald-500/15 disabled:opacity-60"
                       data-testid="start-now-btn"
                     >
-                      <div className="absolute top-2 right-2">
-                        <Badge className="bg-green-500 text-white text-xs">Primary</Badge>
+                      <div className="flex items-start gap-4">
+                        <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+                          {startingNow ? <Loader2 className="w-5 h-5 text-emerald-400 animate-spin" /> : <ArrowRight className="w-5 h-5 text-emerald-400" />}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold text-white">Start Now</h3>
+                            <Badge className="bg-emerald-500 text-white text-[10px]">Primary</Badge>
+                          </div>
+                          <p className="mt-1 text-sm leading-6 text-swave-text-body">Create your account and move straight into the next step.</p>
+                        </div>
                       </div>
-                      <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                        {startingNow ? (
-                          <Loader2 className="w-6 h-6 text-green-400 animate-spin" />
-                        ) : (
-                          <ArrowRight className="w-6 h-6 text-green-400" />
-                        )}
-                      </div>
-                      <h4 className="font-semibold mb-1 text-sm">Start Now</h4>
-                      <p className="text-xs text-swave-text-muted">
-                        Create your account and move straight into the next step.
-                      </p>
                     </button>
 
-                    <RequestProposalButton 
+                    <RequestProposalButton
                       assessmentId={resultId}
                       variant="outline"
-                      className="h-auto w-full justify-start rounded-xl border-swave-border bg-swave-surface p-6 text-left hover:border-swave-primary/50"
+                      className="h-auto w-full justify-start rounded-[24px] border-white/10 bg-white/[0.05] p-5 text-left hover:border-swave-primary/40"
                     >
                       <div>
-                        <h4 className="font-semibold mb-1 text-sm">Request Proposal</h4>
-                        <p className="text-xs text-swave-text-muted">Want a custom quote before you commit? Send the brief here.</p>
+                        <h3 className="font-semibold text-white">Request Proposal</h3>
+                        <p className="mt-1 text-sm leading-6 text-swave-text-body">Want a custom quote before you commit? Send the brief here.</p>
                       </div>
                     </RequestProposalButton>
                   </>
                 )}
               </div>
+            </div>
 
-              <div className="mt-6 p-4 rounded-lg bg-swave-bg border border-swave-border/50 flex items-start gap-3">
+            <div className={`${secondaryPanelClass} p-5`}>
+              <div className="flex items-start gap-3">
                 <Clock className="w-5 h-5 text-swave-text-muted flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-swave-text-muted">
-                  <strong className="text-white">Note:</strong>{' '}
+                <p className="text-sm leading-6 text-swave-text-body">
+                  <strong className="text-white">Flow note:</strong>{' '}
                   {requiresCall
-                    ? 'This primary service is classified as strategic or larger scope, so the flow stays assessment → lead → strategy call → approval.'
+                    ? 'This primary service is classified as strategic or larger scope, so the journey stays assessment → lead → strategy call → approval.'
                     : 'This primary service can move forward without forcing a strategy call, though you can still book one if you want guidance.'}
                 </p>
               </div>
 
               {!requiresCall && (
-                <div className="mt-6 pt-6 border-t border-swave-border/30 text-center">
-                  <button
-                    onClick={handleBookCall}
-                    className="inline-flex items-center justify-center rounded-full border border-swave-border px-4 py-2 text-sm text-swave-text-muted hover:border-swave-primary/40 hover:text-white transition"
-                    data-testid="optional-book-call-btn"
-                  >
-                    <Phone className="w-4 h-4 mr-2" />
-                    Prefer to talk first? Book a strategy call
-                  </button>
-                </div>
+                <button
+                  onClick={handleBookCall}
+                  className="mt-4 inline-flex items-center justify-center rounded-full border border-white/10 px-4 py-2 text-sm text-swave-text-muted hover:border-swave-primary/40 hover:text-white transition"
+                  data-testid="optional-book-call-btn"
+                >
+                  <Phone className="w-4 h-4 mr-2" />
+                  Prefer to talk first? Book a strategy call
+                </button>
               )}
-            </CardContent>
-          </Card>
-        </motion.section>
-
+            </div>
+          </motion.aside>
+        </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-swave-border/30 py-8">
-        <div className="max-w-6xl mx-auto px-4 text-center text-sm text-swave-text-muted">
+      <footer className="border-t border-white/10 py-8 relative">
+        <div className="max-w-6xl mx-auto px-4 text-center text-sm text-swave-text-muted sm:px-6 lg:px-8">
           <p>&copy; 2026 SWAVE Services. All rights reserved.</p>
         </div>
       </footer>
