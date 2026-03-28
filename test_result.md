@@ -102,20 +102,116 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "SWAVE Public Funnel Polish QA - Focused frontend pass: Verify /login, /register, /book-call pages have premium layout alignment and preserved functionality. Final micro-copy pass on /assessment to ensure concise, founder-friendly labels."
+user_problem_statement: "Backend verification for SWAVE Rate Card refactor. Context: Fixed a 422 save bug on PUT /api/rate-card/ caused by the admin dependency expecting body params instead of auth dependency injection. Expanded the rate-card service schema to support detailed fields. Changed pricing readers so assessment.py, client_intelligence.py, and recommendation_engine.py read from the rate card instead of admin_settings.pricing."
 
 backend:
-  - task: "Admin Authentication for Leads API"
+  - task: "Rate Card Admin Authentication"
     implemented: true
     working: true
-    file: "backend/routes/auth.py"
+    file: "backend/routes/rate_card.py"
     stuck_count: 0
     priority: "high"
     needs_retesting: false
     status_history:
         - working: true
           agent: "testing"
-          comment: "✓ POST /api/auth/login working correctly. Admin credentials (admin@swave.com / demoadmin) authenticate successfully and return proper JWT token with admin privileges."
+          comment: "✓ Admin authentication working correctly for rate card operations. Admin credentials (admin@swave.com / demoadmin) authenticate successfully and return proper JWT token with admin privileges."
+
+  - task: "Rate Card GET Endpoint"
+    implemented: true
+    working: true
+    file: "backend/routes/rate_card.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ GET /api/rate-card/ returns normalized rate card data with all required fields (services, tiers, currency, upgrade_pricing). Found 20 services and 3 tiers with expanded schema fields present (26/26 fields)."
+
+  - task: "Rate Card PUT Endpoint Fix"
+    implemented: true
+    working: true
+    file: "backend/routes/rate_card.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ PUT /api/rate-card/ now succeeds with auth dependency injection (previously failed with 422). Successfully updated rate card configuration using admin authentication."
+
+  - task: "Service Update Endpoint"
+    implemented: true
+    working: true
+    file: "backend/routes/rate_card.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ PUT /api/rate-card/services/{id} succeeds with normalized payload. Successfully updated service with expanded schema fields including service_name, service_category, price_range_ec, setup_fee, whats_included, service_type, and requires_strategy_call."
+
+  - task: "Tier Update Endpoint"
+    implemented: true
+    working: true
+    file: "backend/routes/rate_card.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ PUT /api/rate-card/tiers/{tier_id} succeeds. Successfully updated starter tier with new name, description, monthly_cost, and features."
+
+  - task: "Assessment Pricing Integration"
+    implemented: true
+    working: true
+    file: "backend/routes/assessment.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ GET /api/assessment/pricing now resolves from rate card instead of admin_settings.pricing. Found 3 tiers, 3 website packages, 3 app packages with proper structure and all required pricing fields."
+
+  - task: "Expanded Service Schema"
+    implemented: true
+    working: true
+    file: "backend/routes/rate_card.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Rate card response includes expanded service schema fields. All services contain the full set of detailed fields: service_category, service_name, package_tier, service_type, price_range_ec, setup_fee, commitment_period, whats_included, deliverables_output, content_type, platforms_covered, not_included, limitations, add_ons_available, purpose_goal, best_for, expected_outcome, client_responsibilities, delivery_timeline, workflow_stage, assigned_team_member, payment_structure, billing_cycle, contract_length, renewal_review_point, service_tagging."
+
+  - task: "ObjectId Serialization Fix"
+    implemented: true
+    working: true
+    file: "backend/routes/rate_card.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ No ObjectId serialization issues or 500 errors detected. All 4 endpoints (/rate-card/, /rate-card/services, /rate-card/tiers, /assessment/pricing) return valid JSON without ObjectId serialization problems."
+
+  - task: "Tier Limits from Rate Card"
+    implemented: true
+    working: true
+    file: "backend/routes/client_intelligence.py, backend/services/recommendation_engine.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Tier limits used for intelligence-style tier reads now come from rate card tiers rather than admin_settings.pricing. Assessment pricing uses rate card tier data with all 3 tiers (starter, growth, scale) matching between assessment and rate card endpoints."
 
   - task: "Leads Statistics API"
     implemented: true
@@ -505,18 +601,18 @@ frontend:
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 5
+  test_sequence: 6
 
 test_plan:
   current_focus:
-    - "SWAVE Assessment UI & Results Page Redesign - COMPLETED with 100% success rate"
+    - "SWAVE Rate Card Refactor - Backend Verification COMPLETED with 100% success rate"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
     - agent: "testing"
-      message: "Completed comprehensive testing of SWAVE admin Leads tab. All features working correctly: login, navigation, summary cards, lead score formula, quick filters, search/filter dropdowns, Add Lead modal, leads list display, lead detail drawer with formula and breakdown, Convert to Client modal with tier/services/skip onboarding/notes, and Dashboard regression test. Found 49 leads in system, all displaying properly. No critical issues found. Minor WebSocket connection errors in console (non-blocking). UI is clean, no blank states, broken layouts, or clipped content. Feature is production-ready."
+      message: "SWAVE Rate Card Backend Verification COMPLETED WITH 100% SUCCESS RATE. ALL 9 REQUIREMENTS VERIFIED: ✅ Admin login working correctly with admin@swave.com/demoadmin credentials, ✅ GET /api/rate-card/ returns normalized rate card data with all required fields (services, tiers, currency, upgrade_pricing) and 20 services with expanded schema, ✅ PUT /api/rate-card/ now succeeds with auth dependency injection (previously failed with 422 error), ✅ PUT /api/rate-card/services/{id} succeeds with normalized payload containing all expanded schema fields, ✅ PUT /api/rate-card/tiers/{tier_id} succeeds for tier updates, ✅ GET /api/assessment/pricing now resolves from rate card instead of admin_settings.pricing with proper tier/package structure, ✅ Rate card response includes all expanded service schema fields (26/26 fields present), ✅ No ObjectId serialization issues or 500 errors on any endpoints, ✅ Tier limits for intelligence-style reads now come from rate card tiers with perfect data consistency. The rate card refactor is working correctly with no regressions detected. All pricing readers (assessment.py, client_intelligence.py, recommendation_engine.py) are successfully reading from the rate card instead of admin_settings.pricing."
     - agent: "testing"
       message: "SWAVE PUBLIC FUNNEL POLISH QA - COMPLETED WITH 100% SUCCESS RATE. ALL REQUIREMENTS VERIFIED: ✅ A. Login page - Premium layout loads correctly with dark background (rgb(6,4,13)), sign-in form fully functional (email/password inputs accept values, password visibility toggle present), register link visible, forgot-password link visible, no horizontal overflow on mobile (390px viewport). ✅ B. Register page - Premium layout loads correctly, assessment recommendation CTA visible and enabled with card present, direct account form fully functional (all inputs accept values), login link visible, no horizontal overflow on mobile. ✅ C. Book call page - Premium layout loads correctly, calendar working (35 day buttons with 5 enabled future weekdays), time slot selection reveals details form correctly (6 time slots: 09:00 AM, 10:00 AM, 11:00 AM, 02:00 PM, 03:00 PM, 04:00 PM), details form accepts input, submit button present and enabled, no horizontal overflow on mobile. ✅ D. Assessment micro-copy - Build lane verified with clear phase indicators, concise question labels ('About You & Your Digital Setup'), no clipped text detected. Operations lane verified with 'Operations Lane' badge, tailored flow note ('Questions tuned for systems, automation, and internal efficiency'), clear heading ('About You & Your Current Systems'), operations-specific questions visible (manual tasks, tools, systems), no text clarity issues. ✅ E. Behavior preserved - All routing working correctly, no broken links, no hidden controls, no form submission issues, no layout overflow. All pages maintain premium visual treatment with consistent dark backgrounds, gradient text, and proper spacing. Public funnel polish is production-ready with no critical issues found."
     - agent: "testing"

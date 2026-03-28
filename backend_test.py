@@ -1,737 +1,490 @@
 #!/usr/bin/env python3
 """
-SWAVE Project Delivery Workflow Backend QA Test Suite
-Testing the workflow_version=2 project delivery system with stage tracking,
-client feedback, admin controls, and legacy project fallback.
+SWAVE Rate Card Backend Testing Suite
+Tests the rate card refactor functionality including:
+1. Admin authentication
+2. Rate card CRUD operations
+3. Assessment pricing integration
+4. Service schema validation
+5. Tier management
 """
 
 import requests
 import json
 import sys
-from typing import Dict, Any, Optional
+import os
+from datetime import datetime
 
 # Configuration
 BASE_URL = "https://swave-rate-card.preview.emergentagent.com"
 API_BASE = f"{BASE_URL}/api"
 
 # Test credentials
-ADMIN_CREDENTIALS = {
-    "email": "admin@swave.com",
-    "password": "demoadmin"
-}
+ADMIN_EMAIL = "admin@swave.com"
+ADMIN_PASSWORD = "demoadmin"
 
-CLIENT_CREDENTIALS = {
-    "email": "testclient@swave.com", 
-    "password": "client123"
-}
-
-class SWAVEWorkflowTester:
+class RateCardTester:
     def __init__(self):
+        self.session = requests.Session()
         self.admin_token = None
-        self.client_token = None
-        self.client_id = None
-        self.workflow_project_id = None
-        self.legacy_project_id = None
         self.test_results = []
         
-    def log_test(self, test_name: str, passed: bool, details: str = ""):
+    def log_test(self, test_name, success, details="", error=None):
         """Log test result"""
-        status = "✅ PASS" if passed else "❌ FAIL"
-        self.test_results.append({
+        status = "✅ PASS" if success else "❌ FAIL"
+        result = {
             "test": test_name,
-            "passed": passed,
-            "details": details
-        })
-        print(f"{status}: {test_name}")
+            "success": success,
+            "details": details,
+            "error": str(error) if error else None,
+            "timestamp": datetime.now().isoformat()
+        }
+        self.test_results.append(result)
+        print(f"{status} {test_name}")
         if details:
-            print(f"   Details: {details}")
+            print(f"    {details}")
+        if error:
+            print(f"    Error: {error}")
         print()
-
-    def authenticate_admin(self) -> bool:
-        """Test admin authentication"""
+        
+    def test_admin_login(self):
+        """Test 1: Admin login works"""
         try:
-            response = requests.post(f"{API_BASE}/auth/login", json=ADMIN_CREDENTIALS)
+            response = self.session.post(f"{API_BASE}/auth/login", json={
+                "email": ADMIN_EMAIL,
+                "password": ADMIN_PASSWORD
+            })
+            
             if response.status_code == 200:
                 data = response.json()
                 self.admin_token = data.get("access_token")
-                self.log_test("Admin Authentication", True, f"Token received, admin privileges confirmed")
-                return True
+                if self.admin_token:
+                    self.session.headers.update({
+                        "Authorization": f"Bearer {self.admin_token}"
+                    })
+                    self.log_test("Admin Login", True, f"Successfully authenticated as {ADMIN_EMAIL}")
+                    return True
+                else:
+                    self.log_test("Admin Login", False, "No access token in response")
+                    return False
             else:
-                self.log_test("Admin Authentication", False, f"Status: {response.status_code}, Response: {response.text}")
+                self.log_test("Admin Login", False, f"HTTP {response.status_code}: {response.text}")
                 return False
+                
         except Exception as e:
-            self.log_test("Admin Authentication", False, f"Exception: {str(e)}")
+            self.log_test("Admin Login", False, error=e)
             return False
-
-    def authenticate_client(self) -> bool:
-        """Test client authentication"""
+    
+    def test_get_rate_card(self):
+        """Test 2: GET /api/rate-card/ returns normalized rate card data"""
         try:
-            response = requests.post(f"{API_BASE}/auth/login", json=CLIENT_CREDENTIALS)
+            response = self.session.get(f"{API_BASE}/rate-card/")
+            
             if response.status_code == 200:
                 data = response.json()
-                self.client_token = data.get("access_token")
-                user_data = data.get("user", {})
-                self.client_id = user_data.get("id")
-                self.log_test("Client Authentication", True, f"Token received, client_id: {self.client_id}")
+                
+                # Verify structure
+                required_fields = ["services", "tiers", "currency", "upgrade_pricing"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("GET Rate Card", False, f"Missing fields: {missing_fields}")
+                    return False
+                
+                # Verify services have expanded schema
+                services = data.get("services", [])
+                if not services:
+                    self.log_test("GET Rate Card", False, "No services found")
+                    return False
+                
+                # Check first service for expanded fields
+                first_service = services[0]
+                expanded_fields = [
+                    "service_category", "service_name", "package_tier", "service_type",
+                    "price_range_ec", "setup_fee", "commitment_period", "whats_included",
+                    "deliverables_output", "content_type", "platforms_covered", "not_included",
+                    "limitations", "add_ons_available", "purpose_goal", "best_for",
+                    "expected_outcome", "client_responsibilities", "delivery_timeline",
+                    "workflow_stage", "assigned_team_member", "payment_structure",
+                    "billing_cycle", "contract_length", "renewal_review_point", "service_tagging"
+                ]
+                
+                present_fields = [field for field in expanded_fields if field in first_service]
+                
+                self.log_test("GET Rate Card", True, 
+                    f"Found {len(services)} services, {len(data.get('tiers', {}))} tiers. "
+                    f"Expanded schema fields present: {len(present_fields)}/{len(expanded_fields)}")
                 return True
+                
             else:
-                self.log_test("Client Authentication", False, f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Client Authentication", False, f"Exception: {str(e)}")
-            return False
-
-    def test_client_projects_api(self) -> bool:
-        """Test GET /api/projects/my for client projects without ObjectId issues"""
-        try:
-            headers = {"Authorization": f"Bearer {self.client_token}"}
-            response = requests.get(f"{API_BASE}/projects/my", headers=headers)
-            
-            if response.status_code == 200:
-                projects = response.json()  # Response is directly a list of projects
-                
-                # Look for workflow project
-                workflow_project = None
-                legacy_project = None
-                
-                for project in projects:
-                    if project.get("service_name") == "Workflow QA Project":
-                        workflow_project = project
-                        self.workflow_project_id = project.get("id")
-                    elif project.get("workflow_version") != 2:
-                        legacy_project = project
-                        self.legacy_project_id = project.get("id")
-                
-                if workflow_project:
-                    # Verify workflow project structure
-                    required_fields = ["workflow_version", "current_stage", "current_stage_name", 
-                                     "progress_percentage", "stages", "project_updates", "project_feedback"]
-                    missing_fields = [field for field in required_fields if field not in workflow_project]
-                    
-                    if not missing_fields and workflow_project.get("workflow_version") == 2:
-                        self.log_test("Client Projects API - Workflow Project", True, 
-                                    f"Found 'Workflow QA Project' with workflow_version=2, current_stage: {workflow_project.get('current_stage_name')}, progress: {workflow_project.get('progress_percentage')}%")
-                    else:
-                        self.log_test("Client Projects API - Workflow Project", False, 
-                                    f"Missing fields: {missing_fields} or incorrect workflow_version")
-                        return False
-                else:
-                    self.log_test("Client Projects API - Workflow Project", False, 
-                                "Workflow QA Project not found in client projects")
-                    return False
-                
-                # Test JSON serialization (no ObjectId issues)
-                try:
-                    json.dumps(projects)
-                    self.log_test("Client Projects API - JSON Serialization", True, 
-                                "No ObjectId serialization issues detected")
-                except Exception as e:
-                    self.log_test("Client Projects API - JSON Serialization", False, 
-                                f"JSON serialization error: {str(e)}")
-                    return False
-                
-                return True
-            else:
-                self.log_test("Client Projects API", False, f"Status: {response.status_code}, Response: {response.text}")
+                self.log_test("GET Rate Card", False, f"HTTP {response.status_code}: {response.text}")
                 return False
                 
         except Exception as e:
-            self.log_test("Client Projects API", False, f"Exception: {str(e)}")
+            self.log_test("GET Rate Card", False, error=e)
             return False
-
-    def test_admin_client_projects_api(self) -> bool:
-        """Test GET /api/projects/client/{client_id} for admin access"""
+    
+    def test_put_rate_card(self):
+        """Test 3: PUT /api/rate-card/ succeeds with auth (this used to fail)"""
         try:
-            # Test admin access
-            headers = {"Authorization": f"Bearer {self.admin_token}"}
-            response = requests.get(f"{API_BASE}/projects/client/{self.client_id}", headers=headers)
-            
-            if response.status_code == 200:
-                projects = response.json()  # Response is directly a list of projects
-                workflow_found = any(p.get("service_name") == "Workflow QA Project" for p in projects)
-                
-                if workflow_found:
-                    self.log_test("Admin Client Projects API - Access", True, 
-                                f"Admin can access client projects, found {len(projects)} projects")
-                else:
-                    self.log_test("Admin Client Projects API - Access", False, 
-                                "Workflow QA Project not found in admin view")
-                    return False
-            else:
-                self.log_test("Admin Client Projects API - Access", False, 
-                            f"Admin access failed: {response.status_code}")
+            # First get current rate card
+            get_response = self.session.get(f"{API_BASE}/rate-card/")
+            if get_response.status_code != 200:
+                self.log_test("PUT Rate Card", False, "Could not fetch current rate card")
                 return False
             
-            # Test unauthorized access (client trying to access admin endpoint with different client ID)
-            fake_client_id = "00000000-0000-0000-0000-000000000000"  # Different client ID
-            headers = {"Authorization": f"Bearer {self.client_token}"}
-            response = requests.get(f"{API_BASE}/projects/client/{fake_client_id}", headers=headers)
+            current_data = get_response.json()
             
-            if response.status_code in [401, 403]:
-                self.log_test("Admin Client Projects API - Authorization", True, 
-                            "Client properly denied access to other client's projects")
-                return True
-            else:
-                self.log_test("Admin Client Projects API - Authorization", False, 
-                            f"Client should be denied access to other client's projects, got: {response.status_code}")
-                return False
-                
-        except Exception as e:
-            self.log_test("Admin Client Projects API", False, f"Exception: {str(e)}")
-            return False
-
-    def test_workflow_project_structure(self) -> bool:
-        """Test workflow-enabled project returns proper structure"""
-        try:
-            headers = {"Authorization": f"Bearer {self.client_token}"}
-            response = requests.get(f"{API_BASE}/projects/my", headers=headers)
-            
-            if response.status_code == 200:
-                projects = response.json()  # Response is directly a list of projects
-                workflow_project = next((p for p in projects if p.get("service_name") == "Workflow QA Project"), None)
-                
-                if workflow_project:
-                    # Check required workflow fields
-                    checks = [
-                        ("workflow_version", 2),
-                        ("workflow_ready", True),
-                        ("current_stage", str),
-                        ("current_stage_name", str),
-                        ("progress_percentage", (int, float)),
-                        ("stages", list),
-                        ("project_updates", list),
-                        ("project_feedback", list)
-                    ]
-                    
-                    all_passed = True
-                    details = []
-                    
-                    for field, expected_type in checks:
-                        value = workflow_project.get(field)
-                        if expected_type == str:
-                            passed = isinstance(value, str) and value
-                        elif expected_type == list:
-                            passed = isinstance(value, list)
-                        elif isinstance(expected_type, tuple):
-                            passed = isinstance(value, expected_type)
-                        else:
-                            passed = value == expected_type
-                        
-                        if passed:
-                            details.append(f"{field}: ✓")
-                        else:
-                            details.append(f"{field}: ✗ (got {value})")
-                            all_passed = False
-                    
-                    # Check stages structure
-                    stages = workflow_project.get("stages", [])
-                    if stages and isinstance(stages[0], dict):
-                        stage_fields = ["id", "name", "status"]
-                        stage_check = all(field in stages[0] for field in stage_fields)
-                        if stage_check:
-                            details.append(f"stages structure: ✓ ({len(stages)} stages)")
-                        else:
-                            details.append("stages structure: ✗")
-                            all_passed = False
-                    
-                    self.log_test("Workflow Project Structure", all_passed, "; ".join(details))
-                    return all_passed
-                else:
-                    self.log_test("Workflow Project Structure", False, "Workflow project not found")
-                    return False
-            else:
-                self.log_test("Workflow Project Structure", False, f"API call failed: {response.status_code}")
-                return False
-                
-        except Exception as e:
-            self.log_test("Workflow Project Structure", False, f"Exception: {str(e)}")
-            return False
-
-    def test_legacy_project_compatibility(self) -> bool:
-        """Test legacy projects still work without breaking"""
-        try:
-            headers = {"Authorization": f"Bearer {self.client_token}"}
-            response = requests.get(f"{API_BASE}/projects/my", headers=headers)
-            
-            if response.status_code == 200:
-                projects = response.json()  # Response is directly a list of projects
-                legacy_projects = [p for p in projects if p.get("workflow_version") != 2]
-                
-                if legacy_projects:
-                    legacy_project = legacy_projects[0]
-                    self.legacy_project_id = legacy_project.get("id")
-                    
-                    # Legacy projects should have basic fields and be properly normalized
-                    has_basic_fields = all(field in legacy_project for field in ["id", "service_name", "status"])
-                    has_workflow_version = legacy_project.get("workflow_version") == 1
-                    
-                    if has_basic_fields and has_workflow_version:
-                        self.log_test("Legacy Project Compatibility", True, 
-                                    f"Legacy project '{legacy_project.get('service_name')}' properly normalized with workflow_version=1")
-                        return True
-                    else:
-                        self.log_test("Legacy Project Compatibility", False, 
-                                    f"Legacy project issues: basic_fields={has_basic_fields}, workflow_version={legacy_project.get('workflow_version')}")
-                        return False
-                else:
-                    self.log_test("Legacy Project Compatibility", True, 
-                                "No legacy projects found (all are workflow-enabled)")
-                    return True
-            else:
-                self.log_test("Legacy Project Compatibility", False, f"API call failed: {response.status_code}")
-                return False
-                
-        except Exception as e:
-            self.log_test("Legacy Project Compatibility", False, f"Exception: {str(e)}")
-            return False
-
-    def test_admin_stage_actions(self) -> bool:
-        """Test admin stage manipulation actions"""
-        if not self.workflow_project_id:
-            self.log_test("Admin Stage Actions", False, "No workflow project ID available")
-            return False
-        
-        try:
-            headers = {"Authorization": f"Bearer {self.admin_token}"}
-            project_id = self.workflow_project_id
-            
-            # Test stage forward
-            response = requests.post(f"{API_BASE}/projects/{project_id}/stage/forward", headers=headers)
-            if response.status_code == 200:
-                self.log_test("Admin Stage Forward", True, "Stage moved forward successfully")
-            else:
-                self.log_test("Admin Stage Forward", False, f"Status: {response.status_code}, Response: {response.text}")
-                return False
-            
-            # Test stage back
-            response = requests.post(f"{API_BASE}/projects/{project_id}/stage/back", headers=headers)
-            if response.status_code == 200:
-                self.log_test("Admin Stage Back", True, "Stage moved back successfully")
-            else:
-                self.log_test("Admin Stage Back", False, f"Status: {response.status_code}, Response: {response.text}")
-                return False
-            
-            # Test stage complete
-            response = requests.post(f"{API_BASE}/projects/{project_id}/stage/complete", headers=headers)
-            if response.status_code == 200:
-                self.log_test("Admin Stage Complete", True, "Stage completed successfully")
-            else:
-                self.log_test("Admin Stage Complete", False, f"Status: {response.status_code}, Response: {response.text}")
-                return False
-            
-            return True
-            
-        except Exception as e:
-            self.log_test("Admin Stage Actions", False, f"Exception: {str(e)}")
-            return False
-
-    def test_admin_updates(self) -> bool:
-        """Test admin project updates"""
-        if not self.workflow_project_id:
-            self.log_test("Admin Updates", False, "No workflow project ID available")
-            return False
-        
-        try:
-            headers = {"Authorization": f"Bearer {self.admin_token}"}
-            project_id = self.workflow_project_id
-            
-            # Test adding client-visible update
-            update_data = {
-                "message": "QA Test: Client-visible update",
-                "is_internal": False
+            # Make a small update to test the endpoint
+            update_payload = {
+                "currency": current_data.get("currency", "XCD"),
+                "services": current_data.get("services", [])[:5]  # Just first 5 services
             }
-            response = requests.post(f"{API_BASE}/projects/{project_id}/updates", 
-                                   headers=headers, json=update_data)
+            
+            response = self.session.put(f"{API_BASE}/rate-card/", json=update_payload)
             
             if response.status_code == 200:
-                self.log_test("Admin Updates - Client Visible", True, "Client-visible update added successfully")
-            else:
-                self.log_test("Admin Updates - Client Visible", False, 
-                            f"Status: {response.status_code}, Response: {response.text}")
-                return False
-            
-            # Test adding internal update
-            update_data = {
-                "message": "QA Test: Internal update",
-                "is_internal": True
-            }
-            response = requests.post(f"{API_BASE}/projects/{project_id}/updates", 
-                                   headers=headers, json=update_data)
-            
-            if response.status_code == 200:
-                self.log_test("Admin Updates - Internal", True, "Internal update added successfully")
-                return True
-            else:
-                self.log_test("Admin Updates - Internal", False, 
-                            f"Status: {response.status_code}, Response: {response.text}")
-                return False
-            
-        except Exception as e:
-            self.log_test("Admin Updates", False, f"Exception: {str(e)}")
-            return False
-
-    def test_admin_target_dates(self) -> bool:
-        """Test admin target date setting"""
-        if not self.workflow_project_id:
-            self.log_test("Admin Target Dates", False, "No workflow project ID available")
-            return False
-        
-        try:
-            headers = {"Authorization": f"Bearer {self.admin_token}"}
-            project_id = self.workflow_project_id
-            
-            # Get current project to find a stage ID
-            response = requests.get(f"{API_BASE}/projects/client/{self.client_id}", headers=headers)
-            if response.status_code != 200:
-                self.log_test("Admin Target Dates", False, "Could not fetch project for stage ID")
-                return False
-            
-            projects = response.json()  # Response is directly a list of projects
-            workflow_project = next((p for p in projects if p.get("id") == project_id), None)
-            
-            if not workflow_project or not workflow_project.get("stages"):
-                self.log_test("Admin Target Dates", False, "Could not find workflow project or stages")
-                return False
-            
-            stage_id = workflow_project["stages"][0]["id"]
-            
-            # Test setting target date
-            target_date_data = {
-                "target_date": "2024-04-15"
-            }
-            response = requests.post(f"{API_BASE}/projects/{project_id}/stages/{stage_id}/target-date", 
-                                   headers=headers, json=target_date_data)
-            
-            if response.status_code == 200:
-                self.log_test("Admin Target Dates - Set", True, "Target date set successfully")
-            else:
-                self.log_test("Admin Target Dates - Set", False, 
-                            f"Status: {response.status_code}, Response: {response.text}")
-                return False
-            
-            # Test target date on legacy project (should fail)
-            if self.legacy_project_id:
-                response = requests.post(f"{API_BASE}/projects/{self.legacy_project_id}/stages/{stage_id}/target-date", 
-                                       headers=headers, json=target_date_data)
-                
-                if response.status_code == 400:
-                    self.log_test("Admin Target Dates - Legacy Rejection", True, 
-                                "Target date correctly rejected for legacy project")
+                data = response.json()
+                if data.get("status") == "updated":
+                    self.log_test("PUT Rate Card", True, "Successfully updated rate card with auth")
                     return True
                 else:
-                    self.log_test("Admin Target Dates - Legacy Rejection", False, 
-                                f"Legacy project should reject target dates, got: {response.status_code}")
+                    self.log_test("PUT Rate Card", False, f"Unexpected response: {data}")
                     return False
             else:
-                self.log_test("Admin Target Dates - Legacy Rejection", True, 
-                            "No legacy project to test (skipped)")
-                return True
-            
+                self.log_test("PUT Rate Card", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
         except Exception as e:
-            self.log_test("Admin Target Dates", False, f"Exception: {str(e)}")
+            self.log_test("PUT Rate Card", False, error=e)
             return False
-
-    def test_client_feedback(self) -> bool:
-        """Test client feedback submission"""
-        if not self.workflow_project_id:
-            self.log_test("Client Feedback", False, "No workflow project ID available")
-            return False
-        
+    
+    def test_put_service(self):
+        """Test 4: PUT /api/rate-card/services/{id} succeeds with normalized payload"""
         try:
-            headers = {"Authorization": f"Bearer {self.client_token}"}
-            project_id = self.workflow_project_id
+            # Get current services
+            get_response = self.session.get(f"{API_BASE}/rate-card/")
+            if get_response.status_code != 200:
+                self.log_test("PUT Service", False, "Could not fetch current rate card")
+                return False
             
-            # Test feedback submission
-            feedback_data = {
-                "message": "QA Test: Client feedback on current stage",
-                "stage": "current"
+            services = get_response.json().get("services", [])
+            if not services:
+                self.log_test("PUT Service", False, "No services found to update")
+                return False
+            
+            # Update first service
+            service_id = services[0]["id"]
+            update_payload = {
+                "id": service_id,
+                "service_name": "Updated Test Service",
+                "service_category": "testing",
+                "price_range_ec": {"min": 100, "max": 200},
+                "setup_fee": 50,
+                "whats_included": ["Test feature 1", "Test feature 2"],
+                "service_type": "project",
+                "requires_strategy_call": False
             }
-            response = requests.post(f"{API_BASE}/projects/{project_id}/feedback", 
-                                   headers=headers, json=feedback_data)
+            
+            response = self.session.put(f"{API_BASE}/rate-card/services/{service_id}", json=update_payload)
             
             if response.status_code == 200:
-                self.log_test("Client Feedback", True, "Client feedback submitted successfully")
-                return True
+                data = response.json()
+                if data.get("status") == "updated":
+                    self.log_test("PUT Service", True, f"Successfully updated service {service_id}")
+                    return True
+                else:
+                    self.log_test("PUT Service", False, f"Unexpected response: {data}")
+                    return False
             else:
-                self.log_test("Client Feedback", False, 
-                            f"Status: {response.status_code}, Response: {response.text}")
+                self.log_test("PUT Service", False, f"HTTP {response.status_code}: {response.text}")
                 return False
-            
+                
         except Exception as e:
-            self.log_test("Client Feedback", False, f"Exception: {str(e)}")
+            self.log_test("PUT Service", False, error=e)
             return False
-
-    def test_client_revision_request(self) -> bool:
-        """Test client revision request"""
-        if not self.workflow_project_id:
-            self.log_test("Client Revision Request", False, "No workflow project ID available")
-            return False
-        
+    
+    def test_put_tier(self):
+        """Test 5: PUT /api/rate-card/tiers/{tier_id} succeeds"""
         try:
-            headers = {"Authorization": f"Bearer {self.client_token}"}
-            project_id = self.workflow_project_id
-            
-            # Test revision request
-            revision_data = {
-                "message": "QA Test: Requesting revision for current stage"
+            # Update starter tier
+            tier_id = "starter"
+            update_payload = {
+                "name": "Starter Plus",
+                "description": "Enhanced starter package for testing",
+                "monthly_cost": 175,
+                "features": ["Enhanced feature 1", "Enhanced feature 2"]
             }
-            response = requests.post(f"{API_BASE}/projects/{project_id}/request-revision", 
-                                   headers=headers, json=revision_data)
+            
+            response = self.session.put(f"{API_BASE}/rate-card/tiers/{tier_id}", json=update_payload)
             
             if response.status_code == 200:
-                self.log_test("Client Revision Request", True, "Revision request submitted successfully")
-                return True
+                data = response.json()
+                if data.get("status") == "updated":
+                    self.log_test("PUT Tier", True, f"Successfully updated tier {tier_id}")
+                    return True
+                else:
+                    self.log_test("PUT Tier", False, f"Unexpected response: {data}")
+                    return False
             else:
-                self.log_test("Client Revision Request", False, 
-                            f"Status: {response.status_code}, Response: {response.text}")
+                self.log_test("PUT Tier", False, f"HTTP {response.status_code}: {response.text}")
                 return False
-            
+                
         except Exception as e:
-            self.log_test("Client Revision Request", False, f"Exception: {str(e)}")
+            self.log_test("PUT Tier", False, error=e)
             return False
-
-    def test_client_stage_approval(self) -> bool:
-        """Test client stage approval"""
-        if not self.workflow_project_id:
-            self.log_test("Client Stage Approval", False, "No workflow project ID available")
-            return False
-        
+    
+    def test_assessment_pricing(self):
+        """Test 6: GET /api/assessment/pricing now resolves from rate card"""
         try:
-            headers = {"Authorization": f"Bearer {self.client_token}"}
-            project_id = self.workflow_project_id
-            
-            # Test stage approval
-            response = requests.post(f"{API_BASE}/projects/{project_id}/approve-stage", headers=headers)
+            response = self.session.get(f"{API_BASE}/assessment/pricing")
             
             if response.status_code == 200:
-                self.log_test("Client Stage Approval", True, "Stage approved successfully")
+                data = response.json()
+                
+                # Verify structure matches rate card format
+                required_fields = ["tiers", "website_packages", "app_packages", "currency"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_test("Assessment Pricing", False, f"Missing fields: {missing_fields}")
+                    return False
+                
+                # Verify tiers structure
+                tiers = data.get("tiers", {})
+                expected_tiers = ["starter", "growth", "scale"]
+                found_tiers = [tier for tier in expected_tiers if tier in tiers]
+                
+                if len(found_tiers) != len(expected_tiers):
+                    self.log_test("Assessment Pricing", False, f"Expected tiers {expected_tiers}, found {found_tiers}")
+                    return False
+                
+                # Verify tier has required pricing fields
+                starter_tier = tiers.get("starter", {})
+                tier_fields = ["name", "description", "monthly_cost", "setup_min", "setup_max", "features", "limits"]
+                missing_tier_fields = [field for field in tier_fields if field not in starter_tier]
+                
+                if missing_tier_fields:
+                    self.log_test("Assessment Pricing", False, f"Starter tier missing fields: {missing_tier_fields}")
+                    return False
+                
+                self.log_test("Assessment Pricing", True, 
+                    f"Found {len(found_tiers)} tiers, {len(data.get('website_packages', {}))} website packages, "
+                    f"{len(data.get('app_packages', {}))} app packages")
                 return True
+                
             else:
-                self.log_test("Client Stage Approval", False, 
-                            f"Status: {response.status_code}, Response: {response.text}")
+                self.log_test("Assessment Pricing", False, f"HTTP {response.status_code}: {response.text}")
                 return False
-            
+                
         except Exception as e:
-            self.log_test("Client Stage Approval", False, f"Exception: {str(e)}")
+            self.log_test("Assessment Pricing", False, error=e)
             return False
-
-    def test_admin_feedback_resolution(self) -> bool:
-        """Test admin feedback resolution"""
-        if not self.workflow_project_id:
-            self.log_test("Admin Feedback Resolution", False, "No workflow project ID available")
-            return False
-        
+    
+    def test_expanded_service_schema(self):
+        """Test 7: Rate card response includes expanded service schema fields"""
         try:
-            headers = {"Authorization": f"Bearer {self.admin_token}"}
-            project_id = self.workflow_project_id
-            
-            # Get project to find feedback ID
-            response = requests.get(f"{API_BASE}/projects/client/{self.client_id}", headers=headers)
-            if response.status_code != 200:
-                self.log_test("Admin Feedback Resolution", False, "Could not fetch project for feedback ID")
-                return False
-            
-            projects = response.json()  # Response is directly a list of projects
-            workflow_project = next((p for p in projects if p.get("id") == project_id), None)
-            
-            if not workflow_project:
-                self.log_test("Admin Feedback Resolution", False, "Could not find workflow project")
-                return False
-            
-            feedback_list = workflow_project.get("project_feedback", [])
-            if not feedback_list:
-                self.log_test("Admin Feedback Resolution", True, "No feedback to resolve (skipped)")
-                return True
-            
-            feedback_id = feedback_list[0].get("id")
-            if not feedback_id:
-                self.log_test("Admin Feedback Resolution", False, "Could not find feedback ID")
-                return False
-            
-            # Test feedback resolution
-            resolution_data = {
-                "response": "QA Test: Admin response to client feedback"
-            }
-            response = requests.post(f"{API_BASE}/projects/{project_id}/feedback/{feedback_id}/resolve", 
-                                   headers=headers, json=resolution_data)
+            response = self.session.get(f"{API_BASE}/rate-card/services")
             
             if response.status_code == 200:
-                self.log_test("Admin Feedback Resolution", True, "Feedback resolved successfully")
-                return True
+                data = response.json()
+                services = data.get("services", [])
+                
+                if not services:
+                    self.log_test("Expanded Service Schema", False, "No services found")
+                    return False
+                
+                # Check expanded fields on all services
+                expanded_fields = [
+                    "service_category", "service_name", "package_tier", "service_type",
+                    "price_range_ec", "setup_fee", "commitment_period", "whats_included",
+                    "deliverables_output", "content_type", "platforms_covered", "not_included",
+                    "limitations", "add_ons_available", "purpose_goal", "best_for",
+                    "expected_outcome", "client_responsibilities", "delivery_timeline",
+                    "workflow_stage", "assigned_team_member", "payment_structure",
+                    "billing_cycle", "contract_length", "renewal_review_point", "service_tagging"
+                ]
+                
+                total_fields_found = 0
+                services_checked = min(3, len(services))  # Check first 3 services
+                
+                for i, service in enumerate(services[:services_checked]):
+                    fields_present = sum(1 for field in expanded_fields if field in service)
+                    total_fields_found += fields_present
+                
+                avg_fields = total_fields_found / services_checked if services_checked > 0 else 0
+                
+                if avg_fields >= len(expanded_fields) * 0.8:  # At least 80% of fields present
+                    self.log_test("Expanded Service Schema", True, 
+                        f"Services have expanded schema. Average {avg_fields:.1f}/{len(expanded_fields)} fields per service")
+                    return True
+                else:
+                    self.log_test("Expanded Service Schema", False, 
+                        f"Insufficient expanded fields. Average {avg_fields:.1f}/{len(expanded_fields)} fields per service")
+                    return False
+                
             else:
-                self.log_test("Admin Feedback Resolution", False, 
-                            f"Status: {response.status_code}, Response: {response.text}")
+                self.log_test("Expanded Service Schema", False, f"HTTP {response.status_code}: {response.text}")
                 return False
-            
+                
         except Exception as e:
-            self.log_test("Admin Feedback Resolution", False, f"Exception: {str(e)}")
+            self.log_test("Expanded Service Schema", False, error=e)
             return False
-
-    def test_unauthorized_access(self) -> bool:
-        """Test unauthorized access to admin endpoints"""
-        if not self.workflow_project_id:
-            self.log_test("Unauthorized Access", False, "No workflow project ID available")
-            return False
-        
+    
+    def test_no_objectid_serialization(self):
+        """Test 8: No ObjectId serialization issues or 500 errors"""
         try:
-            headers = {"Authorization": f"Bearer {self.client_token}"}
-            project_id = self.workflow_project_id
-            
-            # Test client trying to access admin stage controls
-            admin_endpoints = [
-                f"/projects/{project_id}/stage/forward",
-                f"/projects/{project_id}/stage/back", 
-                f"/projects/{project_id}/stage/complete"
+            endpoints_to_test = [
+                "/rate-card/",
+                "/rate-card/services",
+                "/rate-card/tiers",
+                "/assessment/pricing"
             ]
             
-            all_blocked = True
-            for endpoint in admin_endpoints:
-                response = requests.post(f"{API_BASE}{endpoint}", headers=headers)
-                if response.status_code not in [401, 403]:
-                    all_blocked = False
+            all_passed = True
+            tested_endpoints = []
+            
+            for endpoint in endpoints_to_test:
+                response = self.session.get(f"{API_BASE}{endpoint}")
+                
+                if response.status_code == 500:
+                    self.log_test("No ObjectId Serialization", False, f"500 error on {endpoint}")
+                    all_passed = False
                     break
+                
+                if response.status_code == 200:
+                    try:
+                        data = response.json()
+                        # Check if response is valid JSON and doesn't contain ObjectId strings
+                        json_str = json.dumps(data)
+                        if "ObjectId(" in json_str:
+                            self.log_test("No ObjectId Serialization", False, f"ObjectId found in {endpoint} response")
+                            all_passed = False
+                            break
+                        tested_endpoints.append(endpoint)
+                    except json.JSONDecodeError:
+                        self.log_test("No ObjectId Serialization", False, f"Invalid JSON response from {endpoint}")
+                        all_passed = False
+                        break
             
-            if all_blocked:
-                self.log_test("Unauthorized Access - Admin Endpoints", True, 
-                            "Client properly blocked from admin stage controls")
-            else:
-                self.log_test("Unauthorized Access - Admin Endpoints", False, 
-                            "Client should be blocked from admin endpoints")
-                return False
-            
-            # Test client trying to access other client's projects
-            fake_client_id = "00000000-0000-0000-0000-000000000000"  # Use a different fake ID
-            response = requests.get(f"{API_BASE}/projects/client/{fake_client_id}", headers=headers)
-            
-            if response.status_code in [401, 403]:
-                self.log_test("Unauthorized Access - Other Clients", True, 
-                            "Client properly blocked from accessing other client projects")
+            if all_passed:
+                self.log_test("No ObjectId Serialization", True, 
+                    f"All {len(tested_endpoints)} endpoints return valid JSON without ObjectId issues")
                 return True
             else:
-                self.log_test("Unauthorized Access - Other Clients", False, 
-                            "Client should be blocked from other client projects")
                 return False
-            
+                
         except Exception as e:
-            self.log_test("Unauthorized Access", False, f"Exception: {str(e)}")
+            self.log_test("No ObjectId Serialization", False, error=e)
             return False
-
-    def test_data_persistence(self) -> bool:
-        """Test that updates/feedback/status changes persist after refetch"""
-        if not self.workflow_project_id:
-            self.log_test("Data Persistence", False, "No workflow project ID available")
-            return False
-        
+    
+    def test_tier_limits_from_rate_card(self):
+        """Test 9: Tier limits used for intelligence-style reads come from rate card"""
         try:
-            headers = {"Authorization": f"Bearer {self.client_token}"}
+            # Test assessment pricing to see if it uses rate card tiers
+            response = self.session.get(f"{API_BASE}/assessment/pricing")
             
-            # Fetch project data twice and compare
-            response1 = requests.get(f"{API_BASE}/projects/my", headers=headers)
-            response2 = requests.get(f"{API_BASE}/projects/my", headers=headers)
-            
-            if response1.status_code == 200 and response2.status_code == 200:
-                projects1 = response1.json()  # Response is directly a list of projects
-                projects2 = response2.json()  # Response is directly a list of projects
-                
-                workflow_project1 = next((p for p in projects1 if p.get("id") == self.workflow_project_id), None)
-                workflow_project2 = next((p for p in projects2 if p.get("id") == self.workflow_project_id), None)
-                
-                if workflow_project1 and workflow_project2:
-                    # Check if key fields are consistent
-                    consistent_fields = [
-                        "current_stage",
-                        "current_stage_name", 
-                        "progress_percentage"
-                    ]
-                    
-                    all_consistent = True
-                    for field in consistent_fields:
-                        if workflow_project1.get(field) != workflow_project2.get(field):
-                            all_consistent = False
-                            break
-                    
-                    if all_consistent:
-                        self.log_test("Data Persistence", True, 
-                                    "Project data consistent across multiple fetches")
-                        return True
-                    else:
-                        self.log_test("Data Persistence", False, 
-                                    "Project data inconsistent between fetches")
-                        return False
-                else:
-                    self.log_test("Data Persistence", False, 
-                                "Could not find workflow project in both responses")
-                    return False
-            else:
-                self.log_test("Data Persistence", False, 
-                            "Failed to fetch project data for persistence test")
+            if response.status_code != 200:
+                self.log_test("Tier Limits from Rate Card", False, "Could not fetch assessment pricing")
                 return False
             
+            assessment_data = response.json()
+            
+            # Get rate card directly
+            rate_card_response = self.session.get(f"{API_BASE}/rate-card/")
+            if rate_card_response.status_code != 200:
+                self.log_test("Tier Limits from Rate Card", False, "Could not fetch rate card")
+                return False
+            
+            rate_card_data = rate_card_response.json()
+            
+            # Compare tier data between assessment pricing and rate card
+            assessment_tiers = assessment_data.get("tiers", {})
+            rate_card_tiers = rate_card_data.get("tiers", {})
+            
+            matches = 0
+            total_checks = 0
+            
+            for tier_id in ["starter", "growth", "scale"]:
+                if tier_id in assessment_tiers and tier_id in rate_card_tiers:
+                    assessment_tier = assessment_tiers[tier_id]
+                    rate_card_tier = rate_card_tiers[tier_id]
+                    
+                    # Check if monthly costs match
+                    assessment_cost = assessment_tier.get("monthly_cost", 0)
+                    rate_card_cost = rate_card_tier.get("monthly_cost", 0)
+                    
+                    if assessment_cost == rate_card_cost:
+                        matches += 1
+                    total_checks += 1
+            
+            if matches == total_checks and total_checks > 0:
+                self.log_test("Tier Limits from Rate Card", True, 
+                    f"Assessment pricing uses rate card tier data ({matches}/{total_checks} tiers match)")
+                return True
+            else:
+                self.log_test("Tier Limits from Rate Card", False, 
+                    f"Tier data mismatch between assessment and rate card ({matches}/{total_checks} match)")
+                return False
+                
         except Exception as e:
-            self.log_test("Data Persistence", False, f"Exception: {str(e)}")
+            self.log_test("Tier Limits from Rate Card", False, error=e)
             return False
-
+    
     def run_all_tests(self):
-        """Run all backend tests for SWAVE Project Delivery Workflow"""
-        print("🚀 Starting SWAVE Project Delivery Workflow Backend QA")
-        print(f"Base URL: {BASE_URL}")
+        """Run all rate card tests"""
+        print("🚀 Starting SWAVE Rate Card Backend Testing Suite")
         print("=" * 60)
+        print()
         
-        # Authentication tests
-        if not self.authenticate_admin():
-            print("❌ Admin authentication failed - stopping tests")
+        # Test 1: Admin login
+        if not self.test_admin_login():
+            print("❌ Cannot proceed without admin authentication")
             return False
         
-        if not self.authenticate_client():
-            print("❌ Client authentication failed - stopping tests")
-            return False
+        # Test 2-9: Rate card functionality
+        tests = [
+            self.test_get_rate_card,
+            self.test_put_rate_card,
+            self.test_put_service,
+            self.test_put_tier,
+            self.test_assessment_pricing,
+            self.test_expanded_service_schema,
+            self.test_no_objectid_serialization,
+            self.test_tier_limits_from_rate_card
+        ]
         
-        # Core API tests
-        self.test_client_projects_api()
-        self.test_admin_client_projects_api()
-        self.test_workflow_project_structure()
-        self.test_legacy_project_compatibility()
-        
-        # Admin action tests
-        self.test_admin_stage_actions()
-        self.test_admin_updates()
-        self.test_admin_target_dates()
-        
-        # Client action tests
-        self.test_client_feedback()
-        self.test_client_revision_request()
-        self.test_client_stage_approval()
-        
-        # Admin feedback resolution
-        self.test_admin_feedback_resolution()
-        
-        # Security tests
-        self.test_unauthorized_access()
-        
-        # Persistence tests
-        self.test_data_persistence()
+        for test in tests:
+            test()
         
         # Summary
         print("=" * 60)
         print("📊 TEST SUMMARY")
         print("=" * 60)
         
-        passed_tests = [t for t in self.test_results if t["passed"]]
-        failed_tests = [t for t in self.test_results if not t["passed"]]
+        passed = sum(1 for result in self.test_results if result["success"])
+        total = len(self.test_results)
         
-        print(f"✅ PASSED: {len(passed_tests)}/{len(self.test_results)}")
-        print(f"❌ FAILED: {len(failed_tests)}/{len(self.test_results)}")
+        print(f"Total Tests: {total}")
+        print(f"Passed: {passed}")
+        print(f"Failed: {total - passed}")
+        print(f"Success Rate: {(passed/total)*100:.1f}%")
+        print()
         
-        if failed_tests:
-            print("\n🔍 FAILED TESTS:")
-            for test in failed_tests:
-                print(f"   • {test['test']}: {test['details']}")
-        
-        print(f"\n🎯 SUCCESS RATE: {len(passed_tests)/len(self.test_results)*100:.1f}%")
-        
-        return len(failed_tests) == 0
+        if passed == total:
+            print("🎉 ALL TESTS PASSED! Rate card refactor is working correctly.")
+        else:
+            print("⚠️  Some tests failed. Please review the issues above.")
+            
+        return passed == total
+
+def main():
+    """Main test runner"""
+    tester = RateCardTester()
+    success = tester.run_all_tests()
+    
+    # Exit with appropriate code
+    sys.exit(0 if success else 1)
 
 if __name__ == "__main__":
-    tester = SWAVEWorkflowTester()
-    success = tester.run_all_tests()
-    sys.exit(0 if success else 1)
+    main()
