@@ -111,6 +111,8 @@ Score bands:
 - Rebuilt `/app/frontend/src/pages/HomePage.jsx` into a strategy-led luxury SaaS homepage with upgraded hero, proof, testimonials, services, CTA, and footer layout while preserving `navigate('/start')`, `navigate('/book-call')`, `handleDashboardClick`, `GET /api/reviews`, fallback testimonials, mobile menu animation, and `AppLogo`
 - Standardized homepage service-card routing to `/start` so the public funnel is now consistent and no longer points at the unused `/assessment?service=...` query path
 - Refined the homepage hero so the uploaded SWAVE lockup is centered, larger, and visually integrated into the page background, then reduced the proof stats to more modest figures better suited to a starting/growing business
+- Tightened the homepage hero spacing, removed the service-card “Starts with diagnosis” kicker, and added homepage service-to-lane routing so service cards pass through `/start`, auto-select the correct lane, skip redundant lane-choice/welcome steps, and land directly in the correct assessment flow
+- Updated the build and operations lane entry flow so both now skip the redundant welcome question and were re-verified to complete all the way to `/assessment/results/:id` like the social lane
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -136,6 +138,9 @@ Score bands:
 - `/app/frontend/src/pages/ClientDashboard.jsx`
 - `/app/frontend/src/config/adminConfig.js`
 - `/app/frontend/src/pages/HomePage.jsx`
+- `/app/frontend/src/lib/assessmentFlow.js`
+- `/app/frontend/src/pages/BusinessLanePage.jsx`
+- `/app/frontend/src/pages/GrowthAssessmentPage.jsx`
 - `/app/memory/system_flow_documentation.md`
 
 ## Testing Status
@@ -162,6 +167,8 @@ Score bands:
 - 2026-03-28: homepage redesign smoke-tested on live preview for hero load, `/start` CTA routing, and service-card routing
 - 2026-03-28: focused homepage frontend QA passed (27/27) covering logged-out + logged-in header states, anchors, reviews carousel, mobile menu behavior, `/start` funnel CTAs, and `/book-call` routing
 - 2026-03-28: homepage refinement QA re-passed for centered hero logo treatment, toned-down proof stat values, `/start` routing preservation, and `/book-call` CTA behavior
+- 2026-03-28: homepage-to-assessment QA passed for service-card lane mapping, visible `/start` auto-routing handoff, redundant welcome-step skipping, and manual build/operations lane entry
+- 2026-03-28: manual build and operations lane flows were browser-verified to complete successfully to `/assessment/results/:id`
 
 ## Known Mocked Areas
 - Social listening data
