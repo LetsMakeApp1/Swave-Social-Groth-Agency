@@ -115,6 +115,8 @@ Score bands:
 - Updated the build and operations lane entry flow so both now skip the redundant welcome question and were re-verified to complete all the way to `/assessment/results/:id` like the social lane
 - Refined `/app/frontend/src/pages/GrowthAssessmentPage.jsx` with a more premium, mobile-friendly assessment shell, clearer phase copy, stronger hierarchy, tailored lane context, and safer sticky footer spacing without changing logic or API behavior
 - Aligned `/app/frontend/src/pages/AssessmentResultsPage.jsx` to the upgraded homepage visual system with a premium hero, redesigned section cards, and a clearer next-steps area while preserving CTA logic, recommendations, and live results rendering
+- Unified the visual style of `/app/frontend/src/pages/LoginPage.jsx`, `/app/frontend/src/pages/RegisterPage.jsx`, and `/app/frontend/src/pages/BookCallPage.jsx` so the public funnel now shares the same premium visual language as the homepage and results screens without changing auth or booking logic
+- Completed a final micro-copy pass across the assessment labels and option text to make the questionnaire more concise, founder-friendly, and easier to scan on mobile while keeping scoring, APIs, and routes intact
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -144,6 +146,9 @@ Score bands:
 - `/app/frontend/src/pages/BusinessLanePage.jsx`
 - `/app/frontend/src/pages/GrowthAssessmentPage.jsx`
 - `/app/frontend/src/pages/AssessmentResultsPage.jsx`
+- `/app/frontend/src/pages/LoginPage.jsx`
+- `/app/frontend/src/pages/RegisterPage.jsx`
+- `/app/frontend/src/pages/BookCallPage.jsx`
 - `/app/memory/system_flow_documentation.md`
 
 ## Testing Status
@@ -173,6 +178,7 @@ Score bands:
 - 2026-03-28: homepage-to-assessment QA passed for service-card lane mapping, visible `/start` auto-routing handoff, redundant welcome-step skipping, and manual build/operations lane entry
 - 2026-03-28: manual build and operations lane flows were browser-verified to complete successfully to `/assessment/results/:id`
 - 2026-03-28: assessment UI + results page redesign passed focused frontend QA, including build/operations completion, mobile layout safety, sticky footer usability, live results rendering, and CTA behavior
+- 2026-03-28: public funnel polish passed focused frontend QA for `/login`, `/register`, `/book-call`, and the final assessment micro-copy pass, including mobile layout checks, booking flow validation, and preserved auth/CTA behavior
 
 ## Known Mocked Areas
 - Social listening data
