@@ -11,7 +11,7 @@ from datetime import datetime
 import time
 
 # Configuration
-BASE_URL = "https://swave-growth-os-1.preview.emergentagent.com/api"
+BASE_URL = "https://swave-preview.preview.emergentagent.com/api"
 ADMIN_EMAIL = "admin@swave.com"
 ADMIN_PASSWORD = "demoadmin"
 

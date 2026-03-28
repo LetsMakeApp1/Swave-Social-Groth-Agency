@@ -17,7 +17,7 @@ import time
 from datetime import datetime
 
 # Configuration
-BACKEND_URL = "https://swave-growth-os-1.preview.emergentagent.com/api"
+BACKEND_URL = "https://swave-preview.preview.emergentagent.com/api"
 ADMIN_CREDENTIALS = {
     "email": "admin@swave.com",
     "password": "demoadmin"
