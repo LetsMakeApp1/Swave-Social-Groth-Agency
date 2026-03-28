@@ -56,6 +56,7 @@ Give SWAVE operators one system to:
 - **Workflow-enabled projects now support lightweight per-stage target dates with clean status labels and admin editing**
 - **2026-03-28 stability QA pass completed for the Project Delivery Workflow System; backend and frontend workflow flows re-verified with no reproducible regression**
 - **Homepage redesigned into a premium diagnostic-first experience using the new provided background and logo assets, while preserving routing, auth-aware header behavior, reviews API, and dynamic branding support**
+- **2026-03-28 rate card refactor completed: fixed admin rate-card save/update bug, removed user-facing Legacy Pricing + Posting Limits tabs, expanded the rate-card service schema to the new detailed delivery/pricing fields, and switched assessment/intelligence/recommendation pricing reads onto the rate card**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -118,6 +119,9 @@ Score bands:
 - Unified the visual style of `/app/frontend/src/pages/LoginPage.jsx`, `/app/frontend/src/pages/RegisterPage.jsx`, and `/app/frontend/src/pages/BookCallPage.jsx` so the public funnel now shares the same premium visual language as the homepage and results screens without changing auth or booking logic
 - Completed a final micro-copy pass across the assessment labels and option text to make the questionnaire more concise, founder-friendly, and easier to scan on mobile while keeping scoring, APIs, and routes intact
 - Polished the homepage motion/details by stabilizing testimonial height during carousel transitions, replacing abrupt anchor jumps with smoother eased scrolling across public homepage links, and moving the proof-graph Before/After labels outside the chart for cleaner mobile readability
+- Fixed the admin rate-card save failure by correcting the protected `/api/rate-card` auth dependency chain that was causing 422 validation errors on save
+- Reworked the Rate Card settings experience into a single source-of-truth editor with bundled tier limits, detailed service line-item schema fields, and removed the visible Legacy Pricing / Posting Limits tabs from Settings navigation
+- Updated backend pricing consumers so `assessment.py`, `client_intelligence.py`, and `recommendation_engine.py` now read pricing from the normalized `rate_card` document instead of legacy `admin_settings.pricing`
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -181,6 +185,10 @@ Score bands:
 - 2026-03-28: assessment UI + results page redesign passed focused frontend QA, including build/operations completion, mobile layout safety, sticky footer usability, live results rendering, and CTA behavior
 - 2026-03-28: public funnel polish passed focused frontend QA for `/login`, `/register`, `/book-call`, and the final assessment micro-copy pass, including mobile layout checks, booking flow validation, and preserved auth/CTA behavior
 - 2026-03-28: homepage polish QA passed for stable testimonial height, smoother anchor scrolling, corrected proof-chart label placement, and no mobile regressions
+- 2026-03-28: manual backend verification passed for `/api/rate-card/`, `/api/rate-card/services/{id}`, `/api/rate-card/tiers/{tier_id}`, and `/api/assessment/pricing` after the save-bug fix
+- 2026-03-28: frontend smoke test passed for admin login → Settings → Rate Card render on the live preview
+- 2026-03-28: dedicated frontend QA passed for Settings → Rate Card, including removal of Legacy Pricing / Posting Limits tabs, tier editor rendering, expanded service editor rendering, and no blocking console/layout issues
+- 2026-03-28: dedicated backend QA passed for normalized rate-card responses, authenticated save/update routes, expanded schema persistence, assessment pricing integration, and rate-card-based tier limit reads
 
 ## Known Mocked Areas
 - Social listening data
