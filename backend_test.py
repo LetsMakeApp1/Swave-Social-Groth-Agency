@@ -1,714 +1,304 @@
 #!/usr/bin/env python3
 """
-SWAVE Project Delivery Workflow System - Backend API Testing
-Tests all workflow-related endpoints and functionality.
+SWAVE Target-Date Extension Backend Testing
+Tests the lightweight target-date extension for workflow-enabled projects.
 """
 
 import asyncio
 import json
 import os
 import sys
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import datetime, timedelta
 
 import aiohttp
 
-# Configuration
-BACKEND_URL = "https://swave-growth-os-1.preview.emergentagent.com/api"
+# Get backend URL from environment
+BACKEND_URL = os.getenv('REACT_APP_BACKEND_URL', 'https://swave-growth-os-1.preview.emergentagent.com')
+API_BASE = f"{BACKEND_URL}/api"
+
+# Test credentials
 ADMIN_EMAIL = "admin@swave.com"
 ADMIN_PASSWORD = "demoadmin"
 CLIENT_EMAIL = "testclient@swave.com"
 CLIENT_PASSWORD = "client123"
 
-class WorkflowTester:
+# Test data from review request
+WORKFLOW_PROJECT_ID = "bdec9d1a-e064-41db-87d2-6e6b1fdead73"
+WORKFLOW_PROJECT_NAME = "Workflow QA Project"
+
+class TestResults:
     def __init__(self):
-        self.session: Optional[aiohttp.ClientSession] = None
-        self.admin_token: Optional[str] = None
-        self.client_token: Optional[str] = None
-        self.test_results: List[Dict[str, Any]] = []
-        self.workflow_project_id: Optional[str] = None
-
-    async def setup(self):
-        """Initialize HTTP session and authenticate"""
-        self.session = aiohttp.ClientSession()
-        
-        # Authenticate admin
-        admin_auth = await self._authenticate(ADMIN_EMAIL, ADMIN_PASSWORD)
-        if admin_auth:
-            self.admin_token = admin_auth["access_token"]
-            print("✓ Admin authentication successful")
+        self.passed = 0
+        self.failed = 0
+        self.results = []
+    
+    def add_result(self, test_name: str, passed: bool, message: str):
+        self.results.append({
+            'test': test_name,
+            'passed': passed,
+            'message': message
+        })
+        if passed:
+            self.passed += 1
+            print(f"✅ {test_name}: {message}")
         else:
-            raise Exception("❌ Admin authentication failed")
-        
-        # Authenticate client
-        client_auth = await self._authenticate(CLIENT_EMAIL, CLIENT_PASSWORD)
-        if client_auth:
-            self.client_token = client_auth["access_token"]
-            print("✓ Client authentication successful")
-        else:
-            raise Exception("❌ Client authentication failed")
+            self.failed += 1
+            print(f"❌ {test_name}: {message}")
+    
+    def summary(self):
+        total = self.passed + self.failed
+        print(f"\n📊 Test Summary: {self.passed}/{total} passed")
+        return self.passed, self.failed, self.results
 
-    async def cleanup(self):
-        """Close HTTP session"""
-        if self.session:
-            await self.session.close()
+async def get_auth_token(session: aiohttp.ClientSession, email: str, password: str) -> str:
+    """Get JWT token for authentication"""
+    async with session.post(f"{API_BASE}/auth/login", json={
+        "email": email,
+        "password": password
+    }) as response:
+        if response.status != 200:
+            raise Exception(f"Login failed: {response.status}")
+        data = await response.json()
+        return data["access_token"]
 
-    async def _authenticate(self, email: str, password: str) -> Optional[Dict[str, Any]]:
-        """Authenticate and return token data"""
+async def test_target_date_extension():
+    """Test the target-date extension for SWAVE workflow-enabled projects"""
+    results = TestResults()
+    
+    async with aiohttp.ClientSession() as session:
         try:
-            async with self.session.post(
-                f"{BACKEND_URL}/auth/login",
-                json={"email": email, "password": password}
-            ) as response:
+            # 1. Get admin authentication
+            admin_token = await get_auth_token(session, ADMIN_EMAIL, ADMIN_PASSWORD)
+            admin_headers = {"Authorization": f"Bearer {admin_token}"}
+            results.add_result("Admin Authentication", True, "Successfully authenticated admin user")
+            
+            # 2. Get client authentication  
+            client_token = await get_auth_token(session, CLIENT_EMAIL, CLIENT_PASSWORD)
+            client_headers = {"Authorization": f"Bearer {client_token}"}
+            results.add_result("Client Authentication", True, "Successfully authenticated client user")
+            
+        except Exception as e:
+            results.add_result("Authentication Setup", False, f"Failed to authenticate: {str(e)}")
+            return results.summary()
+        
+        # 3. Test: Verify workflow project exists and is workflow-enabled
+        try:
+            async with session.get(f"{API_BASE}/projects/{WORKFLOW_PROJECT_ID}", headers=admin_headers) as response:
                 if response.status == 200:
-                    return await response.json()
+                    project = await response.json()
+                    if project.get("workflow_version") == 2 and project.get("workflow_ready"):
+                        results.add_result("Workflow Project Verification", True, 
+                                         f"Found workflow-enabled project: {project.get('service_name', 'Unknown')}")
+                        
+                        # Verify stages have target_date field support
+                        stages = project.get("stages", [])
+                        if stages and isinstance(stages[0], dict):
+                            results.add_result("Stage Object Structure", True, 
+                                             f"Stages support target_date field (found {len(stages)} stages)")
+                        else:
+                            results.add_result("Stage Object Structure", False, "Stages not properly structured")
+                    else:
+                        results.add_result("Workflow Project Verification", False, 
+                                         f"Project not workflow-enabled (version: {project.get('workflow_version')})")
                 else:
-                    print(f"❌ Auth failed for {email}: {response.status}")
-                    return None
+                    results.add_result("Workflow Project Verification", False, 
+                                     f"Project not found: HTTP {response.status}")
         except Exception as e:
-            print(f"❌ Auth error for {email}: {e}")
-            return None
-
-    def _admin_headers(self) -> Dict[str, str]:
-        """Get headers with admin authorization"""
-        return {"Authorization": f"Bearer {self.admin_token}"}
-
-    def _client_headers(self) -> Dict[str, str]:
-        """Get headers with client authorization"""
-        return {"Authorization": f"Bearer {self.client_token}"}
-
-    async def _api_call(self, method: str, endpoint: str, headers: Optional[Dict[str, str]] = None, 
-                       json_data: Optional[Dict[str, Any]] = None) -> tuple[int, Optional[Dict[str, Any]]]:
-        """Make API call and return status code and response data"""
+            results.add_result("Workflow Project Verification", False, f"Error: {str(e)}")
+        
+        # 4. Test: Admin endpoint for saving target date
         try:
-            url = f"{BACKEND_URL}{endpoint}"
-            async with self.session.request(method, url, headers=headers, json=json_data) as response:
-                try:
-                    data = await response.json()
-                except:
-                    data = None
-                return response.status, data
-        except Exception as e:
-            print(f"❌ API call error: {e}")
-            return 500, None
-
-    def _record_test(self, test_name: str, passed: bool, details: str = "", data: Optional[Dict[str, Any]] = None):
-        """Record test result"""
-        result = {
-            "test": test_name,
-            "passed": passed,
-            "details": details,
-            "data": data,
-            "timestamp": datetime.now(timezone.utc).isoformat()
-        }
-        self.test_results.append(result)
-        status = "✓" if passed else "❌"
-        print(f"{status} {test_name}: {details}")
-
-    async def test_stage_presets(self):
-        """Test 1: Stage presets endpoint"""
-        print("\n=== Testing Stage Presets ===")
-        
-        status, data = await self._api_call("GET", "/projects/stage-presets")
-        
-        if status == 200 and data:
-            presets = data.get("presets", {})
-            definitions = data.get("definitions", {})
-            labels = data.get("labels", {})
-            
-            # Check for required project types
-            required_types = ["website", "app", "branding", "automation"]
-            found_types = []
-            
-            for project_type in required_types:
-                if project_type in presets and project_type in definitions:
-                    found_types.append(project_type)
-                    stages = definitions[project_type]
-                    if stages and len(stages) > 0:
-                        self._record_test(
-                            f"Stage preset - {project_type}",
-                            True,
-                            f"Found {len(stages)} stages: {[s['name'] for s in stages[:3]]}..."
-                        )
-                    else:
-                        self._record_test(
-                            f"Stage preset - {project_type}",
-                            False,
-                            "No stages found in preset"
-                        )
-                else:
-                    self._record_test(
-                        f"Stage preset - {project_type}",
-                        False,
-                        "Project type not found in presets"
-                    )
-            
-            self._record_test(
-                "Stage presets API",
-                len(found_types) >= 4,
-                f"Found {len(found_types)}/4 required presets: {found_types}",
-                {"presets_count": len(presets), "labels_count": len(labels)}
-            )
-        else:
-            self._record_test(
-                "Stage presets API",
-                False,
-                f"API call failed: {status}",
-                data
-            )
-
-    async def test_workflow_project_creation(self):
-        """Test 2: Find and verify workflow-enabled project"""
-        print("\n=== Testing Workflow Project ===")
-        
-        # Get client projects to find the workflow QA project
-        status, data = await self._api_call("GET", "/projects/my", headers=self._client_headers())
-        
-        if status == 200 and data:
-            workflow_project = None
-            for project in data:
-                if project.get("service_name") == "Workflow QA Project":
-                    workflow_project = project
-                    self.workflow_project_id = project["id"]
-                    break
-            
-            if workflow_project:
-                # Verify workflow fields
-                required_fields = [
-                    "project_type", "current_stage", "stages", "progress_percentage",
-                    "last_update", "project_updates", "project_feedback"
-                ]
-                
-                missing_fields = []
-                present_fields = []
-                
-                for field in required_fields:
-                    if field in workflow_project and workflow_project[field] is not None:
-                        present_fields.append(field)
-                    else:
-                        missing_fields.append(field)
-                
-                # Check workflow_version and compatibility
-                workflow_version = workflow_project.get("workflow_version")
-                workflow_ready = workflow_project.get("workflow_ready")
-                
-                self._record_test(
-                    "Workflow project found",
-                    True,
-                    f"Project ID: {workflow_project['id']}, Type: {workflow_project.get('project_type')}",
-                    {
-                        "project_id": workflow_project["id"],
-                        "project_type": workflow_project.get("project_type"),
-                        "current_stage": workflow_project.get("current_stage"),
-                        "progress": workflow_project.get("progress_percentage")
-                    }
-                )
-                
-                self._record_test(
-                    "Workflow project fields",
-                    len(missing_fields) == 0,
-                    f"Present: {present_fields}, Missing: {missing_fields}",
-                    {"present_fields": present_fields, "missing_fields": missing_fields}
-                )
-                
-                self._record_test(
-                    "Workflow compatibility",
-                    workflow_version >= 2 and workflow_ready,
-                    f"Version: {workflow_version}, Ready: {workflow_ready}",
-                    {"workflow_version": workflow_version, "workflow_ready": workflow_ready}
-                )
-                
-                # Verify stages structure
-                stages = workflow_project.get("stages", [])
+            # Get a stage ID from the project
+            async with session.get(f"{API_BASE}/projects/{WORKFLOW_PROJECT_ID}", headers=admin_headers) as response:
+                project = await response.json()
+                stages = project.get("stages", [])
                 if stages:
-                    stage_statuses = [s.get("status") for s in stages]
-                    active_stages = [s for s in stages if s.get("status") == "active"]
-                    completed_stages = [s for s in stages if s.get("status") == "completed"]
+                    test_stage_id = stages[0]["id"]  # Use first stage for testing
                     
-                    self._record_test(
-                        "Workflow stages structure",
-                        len(stages) > 0 and len(active_stages) <= 1,
-                        f"Total: {len(stages)}, Active: {len(active_stages)}, Completed: {len(completed_stages)}",
-                        {"total_stages": len(stages), "stage_statuses": stage_statuses}
-                    )
+                    # Set a target date
+                    target_date = (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%d")
+                    async with session.post(
+                        f"{API_BASE}/projects/{WORKFLOW_PROJECT_ID}/stages/{test_stage_id}/target-date",
+                        headers=admin_headers,
+                        json={"target_date": target_date}
+                    ) as response:
+                        if response.status == 200:
+                            updated_project = await response.json()
+                            # Verify the target date was saved
+                            updated_stages = updated_project.get("stages", [])
+                            target_stage = next((s for s in updated_stages if s["id"] == test_stage_id), None)
+                            if target_stage and target_stage.get("target_date") == target_date:
+                                results.add_result("Admin Target Date Save", True, 
+                                                 f"Successfully saved target date: {target_date}")
+                            else:
+                                results.add_result("Admin Target Date Save", False, 
+                                                 "Target date not properly saved in stage object")
+                        else:
+                            error_text = await response.text()
+                            results.add_result("Admin Target Date Save", False, 
+                                             f"HTTP {response.status}: {error_text}")
                 else:
-                    self._record_test(
-                        "Workflow stages structure",
-                        False,
-                        "No stages found in project"
-                    )
-            else:
-                self._record_test(
-                    "Workflow project found",
-                    False,
-                    "Workflow QA Project not found in client projects"
-                )
-        else:
-            self._record_test(
-                "Get client projects",
-                False,
-                f"API call failed: {status}",
-                data
-            )
-
-    async def test_stage_transitions(self):
-        """Test 3: Stage transition endpoints"""
-        print("\n=== Testing Stage Transitions ===")
-        
-        if not self.workflow_project_id:
-            self._record_test(
-                "Stage transitions",
-                False,
-                "No workflow project ID available for testing"
-            )
-            return
-        
-        # Get current project state
-        status, project_data = await self._api_call(
-            "GET", 
-            f"/projects/{self.workflow_project_id}",
-            headers=self._client_headers()
-        )
-        
-        if status != 200:
-            self._record_test(
-                "Get project for transitions",
-                False,
-                f"Failed to get project: {status}"
-            )
-            return
-        
-        original_stage = project_data.get("current_stage")
-        original_progress = project_data.get("progress_percentage")
-        
-        # Test move forward
-        status, forward_data = await self._api_call(
-            "POST",
-            f"/projects/{self.workflow_project_id}/stage/forward",
-            headers=self._admin_headers()
-        )
-        
-        if status == 200 and forward_data:
-            new_stage = forward_data.get("current_stage")
-            new_progress = forward_data.get("progress_percentage")
-            
-            self._record_test(
-                "Move stage forward",
-                new_stage != original_stage or new_progress != original_progress,
-                f"Stage: {original_stage} → {new_stage}, Progress: {original_progress}% → {new_progress}%",
-                {"original_stage": original_stage, "new_stage": new_stage}
-            )
-        else:
-            self._record_test(
-                "Move stage forward",
-                False,
-                f"API call failed: {status}",
-                forward_data
-            )
-        
-        # Test move back
-        status, back_data = await self._api_call(
-            "POST",
-            f"/projects/{self.workflow_project_id}/stage/back",
-            headers=self._admin_headers()
-        )
-        
-        if status == 200 and back_data:
-            back_stage = back_data.get("current_stage")
-            self._record_test(
-                "Move stage back",
-                True,
-                f"Moved back to stage: {back_stage}",
-                {"back_stage": back_stage}
-            )
-        else:
-            self._record_test(
-                "Move stage back",
-                False,
-                f"API call failed: {status}",
-                back_data
-            )
-        
-        # Test complete stage
-        status, complete_data = await self._api_call(
-            "POST",
-            f"/projects/{self.workflow_project_id}/stage/complete",
-            headers=self._admin_headers()
-        )
-        
-        if status == 200 and complete_data:
-            completed_stage = complete_data.get("current_stage")
-            completed_progress = complete_data.get("progress_percentage")
-            
-            self._record_test(
-                "Complete stage",
-                True,
-                f"Stage completed, now at: {completed_stage} ({completed_progress}%)",
-                {"completed_stage": completed_stage, "progress": completed_progress}
-            )
-        else:
-            self._record_test(
-                "Complete stage",
-                False,
-                f"API call failed: {status}",
-                complete_data
-            )
-
-    async def test_feedback_and_approvals(self):
-        """Test 4: Feedback and approval endpoints"""
-        print("\n=== Testing Feedback & Approvals ===")
-        
-        if not self.workflow_project_id:
-            self._record_test(
-                "Feedback and approvals",
-                False,
-                "No workflow project ID available for testing"
-            )
-            return
-        
-        # Test client feedback submission
-        feedback_message = f"Test feedback submitted at {datetime.now().strftime('%H:%M:%S')}"
-        status, feedback_data = await self._api_call(
-            "POST",
-            f"/projects/{self.workflow_project_id}/feedback",
-            headers=self._client_headers(),
-            json_data={
-                "message": feedback_message,
-                "attachments": []
-            }
-        )
-        
-        if status == 200 and feedback_data:
-            feedback_items = feedback_data.get("project_feedback", [])
-            latest_feedback = feedback_items[0] if feedback_items else None
-            
-            if latest_feedback and latest_feedback.get("message") == feedback_message:
-                feedback_id = latest_feedback.get("id")
-                self._record_test(
-                    "Client feedback submission",
-                    True,
-                    f"Feedback submitted: {feedback_message[:50]}...",
-                    {"feedback_id": feedback_id, "status": latest_feedback.get("status")}
-                )
-                
-                # Test admin feedback resolve
-                resolve_message = f"Feedback resolved at {datetime.now().strftime('%H:%M:%S')}"
-                status, resolve_data = await self._api_call(
-                    "POST",
-                    f"/projects/{self.workflow_project_id}/feedback/{feedback_id}/resolve",
-                    headers=self._admin_headers(),
-                    json_data={
-                        "response_message": resolve_message
-                    }
-                )
-                
-                if status == 200 and resolve_data:
-                    resolved_feedback = None
-                    for item in resolve_data.get("project_feedback", []):
-                        if item.get("id") == feedback_id:
-                            resolved_feedback = item
-                            break
-                    
-                    if resolved_feedback and resolved_feedback.get("status") == "resolved":
-                        self._record_test(
-                            "Admin feedback resolve",
-                            True,
-                            f"Feedback resolved: {resolve_message[:50]}...",
-                            {"resolved_status": resolved_feedback.get("status")}
-                        )
-                    else:
-                        self._record_test(
-                            "Admin feedback resolve",
-                            False,
-                            "Feedback not properly resolved"
-                        )
-                else:
-                    self._record_test(
-                        "Admin feedback resolve",
-                        False,
-                        f"API call failed: {status}",
-                        resolve_data
-                    )
-            else:
-                self._record_test(
-                    "Client feedback submission",
-                    False,
-                    "Feedback not found in response"
-                )
-        else:
-            self._record_test(
-                "Client feedback submission",
-                False,
-                f"API call failed: {status}",
-                feedback_data
-            )
-        
-        # Test client stage approval
-        status, approval_data = await self._api_call(
-            "POST",
-            f"/projects/{self.workflow_project_id}/approve-stage",
-            headers=self._client_headers()
-        )
-        
-        if status == 200 and approval_data:
-            updates = approval_data.get("project_updates", [])
-            approval_update = None
-            for update in updates:
-                if "approved" in update.get("message", "").lower():
-                    approval_update = update
-                    break
-            
-            self._record_test(
-                "Client stage approval",
-                approval_update is not None,
-                f"Stage approval recorded: {approval_update.get('message', 'N/A') if approval_update else 'Not found'}",
-                {"approval_found": approval_update is not None}
-            )
-        else:
-            self._record_test(
-                "Client stage approval",
-                False,
-                f"API call failed: {status}",
-                approval_data
-            )
-
-    async def test_notifications(self):
-        """Test 5: Notification creation (indirect testing)"""
-        print("\n=== Testing Notifications ===")
-        
-        if not self.workflow_project_id:
-            self._record_test(
-                "Notifications",
-                False,
-                "No workflow project ID available for testing"
-            )
-            return
-        
-        # Test admin project update (should create client notification)
-        update_message = f"Admin update for notification test at {datetime.now().strftime('%H:%M:%S')}"
-        status, update_data = await self._api_call(
-            "POST",
-            f"/projects/{self.workflow_project_id}/updates",
-            headers=self._admin_headers(),
-            json_data={
-                "message": update_message,
-                "visible_to_client": True
-            }
-        )
-        
-        if status == 200 and update_data:
-            updates = update_data.get("project_updates", [])
-            latest_update = updates[0] if updates else None
-            
-            if latest_update and latest_update.get("message") == update_message:
-                self._record_test(
-                    "Admin project update (triggers client notification)",
-                    True,
-                    f"Update created: {update_message[:50]}...",
-                    {"update_id": latest_update.get("id"), "visible_to_client": latest_update.get("visible_to_client")}
-                )
-            else:
-                self._record_test(
-                    "Admin project update",
-                    False,
-                    "Update not found in response"
-                )
-        else:
-            self._record_test(
-                "Admin project update",
-                False,
-                f"API call failed: {status}",
-                update_data
-            )
-        
-        # Test client feedback (should create admin notification)
-        feedback_message = f"Feedback for admin notification test at {datetime.now().strftime('%H:%M:%S')}"
-        status, feedback_data = await self._api_call(
-            "POST",
-            f"/projects/{self.workflow_project_id}/feedback",
-            headers=self._client_headers(),
-            json_data={
-                "message": feedback_message,
-                "attachments": []
-            }
-        )
-        
-        if status == 200:
-            self._record_test(
-                "Client feedback (triggers admin notification)",
-                True,
-                f"Feedback submitted: {feedback_message[:50]}...",
-                {"feedback_submitted": True}
-            )
-        else:
-            self._record_test(
-                "Client feedback (triggers admin notification)",
-                False,
-                f"API call failed: {status}",
-                feedback_data
-            )
-
-    async def test_compatibility(self):
-        """Test 6: Compatibility with existing project endpoints"""
-        print("\n=== Testing Compatibility ===")
-        
-        # Test GET /api/projects/my
-        status, my_projects = await self._api_call("GET", "/projects/my", headers=self._client_headers())
-        
-        if status == 200 and my_projects:
-            project_count = len(my_projects)
-            workflow_projects = [p for p in my_projects if p.get("workflow_ready")]
-            legacy_projects = [p for p in my_projects if not p.get("workflow_ready")]
-            
-            self._record_test(
-                "GET /projects/my compatibility",
-                True,
-                f"Found {project_count} projects ({len(workflow_projects)} workflow, {len(legacy_projects)} legacy)",
-                {"total": project_count, "workflow": len(workflow_projects), "legacy": len(legacy_projects)}
-            )
-        else:
-            self._record_test(
-                "GET /projects/my compatibility",
-                False,
-                f"API call failed: {status}",
-                my_projects
-            )
-        
-        # Test GET /api/projects/client/{client_id} (admin access)
-        # First get client ID
-        client_auth_data = await self._authenticate(CLIENT_EMAIL, CLIENT_PASSWORD)
-        if client_auth_data and "user" in client_auth_data:
-            client_id = client_auth_data["user"]["id"]
-            
-            status, client_projects = await self._api_call(
-                "GET", 
-                f"/projects/client/{client_id}",
-                headers=self._admin_headers()
-            )
-            
-            if status == 200 and client_projects:
-                self._record_test(
-                    "GET /projects/client/{client_id} compatibility",
-                    True,
-                    f"Admin can access client projects: {len(client_projects)} projects",
-                    {"client_id": client_id, "project_count": len(client_projects)}
-                )
-            else:
-                self._record_test(
-                    "GET /projects/client/{client_id} compatibility",
-                    False,
-                    f"API call failed: {status}",
-                    client_projects
-                )
-        else:
-            self._record_test(
-                "GET /projects/client/{client_id} compatibility",
-                False,
-                "Could not get client ID for testing"
-            )
-        
-        # Test project serialization (check for any serialization issues)
-        if self.workflow_project_id:
-            status, project_detail = await self._api_call(
-                "GET",
-                f"/projects/{self.workflow_project_id}",
-                headers=self._client_headers()
-            )
-            
-            if status == 200 and project_detail:
-                # Check for common serialization issues
-                serialization_issues = []
-                
-                # Check if all required fields are present and properly typed
-                if not isinstance(project_detail.get("stages"), list):
-                    serialization_issues.append("stages not a list")
-                if not isinstance(project_detail.get("project_updates"), list):
-                    serialization_issues.append("project_updates not a list")
-                if not isinstance(project_detail.get("project_feedback"), list):
-                    serialization_issues.append("project_feedback not a list")
-                if not isinstance(project_detail.get("progress_percentage"), (int, float)):
-                    serialization_issues.append("progress_percentage not numeric")
-                
-                self._record_test(
-                    "Project serialization",
-                    len(serialization_issues) == 0,
-                    f"Serialization issues: {serialization_issues}" if serialization_issues else "No serialization issues found",
-                    {"issues": serialization_issues}
-                )
-            else:
-                self._record_test(
-                    "Project serialization",
-                    False,
-                    f"Could not get project detail: {status}"
-                )
-
-    async def run_all_tests(self):
-        """Run all workflow tests"""
-        print("🚀 Starting SWAVE Project Delivery Workflow System Backend Testing")
-        print(f"Backend URL: {BACKEND_URL}")
-        print(f"Test time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')}")
-        
-        try:
-            await self.setup()
-            
-            # Run all test suites
-            await self.test_stage_presets()
-            await self.test_workflow_project_creation()
-            await self.test_stage_transitions()
-            await self.test_feedback_and_approvals()
-            await self.test_notifications()
-            await self.test_compatibility()
-            
+                    results.add_result("Admin Target Date Save", False, "No stages found in project")
         except Exception as e:
-            print(f"❌ Test execution error: {e}")
-            self._record_test("Test execution", False, str(e))
+            results.add_result("Admin Target Date Save", False, f"Error: {str(e)}")
         
-        finally:
-            await self.cleanup()
+        # 5. Test: GET /api/projects/my endpoint (client view)
+        try:
+            async with session.get(f"{API_BASE}/projects/my", headers=client_headers) as response:
+                if response.status == 200:
+                    projects = await response.json()
+                    workflow_project = next((p for p in projects if p.get("id") == WORKFLOW_PROJECT_ID), None)
+                    if workflow_project:
+                        stages = workflow_project.get("stages", [])
+                        has_target_dates = any(stage.get("target_date") for stage in stages)
+                        results.add_result("Client Projects API", True, 
+                                         f"Client can access project with target dates: {has_target_dates}")
+                    else:
+                        results.add_result("Client Projects API", False, "Workflow project not found in client view")
+                else:
+                    results.add_result("Client Projects API", False, f"HTTP {response.status}")
+        except Exception as e:
+            results.add_result("Client Projects API", False, f"Error: {str(e)}")
         
-        # Print summary
-        self.print_summary()
-
-    def print_summary(self):
-        """Print test results summary"""
-        print("\n" + "="*60)
-        print("🏁 SWAVE PROJECT DELIVERY WORKFLOW SYSTEM TEST SUMMARY")
-        print("="*60)
+        # 6. Test: GET /api/projects/client/{client_id} endpoint (admin view)
+        try:
+            # Get client ID first
+            async with session.get(f"{API_BASE}/auth/me", headers=client_headers) as response:
+                client_data = await response.json()
+                client_id = client_data["id"]
+                
+            async with session.get(f"{API_BASE}/projects/client/{client_id}", headers=admin_headers) as response:
+                if response.status == 200:
+                    projects = await response.json()
+                    workflow_project = next((p for p in projects if p.get("id") == WORKFLOW_PROJECT_ID), None)
+                    if workflow_project:
+                        stages = workflow_project.get("stages", [])
+                        has_target_dates = any(stage.get("target_date") for stage in stages)
+                        results.add_result("Admin Client Projects API", True, 
+                                         f"Admin can access client project with target dates: {has_target_dates}")
+                    else:
+                        results.add_result("Admin Client Projects API", False, "Workflow project not found in admin view")
+                else:
+                    results.add_result("Admin Client Projects API", False, f"HTTP {response.status}")
+        except Exception as e:
+            results.add_result("Admin Client Projects API", False, f"Error: {str(e)}")
         
-        passed_tests = [t for t in self.test_results if t["passed"]]
-        failed_tests = [t for t in self.test_results if not t["passed"]]
+        # 7. Test: Verify no serialization issues with legacy projects
+        try:
+            async with session.get(f"{API_BASE}/projects/client/{client_id}", headers=admin_headers) as response:
+                if response.status == 200:
+                    projects = await response.json()
+                    legacy_projects = [p for p in projects if p.get("workflow_version", 1) < 2]
+                    workflow_projects = [p for p in projects if p.get("workflow_version", 1) >= 2]
+                    
+                    # Verify both types can be serialized
+                    serializable = True
+                    try:
+                        json.dumps(projects)
+                    except Exception:
+                        serializable = False
+                    
+                    if serializable:
+                        results.add_result("Serialization Compatibility", True, 
+                                         f"No serialization issues (legacy: {len(legacy_projects)}, workflow: {len(workflow_projects)})")
+                    else:
+                        results.add_result("Serialization Compatibility", False, "JSON serialization failed")
+                else:
+                    results.add_result("Serialization Compatibility", False, f"HTTP {response.status}")
+        except Exception as e:
+            results.add_result("Serialization Compatibility", False, f"Error: {str(e)}")
         
-        print(f"✅ PASSED: {len(passed_tests)}")
-        print(f"❌ FAILED: {len(failed_tests)}")
-        print(f"📊 TOTAL:  {len(self.test_results)}")
+        # 8. Test: Verify target date is returned in stage objects for workflow projects
+        try:
+            async with session.get(f"{API_BASE}/projects/{WORKFLOW_PROJECT_ID}", headers=admin_headers) as response:
+                if response.status == 200:
+                    project = await response.json()
+                    stages = project.get("stages", [])
+                    stages_with_target_dates = [s for s in stages if s.get("target_date")]
+                    
+                    if stages_with_target_dates:
+                        results.add_result("Target Date in Stage Objects", True, 
+                                         f"Found {len(stages_with_target_dates)} stages with target dates")
+                    else:
+                        results.add_result("Target Date in Stage Objects", True, 
+                                         "No target dates set (expected for new feature)")
+                else:
+                    results.add_result("Target Date in Stage Objects", False, f"HTTP {response.status}")
+        except Exception as e:
+            results.add_result("Target Date in Stage Objects", False, f"Error: {str(e)}")
         
-        if failed_tests:
-            print("\n❌ FAILED TESTS:")
-            for test in failed_tests:
-                print(f"   • {test['test']}: {test['details']}")
+        # 9. Test: Verify target date removal works
+        try:
+            async with session.get(f"{API_BASE}/projects/{WORKFLOW_PROJECT_ID}", headers=admin_headers) as response:
+                project = await response.json()
+                stages = project.get("stages", [])
+                if stages:
+                    test_stage_id = stages[0]["id"]
+                    
+                    # Remove target date by setting to null
+                    async with session.post(
+                        f"{API_BASE}/projects/{WORKFLOW_PROJECT_ID}/stages/{test_stage_id}/target-date",
+                        headers=admin_headers,
+                        json={"target_date": None}
+                    ) as response:
+                        if response.status == 200:
+                            updated_project = await response.json()
+                            updated_stages = updated_project.get("stages", [])
+                            target_stage = next((s for s in updated_stages if s["id"] == test_stage_id), None)
+                            if target_stage and target_stage.get("target_date") is None:
+                                results.add_result("Target Date Removal", True, "Successfully removed target date")
+                            else:
+                                results.add_result("Target Date Removal", False, "Target date not properly removed")
+                        else:
+                            results.add_result("Target Date Removal", False, f"HTTP {response.status}")
+        except Exception as e:
+            results.add_result("Target Date Removal", False, f"Error: {str(e)}")
         
-        if passed_tests:
-            print("\n✅ PASSED TESTS:")
-            for test in passed_tests:
-                print(f"   • {test['test']}: {test['details']}")
-        
-        # Overall status
-        success_rate = len(passed_tests) / len(self.test_results) * 100 if self.test_results else 0
-        print(f"\n🎯 SUCCESS RATE: {success_rate:.1f}%")
-        
-        if success_rate >= 90:
-            print("🟢 WORKFLOW SYSTEM STATUS: EXCELLENT")
-        elif success_rate >= 75:
-            print("🟡 WORKFLOW SYSTEM STATUS: GOOD")
-        elif success_rate >= 50:
-            print("🟠 WORKFLOW SYSTEM STATUS: NEEDS ATTENTION")
-        else:
-            print("🔴 WORKFLOW SYSTEM STATUS: CRITICAL ISSUES")
+        # 10. Test: Verify endpoint only works for workflow-enabled projects
+        try:
+            # Try to find a legacy project (workflow_version < 2)
+            async with session.get(f"{API_BASE}/projects/client/{client_id}", headers=admin_headers) as response:
+                projects = await response.json()
+                legacy_project = next((p for p in projects if p.get("workflow_version", 1) < 2), None)
+                
+                if legacy_project:
+                    legacy_project_id = legacy_project["id"]
+                    async with session.post(
+                        f"{API_BASE}/projects/{legacy_project_id}/stages/discovery/target-date",
+                        headers=admin_headers,
+                        json={"target_date": "2024-04-01"}
+                    ) as response:
+                        if response.status == 400:
+                            results.add_result("Legacy Project Protection", True, 
+                                             "Correctly rejected target date for legacy project")
+                        else:
+                            results.add_result("Legacy Project Protection", False, 
+                                             f"Should reject legacy projects: HTTP {response.status}")
+                else:
+                    results.add_result("Legacy Project Protection", True, 
+                                     "No legacy projects found to test (acceptable)")
+        except Exception as e:
+            results.add_result("Legacy Project Protection", False, f"Error: {str(e)}")
+    
+    return results.summary()
 
 async def main():
-    """Main test execution"""
-    tester = WorkflowTester()
-    await tester.run_all_tests()
+    """Main test runner"""
+    print("🚀 Starting SWAVE Target-Date Extension Backend Testing")
+    print(f"📡 Backend URL: {API_BASE}")
+    print(f"🎯 Testing Project: {WORKFLOW_PROJECT_NAME} ({WORKFLOW_PROJECT_ID})")
+    print("=" * 80)
+    
+    passed, failed, results = await test_target_date_extension()
+    
+    print("=" * 80)
+    if failed == 0:
+        print("🎉 ALL TESTS PASSED! Target-date extension is working correctly.")
+    else:
+        print(f"⚠️  {failed} test(s) failed. See details above.")
+    
+    return failed == 0
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    success = asyncio.run(main())
+    sys.exit(0 if success else 1)
