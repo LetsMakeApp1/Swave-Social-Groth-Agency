@@ -13,6 +13,7 @@ import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { buildInvoiceCatalog, DEFAULT_INVOICE_CATALOG } from '../../lib/invoiceCatalog';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -24,7 +25,7 @@ const statusConfig = {
   closed: { label: 'Closed', color: 'text-gray-400', bg: 'bg-gray-500/10', border: 'border-gray-500/30' },
 };
 
-export const ProposalsSection = ({ clients, loadAllData }) => {
+export const ProposalsSection = ({ clients, loadAllData, onOpenInvoice }) => {
   const [loading, setLoading] = useState(true);
   const [proposals, setProposals] = useState([]);
   const [statusCounts, setStatusCounts] = useState({});
@@ -33,10 +34,24 @@ export const ProposalsSection = ({ clients, loadAllData }) => {
   const [filterStatus, setFilterStatus] = useState('all');
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [showConvertModal, setShowConvertModal] = useState(false);
+  const [invoiceCatalog, setInvoiceCatalog] = useState(DEFAULT_INVOICE_CATALOG);
 
   useEffect(() => {
     loadProposals();
   }, [filterStatus]);
+
+  useEffect(() => {
+    const loadInvoiceCatalog = async () => {
+      try {
+        const res = await axios.get(`${API_URL}/rate-card/`);
+        setInvoiceCatalog(buildInvoiceCatalog(res.data));
+      } catch (error) {
+        console.error('Failed to load rate card for proposals:', error);
+      }
+    };
+
+    loadInvoiceCatalog();
+  }, []);
 
   const loadProposals = async () => {
     setLoading(true);
@@ -335,7 +350,13 @@ export const ProposalsSection = ({ clients, loadAllData }) => {
                         <p className="text-xs text-swave-text-muted">Invoice ID: {selectedProposal.converted_invoice_id}</p>
                       </div>
                     </div>
-                    <Button size="sm" variant="outline" className="border-green-500/30">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-green-500/30"
+                      onClick={() => onOpenInvoice?.(selectedProposal.converted_invoice_id)}
+                      data-testid="proposal-view-linked-invoice-btn"
+                    >
                       View Invoice
                     </Button>
                   </div>
@@ -418,16 +439,25 @@ export const ProposalsSection = ({ clients, loadAllData }) => {
           proposal={selectedProposal}
           clients={clients}
           onClose={() => setShowConvertModal(false)}
-          onConverted={(invoiceId) => {
-            // Link the invoice to the proposal
-            axios.put(`${API_URL}/proposals/${selectedProposal.id}/link-invoice?invoice_id=${invoiceId}`, {}, {
-              headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` }
-            }).then(() => {
-              loadProposals();
-              loadProposalDetails(selectedProposal.id);
+          catalog={invoiceCatalog}
+          onConverted={async (invoice) => {
+            try {
+              const invoiceId = typeof invoice === 'string' ? invoice : invoice?.id;
+              if (!invoiceId) throw new Error('Invoice ID missing after conversion');
+
+              await axios.put(`${API_URL}/proposals/${selectedProposal.id}/link-invoice?invoice_id=${invoiceId}`, {}, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` }
+              });
+
+              await loadProposals();
+              await loadProposalDetails(selectedProposal.id);
               setShowConvertModal(false);
               toast.success('Proposal converted to invoice');
-            });
+              onOpenInvoice?.(invoice);
+            } catch (error) {
+              console.error('Failed to link invoice to proposal:', error);
+              toast.error(error.response?.data?.detail || error.message || 'Failed to link invoice to proposal');
+            }
           }}
           loadAllData={loadAllData}
         />
@@ -436,24 +466,8 @@ export const ProposalsSection = ({ clients, loadAllData }) => {
   );
 };
 
-// Service catalog for invoice line items
-const SERVICE_CATALOG = [
-  { id: 'starter_monthly', name: 'Starter Plan - Monthly', category: 'Subscription', rate: 150 },
-  { id: 'growth_monthly', name: 'Growth Plan - Monthly', category: 'Subscription', rate: 250 },
-  { id: 'scale_monthly', name: 'Scale Plan - Monthly', category: 'Subscription', rate: 400 },
-  { id: 'onboarding_starter', name: 'Onboarding Fee - Starter', category: 'Setup', rate: 100 },
-  { id: 'onboarding_growth', name: 'Onboarding Fee - Growth', category: 'Setup', rate: 150 },
-  { id: 'onboarding_scale', name: 'Onboarding Fee - Scale', category: 'Setup', rate: 200 },
-  { id: 'extra_post', name: 'Additional Post', category: 'Add-on', rate: 15 },
-  { id: 'video_content', name: 'Video Content Package', category: 'Add-on', rate: 100 },
-  { id: 'ad_campaign', name: 'Ad Campaign Setup', category: 'Campaign', rate: 150 },
-  { id: 'photography', name: 'Photo Shoot Session', category: 'Content', rate: 250 },
-  { id: 'consultation', name: 'Strategy Consultation', category: 'Other', rate: 75 },
-  { id: 'custom', name: 'Custom Service', category: 'Other', rate: 0 },
-];
-
 // Convert to Invoice Modal - Full inline invoice creation
-const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAllData }) => {
+const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAllData, catalog = DEFAULT_INVOICE_CATALOG }) => {
   const [step, setStep] = useState(1); // 1=client, 2=invoice
   const [selectedClientId, setSelectedClientId] = useState('');
   const [createNewClient, setCreateNewClient] = useState(false);
@@ -531,19 +545,19 @@ const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAl
       const invoiceRes = await axios.post(`${API_URL}/admin/invoices`, {
         client_id: selectedClientId,
         amount: subtotal,
-        description: validItems.map(i => i.is_custom ? (i.custom_name || 'Custom') : (SERVICE_CATALOG.find(s => s.id === i.service_id)?.name || i.description)).filter(Boolean).join(', '),
+        description: validItems.map(i => i.is_custom ? (i.custom_name || 'Custom') : (catalog.find((service) => service.id === i.service_id)?.name || i.description)).filter(Boolean).join(', '),
         type: 'custom',
         due_date: dueDate,
         line_items: validItems.map(i => ({
-          description: i.is_custom ? (i.custom_name || 'Custom Service') : (SERVICE_CATALOG.find(s => s.id === i.service_id)?.name || ''),
+          service_id: i.service_id,
+          description: i.is_custom ? (i.custom_name || 'Custom Service') : (catalog.find((service) => service.id === i.service_id)?.name || ''),
           quantity: i.quantity || 1,
           rate: i.rate,
           amount: (i.quantity || 1) * i.rate
         }))
       }, { headers: { Authorization: `Bearer ${token}` } });
 
-      const invoiceId = invoiceRes.data.id;
-      onConverted(invoiceId);
+      onConverted(invoiceRes.data);
     } catch (err) {
       console.error('Failed to create invoice:', err);
       toast.error(err.response?.data?.detail || 'Failed to create invoice');
@@ -624,14 +638,14 @@ const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAl
                                 if (val === 'custom') {
                                   updateItem(i, { ...item, service_id: 'custom', is_custom: true, rate: 0 });
                                 } else {
-                                  const svc = SERVICE_CATALOG.find(s => s.id === val);
+                                  const svc = catalog.find((service) => service.id === val);
                                   updateItem(i, { ...item, service_id: val, rate: svc?.rate || 0, is_custom: false });
                                 }
                               }}
                             >
                               <SelectTrigger className="text-sm"><SelectValue placeholder="Select service..." /></SelectTrigger>
                               <SelectContent>
-                                {SERVICE_CATALOG.map(s => (
+                                {catalog.map((s) => (
                                   <SelectItem key={s.id} value={s.id}>{s.name} — EC${s.rate}</SelectItem>
                                 ))}
                               </SelectContent>

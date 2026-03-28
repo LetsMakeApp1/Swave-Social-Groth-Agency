@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, CreditCard, Globe, DollarSign, Eye, Edit, Trash2, Send, X, 
@@ -14,30 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { DatePicker } from '../ui/date-picker';
 import { toast } from 'sonner';
 import AppLogo from '../AppLogo';
+import axios from 'axios';
+import { buildInvoiceCatalog, DEFAULT_INVOICE_CATALOG, getInvoiceCatalogCategories, getInvoiceLineItems } from '../../lib/invoiceCatalog';
 
-// SWAVE Logo
-
-// Service catalog with rates
-const SERVICE_CATALOG = [
-  { id: 'starter_monthly', name: 'Starter Plan - Monthly', category: 'Subscription', rate: 150, description: '8-12 posts/month, 2 platforms' },
-  { id: 'growth_monthly', name: 'Growth Plan - Monthly', category: 'Subscription', rate: 250, description: '15-30 posts/month, 3 platforms' },
-  { id: 'scale_monthly', name: 'Scale Plan - Monthly', category: 'Subscription', rate: 400, description: '30+ posts/month, unlimited platforms' },
-  { id: 'onboarding_starter', name: 'Onboarding Fee - Starter', category: 'Setup', rate: 100, description: 'Account setup & strategy session' },
-  { id: 'onboarding_growth', name: 'Onboarding Fee - Growth', category: 'Setup', rate: 150, description: 'Full onboarding with brand kit' },
-  { id: 'onboarding_scale', name: 'Onboarding Fee - Scale', category: 'Setup', rate: 200, description: 'Premium onboarding with training' },
-  { id: 'build_deposit', name: 'Build Deposit', category: 'Setup', rate: 200, description: 'First month content creation deposit' },
-  { id: 'extra_post', name: 'Additional Post', category: 'Add-on', rate: 15, description: 'Single additional content post' },
-  { id: 'extra_platform', name: 'Extra Platform', category: 'Add-on', rate: 50, description: 'Additional social platform/month' },
-  { id: 'video_content', name: 'Video Content Package', category: 'Add-on', rate: 100, description: '4 video posts/month' },
-  { id: 'story_package', name: 'Stories Package', category: 'Add-on', rate: 75, description: 'Daily story content' },
-  { id: 'ad_campaign', name: 'Ad Campaign Setup', category: 'Campaign', rate: 150, description: 'Paid ad campaign setup' },
-  { id: 'ad_management', name: 'Ad Management - Monthly', category: 'Campaign', rate: 100, description: 'Monthly ad optimization' },
-  { id: 'photography', name: 'Photo Shoot Session', category: 'Content', rate: 250, description: 'On-location photo session' },
-  { id: 'brand_refresh', name: 'Brand Refresh Package', category: 'Content', rate: 300, description: 'Logo, colors, templates update' },
-  { id: 'rush_delivery', name: 'Rush Delivery Fee', category: 'Other', rate: 50, description: '24-48 hour turnaround' },
-  { id: 'consultation', name: 'Strategy Consultation', category: 'Other', rate: 75, description: '1-hour strategy session' },
-  { id: 'custom', name: 'Custom Service', category: 'Other', rate: 0, description: 'Custom service or adjustment' },
-];
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
 // Status configuration for invoices
 const statusConfig = {
@@ -88,8 +68,8 @@ const getMonthsBetweenDates = (startDate, endDate) => {
 };
 
 // Invoice Line Item Component with Custom Service Support
-const InvoiceLineItem = ({ item, index, onUpdate, onRemove, isEditable = true }) => {
-  const selectedService = SERVICE_CATALOG.find(s => s.id === item.service_id);
+const InvoiceLineItem = ({ item, index, onUpdate, onRemove, isEditable = true, catalog = DEFAULT_INVOICE_CATALOG }) => {
+  const selectedService = catalog.find((service) => service.id === item.service_id);
   const isCustom = item.service_id === 'custom' || item.is_custom;
   
   return (
@@ -135,7 +115,7 @@ const InvoiceLineItem = ({ item, index, onUpdate, onRemove, isEditable = true })
             <Select 
               value={item.service_id} 
               onValueChange={(value) => {
-                const service = SERVICE_CATALOG.find(s => s.id === value);
+                const service = catalog.find((entry) => entry.id === value);
                 onUpdate(index, { 
                   service_id: value, 
                   description: service?.name || '',
@@ -151,10 +131,10 @@ const InvoiceLineItem = ({ item, index, onUpdate, onRemove, isEditable = true })
                 <SelectValue placeholder="Select service..." />
               </SelectTrigger>
               <SelectContent>
-                {['Subscription', 'Setup', 'Add-on', 'Campaign', 'Content', 'Other'].map(category => (
+                {getInvoiceCatalogCategories(catalog).map(category => (
                   <div key={category}>
                     <div className="px-2 py-1.5 text-xs font-semibold text-swave-text-muted bg-swave-bg">{category}</div>
-                    {SERVICE_CATALOG.filter(s => s.category === category).map(service => (
+                    {catalog.filter((service) => service.category === category).map((service) => (
                       <SelectItem key={service.id} value={service.id}>
                         <div className="flex justify-between items-center w-full">
                           <span>{service.name}</span>
@@ -229,12 +209,13 @@ const InvoiceLineItem = ({ item, index, onUpdate, onRemove, isEditable = true })
 };
 
 // Professional Invoice View Modal (PDF-style)
-const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
+const InvoiceViewModal = ({ invoice, client, onClose, onEdit, catalog = DEFAULT_INVOICE_CATALOG }) => {
   if (!invoice) return null;
   
   const status = statusConfig[invoice.status] || statusConfig.pending;
   const StatusIcon = status.icon;
-  const subtotal = invoice.items?.reduce((sum, item) => sum + ((item.quantity || 1) * (item.rate || 0)), 0) || invoice.amount || 0;
+  const lineItems = getInvoiceLineItems(invoice);
+  const subtotal = lineItems.reduce((sum, item) => sum + ((item.quantity || 1) * (item.rate || 0)), 0) || invoice.amount || 0;
   const tax = 0; // Can be made configurable
   const total = subtotal + tax;
   
@@ -247,14 +228,14 @@ const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className="bg-white text-gray-900 rounded-xl max-w-3xl w-full my-8 shadow-2xl print:shadow-none print:rounded-none"
+        className="bg-white text-gray-900 rounded-xl max-w-[1100px] w-full my-4 sm:my-8 shadow-2xl max-h-[92vh] overflow-hidden print:max-h-none print:overflow-visible print:shadow-none print:rounded-none"
         onClick={(e) => e.stopPropagation()}
         data-testid="invoice-view-modal"
       >
@@ -282,7 +263,8 @@ const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
         </div>
         
         {/* Invoice Content */}
-        <div className="p-8 print:p-12">
+        <div className="max-h-[calc(92vh-73px)] overflow-y-auto print:max-h-none print:overflow-visible">
+        <div className="p-5 sm:p-8 print:p-12">
           {/* Header */}
           <div className="flex justify-between items-start mb-8">
             <div className="flex items-center gap-4">
@@ -395,9 +377,9 @@ const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {invoice.items && invoice.items.length > 0 ? (
-                    invoice.items.map((item, i) => {
-                      const service = SERVICE_CATALOG.find(s => s.id === item.service_id);
+                  {lineItems.length > 0 ? (
+                    lineItems.map((item, i) => {
+                      const service = catalog.find((entry) => entry.id === item.service_id);
                       return (
                         <tr key={i} className="hover:bg-gray-50">
                           <td className="px-4 py-3">
@@ -494,13 +476,14 @@ const InvoiceViewModal = ({ invoice, client, onClose, onEdit }) => {
             <p className="text-xs text-gray-400 mt-2">Payment accepted via Stripe & PayPal</p>
           </div>
         </div>
+        </div>
       </motion.div>
     </motion.div>
   );
 };
 
 // Create Invoice Modal
-const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
+const CreateInvoiceModal = ({ clients, onClose, onSave, catalog = DEFAULT_INVOICE_CATALOG }) => {
   const [selectedClientId, setSelectedClientId] = useState('');
   const [items, setItems] = useState([{ service_id: '', quantity: 1, rate: 0, description: '' }]);
   const [invoiceType, setInvoiceType] = useState('monthly');
@@ -592,7 +575,7 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
           ...item,
           description: item.is_custom 
             ? (item.custom_name || 'Custom Service')
-            : (SERVICE_CATALOG.find(s => s.id === item.service_id)?.name || item.description)
+            : (catalog.find((service) => service.id === item.service_id)?.name || item.description)
         })),
         amount: subtotal,
         due_date: dueDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
@@ -603,7 +586,7 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
         description: validItems.map(i => 
           i.is_custom 
             ? (i.custom_name || 'Custom Service')
-            : (SERVICE_CATALOG.find(s => s.id === i.service_id)?.name || i.description)
+            : (catalog.find((service) => service.id === i.service_id)?.name || i.description)
         ).filter(Boolean).join(', ')
       });
       onClose();
@@ -789,6 +772,7 @@ const CreateInvoiceModal = ({ clients, onClose, onSave }) => {
                   index={index}
                   onUpdate={updateItem}
                   onRemove={removeItem}
+                  catalog={catalog}
                 />
               ))}
             </div>
@@ -864,6 +848,20 @@ export const InvoicesSection = ({
   setViewingInvoice,
 }) => {
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [invoiceCatalog, setInvoiceCatalog] = useState(DEFAULT_INVOICE_CATALOG);
+
+  useEffect(() => {
+    const loadInvoiceCatalog = async () => {
+      try {
+        const res = await axios.get(`${API_URL}/rate-card/`);
+        setInvoiceCatalog(buildInvoiceCatalog(res.data));
+      } catch (error) {
+        console.error('Failed to load rate card for invoice catalog:', error);
+      }
+    };
+
+    loadInvoiceCatalog();
+  }, []);
   
   // Find client details for viewing invoice
   const viewingClient = useMemo(() => {
@@ -885,6 +883,7 @@ export const InvoicesSection = ({
             clients={clients}
             onClose={() => setShowCreateModal(false)}
             onSave={handleCreateInvoice}
+            catalog={invoiceCatalog}
           />
         )}
       </AnimatePresence>
@@ -896,6 +895,7 @@ export const InvoicesSection = ({
             invoice={viewingInvoice}
             client={viewingClient}
             onClose={() => setViewingInvoice(null)}
+            catalog={invoiceCatalog}
             onEdit={() => {
               setEditingInvoice(viewingInvoice);
               setViewingInvoice(null);

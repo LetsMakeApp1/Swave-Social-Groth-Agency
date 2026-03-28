@@ -1021,6 +1021,36 @@ export default function AdminDashboard() {
     }
   };
 
+  const openInvoiceFromProposal = async (invoiceOrId) => {
+    try {
+      const invoiceId = typeof invoiceOrId === 'string' ? invoiceOrId : invoiceOrId?.id;
+      if (!invoiceId) {
+        toast.error('Invoice not found');
+        return;
+      }
+
+      const existingInvoice = typeof invoiceOrId === 'object'
+        ? invoiceOrId
+        : invoices.find((invoice) => invoice.id === invoiceId);
+
+      let invoiceToView = existingInvoice;
+
+      if (!invoiceToView) {
+        const token = localStorage.getItem('swave_token');
+        const response = await axios.get(`${API_URL}/admin/invoices/${invoiceId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        invoiceToView = response.data;
+      }
+
+      setActiveTab('billing');
+      setViewingInvoice(invoiceToView);
+    } catch (error) {
+      console.error('Failed to open invoice:', error);
+      toast.error(error.response?.data?.detail || 'Failed to open invoice');
+    }
+  };
+
   const updateInvoice = async () => {
     if (!editingInvoice) return;
     try {
@@ -1542,6 +1572,7 @@ export default function AdminDashboard() {
             <ProposalsSection 
               clients={clients}
               loadAllData={loadAllData}
+              onOpenInvoice={openInvoiceFromProposal}
             />
           )}
 
