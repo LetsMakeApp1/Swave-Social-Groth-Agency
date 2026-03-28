@@ -117,6 +117,7 @@ Score bands:
 - Aligned `/app/frontend/src/pages/AssessmentResultsPage.jsx` to the upgraded homepage visual system with a premium hero, redesigned section cards, and a clearer next-steps area while preserving CTA logic, recommendations, and live results rendering
 - Unified the visual style of `/app/frontend/src/pages/LoginPage.jsx`, `/app/frontend/src/pages/RegisterPage.jsx`, and `/app/frontend/src/pages/BookCallPage.jsx` so the public funnel now shares the same premium visual language as the homepage and results screens without changing auth or booking logic
 - Completed a final micro-copy pass across the assessment labels and option text to make the questionnaire more concise, founder-friendly, and easier to scan on mobile while keeping scoring, APIs, and routes intact
+- Polished the homepage motion/details by stabilizing testimonial height during carousel transitions, replacing abrupt anchor jumps with smoother eased scrolling across public homepage links, and moving the proof-graph Before/After labels outside the chart for cleaner mobile readability
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -179,6 +180,7 @@ Score bands:
 - 2026-03-28: manual build and operations lane flows were browser-verified to complete successfully to `/assessment/results/:id`
 - 2026-03-28: assessment UI + results page redesign passed focused frontend QA, including build/operations completion, mobile layout safety, sticky footer usability, live results rendering, and CTA behavior
 - 2026-03-28: public funnel polish passed focused frontend QA for `/login`, `/register`, `/book-call`, and the final assessment micro-copy pass, including mobile layout checks, booking flow validation, and preserved auth/CTA behavior
+- 2026-03-28: homepage polish QA passed for stable testimonial height, smoother anchor scrolling, corrected proof-chart label placement, and no mobile regressions
 
 ## Known Mocked Areas
 - Social listening data
