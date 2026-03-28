@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  ChevronRight, 
+import {
+  ChevronRight,
   TrendingUp,
   ArrowRight,
   Menu,
@@ -11,14 +11,12 @@ import {
   ChevronLeft,
   Quote,
   Users,
-  Zap,
   Target,
   ArrowUpRight,
   Phone,
   BarChart3,
   Sparkles,
   CheckCircle2,
-  Calendar,
   Rocket,
   MessageSquare,
   Instagram,
@@ -27,7 +25,6 @@ import {
   Linkedin,
   Mail,
   MapPin,
-  Play,
   Eye,
   DollarSign,
   Globe,
@@ -36,7 +33,7 @@ import {
   PenTool,
   Megaphone,
   Camera,
-  Video
+  Video,
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
@@ -44,139 +41,136 @@ import axios from 'axios';
 import AppLogo from '../components/AppLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+const HERO_BACKGROUND_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png';
+const BRAND_LOCKUP_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/z2fugykt_SWAVE%20ONLINE%20GROWTH%20AGENCY%20LOGO%20WHITE%20FONT%20TRANS%20BG%20HOR.png';
 
-// Animation variants
 const fadeInUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
+  hidden: { opacity: 0, y: 24 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: 'easeOut' } }
 };
 
 const staggerContainer = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+  visible: { opacity: 1, transition: { staggerChildren: 0.12 } }
 };
 
-// Services data based on Rate Card
 const SERVICES = [
   {
     id: 'social_management',
     name: 'Social Media Management',
-    shortDesc: 'Consistent content & engagement across platforms',
+    shortDesc: 'Consistent content, engagement, and brand visibility across key platforms.',
     icon: Share2,
-    color: 'from-purple-500 to-pink-500'
+    color: 'from-fuchsia-500 via-violet-500 to-sky-500'
   },
   {
     id: 'content_creation',
     name: 'Content Creation',
-    shortDesc: 'Professional photos, videos & graphics',
+    shortDesc: 'Creative assets that make your brand look sharper and sell more clearly.',
     icon: Camera,
-    color: 'from-blue-500 to-cyan-500'
+    color: 'from-sky-500 via-cyan-500 to-teal-400'
   },
   {
     id: 'website_development',
     name: 'Website Development',
-    shortDesc: 'Professional & conversion-ready websites',
+    shortDesc: 'High-converting websites built to communicate value and move people to action.',
     icon: Globe,
-    color: 'from-green-500 to-emerald-500'
+    color: 'from-emerald-400 via-green-500 to-lime-500'
   },
   {
     id: 'app_development',
     name: 'App Development',
-    shortDesc: 'Bookings, loyalty & customer engagement',
+    shortDesc: 'Digital products that improve convenience, retention, and customer experience.',
     icon: Smartphone,
-    color: 'from-orange-500 to-red-500'
+    color: 'from-orange-400 via-amber-500 to-rose-500'
   },
   {
     id: 'paid_advertising',
     name: 'Paid Advertising',
-    shortDesc: 'Strategic ad campaigns that convert',
+    shortDesc: 'Campaigns built around the right offer, audience, and conversion path.',
     icon: Megaphone,
-    color: 'from-yellow-500 to-orange-500'
+    color: 'from-amber-400 via-orange-500 to-pink-500'
   },
   {
     id: 'brand_strategy',
     name: 'Brand Strategy',
-    shortDesc: 'Logo, identity & brand refresh',
+    shortDesc: 'Clarify your positioning so the market understands why you matter.',
     icon: PenTool,
-    color: 'from-indigo-500 to-purple-500'
+    color: 'from-indigo-500 via-violet-500 to-fuchsia-500'
   },
   {
     id: 'video_production',
     name: 'Video Production',
-    shortDesc: 'Reels, stories & professional video content',
+    shortDesc: 'Short-form and campaign video built for attention, trust, and recall.',
     icon: Video,
-    color: 'from-pink-500 to-rose-500'
+    color: 'from-pink-500 via-rose-500 to-orange-500'
   },
   {
     id: 'analytics_reporting',
     name: 'Analytics & Reporting',
-    shortDesc: 'Track growth and optimize performance',
+    shortDesc: 'See what is working, what is stalling, and what should happen next.',
     icon: BarChart3,
-    color: 'from-teal-500 to-cyan-500'
+    color: 'from-cyan-400 via-sky-500 to-indigo-500'
   }
 ];
 
-// How It Works Steps
 const HOW_IT_WORKS_STEPS = [
   {
     step: 1,
     title: 'Build Your Growth Plan',
-    description: 'Answer a few questions about your business goals and challenges',
+    description: 'Answer a few focused questions so we can understand where the business is getting stuck.',
     icon: Target,
     detail: 'Takes just 2 minutes'
   },
   {
     step: 2,
     title: 'Receive Your Strategy',
-    description: 'Get a personalized roadmap with recommended services',
+    description: 'See the highest-priority area to fix first, plus the supporting opportunities around it.',
     icon: Sparkles,
-    detail: 'AI-powered analysis'
+    detail: 'Prioritized recommendations'
   },
   {
     step: 3,
     title: 'Review & Align',
-    description: 'Book a strategy call to discuss your plan with our team',
+    description: 'If needed, we walk through the plan with you and align on the right next move.',
     icon: MessageSquare,
-    detail: 'Free consultation'
+    detail: 'Clear next-step guidance'
   },
   {
     step: 4,
     title: 'Launch & Scale',
-    description: 'We execute while you focus on running your business',
+    description: 'We implement the solution so your marketing and digital presence start working together.',
     icon: Rocket,
-    detail: 'Ongoing support'
+    detail: 'Execution with support'
   }
 ];
 
-// Testimonials data (fallback if no reviews fetched)
 const DEFAULT_TESTIMONIALS = [
   {
     id: 1,
-    content: "SWAVE transformed our social media presence. We went from struggling to post once a week to having a consistent, professional presence across all platforms.",
-    reviewer_name: "Maria Santos",
-    business_type: "Hair & Beauty Salon",
-    result: "3x increase in bookings",
+    content: 'SWAVE transformed our social media presence. We went from struggling to post once a week to having a consistent, professional presence across all platforms.',
+    reviewer_name: 'Maria Santos',
+    business_type: 'Hair & Beauty Salon',
+    result: '3x increase in bookings',
     rating: 5
   },
   {
     id: 2,
-    content: "The team understood exactly what my fitness studio needed. Our engagement has never been higher and we're getting new members every week.",
-    reviewer_name: "Andre Williams",
-    business_type: "Fitness Studio",
-    result: "250% more engagement",
+    content: 'The team understood exactly what my fitness studio needed. Our engagement has never been higher and we\'re getting new members every week.',
+    reviewer_name: 'Andre Williams',
+    business_type: 'Fitness Studio',
+    result: '250% more engagement',
     rating: 5
   },
   {
     id: 3,
-    content: "Finally, a team that gets Caribbean business! They know our market and deliver content that resonates with our audience.",
-    reviewer_name: "Keisha Thompson",
-    business_type: "Restaurant & Bar",
-    result: "40% revenue increase",
+    content: 'Finally, a team that gets Caribbean business! They know our market and deliver content that resonates with our audience.',
+    reviewer_name: 'Keisha Thompson',
+    business_type: 'Restaurant & Bar',
+    result: '40% revenue increase',
     rating: 5
   }
 ];
 
-// Before/After Stats
 const PROOF_STATS = [
   {
     metric: 'Average Reach Growth',
@@ -208,41 +202,40 @@ const PROOF_STATS = [
   }
 ];
 
-// Mini Chart Component
+const HERO_SIGNALS = [
+  {
+    title: 'Find the bottleneck',
+    description: 'Spot what is actually slowing growth instead of guessing at symptoms.'
+  },
+  {
+    title: 'Prioritize the fix',
+    description: 'See what needs attention first, and what can wait until later.'
+  },
+  {
+    title: 'Implement with clarity',
+    description: 'Move from recommendation to execution without jumping between disconnected vendors.'
+  }
+];
+
 const GrowthChart = () => (
-  <svg viewBox="0 0 200 60" className="w-full h-16">
+  <svg viewBox="0 0 200 60" className="h-20 w-full" data-testid="growth-chart-visual">
     <defs>
       <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#7B61FF" stopOpacity="0.4" />
         <stop offset="100%" stopColor="#7B61FF" stopOpacity="0" />
       </linearGradient>
     </defs>
-    {/* Before line (flat) */}
-    <path
-      d="M0,50 L50,48 L100,45"
-      fill="none"
-      stroke="#666"
-      strokeWidth="2"
-      strokeDasharray="4"
-    />
-    {/* After line (growth) */}
-    <path
-      d="M100,45 Q120,40 140,25 T180,10 L200,8"
-      fill="none"
-      stroke="#7B61FF"
-      strokeWidth="3"
-      className="chart-line-glow"
-    />
-    {/* Area under growth curve */}
-    <path
-      d="M100,45 Q120,40 140,25 T180,10 L200,8 V60 H100 Z"
-      fill="url(#chartGradient)"
-    />
-    {/* Labels */}
+    <path d="M0,50 L50,48 L100,45" fill="none" stroke="#666" strokeWidth="2" strokeDasharray="4" />
+    <path d="M100,45 Q120,40 140,25 T180,10 L200,8" fill="none" stroke="#7B61FF" strokeWidth="3" className="chart-line-glow" />
+    <path d="M100,45 Q120,40 140,25 T180,10 L200,8 V60 H100 Z" fill="url(#chartGradient)" />
     <text x="50" y="55" fontSize="8" fill="#666">Before</text>
-    <text x="150" y="20" fontSize="8" fill="#7B61FF" fontWeight="bold">After SWAVE</text>
+    <text x="145" y="20" fontSize="8" fill="#7B61FF" fontWeight="bold">After SWAVE</text>
   </svg>
 );
+
+const getReviewContent = (review) => review?.content || review?.review_text || '';
+const getReviewName = (review) => review?.reviewer_name || review?.author_name || 'SWAVE Client';
+const getReviewBusiness = (review) => review?.business_type || review?.business_name || 'Growing Business';
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -251,7 +244,6 @@ export default function HomePage() {
   const [reviews, setReviews] = useState([]);
   const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
 
-  // Fetch featured reviews
   useEffect(() => {
     const fetchReviews = async () => {
       try {
@@ -266,7 +258,6 @@ export default function HomePage() {
     fetchReviews();
   }, []);
 
-  // Auto-rotate reviews
   useEffect(() => {
     if (reviews.length > 1) {
       const interval = setInterval(() => {
@@ -279,7 +270,6 @@ export default function HomePage() {
   const nextReview = () => setCurrentReviewIndex((prev) => (prev + 1) % reviews.length);
   const prevReview = () => setCurrentReviewIndex((prev) => (prev - 1 + reviews.length) % reviews.length);
 
-  // Handle dashboard navigation based on user role
   const handleDashboardClick = () => {
     if (user?.role === 'admin') {
       navigate('/admin');
@@ -288,50 +278,60 @@ export default function HomePage() {
     }
   };
 
+  const scrollToSection = (sectionId) => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    setMobileMenuOpen(false);
+  };
+
+  const handleServiceCardClick = () => {
+    navigate('/start');
+  };
+
+  const currentReview = reviews[currentReviewIndex] || DEFAULT_TESTIMONIALS[0];
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep overflow-hidden">
-      {/* ============================================
-          HEADER / NAVIGATION
-          ============================================ */}
-      <header className="fixed top-0 left-0 right-0 z-50 glass-card rounded-none border-b border-swave-border/30">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 group" data-testid="logo-link">
-            <div className="hex-soft w-9 h-9 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple">
-              <AppLogo className="h-6 w-6 object-contain" />
+    <div className="min-h-screen overflow-hidden bg-[#06040d] text-white" data-testid="homepage-root">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-black/45 backdrop-blur-2xl" data-testid="homepage-header">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+          <Link to="/" className="flex items-center gap-3" data-testid="logo-link">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/5 shadow-[0_0_24px_rgba(123,97,255,0.18)]">
+              <AppLogo className="h-6 w-6 object-contain" alt="SWAVE logo" data-testid="header-app-logo" />
             </div>
-            <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>
+            <div className="flex flex-col leading-none">
+              <span className="font-outfit text-lg font-semibold tracking-[0.22em] text-white" data-testid="header-brand-name">SWAVE</span>
+              <span className="text-[10px] uppercase tracking-[0.32em] text-swave-text-muted" data-testid="header-brand-tagline">Growth Operating System</span>
+            </div>
           </Link>
-          
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-6">
-            <a href="#proof" className="text-swave-text-body hover:text-white transition-colors text-sm">Results</a>
-            <a href="#how-it-works" className="text-swave-text-body hover:text-white transition-colors text-sm">How It Works</a>
-            <a href="#services" className="text-swave-text-body hover:text-white transition-colors text-sm">Services</a>
-            <a href="#testimonials" className="text-swave-text-body hover:text-white transition-colors text-sm">Testimonials</a>
+
+          <nav className="hidden items-center gap-7 md:flex" data-testid="desktop-nav">
+            <a href="#proof" className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-results">Results</a>
+            <a href="#how-it-works" className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-how-it-works">How It Works</a>
+            <a href="#services" className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-services">Services</a>
+            <a href="#testimonials" className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-testimonials">Testimonials</a>
           </nav>
 
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden items-center gap-3 md:flex" data-testid="desktop-auth-actions">
             {isAuthenticated ? (
-              <Button 
+              <Button
                 onClick={handleDashboardClick}
-                className="btn-cta text-sm py-2 px-5"
+                className="btn-cta px-5 py-2.5 text-sm"
                 data-testid="dashboard-btn"
               >
                 Dashboard
               </Button>
             ) : (
               <>
-                <Button 
+                <Button
                   variant="ghost"
                   onClick={() => navigate('/login')}
-                  className="text-swave-text-body hover:text-white text-sm"
+                  className="rounded-full border border-white/10 bg-white/5 px-5 py-2 text-sm text-swave-text-body hover:bg-white/10 hover:text-white"
                   data-testid="login-btn"
                 >
                   Login
                 </Button>
-                <Button 
+                <Button
                   onClick={() => navigate('/start')}
-                  className="btn-cta text-sm py-2 px-5"
+                  className="btn-cta px-5 py-2.5 text-sm"
                   data-testid="get-started-btn"
                 >
                   Build My Growth Plan
@@ -340,50 +340,52 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <button 
-            className="md:hidden text-white"
+          <button
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white md:hidden"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             data-testid="mobile-menu-btn"
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
-        {/* Mobile Menu */}
         <AnimatePresence>
           {mobileMenuOpen && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="md:hidden glass-card rounded-none border-t border-swave-border/30 px-4 py-4"
+              className="border-t border-white/10 bg-[#090710]/95 px-4 py-4 backdrop-blur-2xl md:hidden"
+              data-testid="mobile-menu-panel"
             >
               <div className="flex flex-col gap-3">
-                <a href="#proof" onClick={() => setMobileMenuOpen(false)} className="py-2 text-swave-text-body">Results</a>
-                <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="py-2 text-swave-text-body">How It Works</a>
-                <a href="#services" onClick={() => setMobileMenuOpen(false)} className="py-2 text-swave-text-body">Services</a>
-                <a href="#testimonials" onClick={() => setMobileMenuOpen(false)} className="py-2 text-swave-text-body">Testimonials</a>
-                <hr className="border-swave-border/30" />
+                <a href="#proof" onClick={() => scrollToSection('proof')} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-results">Results</a>
+                <a href="#how-it-works" onClick={() => scrollToSection('how-it-works')} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-how-it-works">How It Works</a>
+                <a href="#services" onClick={() => scrollToSection('services')} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-services">Services</a>
+                <a href="#testimonials" onClick={() => scrollToSection('testimonials')} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-testimonials">Testimonials</a>
+                <div className="h-px bg-white/10" />
                 {isAuthenticated ? (
-                  <Button 
+                  <Button
                     onClick={() => { handleDashboardClick(); setMobileMenuOpen(false); }}
                     className="btn-cta"
+                    data-testid="mobile-dashboard-btn"
                   >
                     Dashboard
                   </Button>
                 ) : (
                   <>
-                    <Button 
+                    <Button
                       onClick={() => { navigate('/start'); setMobileMenuOpen(false); }}
                       className="btn-cta"
+                      data-testid="mobile-start-btn"
                     >
                       Build My Growth Plan
                     </Button>
-                    <Button 
+                    <Button
                       variant="outline"
                       onClick={() => { navigate('/login'); setMobileMenuOpen(false); }}
                       className="btn-secondary"
+                      data-testid="mobile-login-btn"
                     >
                       Login
                     </Button>
@@ -395,483 +397,476 @@ export default function HomePage() {
         </AnimatePresence>
       </header>
 
-      {/* ============================================
-          SECTION 1: HERO
-          ============================================ */}
-      <section className="pt-24 pb-12 md:pt-32 md:pb-20 px-4 relative" data-testid="hero-section">
-        {/* Background Glow Effects */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-swave-primary/10 rounded-full blur-3xl" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-swave-cta/10 rounded-full blur-3xl" />
-        </div>
-
-        <div className="max-w-5xl mx-auto text-center relative z-10">
-          <motion.div 
-            initial="hidden"
-            animate="visible"
-            variants={staggerContainer}
-          >
-            <motion.div variants={fadeInUp} className="mb-4">
-              <span className="badge-primary text-xs">
-                Caribbean's #1 Growth Operating System
-              </span>
-            </motion.div>
-            
-            {/* Strong Problem-Solving Headline */}
-            <motion.h1 
-              variants={fadeInUp}
-              className="font-outfit text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight mb-6"
-            >
-              Stop guessing.{' '}
-              <span className="gradient-text-primary">
-                Start growing.
-              </span>
-            </motion.h1>
-            
-            {/* Subheadline */}
-            <motion.p 
-              variants={fadeInUp}
-              className="text-lg md:text-xl text-swave-text-body mb-8 max-w-2xl mx-auto"
-            >
-              We handle your social media, content, and digital presence so you can focus on what you do best —{' '}
-              <span className="text-white font-medium">running your business.</span>
-            </motion.p>
-            
-            {/* CTA Buttons */}
-            <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button 
-                onClick={() => navigate('/start')}
-                className="btn-cta text-base px-8 py-4"
-                data-testid="hero-cta-btn"
-              >
-                Build My Growth Plan
-                <ChevronRight className="ml-2 h-5 w-5" />
-              </Button>
-              <Button 
-                variant="outline"
-                onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}
-                className="btn-secondary text-base px-8 py-4"
-                data-testid="hero-secondary-btn"
-              >
-                View Services
-              </Button>
-            </motion.div>
-            
-            <motion.p variants={fadeInUp} className="mt-4 text-sm text-swave-text-muted">
-              Takes 2 minutes • No credit card required
-            </motion.p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================
-          SECTION 2: BEFORE & AFTER PROOF
-          ============================================ */}
-      <section id="proof" className="py-16 md:py-24 px-4 bg-swave-surface/30" data-testid="proof-section">
-        <div className="max-w-6xl mx-auto">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeInUp}
-            className="text-center mb-12"
-          >
-            <h2 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
-              Real Results. <span className="gradient-text-cta">Proven Growth.</span>
-            </h2>
-            <p className="text-swave-text-body max-w-2xl mx-auto">
-              See what happens when you partner with SWAVE
-            </p>
-          </motion.div>
-
-          {/* Growth Chart Visualization */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="glass-card p-6 md:p-8 mb-8"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-medium text-swave-text-muted">Average Client Growth Trajectory</span>
-              <span className="text-xs px-3 py-1 rounded-full bg-swave-success/20 text-swave-success flex items-center">
-                <ArrowUpRight className="w-3 h-3 mr-1" /> Typical Results
-              </span>
-            </div>
-            <GrowthChart />
-          </motion.div>
-
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {PROOF_STATS.map((stat, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="glass-card p-5 text-center group hover:border-swave-primary/30 transition-all"
-              >
-                <div className="hex-soft w-12 h-12 bg-gradient-to-br from-swave-primary/20 to-swave-primary-blue/20 flex items-center justify-center mx-auto mb-3 transition-all group-hover:scale-110">
-                  <stat.icon className="w-5 h-5 text-swave-primary" />
-                </div>
-                <div className="text-xs text-swave-text-muted mb-2">{stat.metric}</div>
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <span className="text-sm text-swave-text-muted line-through">{stat.before}</span>
-                  <ArrowRight className="w-3 h-3 text-swave-primary" />
-                  <span className="text-lg font-bold text-white">{stat.after}</span>
-                </div>
-                <div className="text-xs font-medium text-swave-success">{stat.change}</div>
-              </motion.div>
-            ))}
+      <main data-testid="homepage-main">
+        <section className="relative isolate overflow-hidden px-4 pb-20 pt-28 sm:px-6 md:pt-36 lg:px-8 lg:pb-28" data-testid="hero-section">
+          <div className="absolute inset-0">
+            <div
+              className="absolute inset-0 bg-cover bg-center opacity-30"
+              style={{ backgroundImage: `url(${HERO_BACKGROUND_URL})` }}
+              data-testid="hero-background-image"
+            />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(123,97,255,0.38),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(255,122,24,0.24),transparent_28%),linear-gradient(180deg,rgba(6,4,13,0.08),rgba(6,4,13,0.86))]" />
+            <div className="absolute left-1/2 top-24 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-fuchsia-500/12 blur-3xl" />
           </div>
-        </div>
-      </section>
 
-      {/* ============================================
-          SECTION 3: TESTIMONIALS
-          ============================================ */}
-      <section id="testimonials" className="py-16 md:py-24 px-4" data-testid="testimonials-section">
-        <div className="max-w-4xl mx-auto">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeInUp}
-            className="text-center mb-12"
-          >
-            <h2 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
-              Trusted by <span className="gradient-text-primary">Growing Businesses</span>
-            </h2>
-          </motion.div>
+          <div className="relative z-10 mx-auto max-w-7xl">
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              variants={staggerContainer}
+              className="grid items-end gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)]"
+            >
+              <div className="max-w-3xl">
+                <motion.div variants={fadeInUp} className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="hero-badge">
+                  <Sparkles className="h-3.5 w-3.5 text-swave-cta" />
+                  Diagnostic-first growth system
+                </motion.div>
 
-          <div className="relative">
-            <AnimatePresence mode="wait">
-              {reviews.length > 0 && (
-                <motion.div
-                  key={currentReviewIndex}
-                  initial={{ opacity: 0, x: 50 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -50 }}
-                  transition={{ duration: 0.3 }}
-                  className="glass-card p-8 text-center"
-                  data-testid="testimonial-card"
-                >
-                  <Quote className="w-10 h-10 text-swave-primary/30 mx-auto mb-4" />
-                  <p className="text-lg md:text-xl text-swave-text-body mb-6 italic">
-                    "{reviews[currentReviewIndex]?.content}"
-                  </p>
-                  
-                  {/* Result Badge */}
-                  {reviews[currentReviewIndex]?.result && (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-swave-success/10 text-swave-success text-sm mb-4">
-                      <TrendingUp className="w-4 h-4" />
-                      {reviews[currentReviewIndex].result}
+                <motion.div variants={fadeInUp} className="mb-8 max-w-[420px] rounded-[28px] border border-white/10 bg-black/25 p-4 backdrop-blur-xl" data-testid="hero-brand-lockup-card">
+                  <img src={BRAND_LOCKUP_URL} alt="SWAVE Online Growth Agency" className="h-auto w-full object-contain" data-testid="hero-brand-lockup" />
+                </motion.div>
+
+                <motion.h1 variants={fadeInUp} className="font-outfit text-4xl font-semibold leading-[0.96] tracking-[-0.04em] text-white sm:text-5xl lg:text-7xl" data-testid="hero-headline">
+                  Stop guessing. <span className="bg-gradient-to-r from-white via-fuchsia-200 to-orange-200 bg-clip-text text-transparent">Start growing.</span>
+                </motion.h1>
+
+                <motion.p variants={fadeInUp} className="mt-7 max-w-2xl text-base leading-7 text-swave-text-body sm:text-lg" data-testid="hero-subtext">
+                  We handle your social media, content, and digital presence so you can focus on what you do best — running your business.
+                  <br className="hidden sm:block" />
+                  <br className="hidden sm:block" />
+                  Answer a few questions and we’ll show you exactly what to improve — and how to do it.
+                </motion.p>
+
+                <motion.div variants={fadeInUp} className="mt-10 flex flex-col gap-4 sm:flex-row" data-testid="hero-cta-group">
+                  <Button
+                    onClick={() => navigate('/start')}
+                    className="btn-cta min-h-[56px] px-8 text-base"
+                    data-testid="hero-cta-btn"
+                  >
+                    Build My Growth Plan
+                    <ChevronRight className="ml-2 h-5 w-5" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => scrollToSection('services')}
+                    className="btn-secondary min-h-[56px] px-8 text-base"
+                    data-testid="hero-secondary-btn"
+                  >
+                    View Services
+                  </Button>
+                </motion.div>
+
+                <motion.div variants={fadeInUp} className="mt-6 flex flex-wrap gap-3" data-testid="hero-helper-row">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-swave-text-body" data-testid="hero-helper-time">
+                    <CheckCircle2 className="h-4 w-4 text-swave-success" />
+                    Takes 2 minutes
+                  </div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-swave-text-body" data-testid="hero-helper-card">
+                    <CheckCircle2 className="h-4 w-4 text-swave-success" />
+                    No credit card required
+                  </div>
+                </motion.div>
+              </div>
+
+              <motion.div variants={fadeInUp} className="relative lg:pl-6" data-testid="hero-insight-column">
+                <div className="absolute -left-4 top-10 hidden h-32 w-32 rounded-full bg-fuchsia-500/16 blur-3xl lg:block" />
+                <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(17,14,28,0.84),rgba(10,8,18,0.96))] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl md:p-7" data-testid="hero-diagnostic-panel">
+                  <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.28em] text-swave-text-muted" data-testid="hero-panel-eyebrow">Inside the plan</p>
+                      <h2 className="mt-2 font-outfit text-2xl font-semibold text-white" data-testid="hero-panel-title">A clearer next move</h2>
                     </div>
-                  )}
-                  
-                  {/* Rating */}
-                  <div className="flex items-center justify-center gap-1 mb-3">
-                    {[...Array(5)].map((_, i) => (
-                      <Star 
-                        key={i} 
-                        className={`w-5 h-5 ${i < (reviews[currentReviewIndex]?.rating || 5) ? 'text-swave-cta fill-swave-cta' : 'text-swave-border'}`} 
-                      />
+                    <div className="rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/10 px-3 py-2 text-right" data-testid="hero-panel-badge">
+                      <div className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">Outcome</div>
+                      <div className="text-sm font-semibold text-white">Prioritized action</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 space-y-4">
+                    {HERO_SIGNALS.map((item, index) => (
+                      <div key={item.title} className="rounded-[26px] border border-white/10 bg-white/[0.04] p-4" data-testid={`hero-signal-${index + 1}`}>
+                        <div className="mb-2 flex items-center gap-3">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500/30 to-orange-400/20 text-sm font-semibold text-white">
+                            0{index + 1}
+                          </div>
+                          <h3 className="font-outfit text-lg font-semibold text-white">{item.title}</h3>
+                        </div>
+                        <p className="text-sm leading-6 text-swave-text-body">{item.description}</p>
+                      </div>
                     ))}
                   </div>
-                  
-                  {/* Reviewer Info */}
-                  <div className="font-medium text-white">{reviews[currentReviewIndex]?.reviewer_name}</div>
-                  <div className="text-sm text-swave-text-muted">{reviews[currentReviewIndex]?.business_type}</div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
-            {/* Navigation */}
-            {reviews.length > 1 && (
-              <div className="flex justify-center gap-4 mt-6">
-                <button 
-                  onClick={prevReview}
-                  className="p-2 rounded-full glass-card hover:border-swave-primary/30 transition-all"
-                  data-testid="testimonial-prev"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <div className="flex items-center gap-2">
-                  {reviews.map((_, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setCurrentReviewIndex(i)}
-                      className={`w-2 h-2 rounded-full transition-all ${i === currentReviewIndex ? 'bg-swave-primary w-6' : 'bg-swave-border'}`}
-                    />
-                  ))}
-                </div>
-                <button 
-                  onClick={nextReview}
-                  className="p-2 rounded-full glass-card hover:border-swave-primary/30 transition-all"
-                  data-testid="testimonial-next"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================
-          SECTION 4: HOW IT WORKS (4 Steps)
-          ============================================ */}
-      <section id="how-it-works" className="py-16 md:py-24 px-4 bg-swave-surface/30" data-testid="how-it-works-section">
-        <div className="max-w-6xl mx-auto">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeInUp}
-            className="text-center mb-12"
-          >
-            <h2 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
-              How It <span className="gradient-text-cta">Works</span>
-            </h2>
-            <p className="text-swave-text-body max-w-2xl mx-auto">
-              From assessment to execution in 4 simple steps
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-4">
-            {HOW_IT_WORKS_STEPS.map((step, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.15 }}
-                className="relative group"
-              >
-                {/* Connector Line (desktop only) */}
-                {i < HOW_IT_WORKS_STEPS.length - 1 && (
-                  <div className="hidden md:block absolute top-12 left-[60%] w-[80%] h-0.5 bg-gradient-to-r from-swave-primary/50 to-transparent z-0" />
-                )}
-                
-                <div className="glass-card p-6 h-full relative z-10 group-hover:border-swave-primary/30 transition-all">
-                  {/* Step Number */}
-                  <div className="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center text-sm font-bold text-white shadow-glow-purple">
-                    {step.step}
+                  <div className="mt-6 grid gap-3 sm:grid-cols-3" data-testid="hero-panel-metrics">
+                    <div className="rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="hero-panel-metric-primary">
+                      <p className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">Primary focus</p>
+                      <p className="mt-2 font-outfit text-lg font-medium text-white">What to fix first</p>
+                    </div>
+                    <div className="rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="hero-panel-metric-secondary">
+                      <p className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">Secondary wins</p>
+                      <p className="mt-2 font-outfit text-lg font-medium text-white">What supports it next</p>
+                    </div>
+                    <div className="rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="hero-panel-metric-execution">
+                      <p className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">Implementation</p>
+                      <p className="mt-2 font-outfit text-lg font-medium text-white">How SWAVE helps deliver</p>
+                    </div>
                   </div>
-                  
-                  {/* Icon */}
-                  <div className="hex-soft w-14 h-14 bg-gradient-to-br from-swave-primary/20 to-swave-primary-blue/20 flex items-center justify-center mb-4 transition-all group-hover:scale-110 group-hover:shadow-glow-purple mx-auto md:mx-0">
-                    <step.icon className="w-6 h-6 text-swave-primary" />
-                  </div>
-                  
-                  <h3 className="font-outfit font-bold text-lg mb-2 text-center md:text-left">{step.title}</h3>
-                  <p className="text-sm text-swave-text-muted mb-3 text-center md:text-left">{step.description}</p>
-                  <span className="text-xs px-2 py-1 rounded-full bg-swave-primary/10 text-swave-primary">{step.detail}</span>
                 </div>
               </motion.div>
-            ))}
+            </motion.div>
           </div>
+        </section>
 
-          {/* CTA after steps */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mt-12"
-          >
-            <Button 
-              onClick={() => navigate('/start')}
-              className="btn-cta text-base"
-            >
-              Start Step 1: Build My Growth Plan
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-          </motion.div>
-        </div>
-      </section>
+        <section id="proof" className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="proof-section">
+          <div className="mx-auto max-w-7xl">
+            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-end">
+              <div className="max-w-xl">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="proof-badge">
+                  <ArrowUpRight className="h-3.5 w-3.5 text-swave-cta" />
+                  Proof before promises
+                </div>
+                <h2 className="font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="proof-heading">
+                  A system built to diagnose the right growth move before execution begins.
+                </h2>
+                <p className="mt-5 max-w-lg text-base leading-7 text-swave-text-body sm:text-lg" data-testid="proof-subtext">
+                  We do not lead with packages. We lead with clarity — then we show the type of lift possible when strategy, content, and execution are finally aligned.
+                </p>
+              </div>
 
-      {/* ============================================
-          SECTION 5: SERVICES OVERVIEW
-          ============================================ */}
-      <section id="services" className="py-16 md:py-24 px-4" data-testid="services-section">
-        <div className="max-w-6xl mx-auto">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeInUp}
-            className="text-center mb-12"
-          >
-            <h2 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
-              Our <span className="gradient-text-secondary">Services</span>
-            </h2>
-            <p className="text-swave-text-body max-w-2xl mx-auto">
-              Everything you need to grow your business, all in one place
-            </p>
-          </motion.div>
+              <div className="overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(19,15,30,0.82),rgba(9,7,16,0.96))] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.36)] md:p-8" data-testid="proof-chart-card">
+                <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.24em] text-swave-text-muted" data-testid="proof-chart-eyebrow">Average client growth trajectory</p>
+                    <p className="mt-2 font-outfit text-xl font-medium text-white" data-testid="proof-chart-title">What better prioritization can unlock</p>
+                  </div>
+                  <div className="inline-flex items-center gap-2 rounded-full bg-swave-success/12 px-4 py-2 text-xs font-medium text-swave-success" data-testid="proof-chart-badge">
+                    <TrendingUp className="h-4 w-4" />
+                    Typical results over time
+                  </div>
+                </div>
+                <GrowthChart />
+              </div>
+            </motion.div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {SERVICES.map((service, i) => (
-              <motion.div
-                key={service.id}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-              >
-                <div 
-                  className="glass-card p-6 h-full group hover:border-swave-primary/30 transition-all cursor-pointer"
-                  onClick={() => navigate(`/assessment?service=${service.id}`)}
+            <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6" data-testid="proof-stats-grid">
+              {PROOF_STATS.map((stat, i) => (
+                <motion.div
+                  key={stat.metric}
+                  initial={{ opacity: 0, y: 26 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.08 }}
+                  className="group rounded-[28px] border border-white/10 bg-white/[0.045] p-5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.07]"
+                  data-testid={`proof-stat-card-${stat.metric.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                >
+                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500/20 to-sky-500/20 text-swave-primary">
+                    <stat.icon className="h-5 w-5" />
+                  </div>
+                  <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted" data-testid={`proof-stat-metric-${i + 1}`}>{stat.metric}</p>
+                  <div className="mt-4 flex items-center gap-2">
+                    <span className="text-sm text-swave-text-muted line-through">{stat.before}</span>
+                    <ArrowRight className="h-3 w-3 text-swave-primary" />
+                    <span className="font-outfit text-2xl font-semibold text-white">{stat.after}</span>
+                  </div>
+                  <p className="mt-3 text-sm font-medium text-swave-success" data-testid={`proof-stat-change-${i + 1}`}>{stat.change}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="testimonials" className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="testimonials-section">
+          <div className="mx-auto max-w-7xl">
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:items-center">
+              <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="max-w-lg">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="testimonials-badge">
+                  <Quote className="h-3.5 w-3.5 text-swave-cta" />
+                  Client perspective
+                </div>
+                <h2 className="font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="testimonials-heading">
+                  The experience feels clearer when the next move finally makes sense.
+                </h2>
+                <p className="mt-5 text-base leading-7 text-swave-text-body sm:text-lg" data-testid="testimonials-subtext">
+                  The review system stays fully dynamic here. We keep the public reviews API, the fallback testimonials, and the carousel behavior — only the presentation gets a sharper, more premium frame.
+                </p>
+              </motion.div>
+
+              <div className="relative" data-testid="testimonials-carousel-wrapper">
+                <div className="absolute inset-x-10 top-10 h-32 rounded-full bg-fuchsia-500/10 blur-3xl" />
+                <AnimatePresence mode="wait">
+                  {reviews.length > 0 && (
+                    <motion.div
+                      key={currentReviewIndex}
+                      initial={{ opacity: 0, x: 40 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -40 }}
+                      transition={{ duration: 0.32 }}
+                      className="relative overflow-hidden rounded-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,29,0.9),rgba(8,7,14,0.96))] p-7 shadow-[0_30px_80px_rgba(0,0,0,0.38)] md:p-10"
+                      data-testid="testimonial-card"
+                    >
+                      <div className="absolute right-0 top-0 h-44 w-44 rounded-full bg-orange-400/10 blur-3xl" />
+                      <div className="relative z-10">
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-swave-primary">
+                            <Quote className="h-7 w-7" />
+                          </div>
+                          {currentReview?.result && (
+                            <div className="inline-flex items-center gap-2 rounded-full bg-swave-success/10 px-4 py-2 text-sm text-swave-success" data-testid="testimonial-result-badge">
+                              <TrendingUp className="h-4 w-4" />
+                              {currentReview.result}
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="mt-8 text-xl leading-8 text-white/90 md:text-2xl" data-testid="testimonial-content">
+                          “{getReviewContent(currentReview)}”
+                        </p>
+
+                        <div className="mt-8 flex items-center gap-1" data-testid="testimonial-rating-row">
+                          {[...Array(5)].map((_, i) => (
+                            <Star
+                              key={i}
+                              className={`h-5 w-5 ${i < (currentReview?.rating || 5) ? 'fill-swave-cta text-swave-cta' : 'text-white/15'}`}
+                              data-testid={`testimonial-rating-star-${i + 1}`}
+                            />
+                          ))}
+                        </div>
+
+                        <div className="mt-6 border-t border-white/10 pt-6" data-testid="testimonial-author-block">
+                          <p className="font-outfit text-xl font-medium text-white" data-testid="testimonial-author-name">{getReviewName(currentReview)}</p>
+                          <p className="mt-1 text-sm uppercase tracking-[0.22em] text-swave-text-muted" data-testid="testimonial-author-business">{getReviewBusiness(currentReview)}</p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {reviews.length > 1 && (
+                  <div className="mt-6 flex items-center justify-between gap-4" data-testid="testimonials-controls">
+                    <div className="flex items-center gap-3">
+                      <button onClick={prevReview} className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-colors hover:bg-white/10" data-testid="testimonial-prev">
+                        <ChevronLeft className="h-5 w-5" />
+                      </button>
+                      <button onClick={nextReview} className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-colors hover:bg-white/10" data-testid="testimonial-next">
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2" data-testid="testimonial-dots">
+                      {reviews.map((_, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setCurrentReviewIndex(i)}
+                          className={`h-2 rounded-full transition-all ${i === currentReviewIndex ? 'w-8 bg-white' : 'w-2 bg-white/25'}`}
+                          data-testid={`testimonial-dot-${i + 1}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="how-it-works" className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="how-it-works-section">
+          <div className="mx-auto max-w-7xl rounded-[36px] border border-white/10 bg-white/[0.035] px-6 py-10 backdrop-blur-xl md:px-8 md:py-12 lg:px-10">
+            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="mx-auto max-w-3xl text-center">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="how-it-works-badge">
+                <Target className="h-3.5 w-3.5 text-swave-cta" />
+                The process
+              </div>
+              <h2 className="mt-5 font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="how-it-works-heading">From diagnosis to delivery in four focused steps.</h2>
+              <p className="mt-5 text-base leading-7 text-swave-text-body sm:text-lg" data-testid="how-it-works-subtext">
+                SWAVE is designed to help you understand the problem, prioritize the solution, and move into execution with far less friction.
+              </p>
+            </motion.div>
+
+            <div className="mt-12 grid gap-5 lg:grid-cols-4" data-testid="how-it-works-grid">
+              {HOW_IT_WORKS_STEPS.map((step, i) => (
+                <motion.div
+                  key={step.step}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.12 }}
+                  className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(17,14,27,0.9),rgba(10,8,18,0.92))] p-6"
+                  data-testid={`how-it-works-step-${step.step}`}
+                >
+                  <div className="mb-6 flex items-start justify-between gap-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500/20 to-orange-400/20 text-white">
+                      <step.icon className="h-6 w-6 text-swave-primary" />
+                    </div>
+                    <div className="rounded-full border border-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.22em] text-swave-text-muted">0{step.step}</div>
+                  </div>
+                  <h3 className="font-outfit text-2xl font-medium text-white" data-testid={`how-it-works-title-${step.step}`}>{step.title}</h3>
+                  <p className="mt-4 text-sm leading-6 text-swave-text-body" data-testid={`how-it-works-description-${step.step}`}>{step.description}</p>
+                  <div className="mt-6 inline-flex rounded-full bg-white/6 px-3 py-1.5 text-xs text-swave-text-body" data-testid={`how-it-works-detail-${step.step}`}>{step.detail}</div>
+                </motion.div>
+              ))}
+            </div>
+
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mt-12 text-center">
+              <Button onClick={() => navigate('/start')} className="btn-cta text-base" data-testid="how-it-works-cta-btn">
+                Start Step 1: Build My Growth Plan
+                <ArrowRight className="ml-2 h-5 w-5" />
+              </Button>
+            </motion.div>
+          </div>
+        </section>
+
+        <section id="services" className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="services-section">
+          <div className="mx-auto max-w-7xl">
+            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="mx-auto max-w-3xl text-center">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="services-badge">
+                <BarChart3 className="h-3.5 w-3.5 text-swave-cta" />
+                Service areas
+              </div>
+              <h2 className="mt-5 font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="services-heading">The solutions we implement after the diagnosis is clear.</h2>
+              <p className="mt-5 text-base leading-7 text-swave-text-body sm:text-lg" data-testid="services-subtext">
+                Every service starts the same way: first we understand what the business truly needs, then we decide what deserves attention first.
+              </p>
+            </motion.div>
+
+            <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4" data-testid="services-grid">
+              {SERVICES.map((service, i) => (
+                <motion.button
+                  key={service.id}
+                  type="button"
+                  initial={{ opacity: 0, y: 26 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.06 }}
+                  onClick={handleServiceCardClick}
+                  className="group relative overflow-hidden rounded-[30px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.86),rgba(10,8,18,0.94))] p-6 text-left transition-all duration-300 hover:-translate-y-1 hover:border-white/20"
                   data-testid={`service-card-${service.id}`}
                 >
-                  <div className={`hex-soft w-14 h-14 bg-gradient-to-br ${service.color} opacity-20 flex items-center justify-center mb-4 transition-all group-hover:scale-110 group-hover:opacity-30`}>
-                    <service.icon className="w-6 h-6 text-white opacity-100" style={{ opacity: 1 }} />
+                  <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${service.color}`} />
+                  <div className={`mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${service.color} text-white shadow-[0_10px_30px_rgba(0,0,0,0.2)]`} data-testid={`service-icon-${service.id}`}>
+                    <service.icon className="h-6 w-6" />
                   </div>
-                  <div className={`hex-soft w-14 h-14 bg-gradient-to-br ${service.color} flex items-center justify-center mb-4 transition-all group-hover:scale-110 -mt-14`}>
-                    <service.icon className="w-6 h-6 text-white" />
+                  <div className="mb-4 inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-swave-text-muted" data-testid={`service-kicker-${service.id}`}>
+                    Starts with diagnosis
                   </div>
-                  <h3 className="font-outfit font-bold text-lg mb-2">{service.name}</h3>
-                  <p className="text-sm text-swave-text-muted mb-4">{service.shortDesc}</p>
-                  <span className="text-sm text-swave-primary font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
-                    Learn More <ChevronRight className="w-4 h-4" />
-                  </span>
-                </div>
-              </motion.div>
-            ))}
+                  <h3 className="font-outfit text-2xl font-medium text-white" data-testid={`service-title-${service.id}`}>{service.name}</h3>
+                  <p className="mt-4 text-sm leading-6 text-swave-text-body" data-testid={`service-description-${service.id}`}>{service.shortDesc}</p>
+                  <div className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-white" data-testid={`service-action-${service.id}`}>
+                    Build the right plan first
+                    <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </motion.button>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ============================================
-          SECTION 6: FINAL CTA
-          ============================================ */}
-      <section className="py-16 md:py-24 px-4" data-testid="final-cta-section">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="card-gradient-border p-8 md:p-12 text-center relative overflow-hidden"
-          >
-            {/* Background Glow */}
-            <div className="absolute inset-0 bg-gradient-to-br from-swave-primary/10 to-swave-cta/10 pointer-events-none" />
-            
-            <div className="relative z-10">
-              <h2 className="font-outfit text-3xl md:text-4xl font-bold mb-4">
-                Ready to <span className="gradient-text-cta">Transform Your Business?</span>
-              </h2>
-              <p className="text-swave-text-body mb-8 max-w-xl mx-auto">
-                Get your personalized growth plan in just 2 minutes. No credit card required.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button 
-                  onClick={() => navigate('/start')}
-                  className="btn-cta text-lg px-8 py-4"
-                  data-testid="final-cta-growth-plan"
-                >
-                  Start My Growth Plan
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-                <Button 
-                  variant="outline"
-                  onClick={() => navigate('/book-call')}
-                  className="btn-secondary text-lg px-8 py-4"
-                  data-testid="final-cta-book-call"
-                >
-                  <Phone className="mr-2 h-5 w-5" />
-                  Book a Call
-                </Button>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============================================
-          SECTION 7: FOOTER
-          ============================================ */}
-      <footer className="py-12 border-t border-swave-border/30 bg-swave-surface/30" data-testid="footer-section">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            {/* Brand Column */}
-            <div className="md:col-span-1">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="hex-soft w-10 h-10 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center">
-                  <AppLogo className="h-6 w-6 object-contain" />
+        <section className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="final-cta-section">
+          <div className="mx-auto max-w-6xl overflow-hidden rounded-[36px] border border-white/10 bg-[linear-gradient(135deg,rgba(14,11,24,0.92),rgba(8,7,14,0.98))] shadow-[0_30px_90px_rgba(0,0,0,0.42)]">
+            <div className="relative px-6 py-12 md:px-10 md:py-14 lg:px-14">
+              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: `url(${HERO_BACKGROUND_URL})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+              <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(123,97,255,0.16),transparent_40%,rgba(255,122,24,0.14))]" />
+              <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)] lg:items-center">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="final-cta-badge">
+                    <MessageSquare className="h-3.5 w-3.5 text-swave-cta" />
+                    Strategy-first CTA
+                  </div>
+                  <h2 className="mt-5 font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="final-cta-heading">Not sure what you need? That’s exactly why this works.</h2>
+                  <p className="mt-5 max-w-2xl text-base leading-7 text-swave-text-body sm:text-lg" data-testid="final-cta-subtext">
+                    We’ll help you figure out what to fix before you commit to anything.
+                  </p>
                 </div>
-                <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>
+
+                <div className="flex flex-col gap-4 lg:items-end" data-testid="final-cta-actions">
+                  <Button onClick={() => navigate('/start')} className="btn-cta min-h-[56px] w-full max-w-sm px-8 text-base" data-testid="final-cta-growth-plan">
+                    Start My Growth Plan
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                  </Button>
+                  <Button variant="outline" onClick={() => navigate('/book-call')} className="btn-secondary min-h-[56px] w-full max-w-sm px-8 text-base" data-testid="final-cta-book-call">
+                    <Phone className="mr-2 h-5 w-5" />
+                    Book a Call
+                  </Button>
+                </div>
               </div>
-              <p className="text-sm text-swave-text-muted mb-4">
-                Caribbean's Growth Operating System. Websites, apps, social media, and analytics — all managed for you.
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-white/10 bg-[#08060f] px-4 py-14 sm:px-6 lg:px-8" data-testid="footer-section">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-10 md:grid-cols-4">
+            <div className="md:col-span-1" data-testid="footer-brand-column">
+              <div className="mb-5 flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
+                  <AppLogo className="h-7 w-7 object-contain" alt="SWAVE logo" data-testid="footer-app-logo" />
+                </div>
+                <div>
+                  <p className="font-outfit text-xl font-semibold tracking-[0.2em] text-white" data-testid="footer-brand-name">SWAVE</p>
+                  <p className="text-[11px] uppercase tracking-[0.24em] text-swave-text-muted" data-testid="footer-brand-tagline">Online Growth Agency</p>
+                </div>
+              </div>
+              <p className="max-w-xs text-sm leading-6 text-swave-text-muted" data-testid="footer-brand-copy">
+                Caribbean&apos;s growth operating system for businesses that need clearer priorities, better execution, and a stronger digital presence.
               </p>
-              {/* Social Links */}
-              <div className="flex gap-3">
-                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full glass-card hover:border-swave-primary/30 transition-all">
-                  <Instagram className="w-4 h-4 text-swave-text-muted hover:text-white" />
+              <div className="mt-6 flex gap-3" data-testid="footer-social-links">
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid="footer-social-instagram">
+                  <Instagram className="h-4 w-4 text-swave-text-body" />
                 </a>
-                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full glass-card hover:border-swave-primary/30 transition-all">
-                  <Facebook className="w-4 h-4 text-swave-text-muted hover:text-white" />
+                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid="footer-social-facebook">
+                  <Facebook className="h-4 w-4 text-swave-text-body" />
                 </a>
-                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full glass-card hover:border-swave-primary/30 transition-all">
-                  <Twitter className="w-4 h-4 text-swave-text-muted hover:text-white" />
+                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid="footer-social-twitter">
+                  <Twitter className="h-4 w-4 text-swave-text-body" />
                 </a>
-                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full glass-card hover:border-swave-primary/30 transition-all">
-                  <Linkedin className="w-4 h-4 text-swave-text-muted hover:text-white" />
+                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid="footer-social-linkedin">
+                  <Linkedin className="h-4 w-4 text-swave-text-body" />
                 </a>
               </div>
             </div>
 
-            {/* Navigation Column */}
-            <div>
-              <h4 className="font-outfit font-semibold mb-4">Navigation</h4>
-              <ul className="space-y-2">
-                <li><a href="#proof" className="text-sm text-swave-text-muted hover:text-white transition-colors">Results</a></li>
-                <li><a href="#how-it-works" className="text-sm text-swave-text-muted hover:text-white transition-colors">How It Works</a></li>
-                <li><a href="#services" className="text-sm text-swave-text-muted hover:text-white transition-colors">Services</a></li>
-                <li><a href="#testimonials" className="text-sm text-swave-text-muted hover:text-white transition-colors">Testimonials</a></li>
+            <div data-testid="footer-navigation-column">
+              <h4 className="font-outfit text-lg font-medium text-white" data-testid="footer-navigation-heading">Navigation</h4>
+              <ul className="mt-5 space-y-3">
+                <li><a href="#proof" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-results">Results</a></li>
+                <li><a href="#how-it-works" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-how-it-works">How It Works</a></li>
+                <li><a href="#services" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-services">Services</a></li>
+                <li><a href="#testimonials" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-testimonials">Testimonials</a></li>
               </ul>
             </div>
 
-            {/* Services Column */}
-            <div>
-              <h4 className="font-outfit font-semibold mb-4">Services</h4>
-              <ul className="space-y-2">
-                <li><Link to="/start" className="text-sm text-swave-text-muted hover:text-white transition-colors">Social Media Management</Link></li>
-                <li><Link to="/start" className="text-sm text-swave-text-muted hover:text-white transition-colors">Content Creation</Link></li>
-                <li><Link to="/start" className="text-sm text-swave-text-muted hover:text-white transition-colors">Website Development</Link></li>
-                <li><Link to="/start" className="text-sm text-swave-text-muted hover:text-white transition-colors">Paid Advertising</Link></li>
+            <div data-testid="footer-services-column">
+              <h4 className="font-outfit text-lg font-medium text-white" data-testid="footer-services-heading">Services</h4>
+              <ul className="mt-5 space-y-3">
+                <li><Link to="/start" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-service-social-media">Social Media Management</Link></li>
+                <li><Link to="/start" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-service-content-creation">Content Creation</Link></li>
+                <li><Link to="/start" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-service-website-development">Website Development</Link></li>
+                <li><Link to="/start" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-service-paid-advertising">Paid Advertising</Link></li>
               </ul>
             </div>
 
-            {/* Contact Column */}
-            <div>
-              <h4 className="font-outfit font-semibold mb-4">Contact</h4>
-              <ul className="space-y-3">
-                <li className="flex items-center gap-2 text-sm text-swave-text-muted">
-                  <Mail className="w-4 h-4 text-swave-primary" />
+            <div data-testid="footer-contact-column">
+              <h4 className="font-outfit text-lg font-medium text-white" data-testid="footer-contact-heading">Contact</h4>
+              <ul className="mt-5 space-y-4">
+                <li className="flex items-center gap-3 text-sm text-swave-text-muted" data-testid="footer-contact-email">
+                  <Mail className="h-4 w-4 text-swave-primary" />
                   hello@swaveservices.com
                 </li>
-                <li className="flex items-center gap-2 text-sm text-swave-text-muted">
-                  <Phone className="w-4 h-4 text-swave-primary" />
+                <li className="flex items-center gap-3 text-sm text-swave-text-muted" data-testid="footer-contact-phone">
+                  <Phone className="h-4 w-4 text-swave-primary" />
                   +1 (767) 123-4567
                 </li>
-                <li className="flex items-center gap-2 text-sm text-swave-text-muted">
-                  <MapPin className="w-4 h-4 text-swave-primary" />
+                <li className="flex items-center gap-3 text-sm text-swave-text-muted" data-testid="footer-contact-location">
+                  <MapPin className="h-4 w-4 text-swave-primary" />
                   Caribbean
                 </li>
               </ul>
             </div>
           </div>
 
-          {/* Bottom Bar */}
-          <div className="pt-8 border-t border-swave-border/30 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-swave-text-muted">
-              © 2026 SWAVE. All rights reserved.
-            </p>
-            <div className="flex gap-6">
-              <Link to="/privacy" className="text-sm text-swave-text-muted hover:text-white transition-colors">Privacy Policy</Link>
-              <Link to="/terms" className="text-sm text-swave-text-muted hover:text-white transition-colors">Terms of Service</Link>
+          <div className="mt-10 flex flex-col gap-4 border-t border-white/10 pt-8 md:flex-row md:items-center md:justify-between" data-testid="footer-bottom-bar">
+            <p className="text-sm text-swave-text-muted" data-testid="footer-copyright">© 2026 SWAVE. All rights reserved.</p>
+            <div className="flex flex-wrap gap-6" data-testid="footer-legal-links">
+              <Link to="/privacy" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-privacy">Privacy Policy</Link>
+              <Link to="/terms" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-terms">Terms of Service</Link>
             </div>
           </div>
         </div>
