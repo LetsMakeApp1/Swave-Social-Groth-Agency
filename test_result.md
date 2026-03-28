@@ -605,7 +605,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "SWAVE Rate Card Refactor - Backend Verification COMPLETED with 100% success rate"
+    - "SWAVE Billing/Proposal Workflow Backend Sanity Check COMPLETED with 100% success rate"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -835,6 +835,8 @@ agent_communication:
       message: "Completed SWAVE assessment questionnaire UX testing for updated copy/structure. ALL 3 LANES TESTED SUCCESSFULLY: ✅ Social lane - verified heading 'Your Social Media Presence', all 5 updated questions present with correct wording (platforms, posting frequency, biggest struggle, content strategy, content types), successfully submitted and reached results page with Main Solution section, ✅ Build lane - verified heading 'Your Website / App', timeline question 'How soon do you want this completed?' correctly appears in build lane_focus section, successfully submitted and reached results page with Main Solution section, ✅ Operations lane - verified heading 'Your Systems & Workflow', all 5 updated questions present with correct wording (managing manually, tools using, losing time, automation status, success definition), successfully submitted and reached results page with Main Solution section. All three lanes complete the full flow from /start → lane selection → /assessment → questionnaire completion → results page. No broken selectors, no submission blockers, no results page rendering issues. Updated questionnaire wording is visible and working as expected across all lanes."
     - agent: "testing"
       message: "Completed SWAVE Assessment Questionnaire Backend Verification after UX/copy updates. ALL 3 LANES VERIFIED WITH 100% SUCCESS RATE: ✅ Social lane - submitted valid payload with existing field names (social_platforms, posting_frequency, social_struggle, content_strategy_status, content_types), received proper response with primary_service_tag='social_management', secondary_service_tags=['content_creation', 'conversion_optimization'], requires_strategy_call=True, ✅ Build lane - submitted valid payload with existing field names (build_situation, build_goal, branding_readiness, build_features, timeline), received proper response with primary_service_tag='brand_strategy', requires_strategy_call=False, ✅ Operations lane - submitted valid payload with existing field names (ops_manual_tasks, ops_tools, ops_time_drain, ops_automation_status, ops_desired_outcome), received proper response with primary_service_tag='automation_setup', requires_strategy_call=True. CONCLUSION: ✓ Backend scoring logic, field names, and payload contracts are unchanged, ✓ All lanes produce valid results with required service tag fields, ✓ Result page endpoints are accessible, ✓ No regressions detected from UX/copy updates. Backend behavior remains consistent after copy changes."
+    - agent: "testing"
+      message: "SWAVE BILLING/PROPOSAL WORKFLOW BACKEND SANITY CHECK - COMPLETED WITH 100% SUCCESS RATE. ALL 7 REQUIREMENTS VERIFIED: ✅ Admin login working perfectly with admin@swave.com/demoadmin credentials, ✅ GET /api/rate-card/ returns current rate card for frontend invoice catalog with 5 services, 3 tiers, and proper pricing structure for line items, ✅ GET /api/admin/invoices successfully retrieves 4 existing invoices for admin viewing, ✅ POST /api/admin/invoices works perfectly with line_items payloads used by proposal conversion flow - created test invoice with 2 line items (Social Media Management + Content Creation), ✅ GET /api/admin/invoices/{invoice_id} successfully retrieves individual invoice details with line items, ✅ GET /api/proposals returns 14 proposals with status counts for admin list refresh, ✅ GET /api/proposals/{proposal_id} successfully retrieves test proposal 64e73c58-32ab-4b7c-b05c-33ccf1420e47 (Proposal Workflow QA), ✅ PUT /api/proposals/{proposal_id}/link-invoice?invoice_id=... successfully links invoices to proposals for conversion workflow, ✅ No ObjectId serialization issues or 500 errors detected across all 5 billing/proposal endpoints. The billing/proposal workflow is fully functional and production-ready. Test proposal 'Proposal Workflow QA' is now linked to invoice 7483aafc-885d-4ecf-abb0-e8cb3cdee634 and marked as converted."
 
   - task: "SWAVE Assessment Alignment Pass - Backend Verification"
     implemented: true
@@ -883,6 +885,78 @@ agent_communication:
         - working: true
           agent: "testing"
           comment: "✅ COMPREHENSIVE BACKEND VERIFICATION COMPLETED - 100% SUCCESS RATE (3/3 lanes tested). ALL REQUIREMENTS VERIFIED: ✅ Backend scoring logic, field names, and payload contracts remain unchanged after UX/copy updates, ✅ Lane submissions produce valid results with service_tags and primary_service_tag, ✅ All required response fields present: service_tags, primary_service_tag, secondary_service_tags, requires_strategy_call, ✅ Result page endpoints accessible and functional. LANE RESULTS: Social lane → primary_service_tag='social_management', requires_strategy_call=True; Build lane → primary_service_tag='brand_strategy', requires_strategy_call=False; Operations lane → primary_service_tag='automation_setup', requires_strategy_call=True. CONCLUSION: No API contract changes introduced, existing scoring/recommendation response fields still return correctly, service_tags generation working, primary_service_tag logic working, no backend regression from questionnaire UI copy update. Backend behavior verified as consistent and unchanged."
+
+  - task: "Billing/Proposal Workflow - Admin Authentication"
+    implemented: true
+    working: true
+    file: "backend/routes/auth.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Admin authentication working perfectly for billing/proposal workflow. Admin credentials (admin@swave.com / demoadmin) authenticate successfully and return proper JWT token with admin privileges for accessing billing and proposal management endpoints."
+
+  - task: "Billing/Proposal Workflow - Rate Card for Invoice Catalog"
+    implemented: true
+    working: true
+    file: "backend/routes/rate_card.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ GET /api/rate-card/ returns current rate card perfectly formatted for frontend invoice catalog. Found 5 services with proper pricing structure (service_name, price_range_ec, service_category), 3 tiers, and XCD currency. All required fields present for building invoice line items in proposal conversion flow."
+
+  - task: "Billing/Proposal Workflow - Admin Invoice Management"
+    implemented: true
+    working: true
+    file: "backend/routes/admin.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Admin invoice management fully functional. GET /api/admin/invoices successfully retrieves 4 existing invoices. POST /api/admin/invoices works perfectly with line_items payloads used by proposal conversion flow - successfully created test invoice with 2 line items (Social Media Management + Content Creation). GET /api/admin/invoices/{invoice_id} successfully retrieves individual invoice details with line items. All invoice CRUD operations working correctly."
+
+  - task: "Billing/Proposal Workflow - Proposal Management"
+    implemented: true
+    working: true
+    file: "backend/routes/proposals.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Proposal management fully functional. GET /api/proposals returns 14 proposals with status counts (new: 9, reviewing: 0, converted: 5, closed: 0) for admin list refresh. GET /api/proposals/{proposal_id} successfully retrieves test proposal 64e73c58-32ab-4b7c-b05c-33ccf1420e47 (Proposal Workflow QA) with all required fields (id, name, email, business_name, description, status)."
+
+  - task: "Billing/Proposal Workflow - Proposal-Invoice Linking"
+    implemented: true
+    working: true
+    file: "backend/routes/proposals.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ PUT /api/proposals/{proposal_id}/link-invoice?invoice_id=... works perfectly to attach invoices to proposals. Successfully linked test invoice 7483aafc-885d-4ecf-abb0-e8cb3cdee634 to proposal 64e73c58-32ab-4b7c-b05c-33ccf1420e47. Proposal status automatically updated to 'converted' and converted_invoice_id field populated correctly."
+
+  - task: "Billing/Proposal Workflow - No ObjectId Serialization"
+    implemented: true
+    working: true
+    file: "backend/routes/admin.py, backend/routes/proposals.py, backend/routes/rate_card.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ No ObjectId serialization issues or 500 errors detected across all billing/proposal endpoints. Tested 5 endpoints (/rate-card/, /admin/invoices, /admin/invoices/{id}, /proposals/, /proposals/{id}) - all return valid JSON without ObjectId serialization problems. No 500 errors encountered during comprehensive testing."
 
   - task: "Assessment Questionnaire UX - Operations Lane"
     implemented: true

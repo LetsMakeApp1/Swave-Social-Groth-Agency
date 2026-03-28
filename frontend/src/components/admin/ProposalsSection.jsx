@@ -501,6 +501,8 @@ const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAl
   const updateItem = (i, updated) => { const n = [...items]; n[i] = updated; setItems(n); };
 
   const handleStepOne = async () => {
+    let resolvedClientId = selectedClientId;
+
     if (createNewClient && !selectedClientId) {
       setCreating(true);
       try {
@@ -515,8 +517,14 @@ const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAl
           subscription_status: 'pending',
           notes: `Created from proposal: ${proposal.description?.substring(0, 100)}...`
         }, { headers: { Authorization: `Bearer ${token}` } });
+        resolvedClientId = res.data.user_id;
         setSelectedClientId(res.data.user_id);
-        if (loadAllData) await loadAllData();
+        setCreateNewClient(false);
+        if (loadAllData) {
+          loadAllData().catch((error) => {
+            console.error('Background dashboard refresh failed after proposal client creation:', error);
+          });
+        }
         toast.success('Client account created');
       } catch (err) {
         toast.error(err.response?.data?.detail || 'Failed to create client');
@@ -525,10 +533,11 @@ const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAl
       }
       setCreating(false);
     }
-    if (!selectedClientId && !createNewClient) {
+    if (!resolvedClientId) {
       toast.error('Please select a client');
       return;
     }
+
     setStep(2);
   };
 
