@@ -54,6 +54,7 @@ Give SWAVE operators one system to:
 - **Build-related recommendations now always force strategy-call classification, while social/operations behavior remains unchanged**
 - **Project Delivery Workflow System added for newly created structured projects, with stages, updates, feedback, approvals, and notifications**
 - **Workflow-enabled projects now support lightweight per-stage target dates with clean status labels and admin editing**
+- **2026-03-28 stability QA pass completed for the Project Delivery Workflow System; backend and frontend workflow flows re-verified with no reproducible regression**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -151,6 +152,8 @@ Score bands:
 - 2026-03-27: project workflow frontend verified in both client and admin views (stage timeline, progress, updates, feedback, approvals, admin controls)
 - 2026-03-27: project workflow backend verified end-to-end (stage presets, project creation, stage transitions, feedback/approval persistence, notifications, and compatibility with legacy project endpoints)
 - 2026-03-28: target-date extension verified in client/admin UI and backend APIs; legacy project fallback remained intact
+- 2026-03-28: backend stability QA re-passed for workflow APIs (22/22 checks) including auth, stage actions, target dates, feedback, approvals, persistence, and legacy fallback
+- 2026-03-28: frontend workflow QA re-verified for client and admin views; client workflow passed in the testing agent, and admin workflow was manually reproduced and validated via exact `view-client-*` actions, Projects tab rendering, target-date save, client-visible updates, and feedback resolution
 
 ## Known Mocked Areas
 - Social listening data
