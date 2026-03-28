@@ -55,6 +55,7 @@ Give SWAVE operators one system to:
 - **Project Delivery Workflow System added for newly created structured projects, with stages, updates, feedback, approvals, and notifications**
 - **Workflow-enabled projects now support lightweight per-stage target dates with clean status labels and admin editing**
 - **2026-03-28 stability QA pass completed for the Project Delivery Workflow System; backend and frontend workflow flows re-verified with no reproducible regression**
+- **Homepage redesigned into a premium diagnostic-first experience using the new provided background and logo assets, while preserving routing, auth-aware header behavior, reviews API, and dynamic branding support**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -107,6 +108,8 @@ Score bands:
 - Extended the existing project system (without replacing it) with `project_type`, workflow stage presets, structured stage objects, progress tracking, updates, client feedback, approvals, and notification hooks for new workflow-enabled projects
 - Added workflow UI to client `My Services` project detail and admin client project management while keeping legacy projects on a simpler fallback display
 - Added optional `target_date` to workflow stage objects, surfaced target dates and `On track / Approaching / Overdue` status in project timelines, and enabled per-stage admin date editing for `workflow_version=2` projects only
+- Rebuilt `/app/frontend/src/pages/HomePage.jsx` into a strategy-led luxury SaaS homepage with upgraded hero, proof, testimonials, services, CTA, and footer layout while preserving `navigate('/start')`, `navigate('/book-call')`, `handleDashboardClick`, `GET /api/reviews`, fallback testimonials, mobile menu animation, and `AppLogo`
+- Standardized homepage service-card routing to `/start` so the public funnel is now consistent and no longer points at the unused `/assessment?service=...` query path
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -131,6 +134,7 @@ Score bands:
 - `/app/frontend/src/pages/AdminDashboard.jsx`
 - `/app/frontend/src/pages/ClientDashboard.jsx`
 - `/app/frontend/src/config/adminConfig.js`
+- `/app/frontend/src/pages/HomePage.jsx`
 - `/app/memory/system_flow_documentation.md`
 
 ## Testing Status
@@ -154,6 +158,8 @@ Score bands:
 - 2026-03-28: target-date extension verified in client/admin UI and backend APIs; legacy project fallback remained intact
 - 2026-03-28: backend stability QA re-passed for workflow APIs (22/22 checks) including auth, stage actions, target dates, feedback, approvals, persistence, and legacy fallback
 - 2026-03-28: frontend workflow QA re-verified for client and admin views; client workflow passed in the testing agent, and admin workflow was manually reproduced and validated via exact `view-client-*` actions, Projects tab rendering, target-date save, client-visible updates, and feedback resolution
+- 2026-03-28: homepage redesign smoke-tested on live preview for hero load, `/start` CTA routing, and service-card routing
+- 2026-03-28: focused homepage frontend QA passed (27/27) covering logged-out + logged-in header states, anchors, reviews carousel, mobile menu behavior, `/start` funnel CTAs, and `/book-call` routing
 
 ## Known Mocked Areas
 - Social listening data
