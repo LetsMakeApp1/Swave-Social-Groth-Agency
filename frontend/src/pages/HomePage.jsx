@@ -175,29 +175,29 @@ const PROOF_STATS = [
   {
     metric: 'Average Reach Growth',
     before: '500',
-    after: '15K+',
-    change: '+2900%',
+    after: '2.2K',
+    change: '+340%',
     icon: Eye
   },
   {
     metric: 'Monthly Engagement',
     before: '50',
-    after: '2,400',
-    change: '+4700%',
+    after: '240',
+    change: '+380%',
     icon: Users
   },
   {
     metric: 'Revenue Impact',
     before: 'Baseline',
-    after: '+35%',
-    change: 'Avg lift',
+    after: '+12%',
+    change: 'Typical lift',
     icon: DollarSign
   },
   {
     metric: 'Content Published',
     before: '2/month',
-    after: '30+/month',
-    change: '15x more',
+    after: '8/month',
+    change: '4x more',
     icon: Share2
   }
 ];
@@ -414,30 +414,39 @@ export default function HomePage() {
               initial="hidden"
               animate="visible"
               variants={staggerContainer}
-              className="grid items-end gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)]"
+              className="grid items-end gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(360px,0.98fr)]"
             >
-              <div className="max-w-3xl">
-                <motion.div variants={fadeInUp} className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="hero-badge">
-                  <Sparkles className="h-3.5 w-3.5 text-swave-cta" />
-                  Diagnostic-first growth system
+              <motion.div variants={fadeInUp} className="relative flex justify-center lg:col-span-2" data-testid="hero-brand-lockup-wrap">
+                <div className="absolute inset-x-6 top-1/2 h-28 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(123,97,255,0.35),rgba(255,122,24,0.16),transparent_72%)] blur-3xl" />
+                <div className="absolute left-1/2 top-1/2 h-[1px] w-full max-w-[640px] -translate-x-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+                <img
+                  src={BRAND_LOCKUP_URL}
+                  alt="SWAVE Online Growth Agency"
+                  className="relative z-10 h-auto w-full max-w-[380px] object-contain opacity-95 drop-shadow-[0_18px_50px_rgba(123,97,255,0.3)] sm:max-w-[460px] lg:max-w-[560px]"
+                  data-testid="hero-brand-lockup"
+                />
+              </motion.div>
+
+              <div className="max-w-3xl lg:max-w-none">
+                <motion.div variants={fadeInUp} className="mb-6 flex justify-center lg:justify-start">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="hero-badge">
+                    <Sparkles className="h-3.5 w-3.5 text-swave-cta" />
+                    Diagnostic-first growth system
+                  </div>
                 </motion.div>
 
-                <motion.div variants={fadeInUp} className="mb-8 max-w-[420px] rounded-[28px] border border-white/10 bg-black/25 p-4 backdrop-blur-xl" data-testid="hero-brand-lockup-card">
-                  <img src={BRAND_LOCKUP_URL} alt="SWAVE Online Growth Agency" className="h-auto w-full object-contain" data-testid="hero-brand-lockup" />
-                </motion.div>
-
-                <motion.h1 variants={fadeInUp} className="font-outfit text-4xl font-semibold leading-[0.96] tracking-[-0.04em] text-white sm:text-5xl lg:text-7xl" data-testid="hero-headline">
+                <motion.h1 variants={fadeInUp} className="text-center font-outfit text-4xl font-semibold leading-[0.96] tracking-[-0.04em] text-white sm:text-5xl lg:text-left lg:text-7xl" data-testid="hero-headline">
                   Stop guessing. <span className="bg-gradient-to-r from-white via-fuchsia-200 to-orange-200 bg-clip-text text-transparent">Start growing.</span>
                 </motion.h1>
 
-                <motion.p variants={fadeInUp} className="mt-7 max-w-2xl text-base leading-7 text-swave-text-body sm:text-lg" data-testid="hero-subtext">
+                <motion.p variants={fadeInUp} className="mx-auto mt-7 max-w-2xl text-center text-base leading-7 text-swave-text-body sm:text-lg lg:mx-0 lg:text-left" data-testid="hero-subtext">
                   We handle your social media, content, and digital presence so you can focus on what you do best — running your business.
                   <br className="hidden sm:block" />
                   <br className="hidden sm:block" />
                   Answer a few questions and we’ll show you exactly what to improve — and how to do it.
                 </motion.p>
 
-                <motion.div variants={fadeInUp} className="mt-10 flex flex-col gap-4 sm:flex-row" data-testid="hero-cta-group">
+                <motion.div variants={fadeInUp} className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center lg:justify-start" data-testid="hero-cta-group">
                   <Button
                     onClick={() => navigate('/start')}
                     className="btn-cta min-h-[56px] px-8 text-base"
@@ -456,7 +465,7 @@ export default function HomePage() {
                   </Button>
                 </motion.div>
 
-                <motion.div variants={fadeInUp} className="mt-6 flex flex-wrap gap-3" data-testid="hero-helper-row">
+                <motion.div variants={fadeInUp} className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start" data-testid="hero-helper-row">
                   <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-swave-text-body" data-testid="hero-helper-time">
                     <CheckCircle2 className="h-4 w-4 text-swave-success" />
                     Takes 2 minutes
@@ -528,7 +537,7 @@ export default function HomePage() {
                   A system built to diagnose the right growth move before execution begins.
                 </h2>
                 <p className="mt-5 max-w-lg text-base leading-7 text-swave-text-body sm:text-lg" data-testid="proof-subtext">
-                  We do not lead with packages. We lead with clarity — then we show the type of lift possible when strategy, content, and execution are finally aligned.
+                  We do not lead with packages. We lead with clarity — then we show the kind of steady lift a starting or growing business can realistically unlock when strategy and execution line up.
                 </p>
               </div>
 

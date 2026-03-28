@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Homepage redesign QA - Focused frontend verification for the redesigned SWAVE homepage only. Validate primary funnel routing, book call flow, auth-aware header, reviews system, branding system, navigation anchors, mobile menu, and services cards routing."
+user_problem_statement: "Homepage redesign QA - Latest refinement pass: Verify hero logo treatment (larger, centered, integrated), proof stats updated values (modest numbers for starting business), and preserve CTA routing functionality."
 
 backend:
   - task: "Admin Authentication for Leads API"
@@ -466,14 +466,50 @@ frontend:
           agent: "testing"
           comment: "✓ Admin lead detail panel verified for both test leads. call-required@example.com shows: Primary intent 'get customers', Primary service tag 'social management', Call requirement 'Call required', 2 secondary service tags (Next: Content Creation, Next: Conversion Optimization). quick-win@example.com shows: Primary intent 'build brand', Primary service tag 'brand strategy', Call requirement 'Call optional'. All new fields display correctly with proper test-ids and styling."
 
+  - task: "Homepage Hero Logo Treatment"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Hero logo treatment verified successfully. Logo renders at 560px x 560px on desktop (large and prominent), centered with justify-center class, has drop-shadow effect for integrated treatment (not boxed in card frame), wrapper has minimal border (0px solid) confirming no framed card UI. Logo feels integrated into the page as intended."
+
+  - task: "Homepage Proof Stats - Updated Values"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ All 4 proof stat cards display correct updated modest values for starting/growing business: (1) Average Reach Growth: 500 → 2.2K (+340%), (2) Monthly Engagement: 50 → 240 (+380%), (3) Revenue Impact: Baseline → +12% (Typical lift), (4) Content Published: 2/month → 8/month (4x more). All values match specification exactly."
+
+  - task: "Homepage CTA Routing - Preserve Functionality"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ All CTA routing functionality preserved and working correctly: (1) Hero CTA 'Build My Growth Plan' routes to /start ✓, (2) Service cards route to /start ✓, (3) Final CTA 'Book a Call' routes to /book-call ✓. No layout breakage detected on desktop, no horizontal overflow, all major sections present and visible."
+
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 4
+  test_sequence: 5
 
 test_plan:
   current_focus:
-    - "Homepage Redesign QA - COMPLETED with 100% success rate"
+    - "Homepage Latest Refinement - COMPLETED with 100% success rate"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -489,6 +525,8 @@ agent_communication:
       message: "Completed verification of upgraded SWAVE Leads backend pipeline behavior. All 9 requested pipeline rules tested and working perfectly (100% pass rate): ✅ GET /api/admin/leads/stats includes stage_counts for all 6 stages, ✅ PUT /api/admin/leads/{lead_id} with notes auto-moves new/contacted leads to qualified, ✅ PUT /api/admin/leads/{lead_id} rejects lost without lost_reason, ✅ PUT /api/admin/leads/{lead_id} accepts lost with valid reasons (no_budget, not_ready, ghosted), ✅ Lost reason is cleared when a lost lead moves to another status, ✅ Status history is recorded on transitions, ✅ Creating an invoice auto-moves a related open lead to proposal_sent when a matching email/client exists, ✅ Converted leads are not auto-moved by invoice automation, ✅ Test data cleanup successful. All professional pipeline automation rules are working correctly. Backend pipeline behavior is production-ready."
     - agent: "testing"
       message: "Completed final verification of upgraded SWAVE client shell UI. ALL 5 REQUIREMENTS PASSED: ✅ Sidebar stays inside viewport (x=0, y=0, width=256px, fixed positioning), ✅ All action buttons visible (Sign Out, Account Setup, Upgrade Plan, Profile Settings), ✅ No horizontal overflow detected in main content or body, ✅ Growth Tips and Best Times to Post sections successfully removed, ✅ All 6 core sections present and working (Growth Hub Title, Value Delivered, Achievements, Growth Streak, Services, Custom Proposals). Sidebar remains visible after scrolling. No critical console errors. The client shell UI is working correctly and production-ready!"
+    - agent: "testing"
+      message: "SWAVE Homepage Latest Refinement QA - COMPLETED WITH 100% SUCCESS RATE. Tested 3 key requirements on homepage (/) only: ✅ A. Hero logo treatment - Logo renders at 560px width (large and prominent on desktop), centered with justify-center class, has drop-shadow effect for integrated treatment, wrapper has 0px border (no framed card UI), logo feels integrated into page as intended. ✅ B. Proof stats - All 4 cards show correct updated modest values: Average Reach Growth (500→2.2K, +340%), Monthly Engagement (50→240, +380%), Revenue Impact (Baseline→+12%, Typical lift), Content Published (2/month→8/month, 4x more). ✅ C. Preserve functionality - All CTA routing working: Hero CTA→/start, Service cards→/start, Final CTA→/book-call. No layout breakage on desktop, no horizontal overflow, all sections visible. Homepage refinement is production-ready with no issues found."
 
   - task: "Client Dashboard - Login Flow and Crash Fix"
     implemented: true
