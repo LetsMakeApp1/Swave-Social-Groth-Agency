@@ -39,6 +39,7 @@ import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import AppLogo from '../components/AppLogo';
+import { SERVICE_LANE_ROUTING_MAP } from '../lib/assessmentFlow';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const HERO_BACKGROUND_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png';
@@ -283,8 +284,15 @@ export default function HomePage() {
     setMobileMenuOpen(false);
   };
 
-  const handleServiceCardClick = () => {
-    navigate('/start');
+  const handleServiceCardClick = (serviceId) => {
+    const routeConfig = SERVICE_LANE_ROUTING_MAP[serviceId];
+    navigate('/start', {
+      state: routeConfig ? {
+        preselectedLane: routeConfig.lane,
+        preselectedPrimaryGoal: routeConfig.primaryGoal,
+        sourceServiceId: serviceId
+      } : undefined
+    });
   };
 
   const currentReview = reviews[currentReviewIndex] || DEFAULT_TESTIMONIALS[0];
@@ -398,7 +406,7 @@ export default function HomePage() {
       </header>
 
       <main data-testid="homepage-main">
-        <section className="relative isolate overflow-hidden px-4 pb-20 pt-28 sm:px-6 md:pt-36 lg:px-8 lg:pb-28" data-testid="hero-section">
+        <section className="relative isolate overflow-hidden px-4 pb-18 pt-24 sm:px-6 md:pt-28 lg:px-8 lg:pb-24" data-testid="hero-section">
           <div className="absolute inset-0">
             <div
               className="absolute inset-0 bg-cover bg-center opacity-30"
@@ -414,21 +422,23 @@ export default function HomePage() {
               initial="hidden"
               animate="visible"
               variants={staggerContainer}
-              className="grid items-end gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(360px,0.98fr)]"
+              className="grid items-end gap-8 lg:grid-cols-[minmax(0,1.02fr)_minmax(360px,0.98fr)]"
             >
               <motion.div variants={fadeInUp} className="relative flex justify-center lg:col-span-2" data-testid="hero-brand-lockup-wrap">
-                <div className="absolute inset-x-6 top-1/2 h-28 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(123,97,255,0.35),rgba(255,122,24,0.16),transparent_72%)] blur-3xl" />
+                <div className="absolute inset-x-12 top-1/2 h-20 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(123,97,255,0.35),rgba(255,122,24,0.16),transparent_72%)] blur-3xl" />
                 <div className="absolute left-1/2 top-1/2 h-[1px] w-full max-w-[640px] -translate-x-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-                <img
-                  src={BRAND_LOCKUP_URL}
-                  alt="SWAVE Online Growth Agency"
-                  className="relative z-10 h-auto w-full max-w-[380px] object-contain opacity-95 drop-shadow-[0_18px_50px_rgba(123,97,255,0.3)] sm:max-w-[460px] lg:max-w-[560px]"
-                  data-testid="hero-brand-lockup"
-                />
+                <div className="relative z-10 w-full max-w-[380px] overflow-hidden sm:max-w-[460px] lg:max-w-[560px]" data-testid="hero-brand-lockup-frame">
+                  <img
+                    src={BRAND_LOCKUP_URL}
+                    alt="SWAVE Online Growth Agency"
+                    className="h-auto w-full scale-[1.18] object-contain opacity-95 drop-shadow-[0_18px_50px_rgba(123,97,255,0.3)] sm:scale-[1.2]"
+                    data-testid="hero-brand-lockup"
+                  />
+                </div>
               </motion.div>
 
               <div className="max-w-3xl lg:max-w-none">
-                <motion.div variants={fadeInUp} className="mb-6 flex justify-center lg:justify-start">
+                <motion.div variants={fadeInUp} className="mb-4 flex justify-center lg:justify-start">
                   <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="hero-badge">
                     <Sparkles className="h-3.5 w-3.5 text-swave-cta" />
                     Diagnostic-first growth system
@@ -439,14 +449,14 @@ export default function HomePage() {
                   Stop guessing. <span className="bg-gradient-to-r from-white via-fuchsia-200 to-orange-200 bg-clip-text text-transparent">Start growing.</span>
                 </motion.h1>
 
-                <motion.p variants={fadeInUp} className="mx-auto mt-7 max-w-2xl text-center text-base leading-7 text-swave-text-body sm:text-lg lg:mx-0 lg:text-left" data-testid="hero-subtext">
+                <motion.p variants={fadeInUp} className="mx-auto mt-5 max-w-2xl text-center text-base leading-7 text-swave-text-body sm:text-lg lg:mx-0 lg:text-left" data-testid="hero-subtext">
                   We handle your social media, content, and digital presence so you can focus on what you do best — running your business.
                   <br className="hidden sm:block" />
                   <br className="hidden sm:block" />
                   Answer a few questions and we’ll show you exactly what to improve — and how to do it.
                 </motion.p>
 
-                <motion.div variants={fadeInUp} className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center lg:justify-start" data-testid="hero-cta-group">
+                <motion.div variants={fadeInUp} className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center lg:justify-start" data-testid="hero-cta-group">
                   <Button
                     onClick={() => navigate('/start')}
                     className="btn-cta min-h-[56px] px-8 text-base"
@@ -465,7 +475,7 @@ export default function HomePage() {
                   </Button>
                 </motion.div>
 
-                <motion.div variants={fadeInUp} className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start" data-testid="hero-helper-row">
+                <motion.div variants={fadeInUp} className="mt-5 flex flex-wrap justify-center gap-3 lg:justify-start" data-testid="hero-helper-row">
                   <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-swave-text-body" data-testid="hero-helper-time">
                     <CheckCircle2 className="h-4 w-4 text-swave-success" />
                     Takes 2 minutes
@@ -744,7 +754,7 @@ export default function HomePage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.06 }}
-                  onClick={handleServiceCardClick}
+                  onClick={() => handleServiceCardClick(service.id)}
                   className="group relative overflow-hidden rounded-[30px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.86),rgba(10,8,18,0.94))] p-6 text-left transition-all duration-300 hover:-translate-y-1 hover:border-white/20"
                   data-testid={`service-card-${service.id}`}
                 >
@@ -752,11 +762,8 @@ export default function HomePage() {
                   <div className={`mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${service.color} text-white shadow-[0_10px_30px_rgba(0,0,0,0.2)]`} data-testid={`service-icon-${service.id}`}>
                     <service.icon className="h-6 w-6" />
                   </div>
-                  <div className="mb-4 inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-swave-text-muted" data-testid={`service-kicker-${service.id}`}>
-                    Starts with diagnosis
-                  </div>
                   <h3 className="font-outfit text-2xl font-medium text-white" data-testid={`service-title-${service.id}`}>{service.name}</h3>
-                  <p className="mt-4 text-sm leading-6 text-swave-text-body" data-testid={`service-description-${service.id}`}>{service.shortDesc}</p>
+                  <p className="mt-3 text-sm leading-6 text-swave-text-body" data-testid={`service-description-${service.id}`}>{service.shortDesc}</p>
                   <div className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-white" data-testid={`service-action-${service.id}`}>
                     Build the right plan first
                     <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

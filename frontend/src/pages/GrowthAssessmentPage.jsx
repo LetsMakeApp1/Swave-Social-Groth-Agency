@@ -429,6 +429,8 @@ export default function GrowthAssessmentPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const lane = location.state?.lane || null; // "social" | "build" | "operations" | null
+  const preselectedPrimaryGoal = location.state?.primaryGoal || '';
+  const shouldSkipWelcome = Boolean(lane && preselectedPrimaryGoal);
   const laneAdapt = getLaneAdaptation(lane);
   
   // Reorder phases based on lane
@@ -436,7 +438,7 @@ export default function GrowthAssessmentPage() {
     ? laneAdapt.phaseOrder.map(id => PHASES.find(p => p.id === id))
     : PHASES;
   
-  const [currentPhase, setCurrentPhase] = useState(0);
+  const [currentPhase, setCurrentPhase] = useState(shouldSkipWelcome ? 1 : 0);
   const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -451,7 +453,7 @@ export default function GrowthAssessmentPage() {
     location: '',
     
     // Goals & Challenges
-    primary_goal: '',
+    primary_goal: preselectedPrimaryGoal,
     secondary_goals: [],
     challenges: [],
     current_state: '',
@@ -534,7 +536,7 @@ export default function GrowthAssessmentPage() {
   };
 
   const handleBack = () => {
-    if (currentPhase === 0) {
+    if (currentPhase === 0 || (shouldSkipWelcome && currentPhase === 1)) {
       navigate('/start');
       return;
     }

@@ -939,12 +939,13 @@ agent_communication:
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 8
+  test_sequence: 9
 
 test_plan:
   current_focus:
-    - "SWAVE Project Delivery Workflow System - Backend stability QA completed with 100% success rate"
-  stuck_tasks: []
+    - "SWAVE Assessment Flow Updates - Service card routing broken, needs fix"
+  stuck_tasks:
+    - "Homepage Service Card Routing - bypasses /start page"
   test_all: false
   test_priority: "high_first"
 
@@ -960,4 +961,92 @@ agent_communication:
     - agent: "testing"
       message: "Completed comprehensive SWAVE Target-Date Extension backend API testing with PERFECT 100% SUCCESS RATE (11/11 tests passed). ALL REVIEW REQUIREMENTS VERIFIED: ✅ Stage object supports target_date field - confirmed in 9-stage workflow project structure, ✅ Admin endpoint POST /api/projects/{project_id}/stages/{stage_id}/target-date working perfectly - successfully saved target date '2026-04-04' and removed target dates, ✅ GET /api/projects/my endpoint works without regression - client can access workflow project with target dates, ✅ GET /api/projects/client/{client_id} endpoint works without regression - admin can access client projects with target dates, ✅ Workflow-enabled project returns saved target_date in stage objects - verified 3 stages with target dates, ✅ No serialization/compatibility break for legacy projects - tested with legacy (2) and workflow (3) projects, all JSON serializable, ✅ Target date endpoint correctly rejects legacy projects with HTTP 400, ✅ Authentication working for admin@swave.com and testclient@swave.com. CONCLUSION: The lightweight target-date extension backend is fully functional and production-ready. All specified requirements met with no regressions detected. Only applies to workflow_version=2 projects as intended."
     - agent: "testing"
+
+  - task: "Homepage Service Card Routing - Auto-lane Selection"
+    implemented: true
+    working: false
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "✗ CRITICAL BUG - Service cards bypass /start page entirely. When clicking any service card (Social Media Management, Website Development, App Development), the app navigates directly to /assessment instead of going through /start first. Expected flow: Homepage service card → /start (with auto-routing state) → /assessment. Actual flow: Homepage service card → /assessment (skips /start completely). This breaks the intended auto-lane selection behavior. The handleServiceCardClick function in HomePage.jsx (lines 287-296) correctly calls navigate('/start', {state: {...}}) but the navigation is not working as expected. All 3 tested service cards exhibit this issue."
+
+  - task: "Manual Lane Selection from /start Page"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/BusinessLanePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Manual lane selection working correctly. When navigating directly to /start page, users can select build or operations lane, click continue, and are correctly redirected to /assessment. The welcome phase (primary goal selection) is correctly skipped, and users land directly on the business phase. Both build and operations lanes tested successfully."
+
+  - task: "Assessment Welcome Phase Skip Logic"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Welcome phase skip logic working correctly. When lane and primaryGoal are passed via location.state, the assessment correctly skips the welcome phase (shouldSkipWelcome = true) and starts directly on the business phase. Verified for both build and operations lanes via manual lane selection."
+
+  - task: "Homepage UI - Hero Logo Treatment"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Hero section loads correctly with brand lockup/logo present. Logo is visible and prominent. Minor: Could not definitively verify 'tighter spacing' claim as no before/after comparison available, but logo appears well-integrated into hero section."
+
+  - task: "Homepage UI - Service Cards Kicker Text Removal"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ 'Starts with diagnosis' kicker text successfully removed from all service cards. Verified by searching page content - text is not present anywhere on the homepage. All 8 service cards render without this text."
+
+  - task: "Build Lane End-to-End Flow"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx, frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "⚠ Could not complete full end-to-end test. Successfully completed business phase, but encountered timeout when trying to access build lane-specific questions (assessment-build-no_site selector not found). This suggests either: (1) the lane-specific questions are not rendering correctly after business phase, or (2) the test selectors need adjustment. Manual verification needed to determine if this is a test issue or actual bug. The manual lane selection to business phase works correctly, so the issue is specifically in the lane_focus phase transition."
+
+  - task: "Operations Lane End-to-End Flow"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx, frontend/src/pages/AssessmentResultsPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "⚠ Could not complete full end-to-end test. Successfully completed business phase, but encountered timeout when trying to access operations lane-specific questions (assessment-ops-invoicing selector not found). Same issue as build lane - either lane-specific questions not rendering or test selector issue. Manual verification needed."
+
+    - agent: "testing"
+      message: "Completed SWAVE Assessment Flow QA testing. CRITICAL BUG FOUND: Service card routing is broken - all service cards bypass /start page and go directly to /assessment, breaking the auto-lane selection feature. ✅ WORKING: Manual lane selection from /start works correctly, welcome phase skip logic works, homepage UI updates (logo, kicker text removal) verified. ⚠ PARTIAL: Could not complete full end-to-end build/operations flows due to test selector timeouts after business phase - needs manual verification to determine if this is a real bug or test issue. The core routing bug (service cards bypassing /start) must be fixed before the auto-lane selection feature can work as intended."
+
       message: "Completed SWAVE Project Delivery Workflow Backend Stability QA with PERFECT 100% SUCCESS RATE (22/22 tests passed). ALL REVIEW REQUIREMENTS VERIFIED: ✅ Auth login works for admin (admin@swave.com/demoadmin) and client (testclient@swave.com/client123), ✅ GET /api/projects/my returns client projects without ObjectId serialization issues - found 'Workflow QA Project' with workflow_version=2, current_stage=Post-Launch Support, progress=89%, ✅ GET /api/projects/client/{client_id} works for admin and denies unauthorized users (403), ✅ Workflow-enabled projects return workflow_version=2, normalized stages (9 stages), current_stage/current_stage_name, progress_percentage, updates, feedback, ✅ Legacy projects (workflow_version=1) return safely without breaking normalization, ✅ Admin actions working: stage forward/back/complete, updates (client-visible/internal), target-date setting, ✅ Client actions working: feedback submission, request-revision, approve-stage, ✅ Admin feedback resolution working, ✅ Negative cases verified: target-date fails on legacy project, unauthorized access blocked, ✅ Data persistence confirmed. CONCLUSION: Backend is fully stable and production-ready. No regressions or edge-case failures found. All workflow state consistency verified."

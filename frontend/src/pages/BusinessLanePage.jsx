@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Share2, Globe, Cog, ArrowRight, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import AppLogo from '../components/AppLogo';
+import { LANE_PRIMARY_GOAL_MAP } from '../lib/assessmentFlow';
 
 
 const LANES = [
@@ -44,12 +45,46 @@ const LANES = [
 
 export default function BusinessLanePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [selected, setSelected] = useState(null);
+  const preselectedLane = location.state?.preselectedLane || null;
+  const preselectedPrimaryGoal = location.state?.preselectedPrimaryGoal || null;
+  const sourceServiceId = location.state?.sourceServiceId || null;
+
+  useEffect(() => {
+    if (!preselectedLane) return;
+    navigate('/assessment', {
+      replace: true,
+      state: {
+        lane: preselectedLane,
+        primaryGoal: preselectedPrimaryGoal || LANE_PRIMARY_GOAL_MAP[preselectedLane] || '',
+        sourceServiceId
+      }
+    });
+  }, [navigate, preselectedLane, preselectedPrimaryGoal, sourceServiceId]);
 
   const handleContinue = () => {
     if (!selected) return;
-    navigate('/assessment', { state: { lane: selected } });
+    navigate('/assessment', {
+      state: {
+        lane: selected,
+        primaryGoal: LANE_PRIMARY_GOAL_MAP[selected] || ''
+      }
+    });
   };
+
+  if (preselectedLane) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep flex items-center justify-center px-4">
+        <div className="text-center" data-testid="lane-auto-routing-state">
+          <div className="w-14 h-14 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-swave-secondary to-swave-primary flex items-center justify-center animate-pulse">
+            <Sparkles className="w-7 h-7 text-white" />
+          </div>
+          <p className="font-outfit text-2xl font-semibold text-white">Taking you to the right assessment lane…</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep flex flex-col">
