@@ -10,6 +10,8 @@ import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import AppLogo from '../components/AppLogo';
 
+const FUNNEL_BACKGROUND_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png';
+
 export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -85,183 +87,188 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-swave-bg flex items-center justify-center px-6 py-12">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
-      >
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-3 mb-6">
-            <AppLogo className="h-12 w-12 object-contain" />
-            <span className="font-outfit font-bold text-2xl text-white">SWAVE</span>
-          </Link>
-          <h1 className="font-outfit text-3xl font-bold mb-2" data-testid="register-title">
-            Join SWAVE
-          </h1>
-          <p className="text-swave-text-muted">
-            Start your growth journey today
-          </p>
-        </div>
+    <div className="min-h-screen overflow-hidden bg-[#06040d] text-white" data-testid="register-page-root">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: `url(${FUNNEL_BACKGROUND_URL})`, backgroundSize: 'cover', backgroundPosition: 'center top' }} />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(123,97,255,0.22),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(255,122,24,0.14),transparent_24%),linear-gradient(180deg,rgba(6,4,13,0.16),rgba(6,4,13,0.96))]" />
+      </div>
 
-        {/* Recommended Path - Assessment */}
-        <Card className="bg-gradient-to-br from-swave-primary/20 to-swave-secondary/20 border-swave-primary/50 mb-6">
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-swave-primary to-swave-secondary flex items-center justify-center">
-                <CheckCircle2 className="w-8 h-8 text-white" />
+      <main className="relative min-h-screen px-6 py-8 sm:px-8 lg:px-10">
+        <div className="mx-auto flex max-w-6xl flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,0.96fr)_minmax(420px,0.9fr)] lg:items-start">
+          <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-xl pt-4 lg:pt-0" data-testid="register-brand-panel">
+            <Link to="/" className="inline-flex items-center gap-3 mb-8" data-testid="register-home-link">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
+                <AppLogo className="h-7 w-7 object-contain" />
               </div>
-              <h2 className="font-outfit text-xl font-bold mb-2">Recommended: Get Your Growth Plan</h2>
-              <p className="text-swave-text-muted text-sm mb-4">
-                Take our 2-minute assessment to get a personalized growth strategy tailored to your business.
+              <div>
+                <p className="font-outfit text-xl font-semibold tracking-[0.2em] text-white">SWAVE</p>
+                <p className="text-[11px] uppercase tracking-[0.26em] text-swave-text-muted">Growth Operating System</p>
+              </div>
+            </Link>
+
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.24em] text-swave-text-body" data-testid="register-kicker">
+              New account
+            </div>
+            <h1 className="mt-6 font-outfit text-4xl font-semibold tracking-[-0.04em] text-white sm:text-5xl lg:text-6xl" data-testid="register-title">
+              Get your business into the <span className="bg-gradient-to-r from-white via-fuchsia-200 to-orange-200 bg-clip-text text-transparent">right growth flow.</span>
+            </h1>
+            <p className="mt-5 max-w-lg text-base leading-7 text-swave-text-body sm:text-lg" data-testid="register-subtitle">
+              The best path is still to start with the assessment, get your plan, then create your account with full context.
+            </p>
+
+            <div className="mt-8 rounded-[28px] border border-swave-primary/30 bg-swave-primary/10 p-6 shadow-[0_20px_50px_rgba(123,97,255,0.18)]" data-testid="register-assessment-card">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-swave-primary to-swave-secondary flex items-center justify-center mb-4">
+                <CheckCircle2 className="w-7 h-7 text-white" />
+              </div>
+              <h2 className="font-outfit text-2xl font-semibold text-white">Recommended: start with your growth plan</h2>
+              <p className="mt-3 text-sm leading-6 text-swave-text-body">
+                Spend two minutes getting clarity on what to fix first, then create your account with the right next step already mapped.
               </p>
               <Button
                 onClick={handleStartAssessment}
-                className="w-full bg-gradient-to-r from-swave-primary to-swave-secondary hover:opacity-90 rounded-full py-6 shadow-glow"
+                className="btn-cta mt-5 w-full sm:w-auto"
                 data-testid="assessment-cta-btn"
               >
                 Start Free Assessment
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </motion.section>
 
-        {/* Divider */}
-        <div className="relative my-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-swave-border"></div>
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-4 bg-swave-bg text-swave-text-muted">or create account directly</span>
-          </div>
-        </div>
-
-        {/* Direct Signup Form (collapsed by default) */}
-        <Card className="bg-swave-surface border-swave-border">
-          <CardContent className="pt-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="business_name">Business Name *</Label>
-                <Input
-                  id="business_name"
-                  value={formData.business_name}
-                  onChange={(e) => setFormData(prev => ({ ...prev, business_name: e.target.value }))}
-                  className="input-swave mt-1"
-                  placeholder="Your Business"
-                  data-testid="register-business-input"
-                />
-              </div>
-              <div>
-                <Label htmlFor="email">Email *</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                  className="input-swave mt-1"
-                  placeholder="you@example.com"
-                  data-testid="register-email-input"
-                />
-              </div>
-              <div>
-                <Label htmlFor="phone">Phone</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  className="input-swave mt-1"
-                  placeholder="+1 (555) 000-0000"
-                  data-testid="register-phone-input"
-                />
-              </div>
-              <div>
-                <Label htmlFor="password">Password *</Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={formData.password}
-                    onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                    className="input-swave mt-1 pr-10"
-                    placeholder="••••••••"
-                    data-testid="register-password-input"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-swave-text-muted hover:text-white"
-                  >
-                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="w-full" data-testid="register-form-panel">
+            <Card className="border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.9),rgba(8,7,14,0.96))] shadow-[0_30px_80px_rgba(0,0,0,0.36)] backdrop-blur-2xl">
+              <CardContent className="pt-6">
+                <div className="mb-6 text-center">
+                  <p className="text-[11px] uppercase tracking-[0.24em] text-swave-text-muted">Direct account setup</p>
+                  <h2 className="mt-3 font-outfit text-2xl font-semibold text-white">Create your account</h2>
+                  <p className="mt-2 text-sm leading-6 text-swave-text-body">Use this if you already know you want to move forward.</p>
                 </div>
-                <div className="mt-2 space-y-1">
-                  {passwordRequirements.map((req, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm">
-                      <CheckCircle2 className={`w-4 h-4 ${req.met ? 'text-swave-success' : 'text-swave-text-muted'}`} />
-                      <span className={req.met ? 'text-swave-success' : 'text-swave-text-muted'}>
-                        {req.text}
-                      </span>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div>
+                    <Label htmlFor="business_name">Business name *</Label>
+                    <Input
+                      id="business_name"
+                      value={formData.business_name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, business_name: e.target.value }))}
+                      className="input-swave mt-1"
+                      placeholder="Your business name"
+                      data-testid="register-business-input"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="email">Email *</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                      className="input-swave mt-1"
+                      placeholder="you@example.com"
+                      data-testid="register-email-input"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                      className="input-swave mt-1"
+                      placeholder="+1 (555) 000-0000"
+                      data-testid="register-phone-input"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="password">Password *</Label>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        value={formData.password}
+                        onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                        className="input-swave mt-1 pr-10"
+                        placeholder="••••••••"
+                        data-testid="register-password-input"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-swave-text-muted hover:text-white"
+                        data-testid="register-password-visibility-btn"
+                      >
+                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      </button>
                     </div>
-                  ))}
+                    <div className="mt-3 space-y-2 rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
+                      {passwordRequirements.map((req, i) => (
+                        <div key={i} className="flex items-center gap-2 text-sm">
+                          <CheckCircle2 className={`w-4 h-4 ${req.met ? 'text-swave-success' : 'text-swave-text-muted'}`} />
+                          <span className={req.met ? 'text-swave-success' : 'text-swave-text-muted'}>
+                            {req.text}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="confirmPassword">Confirm password *</Label>
+                    <Input
+                      id="confirmPassword"
+                      type={showPassword ? 'text' : 'password'}
+                      value={formData.confirmPassword}
+                      onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                      className="input-swave mt-1"
+                      placeholder="••••••••"
+                      data-testid="register-confirm-password-input"
+                    />
+                  </div>
+
+                  <p className="text-xs text-swave-text-muted text-center">
+                    After signup, we&apos;ll guide you into the right next step for your business.
+                  </p>
+
+                  <Button
+                    type="submit"
+                    disabled={isLoading}
+                    className="btn-secondary w-full py-6 text-base mt-4"
+                    data-testid="register-submit-btn"
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                        Creating Account...
+                      </>
+                    ) : (
+                      'Create Account'
+                    )}
+                  </Button>
+                </form>
+
+                <div className="mt-6 text-center">
+                  <p className="text-swave-text-muted">
+                    Already have an account?{' '}
+                    <Link 
+                      to="/login" 
+                      className="text-swave-primary hover:underline"
+                      data-testid="login-link"
+                    >
+                      Sign in
+                    </Link>
+                  </p>
                 </div>
-              </div>
-              <div>
-                <Label htmlFor="confirmPassword">Confirm Password *</Label>
-                <Input
-                  id="confirmPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                  className="input-swave mt-1"
-                  placeholder="••••••••"
-                  data-testid="register-confirm-password-input"
-                />
-              </div>
 
-              <p className="text-xs text-swave-text-muted text-center">
-                Note: You'll be directed to complete your business profile after signup
-              </p>
-
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-swave-surface hover:bg-swave-bg border border-swave-border rounded-full py-6 mt-4"
-                data-testid="register-submit-btn"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Creating Account...
-                  </>
-                ) : (
-                  'Create Account'
-                )}
-              </Button>
-            </form>
-
-            <div className="mt-6 text-center">
-              <p className="text-swave-text-muted">
-                Already have an account?{' '}
-                <Link 
-                  to="/login" 
-                  className="text-swave-primary hover:underline"
-                  data-testid="login-link"
-                >
-                  Sign in
-                </Link>
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <p className="mt-8 text-center text-sm text-swave-text-muted">
-          <Link to="/" className="hover:text-white transition-colors">
-            ← Back to Home
-          </Link>
-        </p>
-      </motion.div>
+                <p className="mt-8 text-center text-sm text-swave-text-muted">
+                  <Link to="/" className="hover:text-white transition-colors" data-testid="register-back-home-link">
+                    ← Back to Home
+                  </Link>
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+      </main>
     </div>
   );
 }

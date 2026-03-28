@@ -30,13 +30,13 @@ const PHASES = [
 
 // Business type options - Simplified categories per v1 spec
 const BUSINESS_TYPES = [
-  { value: 'service', label: 'Service Business', icon: '✂️', desc: 'Salons, fitness, healthcare, consulting' },
+  { value: 'service', label: 'Service Business', icon: '✂️', desc: 'Appointments, experts, in-person services' },
   { value: 'ecommerce', label: 'E-commerce', icon: '🛒', desc: 'Online store, retail, products' },
-  { value: 'local', label: 'Local Business', icon: '📍', desc: 'Restaurant, retail, trades' },
-  { value: 'creator', label: 'Creator/Influencer', icon: '🎬', desc: 'Content creator, personal brand' },
-  { value: 'startup', label: 'Startup', icon: '🚀', desc: 'Tech, SaaS, innovation' },
-  { value: 'agency', label: 'Agency', icon: '🏢', desc: 'Marketing, design, consulting firm' },
-  { value: 'other', label: 'Other', icon: '✨', desc: 'Something unique' }
+  { value: 'local', label: 'Local Business', icon: '📍', desc: 'Restaurants, shops, trades, local brands' },
+  { value: 'creator', label: 'Creator / Influencer', icon: '🎬', desc: 'Personal brand, media, creator-led offers' },
+  { value: 'startup', label: 'Startup', icon: '🚀', desc: 'Tech, SaaS, new ventures' },
+  { value: 'agency', label: 'Agency', icon: '🏢', desc: 'Marketing, design, or consulting team' },
+  { value: 'other', label: 'Other', icon: '✨', desc: 'A different business model' }
 ];
 
 // Business type specific copy adaptations
@@ -162,22 +162,22 @@ const PRIMARY_GOALS = [
 // Current state options — lane-aware diagnostic
 const CURRENT_STATE_OPTIONS = {
   social: [
-    { value: 'posting_low_engagement', label: 'I post consistently but see low engagement' },
-    { value: 'posting_no_plan', label: 'I post occasionally with no real plan' },
-    { value: 'rarely_post', label: 'I rarely post on social media' },
-    { value: 'no_presence', label: "I don't have any social presence yet" },
+    { value: 'posting_low_engagement', label: 'I post regularly, but engagement stays low' },
+    { value: 'posting_no_plan', label: 'I post now and then without a clear plan' },
+    { value: 'rarely_post', label: 'I barely post right now' },
+    { value: 'no_presence', label: "I'm starting from zero on social" },
   ],
   build: [
-    { value: 'site_no_convert', label: "I have a website but it doesn't convert visitors" },
-    { value: 'site_outdated', label: 'I have something basic but outdated' },
-    { value: 'no_site', label: "I don't have a proper website or app yet" },
+    { value: 'site_no_convert', label: "I have a website, but it isn't converting" },
+    { value: 'site_outdated', label: 'I have something basic, but it feels outdated' },
+    { value: 'no_site', label: "I need a proper website or app from scratch" },
     { value: 'need_rebuild', label: 'I need a full digital rebuild' },
   ],
   operations: [
-    { value: 'disorganized_manual', label: 'Things are disorganized and mostly manual' },
-    { value: 'systems_disconnected', label: "I have some systems but they don't connect" },
+    { value: 'disorganized_manual', label: 'Most things still run manually' },
+    { value: 'systems_disconnected', label: "I have tools, but they don't work together" },
     { value: 'no_systems', label: "I don't have structured systems yet" },
-    { value: 'scaling_bottleneck', label: 'My current setup can\'t handle more growth' },
+    { value: 'scaling_bottleneck', label: 'My current setup is limiting growth' },
   ],
   default: [
     { value: 'early_stage', label: "I'm just getting started — need direction" },
@@ -338,48 +338,48 @@ const TIMELINE = [
 
 // SOCIAL LANE
 const SOCIAL_STRUGGLES = [
-  { value: 'no_strategy', label: 'Creating content' },
+  { value: 'no_strategy', label: 'Planning content' },
   { value: 'no_time', label: 'Staying consistent' },
   { value: 'low_engagement', label: 'Getting engagement' },
-  { value: 'no_growth', label: 'Growing followers' },
-  { value: 'wrong_audience', label: 'Turning followers into customers' }
+  { value: 'no_growth', label: 'Growing the right audience' },
+  { value: 'wrong_audience', label: 'Turning attention into customers' }
 ];
 
 const CONTENT_STRATEGY_STATUS = [
-  { value: 'structured', label: 'Yes — working well' },
-  { value: 'basic', label: 'Yes — but it is not working' },
+  { value: 'structured', label: 'Yes — and it\'s working' },
+  { value: 'basic', label: 'Yes — but it\'s underperforming' },
   { value: 'some_planning', label: 'Some planning, but inconsistent' },
-  { value: 'none', label: 'No' }
+  { value: 'none', label: 'No real strategy yet' }
 ];
 
 const CONTENT_TYPES = [
   { value: 'photos', label: 'Photos' },
-  { value: 'reels', label: 'Reels' },
-  { value: 'stories', label: 'Promotional' },
-  { value: 'carousels', label: 'Educational' },
-  { value: 'not_sure', label: 'None' }
+  { value: 'reels', label: 'Reels / short video' },
+  { value: 'stories', label: 'Promotional posts' },
+  { value: 'carousels', label: 'Educational posts' },
+  { value: 'not_sure', label: 'Not sure yet' }
 ];
 
 // BUILD LANE
 const BUILD_SITUATIONS = [
   { value: 'no_site', label: "I don't have a website yet" },
-  { value: 'improve', label: "I have a site but it needs improvement" },
-  { value: 'rebuild', label: "I need a full rebuild from scratch" },
-  { value: 'app', label: "I want to build an app (mobile or web)" }
+  { value: 'improve', label: 'I have a site, but it needs work' },
+  { value: 'rebuild', label: 'I need a full rebuild' },
+  { value: 'app', label: 'I want to build an app' }
 ];
 
 const BUILD_GOALS = [
   { value: 'sell_online', label: 'Sell online' },
-  { value: 'generate_leads', label: 'Generate leads / bookings' },
-  { value: 'get_found', label: 'Showcase my business professionally' },
-  { value: 'build_platform', label: 'Build a platform or custom experience' }
+  { value: 'generate_leads', label: 'Get more leads / bookings' },
+  { value: 'get_found', label: 'Present the business professionally' },
+  { value: 'build_platform', label: 'Create a platform or custom experience' }
 ];
 
 const BRANDING_READINESS = [
-  { value: 'nothing', label: "I have nothing — no logo or branding" },
-  { value: 'basic_logo', label: "I have a logo but no full brand identity" },
-  { value: 'partial', label: "I have branding but it needs a refresh" },
-  { value: 'strong', label: "I have strong, consistent branding" }
+  { value: 'nothing', label: 'I\'m starting without branding' },
+  { value: 'basic_logo', label: 'I have a logo, but not a full brand system' },
+  { value: 'partial', label: 'I have branding, but it needs a refresh' },
+  { value: 'strong', label: 'My branding is strong and consistent' }
 ];
 
 const BUILD_FEATURES = [
@@ -387,58 +387,58 @@ const BUILD_FEATURES = [
   { value: 'ecommerce', label: 'Online Store / E-commerce' },
   { value: 'portfolio', label: 'Portfolio / Gallery' },
   { value: 'blog', label: 'Blog / Content Hub' },
-  { value: 'crm', label: 'CRM / Lead Capture' },
+  { value: 'crm', label: 'Lead Capture / CRM' },
   { value: 'payments', label: 'Online Payments' },
   { value: 'membership', label: 'Membership / Login Area' }
 ];
 
 // OPERATIONS LANE
 const OPS_MANUAL_TASKS = [
-  { value: 'invoicing', label: 'Invoicing & payments' },
-  { value: 'scheduling', label: 'Scheduling & appointments' },
-  { value: 'follow_ups', label: 'Client follow-ups & reminders' },
+  { value: 'invoicing', label: 'Invoices & payment follow-up' },
+  { value: 'scheduling', label: 'Scheduling & bookings' },
+  { value: 'follow_ups', label: 'Client reminders & follow-up' },
   { value: 'social_posting', label: 'Social media posting' },
-  { value: 'reporting', label: 'Reports & analytics' },
-  { value: 'inventory', label: 'Inventory & orders' }
+  { value: 'reporting', label: 'Reporting & dashboards' },
+  { value: 'inventory', label: 'Inventory / order tracking' }
 ];
 
 const OPS_TOOLS = [
-  { value: 'spreadsheets', label: 'Spreadsheets (Excel, Google Sheets)' },
+  { value: 'spreadsheets', label: 'Sheets / spreadsheets' },
   { value: 'whatsapp', label: 'WhatsApp / Phone' },
-  { value: 'paper', label: 'Paper & notebooks' },
-  { value: 'basic_software', label: 'Basic software (POS, accounting)' },
+  { value: 'paper', label: 'Paper / notebooks' },
+  { value: 'basic_software', label: 'Basic business software' },
   { value: 'crm', label: 'CRM or project tool' },
-  { value: 'nothing', label: 'No structured tools' }
+  { value: 'nothing', label: 'No real system yet' }
 ];
 
 const OPS_TIME_DRAINS = [
-  { value: 'manual_data', label: "Entering data manually into multiple places" },
-  { value: 'chasing_payments', label: "Chasing payments and invoices" },
-  { value: 'client_comms', label: "Back-and-forth client communication" },
-  { value: 'scheduling_chaos', label: "Scheduling and rescheduling appointments" },
-  { value: 'reporting', label: "Generating reports and tracking numbers" }
+  { value: 'manual_data', label: 'Entering the same data in multiple places' },
+  { value: 'chasing_payments', label: 'Chasing invoices and payments' },
+  { value: 'client_comms', label: 'Too much back-and-forth with clients' },
+  { value: 'scheduling_chaos', label: 'Scheduling and rescheduling' },
+  { value: 'reporting', label: 'Pulling reports and tracking numbers' }
 ];
 
 const OPS_AUTOMATION_STATUS = [
-  { value: 'none', label: 'No automation set up yet' },
-  { value: 'minimal', label: 'A few small pieces are automated' },
+  { value: 'none', label: 'None yet' },
+  { value: 'minimal', label: 'A few basics are automated' },
   { value: 'some', label: 'Some automation exists, but it is disconnected' },
-  { value: 'good', label: 'Yes — most of the basics are automated' }
+  { value: 'good', label: 'Yes — the basics are covered' }
 ];
 
 const OPS_DESIRED_OUTCOMES = [
-  { value: 'save_time', label: "Save time on repetitive tasks" },
-  { value: 'reduce_errors', label: "Reduce errors and missed follow-ups" },
-  { value: 'scale_capacity', label: "Handle more clients without more staff" },
-  { value: 'better_visibility', label: "See business performance in real time" },
-  { value: 'professional', label: "Make the business feel more professional" }
+  { value: 'save_time', label: 'Save time every week' },
+  { value: 'reduce_errors', label: 'Reduce errors and missed follow-up' },
+  { value: 'scale_capacity', label: 'Handle more clients without hiring first' },
+  { value: 'better_visibility', label: 'See performance more clearly' },
+  { value: 'professional', label: 'Make operations feel more professional' }
 ];
 
 // ADDITIONAL INTERESTS — insight expansion
 const ADDITIONAL_INTERESTS = [
-  { value: 'social_media_growth', label: 'Social media growth' },
+  { value: 'social_media_growth', label: 'Social growth' },
   { value: 'website_online_presence', label: 'Website / online presence' },
-  { value: 'automations_systems', label: 'Automations & systems' },
+  { value: 'automations_systems', label: 'Automation & systems' },
   { value: 'branding_content', label: 'Branding & content creation' },
   { value: 'lead_gen_ads', label: 'Lead generation / ads' },
   { value: 'not_sure', label: 'Not sure yet' }
@@ -778,11 +778,11 @@ export default function GrowthAssessmentPage() {
             
             {/* Business Name */}
             <div>
-              <Label className="text-sm font-medium mb-2 block">Business Name *</Label>
+              <Label className="text-sm font-medium mb-2 block">What should we call your business? *</Label>
               <Input
                 value={data.business_name}
                 onChange={(e) => updateData('business_name', e.target.value)}
-                placeholder="Enter your business name"
+                placeholder="Your business name"
                 className="input-swave text-lg"
                 data-testid="assessment-business-name"
               />
@@ -791,7 +791,7 @@ export default function GrowthAssessmentPage() {
             {/* Business Type */}
             <div>
               <Label className="text-sm font-medium mb-3 block">
-                What type of business are you? * <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+                Which best describes your business? * <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
               </Label>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {BUSINESS_TYPES.map((type) => {
@@ -824,7 +824,7 @@ export default function GrowthAssessmentPage() {
             
             {/* Business Stage */}
             <div>
-              <Label className="text-sm font-medium mb-3 block">What stage is your business? *</Label>
+              <Label className="text-sm font-medium mb-3 block">What stage are you in right now? *</Label>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {BUSINESS_STAGES.map((stage) => {
                   const isSelected = data.business_stage === stage.value;
@@ -855,7 +855,7 @@ export default function GrowthAssessmentPage() {
             
             {/* Current State — diagnostic */}
             <div>
-              <Label className="text-sm font-medium mb-3 block">Which best describes your current situation? *</Label>
+              <Label className="text-sm font-medium mb-3 block">Which of these feels most true right now? *</Label>
               <div className="space-y-2">
                 {currentStateOpts.map((opt) => {
                   const isSelected = data.current_state === opt.value;
@@ -887,7 +887,7 @@ export default function GrowthAssessmentPage() {
             
             {/* Location */}
             <div>
-              <Label className="text-sm font-medium mb-2 block">Location (City/Parish)</Label>
+              <Label className="text-sm font-medium mb-2 block">Location (city / parish)</Label>
               <Input
                 value={data.location}
                 onChange={(e) => updateData('location', e.target.value)}
@@ -922,7 +922,7 @@ export default function GrowthAssessmentPage() {
                 {/* Q1: Platforms */}
                 <div>
                   <Label className="text-sm font-medium mb-2 block">
-                    What platforms are you currently active on? * <span className="text-swave-text-muted font-normal">(Select all)</span>
+                    Which platforms are active right now? * <span className="text-swave-text-muted font-normal">(Select all)</span>
                   </Label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {SOCIAL_PLATFORMS.map((p) => {
@@ -945,7 +945,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q2: Posting frequency */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">How often are you posting right now? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">How often are you posting today? *</Label>
                   <div className="space-y-2">
                     {POSTING_FREQUENCY.map((f) => {
                       const isSel = data.posting_frequency === f.value;
@@ -967,7 +967,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q3: Biggest struggle */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">What&apos;s your biggest struggle with social media? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">What feels hardest right now? *</Label>
                   <div className="space-y-2">
                     {SOCIAL_STRUGGLES.map((s) => {
                       const isSel = data.social_struggle === s.value;
@@ -990,7 +990,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q4: Content strategy status */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">Do you currently have a content strategy?</Label>
+                  <Label className="text-sm font-medium mb-3 block">Do you have a content plan right now?</Label>
                   <div className="space-y-2">
                     {CONTENT_STRATEGY_STATUS.map((c) => {
                       const isSel = data.content_strategy_status === c.value;
@@ -1013,7 +1013,7 @@ export default function GrowthAssessmentPage() {
                 {/* Q5: Content types */}
                 <div>
                   <Label className="text-sm font-medium mb-2 block">
-                    What type of content do you mostly create? <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+                    What content do you mostly publish? <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
                   </Label>
                   <div className="grid grid-cols-2 gap-3">
                     {CONTENT_TYPES.map((t) => {
@@ -1041,7 +1041,7 @@ export default function GrowthAssessmentPage() {
               <>
                 {/* Q1: Current situation */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">What best describes your current situation? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">Which starting point sounds most like you? *</Label>
                   <div className="space-y-2">
                     {BUILD_SITUATIONS.map((s) => {
                       const isSel = data.build_situation === s.value;
@@ -1064,7 +1064,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q2: Main goal */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">What is the main goal of your website/app? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">What should this website or app help you do first? *</Label>
                   <div className="space-y-2">
                     {BUILD_GOALS.map((g) => {
                       const isSel = data.build_goal === g.value;
@@ -1086,7 +1086,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q3: Branding readiness */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">Do you already have branding/assets ready? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">How ready are your brand assets? *</Label>
                   <div className="space-y-2">
                     {BRANDING_READINESS.map((b) => {
                       const isSel = data.branding_readiness === b.value;
@@ -1109,7 +1109,7 @@ export default function GrowthAssessmentPage() {
                 {/* Q4: Features needed */}
                 <div>
                   <Label className="text-sm font-medium mb-2 block">
-                    What features do you need? <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+                    What should it include? <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
                   </Label>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {BUILD_FEATURES.map((f) => {
@@ -1132,7 +1132,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q5: Timeline */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">How soon do you want this completed?</Label>
+                  <Label className="text-sm font-medium mb-3 block">How soon do you want this live?</Label>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {TIMELINE.map((time) => {
                       const isSelected = data.timeline === time.value;
@@ -1170,7 +1170,7 @@ export default function GrowthAssessmentPage() {
                 {/* Q1: Manual tasks */}
                 <div>
                   <Label className="text-sm font-medium mb-2 block">
-                    What are you currently managing manually? * <span className="text-swave-text-muted font-normal">(Select all)</span>
+                    What are you still handling manually? * <span className="text-swave-text-muted font-normal">(Select all)</span>
                   </Label>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {OPS_MANUAL_TASKS.map((t) => {
@@ -1195,7 +1195,7 @@ export default function GrowthAssessmentPage() {
                 {/* Q2: Tools used */}
                 <div>
                   <Label className="text-sm font-medium mb-2 block">
-                    What tools are you currently using? <span className="text-swave-text-muted font-normal">(Select all)</span>
+                    What tools are you using today? <span className="text-swave-text-muted font-normal">(Select all)</span>
                   </Label>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {OPS_TOOLS.map((t) => {
@@ -1218,7 +1218,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q3: Biggest time drain */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">Where are you losing the most time? *</Label>
+                  <Label className="text-sm font-medium mb-3 block">Where do you lose the most time? *</Label>
                   <div className="space-y-2">
                     {OPS_TIME_DRAINS.map((d) => {
                       const isSel = data.ops_time_drain === d.value;
@@ -1240,7 +1240,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q4: Automation status */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">Do you currently have any automation set up?</Label>
+                  <Label className="text-sm font-medium mb-3 block">How much automation do you have today?</Label>
                   <div className="space-y-2">
                     {OPS_AUTOMATION_STATUS.map((a) => {
                       const isSel = data.ops_automation_status === a.value;
@@ -1262,7 +1262,7 @@ export default function GrowthAssessmentPage() {
 
                 {/* Q5: Desired outcome */}
                 <div>
-                  <Label className="text-sm font-medium mb-3 block">What would success look like for you?</Label>
+                  <Label className="text-sm font-medium mb-3 block">What outcome matters most?</Label>
                   <div className="space-y-2">
                     {OPS_DESIRED_OUTCOMES.map((o) => {
                       const isSel = data.ops_desired_outcome === o.value;
@@ -1308,7 +1308,7 @@ export default function GrowthAssessmentPage() {
             {/* Budget Range */}
             <div>
               <Label className="text-sm font-medium mb-3 block">
-                What's your monthly budget for growth services? *
+                What budget range feels realistic right now? *
               </Label>
               <div className="space-y-2">
                 {BUDGET_RANGES.map((budget) => {
@@ -1342,7 +1342,7 @@ export default function GrowthAssessmentPage() {
             {/* Investment Mindset */}
             <div>
               <Label className="text-sm font-medium mb-3 block">
-                What's your investment mindset? *
+                How do you think about this investment? *
               </Label>
               <div className="space-y-2">
                 {INVESTMENT_MINDSET.map((mindset) => {
@@ -1376,7 +1376,7 @@ export default function GrowthAssessmentPage() {
             {(lane !== 'build' || !data.timeline) && (
               <div>
                 <Label className="text-sm font-medium mb-3 block">
-                  When do you want to get started? *
+                  When would you like to start? *
                 </Label>
                 <div className="grid sm:grid-cols-2 gap-3">
                   {TIMELINE.map((time) => {
@@ -1411,7 +1411,7 @@ export default function GrowthAssessmentPage() {
             {/* Decision Maker */}
             <div>
               <Label className="text-sm font-medium mb-3 block">
-                Are you the decision maker for this investment?
+                Who decides on this investment?
               </Label>
               <div className="grid sm:grid-cols-3 gap-3">
                 {[
@@ -1441,7 +1441,7 @@ export default function GrowthAssessmentPage() {
             {/* Insight Expansion — Additional Interests */}
             <div className="pt-4 border-t border-swave-border">
               <Label className="text-sm font-medium mb-2 block">
-                Beyond this, what else would you like help improving? <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
+                What else would you like help improving? <span className="text-swave-text-muted font-normal">(Select all that apply)</span>
               </Label>
               <p className="text-xs text-swave-text-muted mb-3">This helps us give you a more complete plan — no pressure.</p>
               <div className="grid sm:grid-cols-2 gap-3">
@@ -1492,18 +1492,18 @@ export default function GrowthAssessmentPage() {
             
             <div className="space-y-4">
               <div>
-                <Label className="text-sm font-medium mb-2 block">Your Name *</Label>
+                <Label className="text-sm font-medium mb-2 block">What’s your name? *</Label>
                 <Input
                   value={data.contact_name}
                   onChange={(e) => updateData('contact_name', e.target.value)}
-                  placeholder="Enter your full name"
+                  placeholder="Your full name"
                   className="input-swave"
                   data-testid="assessment-contact-name"
                 />
               </div>
               
               <div>
-                <Label className="text-sm font-medium mb-2 block">Email Address *</Label>
+                <Label className="text-sm font-medium mb-2 block">Where should we send your plan? *</Label>
                 <Input
                   type="email"
                   value={data.email}
@@ -1515,7 +1515,7 @@ export default function GrowthAssessmentPage() {
               </div>
               
               <div>
-                <Label className="text-sm font-medium mb-2 block">Phone Number</Label>
+                <Label className="text-sm font-medium mb-2 block">Best phone number</Label>
                 <Input
                   type="tel"
                   value={data.phone}
@@ -1526,7 +1526,7 @@ export default function GrowthAssessmentPage() {
               </div>
               
               <div>
-                <Label className="text-sm font-medium mb-3 block">Preferred contact method</Label>
+                <Label className="text-sm font-medium mb-3 block">How should we follow up?</Label>
                 <div className="flex gap-3">
                   {[
                     { value: 'email', label: 'Email', icon: Mail },
@@ -1557,11 +1557,11 @@ export default function GrowthAssessmentPage() {
               </div>
               
               <div>
-                <Label className="text-sm font-medium mb-2 block">Anything else we should know?</Label>
+                <Label className="text-sm font-medium mb-2 block">Anything helpful we should know?</Label>
                 <Textarea
                   value={data.notes}
                   onChange={(e) => updateData('notes', e.target.value)}
-                  placeholder="Share any additional context about your business or goals..."
+                  placeholder="Any extra context, goals, or timing to keep in mind..."
                   className="input-swave min-h-[100px]"
                 />
               </div>

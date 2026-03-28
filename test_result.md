@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Homepage redesign QA - Latest refinement pass: Verify hero logo treatment (larger, centered, integrated), proof stats updated values (modest numbers for starting business), and preserve CTA routing functionality."
+user_problem_statement: "SWAVE Public Funnel Polish QA - Focused frontend pass: Verify /login, /register, /book-call pages have premium layout alignment and preserved functionality. Final micro-copy pass on /assessment to ensure concise, founder-friendly labels."
 
 backend:
   - task: "Admin Authentication for Leads API"
@@ -518,6 +518,8 @@ agent_communication:
     - agent: "testing"
       message: "Completed comprehensive testing of SWAVE admin Leads tab. All features working correctly: login, navigation, summary cards, lead score formula, quick filters, search/filter dropdowns, Add Lead modal, leads list display, lead detail drawer with formula and breakdown, Convert to Client modal with tier/services/skip onboarding/notes, and Dashboard regression test. Found 49 leads in system, all displaying properly. No critical issues found. Minor WebSocket connection errors in console (non-blocking). UI is clean, no blank states, broken layouts, or clipped content. Feature is production-ready."
     - agent: "testing"
+      message: "SWAVE PUBLIC FUNNEL POLISH QA - COMPLETED WITH 100% SUCCESS RATE. ALL REQUIREMENTS VERIFIED: ✅ A. Login page - Premium layout loads correctly with dark background (rgb(6,4,13)), sign-in form fully functional (email/password inputs accept values, password visibility toggle present), register link visible, forgot-password link visible, no horizontal overflow on mobile (390px viewport). ✅ B. Register page - Premium layout loads correctly, assessment recommendation CTA visible and enabled with card present, direct account form fully functional (all inputs accept values), login link visible, no horizontal overflow on mobile. ✅ C. Book call page - Premium layout loads correctly, calendar working (35 day buttons with 5 enabled future weekdays), time slot selection reveals details form correctly (6 time slots: 09:00 AM, 10:00 AM, 11:00 AM, 02:00 PM, 03:00 PM, 04:00 PM), details form accepts input, submit button present and enabled, no horizontal overflow on mobile. ✅ D. Assessment micro-copy - Build lane verified with clear phase indicators, concise question labels ('About You & Your Digital Setup'), no clipped text detected. Operations lane verified with 'Operations Lane' badge, tailored flow note ('Questions tuned for systems, automation, and internal efficiency'), clear heading ('About You & Your Current Systems'), operations-specific questions visible (manual tasks, tools, systems), no text clarity issues. ✅ E. Behavior preserved - All routing working correctly, no broken links, no hidden controls, no form submission issues, no layout overflow. All pages maintain premium visual treatment with consistent dark backgrounds, gradient text, and proper spacing. Public funnel polish is production-ready with no critical issues found."
+    - agent: "testing"
       message: "SWAVE Homepage + Assessment Flow QA - FINAL FOCUSED PASS COMPLETED. ALL 7 REQUIREMENTS VERIFIED SUCCESSFULLY: ✅ A. Homepage checks - Hero loads correctly, logo is large (672px x 672px) and centered (justify-center class present), logo frame width 560px (tighter spacing confirmed), service cards do NOT show 'Starts with diagnosis' line. ✅ B. Service-card flow (Website Development) - Auto-routing state displayed at /start with message 'Taking you to the right assessment lane…', navigates to build assessment, skips welcome question and lands directly on 'About You & Your Digital Setup' business phase. ✅ C. Manual build lane flow - Selecting build lane from /start skips welcome question, lands on business phase. ✅ D. Manual operations lane flow - Selecting operations lane from /start skips welcome question, lands on business phase. ✅ Lane mapping verified in code: Social Media Management/Content Creation/Paid Advertising/Brand Strategy/Video Production → social lane, Website Development → build lane, App Development/Analytics & Reporting → operations lane. All flows correctly skip both manual lane choice step (when coming from service cards) and redundant lane-aligned welcome question (for both service-card and manual lane selection). Homepage and assessment flow updates are production-ready."
     - agent: "testing"
       message: "Completed comprehensive backend API testing for SWAVE Leads feature. All 8 backend endpoints tested successfully with 100% pass rate (9/9 tests including cleanup). Key findings: ✅ Admin authentication working (admin@swave.com/demoadmin), ✅ All CRUD operations functional, ✅ Lead scoring and enrichment working correctly, ✅ Lead conversion to client working with proper user creation and email notifications, ✅ All endpoints properly protected with admin authentication, ✅ API returns all required fields as specified. Backend is production-ready with no critical issues found."
@@ -832,6 +834,55 @@ agent_communication:
     status_history:
         - working: true
           agent: "testing"
+
+  - task: "Public Funnel - Login Page Premium Layout"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/LoginPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Login page premium layout verified. Dark background (rgb(6,4,13)) with FUNNEL_BACKGROUND_URL overlay, gradient text treatment on heading, proper card styling with backdrop blur. Sign-in form fully functional: email input, password input with visibility toggle, submit button all working. Register link and forgot-password link both visible and accessible. No horizontal overflow on mobile (390px viewport). All test-ids present and functional."
+
+  - task: "Public Funnel - Register Page Premium Layout"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/RegisterPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Register page premium layout verified. Consistent dark background with gradient overlay, assessment recommendation card prominently displayed with 'Start Free Assessment' CTA (visible and enabled). Direct account form fully functional with all fields (business name, email, phone, password, confirm password) accepting input. Password requirements indicator working. Login link visible and accessible. No horizontal overflow on mobile. Premium visual treatment consistent with login page."
+
+  - task: "Public Funnel - Book Call Page Premium Layout & Functionality"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/BookCallPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Book call page premium layout and full flow verified. Dark background with consistent premium styling. Calendar component working correctly: 35 day buttons with 5 enabled future weekdays (past dates and weekends properly disabled). Time slot selection working: clicking date reveals 6 time slots (09:00 AM, 10:00 AM, 11:00 AM, 02:00 PM, 03:00 PM, 04:00 PM). Details form reveals after time slot selection with all fields functional (name, email, business name, phone, notes). Submit button present and enabled when required fields filled. No horizontal overflow on mobile. Complete booking flow working end-to-end."
+
+  - task: "Assessment - Micro-copy Polish (Build & Operations Lanes)"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Assessment micro-copy verified for both build and operations lanes. Build lane: Phase indicators visible (Welcome, Your Business, Deep Dive, Growth Intent, Get Results), 'Digital Build Lane' badge present, heading 'About You & Your Digital Setup' clear and concise, tailored flow note 'Questions tuned for your website, app, and conversion flow' visible. Operations lane: 'Operations Lane' badge present, heading 'About You & Your Current Systems' clear, tailored flow note 'Questions tuned for systems, automation, and internal efficiency' visible, operations-specific questions concise and founder-friendly (e.g., 'Most things still run manually', 'I have tools, but they don't work together'). No clipped text, no broken labels, no text clarity issues detected. Micro-copy updates successfully tightened and feel more concise."
+
           comment: "✅ SWAVE service-classification rule update backend verification completed with 100% success rate (4/4 tests passed). ALL REQUIREMENTS VERIFIED: ✅ Build-lane brand-strategy result (c1fbb75d-9099-4127-949d-734eae727512) correctly shows lane='build', primary_service_tag='brand_strategy', requires_strategy_call=True, ✅ Social-lane brand-strategy result (71ca7597-4753-4748-967e-f0a007dd186e) correctly shows lane='social', primary_service_tag='brand_strategy', requires_strategy_call=False, ✅ API contract regression check passed - all essential fields (primary_service_tag, requires_strategy_call, secondary_service_tags) present with correct types, ✅ Other build services (website_build, app_development) still require strategy calls as expected. CONCLUSION: The new classification rule in assessment.py lines 118-119 (if lane == 'build' and primary_service_tag == 'brand_strategy': return True) is working correctly. Build-lane brand-strategy now forces requires_strategy_call=true while social-lane brand-strategy remains requires_strategy_call=false. No API regressions detected. Backend rule update is production-ready."
 
 
