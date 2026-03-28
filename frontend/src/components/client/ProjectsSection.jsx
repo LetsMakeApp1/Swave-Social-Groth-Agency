@@ -12,7 +12,7 @@ import { Progress } from '../ui/progress';
 import { Textarea } from '../ui/textarea';
 import { ProjectFeedbackList } from '../project/ProjectFeedbackList';
 import { ProjectStageTimeline } from '../project/ProjectStageTimeline';
-import { PROJECT_TYPE_LABELS, getCurrentStage, getProgress, timeAgo } from '../project/projectWorkflow';
+import { PROJECT_TYPE_LABELS, getCurrentStage, getProgress, needsClientInput, timeAgo } from '../project/projectWorkflow';
 import { ProjectUpdatesFeed } from '../project/ProjectUpdatesFeed';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
@@ -225,6 +225,7 @@ export default function ProjectsSection({ token }) {
                 <div>
                   <div className="flex flex-wrap items-center gap-2 mb-2">
                     <Badge className="bg-swave-primary/15 text-swave-primary border-swave-primary/25">{PROJECT_TYPE_LABELS[selectedProject.project_type] || 'Custom'} Workflow</Badge>
+                    {needsClientInput(selectedProject) && <Badge className="bg-orange-500/15 text-orange-200 border border-orange-500/25">Feedback Required</Badge>}
                     {!selectedProject.workflow_ready && <Badge variant="outline" className="border-yellow-500/25 text-yellow-300">Legacy project</Badge>}
                   </div>
                   <CardTitle className="font-outfit text-xl">{selectedProject.service_name}</CardTitle>
@@ -242,7 +243,11 @@ export default function ProjectsSection({ token }) {
                   <p className="text-sm font-medium text-white">Delivery timeline</p>
                   {selectedProject.workflow_ready && <span className="text-[11px] text-swave-text-muted">Stage-by-stage workflow</span>}
                 </div>
-                <ProjectStageTimeline project={selectedProject} dataTestIdPrefix="client-project" />
+                <ProjectStageTimeline
+                  project={selectedProject}
+                  dataTestIdPrefix="client-project"
+                  feedbackRequiredStageId={needsClientInput(selectedProject) ? (selectedProject.current_stage || getCurrentStage(selectedProject)?.id) : null}
+                />
               </div>
 
               <div className="grid gap-4 lg:grid-cols-2">

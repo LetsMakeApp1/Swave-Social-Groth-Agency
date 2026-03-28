@@ -23,7 +23,7 @@ import { TIER_CONFIG, STATUS_CONFIG, CHURN_RISK_CONFIG, CONTENT_STATUS_CONFIG } 
 import { ProjectStageTimeline } from '../project/ProjectStageTimeline';
 import { ProjectUpdatesFeed } from '../project/ProjectUpdatesFeed';
 import { ProjectFeedbackList } from '../project/ProjectFeedbackList';
-import { PROJECT_TYPE_LABELS, getCurrentStage, getProgress } from '../project/projectWorkflow';
+import { PROJECT_TYPE_LABELS, getCurrentStage, getProgress, needsClientInput } from '../project/projectWorkflow';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -429,6 +429,8 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
   const [updateDrafts, setUpdateDrafts] = useState({});
   const [feedbackResponses, setFeedbackResponses] = useState({});
   const [resolvingId, setResolvingId] = useState(null);
+  const [targetDateDrafts, setTargetDateDrafts] = useState({});
+  const [savingTargetDateId, setSavingTargetDateId] = useState(null);
   const token = localStorage.getItem('swave_token');
   const headers = { Authorization: `Bearer ${token}` };
 
@@ -510,6 +512,21 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
       toast.error(e.response?.data?.detail || 'Failed to resolve feedback');
     } finally {
       setResolvingId(null);
+    }
+  };
+
+  const saveTargetDate = async (projectId, stageId, targetDate) => {
+    setSavingTargetDateId(stageId);
+    try {
+      await axios.post(`${API_URL}/projects/${projectId}/stages/${stageId}/target-date`, {
+        target_date: targetDate ? new Date(`${targetDate}T12:00:00`).toISOString() : null,
+      }, { headers });
+      toast.success('Target date saved');
+      onReload();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Failed to save target date');
+    } finally {
+      setSavingTargetDateId(null);
     }
   };
 
@@ -608,6 +625,7 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
               <div className="flex items-center gap-2">
                 <span className="font-medium text-sm">{p.service_name}</span>
                 <Badge variant="outline" className="text-[10px] border-swave-border/60 text-swave-text-muted">{PROJECT_TYPE_LABELS[p.project_type] || 'Custom'}</Badge>
+                {needsClientInput(p) && <Badge className="bg-orange-500/15 text-orange-200 border border-orange-500/25 text-[10px]">Feedback Required</Badge>}
                 <Badge className={`text-xs ${
                   p.status === 'completed' ? 'bg-green-500/15 text-green-400' :
                   p.status === 'in_progress' ? 'bg-blue-500/15 text-blue-400' :
@@ -644,7 +662,17 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
                 <div className="grid gap-4 lg:grid-cols-2">
                   <div className="rounded-xl border border-swave-border/60 bg-swave-surface/60 p-3">
                     <p className="mb-3 text-sm font-medium">Stage timeline</p>
-                    <ProjectStageTimeline project={p} compact dataTestIdPrefix={`admin-project-${p.id}`} />
+                    <ProjectStageTimeline
+                      project={p}
+                      compact
+                      dataTestIdPrefix={`admin-project-${p.id}`}
+                      feedbackRequiredStageId={needsClientInput(p) ? (p.current_stage || getCurrentStage(p)?.id) : null}
+                      editableTargetDates
+                      targetDateDrafts={Object.fromEntries(Object.entries(targetDateDrafts).filter(([key]) => key.startsWith(`${p.id}:`)).map(([key, value]) => [key.split(':')[1], value]))}
+                      onTargetDateDraftChange={(stageId, value) => setTargetDateDrafts((prev) => ({ ...prev, [`${p.id}:${stageId}`]: value }))}
+                      onSaveTargetDate={(stageId, value) => saveTargetDate(p.id, stageId, value)}
+                      savingTargetDateId={savingTargetDateId}
+                    />
                   </div>
 
                   <div className="rounded-xl border border-swave-border/60 bg-swave-surface/60 p-3 space-y-3">

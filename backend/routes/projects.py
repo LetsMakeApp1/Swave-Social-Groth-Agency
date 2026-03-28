@@ -67,6 +67,10 @@ class ProjectFeedbackResolve(BaseModel):
     response_message: Optional[str] = None
 
 
+class StageTargetDateUpdate(BaseModel):
+    target_date: Optional[str] = None
+
+
 async def require_admin(current_user: dict = Depends(get_current_user)):
     if not current_user.get("is_admin") and current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
@@ -346,6 +350,31 @@ async def add_project_update(project_id: str, data: ProjectUpdateCreate, admin: 
     project = append_project_update(project, data.message.strip(), admin.get("email", "admin"), data.visible_to_client)
     if data.visible_to_client:
         await create_client_notification(project["client_id"], "Project update from SWAVE", data.message.strip(), {"project_id": project_id})
+    return await save_project(project_id, project)
+
+
+@router.post("/{project_id}/stages/{stage_id}/target-date")
+async def set_project_stage_target_date(project_id: str, stage_id: str, data: StageTargetDateUpdate, admin: dict = Depends(require_admin)):
+    project = await get_project_or_404(project_id)
+    if not project.get("workflow_ready"):
+        raise HTTPException(status_code=400, detail="Target dates are only available for workflow-enabled projects")
+
+    stages = []
+    found = False
+    for item in project.get("stages", []):
+        stage = dict(item)
+        if stage.get("id") == stage_id:
+            found = True
+            stage["target_date"] = data.target_date
+        stages.append(stage)
+
+    if not found:
+        raise HTTPException(status_code=404, detail="Stage not found")
+
+    project["stages"] = stages
+    label = next((stage.get("name") for stage in stages if stage.get("id") == stage_id), stage_id)
+    if data.target_date:
+        project = append_project_update(project, f"Target date set for {label}.", admin.get("email", "admin"), False)
     return await save_project(project_id, project)
 
 

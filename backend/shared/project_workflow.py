@@ -161,6 +161,7 @@ def build_stage_entries(stage_defs: List[Dict[str, str]], active_index: int = 0)
                 "id": stage["id"],
                 "name": stage["name"],
                 "status": "active" if index == active_index else "pending",
+                "target_date": None,
                 "started_at": now if index == active_index else None,
                 "completed_at": None,
             }
@@ -181,6 +182,7 @@ def normalize_stage_entries(raw_stages: Any, current_stage: Optional[str], updat
                     "id": stage_id,
                     "name": stage.get("name") or stage_label_map().get(stage_id, stage_id.replace("_", " ").title()),
                     "status": stage.get("status", "pending"),
+                    "target_date": stage.get("target_date"),
                     "started_at": stage.get("started_at"),
                     "completed_at": stage.get("completed_at"),
                 }
@@ -203,6 +205,7 @@ def normalize_stage_entries(raw_stages: Any, current_stage: Optional[str], updat
                 "id": stage_id,
                 "name": stage_label_map().get(stage_id, stage_id.replace("_", " ").title()),
                 "status": status,
+                "target_date": None,
                 "started_at": updated_at if status in {"active", "completed"} else None,
                 "completed_at": updated_at if status == "completed" else None,
             }

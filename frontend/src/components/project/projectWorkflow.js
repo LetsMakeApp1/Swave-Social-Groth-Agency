@@ -76,3 +76,23 @@ export function timeAgo(dateStr) {
   if (days < 30) return `${days}d ago`;
   return new Date(dateStr).toLocaleDateString();
 }
+
+export function formatTargetDate(dateStr) {
+  if (!dateStr) return '';
+  return new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+export function getStageTargetStatus(stage) {
+  if (!stage?.target_date || stage?.status === 'completed') return null;
+  const diff = new Date(stage.target_date).getTime() - Date.now();
+  const twoDays = 2 * 24 * 60 * 60 * 1000;
+  if (diff < 0) return { label: 'Overdue', className: 'bg-red-500/15 text-red-300 border-red-500/25' };
+  if (diff <= twoDays) return { label: 'Approaching', className: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/25' };
+  return { label: 'On track', className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25' };
+}
+
+export function needsClientInput(project) {
+  const currentStage = getCurrentStage(project);
+  const openFeedback = (project?.project_feedback || []).some((item) => item.status === 'open');
+  return openFeedback || ['review_revisions', 'final_approval'].includes(currentStage?.id);
+}
