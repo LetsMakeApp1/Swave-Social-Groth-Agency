@@ -53,6 +53,7 @@ Give SWAVE operators one system to:
 - **System flow documentation also now reflects the live results-page language: Main Solution, Also Worth Improving Next, and selective CTA paths**
 - **Build-related recommendations now always force strategy-call classification, while social/operations behavior remains unchanged**
 - **Project Delivery Workflow System added for newly created structured projects, with stages, updates, feedback, approvals, and notifications**
+- **Workflow-enabled projects now support lightweight per-stage target dates with clean status labels and admin editing**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -104,6 +105,7 @@ Score bands:
 - Tightened service classification so build-lane `brand_strategy` now behaves like other build services (`website_build`, `app_development`) and requires a strategy call before direct onboarding
 - Extended the existing project system (without replacing it) with `project_type`, workflow stage presets, structured stage objects, progress tracking, updates, client feedback, approvals, and notification hooks for new workflow-enabled projects
 - Added workflow UI to client `My Services` project detail and admin client project management while keeping legacy projects on a simpler fallback display
+- Added optional `target_date` to workflow stage objects, surfaced target dates and `On track / Approaching / Overdue` status in project timelines, and enabled per-stage admin date editing for `workflow_version=2` projects only
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -148,6 +150,7 @@ Score bands:
 - 2026-03-27: targeted classification update verified — build-lane `brand_strategy` now requires a call, while social-lane `brand_strategy` remains no-call
 - 2026-03-27: project workflow frontend verified in both client and admin views (stage timeline, progress, updates, feedback, approvals, admin controls)
 - 2026-03-27: project workflow backend verified end-to-end (stage presets, project creation, stage transitions, feedback/approval persistence, notifications, and compatibility with legacy project endpoints)
+- 2026-03-28: target-date extension verified in client/admin UI and backend APIs; legacy project fallback remained intact
 
 ## Known Mocked Areas
 - Social listening data
