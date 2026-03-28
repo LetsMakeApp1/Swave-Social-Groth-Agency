@@ -86,7 +86,7 @@ export default function LoginPage() {
               <div className="rounded-[24px] border border-white/10 bg-white/[0.045] p-5">
                 <p className="text-[11px] uppercase tracking-[0.22em] text-swave-text-muted">Need a plan first?</p>
                 <p className="mt-3 text-sm leading-6 text-swave-text-body">Start the assessment if you still need clarity on what to fix first.</p>
-                <Link to="/start" className="mt-4 inline-flex items-center text-sm font-medium text-white hover:text-swave-primary" data-testid="login-start-link">
+                <Link to="/start" className="mt-4 inline-flex items-center text-sm font-semibold text-swave-primary hover:underline" data-testid="login-start-link">
                   Build my growth plan →
                 </Link>
               </div>
@@ -159,19 +159,9 @@ export default function LoginPage() {
 
                 <div className="mt-6 text-center">
                   <p className="text-swave-text-muted">
-                    Don't have an account?{' '}
-                    <Link 
-                      to="/register" 
-                      className="text-swave-primary hover:underline"
-                      data-testid="register-link"
-                    >
-                      Create one
-                    </Link>
-                  </p>
-                  <p className="text-swave-text-muted mt-2">
                     <Link 
                       to="/forgot-password" 
-                      className="text-swave-text-muted hover:text-swave-primary transition-colors"
+                      className="font-medium text-swave-primary hover:underline transition-colors"
                       data-testid="forgot-password-link"
                     >
                       Forgot your password?

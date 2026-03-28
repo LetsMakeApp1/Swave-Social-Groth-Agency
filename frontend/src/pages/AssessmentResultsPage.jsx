@@ -320,34 +320,39 @@ export default function AssessmentResultsPage() {
         toast.info('Account exists', { description: 'Redirecting to login...' });
         navigate('/login', { state: { email: result.email } });
       } else {
-        toast.success('Account created!', { description: 'Complete registration to continue...' });
-        navigate('/register', { 
+        toast.success('Plan saved', { description: 'Let’s move to the next step together.' });
+        navigate('/book-call', { 
           state: { 
+            assessmentId: resultId,
             email: result.email, 
             business_name: result.business_name,
             contact_name: result.contact_name,
             phone: result.phone,
             tier: result.recommended_tier,
             assessment_id: resultId,
-            from_assessment: true,
             requires_strategy_call: result.requires_strategy_call !== false,
-            lane: result.lane
+            lane: result.lane,
+            flowType: 'strategy_call',
+            ...result,
           }
         });
       }
     } catch (error) {
-      console.error('Failed to create account:', error);
-      navigate('/register', { 
+      console.error('Failed to prepare next step:', error);
+      toast.info('Let’s continue on a call', { description: 'We’ll use your plan during the conversation.' });
+      navigate('/book-call', { 
         state: { 
+          assessmentId: resultId,
           email: result.email, 
           business_name: result.business_name,
           contact_name: result.contact_name,
           phone: result.phone,
           tier: result.recommended_tier,
           assessment_id: resultId,
-          from_assessment: true,
           requires_strategy_call: result.requires_strategy_call !== false,
-          lane: result.lane
+          lane: result.lane,
+          flowType: 'strategy_call',
+          ...result,
         }
       });
     } finally {
