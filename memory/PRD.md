@@ -113,6 +113,8 @@ Score bands:
 - Refined the homepage hero so the uploaded SWAVE lockup is centered, larger, and visually integrated into the page background, then reduced the proof stats to more modest figures better suited to a starting/growing business
 - Tightened the homepage hero spacing, removed the service-card “Starts with diagnosis” kicker, and added homepage service-to-lane routing so service cards pass through `/start`, auto-select the correct lane, skip redundant lane-choice/welcome steps, and land directly in the correct assessment flow
 - Updated the build and operations lane entry flow so both now skip the redundant welcome question and were re-verified to complete all the way to `/assessment/results/:id` like the social lane
+- Refined `/app/frontend/src/pages/GrowthAssessmentPage.jsx` with a more premium, mobile-friendly assessment shell, clearer phase copy, stronger hierarchy, tailored lane context, and safer sticky footer spacing without changing logic or API behavior
+- Aligned `/app/frontend/src/pages/AssessmentResultsPage.jsx` to the upgraded homepage visual system with a premium hero, redesigned section cards, and a clearer next-steps area while preserving CTA logic, recommendations, and live results rendering
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -141,6 +143,7 @@ Score bands:
 - `/app/frontend/src/lib/assessmentFlow.js`
 - `/app/frontend/src/pages/BusinessLanePage.jsx`
 - `/app/frontend/src/pages/GrowthAssessmentPage.jsx`
+- `/app/frontend/src/pages/AssessmentResultsPage.jsx`
 - `/app/memory/system_flow_documentation.md`
 
 ## Testing Status
@@ -169,6 +172,7 @@ Score bands:
 - 2026-03-28: homepage refinement QA re-passed for centered hero logo treatment, toned-down proof stat values, `/start` routing preservation, and `/book-call` CTA behavior
 - 2026-03-28: homepage-to-assessment QA passed for service-card lane mapping, visible `/start` auto-routing handoff, redundant welcome-step skipping, and manual build/operations lane entry
 - 2026-03-28: manual build and operations lane flows were browser-verified to complete successfully to `/assessment/results/:id`
+- 2026-03-28: assessment UI + results page redesign passed focused frontend QA, including build/operations completion, mobile layout safety, sticky footer usability, live results rendering, and CTA behavior
 
 ## Known Mocked Areas
 - Social listening data
