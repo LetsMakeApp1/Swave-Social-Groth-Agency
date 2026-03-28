@@ -58,6 +58,7 @@ Give SWAVE operators one system to:
 - **Homepage redesigned into a premium diagnostic-first experience using the new provided background and logo assets, while preserving routing, auth-aware header behavior, reviews API, and dynamic branding support**
 - **2026-03-28 rate card refactor completed: fixed admin rate-card save/update bug, removed user-facing Legacy Pricing + Posting Limits tabs, expanded the rate-card service schema to the new detailed delivery/pricing fields, and switched assessment/intelligence/recommendation pricing reads onto the rate card**
 - **2026-03-28 login/signup funnel tightened: removed the public create-account CTA from login, redirected `/register` to `/login`, and aligned login support links to the blue assessment-first accent styling**
+- **2026-03-28 billing + proposals workflow fixed: invoice creation now reads live Rate Card entries, invoice viewing is viewport-constrained, and converted proposals can reliably open their linked invoices**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -125,6 +126,9 @@ Score bands:
 - Updated backend pricing consumers so `assessment.py`, `client_intelligence.py`, and `recommendation_engine.py` now read pricing from the normalized `rate_card` document instead of legacy `admin_settings.pricing`
 - Removed the visible "Don’t have an account? Create one" prompt from login, bolded/recolored the “Build my growth plan” link, recolored the forgot-password link, and redirected the public `/register` route back to `/login`
 - Updated the assessment results “Start Now” fallback so it no longer points users into public account creation after signup removal
+- Replaced the hardcoded invoice/proposal service catalog with a shared frontend catalog builder that reads live data from `/api/rate-card/`, including current service entries and tier/setup pricing
+- Fixed invoice viewing to render from `line_items` correctly and constrained the invoice modal with internal scrolling so it no longer overflows the available screen
+- Completed the proposal-to-invoice workflow by wiring converted proposals to open linked invoices from the proposal detail pane and keeping invoice creation aligned to the Rate Card catalog
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -193,6 +197,9 @@ Score bands:
 - 2026-03-28: dedicated frontend QA passed for Settings → Rate Card, including removal of Legacy Pricing / Posting Limits tabs, tier editor rendering, expanded service editor rendering, and no blocking console/layout issues
 - 2026-03-28: dedicated backend QA passed for normalized rate-card responses, authenticated save/update routes, expanded schema persistence, assessment pricing integration, and rate-card-based tier limit reads
 - 2026-03-28: frontend QA passed for login/signup-removal changes, including hidden signup CTA, `/register` → `/login` redirect, and blue accent styling on login support links
+- 2026-03-28: manual billing QA passed for Rate Card-driven invoice item selection, invoice modal viewport fit, converted proposal invoice viewing, and a full proposal → invoice conversion using test proposal `Proposal Workflow QA`
+- 2026-03-28: dedicated frontend QA passed for billing/proposals on live preview, confirming Rate Card invoice options, invoice modal sizing, and converted-proposal invoice access
+- 2026-03-28: dedicated backend QA passed for `/api/rate-card/`, `/api/admin/invoices`, `/api/admin/invoices/{id}`, `/api/proposals`, `/api/proposals/{id}`, and proposal invoice linking endpoints
 
 ## Known Mocked Areas
 - Social listening data

@@ -513,7 +513,7 @@ const ConvertToInvoiceModal = ({ proposal, clients, onClose, onConverted, loadAl
           business_name: proposal.business_name,
           business_type: 'other',
           tier: 'starter',
-          skip_onboarding: false,
+          skip_onboarding: true,
           subscription_status: 'pending',
           notes: `Created from proposal: ${proposal.description?.substring(0, 100)}...`
         }, { headers: { Authorization: `Bearer ${token}` } });
