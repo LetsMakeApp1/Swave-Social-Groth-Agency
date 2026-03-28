@@ -57,6 +57,7 @@ Give SWAVE operators one system to:
 - **2026-03-28 stability QA pass completed for the Project Delivery Workflow System; backend and frontend workflow flows re-verified with no reproducible regression**
 - **Homepage redesigned into a premium diagnostic-first experience using the new provided background and logo assets, while preserving routing, auth-aware header behavior, reviews API, and dynamic branding support**
 - **2026-03-28 rate card refactor completed: fixed admin rate-card save/update bug, removed user-facing Legacy Pricing + Posting Limits tabs, expanded the rate-card service schema to the new detailed delivery/pricing fields, and switched assessment/intelligence/recommendation pricing reads onto the rate card**
+- **2026-03-28 login/signup funnel tightened: removed the public create-account CTA from login, redirected `/register` to `/login`, and aligned login support links to the blue assessment-first accent styling**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -122,6 +123,8 @@ Score bands:
 - Fixed the admin rate-card save failure by correcting the protected `/api/rate-card` auth dependency chain that was causing 422 validation errors on save
 - Reworked the Rate Card settings experience into a single source-of-truth editor with bundled tier limits, detailed service line-item schema fields, and removed the visible Legacy Pricing / Posting Limits tabs from Settings navigation
 - Updated backend pricing consumers so `assessment.py`, `client_intelligence.py`, and `recommendation_engine.py` now read pricing from the normalized `rate_card` document instead of legacy `admin_settings.pricing`
+- Removed the visible "Don’t have an account? Create one" prompt from login, bolded/recolored the “Build my growth plan” link, recolored the forgot-password link, and redirected the public `/register` route back to `/login`
+- Updated the assessment results “Start Now” fallback so it no longer points users into public account creation after signup removal
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -189,6 +192,7 @@ Score bands:
 - 2026-03-28: frontend smoke test passed for admin login → Settings → Rate Card render on the live preview
 - 2026-03-28: dedicated frontend QA passed for Settings → Rate Card, including removal of Legacy Pricing / Posting Limits tabs, tier editor rendering, expanded service editor rendering, and no blocking console/layout issues
 - 2026-03-28: dedicated backend QA passed for normalized rate-card responses, authenticated save/update routes, expanded schema persistence, assessment pricing integration, and rate-card-based tier limit reads
+- 2026-03-28: frontend QA passed for login/signup-removal changes, including hidden signup CTA, `/register` → `/login` redirect, and blue accent styling on login support links
 
 ## Known Mocked Areas
 - Social listening data
