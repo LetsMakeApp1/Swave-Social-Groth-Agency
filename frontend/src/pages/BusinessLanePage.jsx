@@ -53,14 +53,18 @@ export default function BusinessLanePage() {
 
   useEffect(() => {
     if (!preselectedLane) return;
-    navigate('/assessment', {
-      replace: true,
-      state: {
-        lane: preselectedLane,
-        primaryGoal: preselectedPrimaryGoal || LANE_PRIMARY_GOAL_MAP[preselectedLane] || '',
-        sourceServiceId
-      }
-    });
+    const routeTimer = window.setTimeout(() => {
+      navigate('/assessment', {
+        replace: true,
+        state: {
+          lane: preselectedLane,
+          primaryGoal: preselectedPrimaryGoal || LANE_PRIMARY_GOAL_MAP[preselectedLane] || '',
+          sourceServiceId
+        }
+      });
+    }, 350);
+
+    return () => window.clearTimeout(routeTimer);
   }, [navigate, preselectedLane, preselectedPrimaryGoal, sourceServiceId]);
 
   const handleContinue = () => {

@@ -509,7 +509,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Homepage Latest Refinement - COMPLETED with 100% success rate"
+    - "Homepage + Assessment Flow Latest Updates - COMPLETED with 100% success rate"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -517,6 +517,8 @@ test_plan:
 agent_communication:
     - agent: "testing"
       message: "Completed comprehensive testing of SWAVE admin Leads tab. All features working correctly: login, navigation, summary cards, lead score formula, quick filters, search/filter dropdowns, Add Lead modal, leads list display, lead detail drawer with formula and breakdown, Convert to Client modal with tier/services/skip onboarding/notes, and Dashboard regression test. Found 49 leads in system, all displaying properly. No critical issues found. Minor WebSocket connection errors in console (non-blocking). UI is clean, no blank states, broken layouts, or clipped content. Feature is production-ready."
+    - agent: "testing"
+      message: "SWAVE Homepage + Assessment Flow QA - FINAL FOCUSED PASS COMPLETED. ALL 7 REQUIREMENTS VERIFIED SUCCESSFULLY: ✅ A. Homepage checks - Hero loads correctly, logo is large (672px x 672px) and centered (justify-center class present), logo frame width 560px (tighter spacing confirmed), service cards do NOT show 'Starts with diagnosis' line. ✅ B. Service-card flow (Website Development) - Auto-routing state displayed at /start with message 'Taking you to the right assessment lane…', navigates to build assessment, skips welcome question and lands directly on 'About You & Your Digital Setup' business phase. ✅ C. Manual build lane flow - Selecting build lane from /start skips welcome question, lands on business phase. ✅ D. Manual operations lane flow - Selecting operations lane from /start skips welcome question, lands on business phase. ✅ Lane mapping verified in code: Social Media Management/Content Creation/Paid Advertising/Brand Strategy/Video Production → social lane, Website Development → build lane, App Development/Analytics & Reporting → operations lane. All flows correctly skip both manual lane choice step (when coming from service cards) and redundant lane-aligned welcome question (for both service-card and manual lane selection). Homepage and assessment flow updates are production-ready."
     - agent: "testing"
       message: "Completed comprehensive backend API testing for SWAVE Leads feature. All 8 backend endpoints tested successfully with 100% pass rate (9/9 tests including cleanup). Key findings: ✅ Admin authentication working (admin@swave.com/demoadmin), ✅ All CRUD operations functional, ✅ Lead scoring and enrichment working correctly, ✅ Lead conversion to client working with proper user creation and email notifications, ✅ All endpoints properly protected with admin authentication, ✅ API returns all required fields as specified. Backend is production-ready with no critical issues found."
     - agent: "testing"
@@ -616,6 +618,90 @@ agent_communication:
         - working: true
           agent: "testing"
           comment: "✓ All 6 core sections verified present and working: Growth Hub Title ('Your Growth Journey'), Value Delivered This Month (showing EC$0 with stats breakdown), Achievements (0/12 unlocked with progress tracking), Growth Streak (1 Day Streak with flame icon), Your Services (showing Social Media Management, Video Content, Carousel Posts, Website Development), Custom Proposals (with Request Custom Proposal button). Layout is compact and complete."
+
+  - task: "Homepage Hero Logo Treatment - Tighter Spacing"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Hero logo treatment verified successfully. Logo renders at 672px x 672px (large and prominent), logo frame width is 560px, centered with justify-center class, has drop-shadow effect for integrated treatment. Logo spacing is tighter and feels integrated into the page as intended."
+
+  - task: "Homepage Service Cards - Remove 'Starts with diagnosis' Line"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Service cards verified. Found 8 service cards, none show 'Starts with diagnosis' line. All cards display service name, description, and 'Build the right plan first' action text. Requirement met."
+
+  - task: "Service Card Flow - Auto-Routing via /start"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx, frontend/src/pages/BusinessLanePage.jsx, frontend/src/lib/assessmentFlow.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Service card flow verified for Website Development. Clicking service card navigates to /start with preselectedLane and preselectedPrimaryGoal state. Auto-routing state displays briefly with message 'Taking you to the right assessment lane…'. Then navigates to /assessment with lane=build. Flow correctly skips manual lane choice step."
+
+  - task: "Service Card Flow - Skip Welcome Question"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/GrowthAssessmentPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Welcome question skip verified for service card flow. When coming from Website Development service card, assessment lands directly on 'About You & Your Digital Setup' business phase (phase 2 of 5), skipping the welcome phase. shouldSkipWelcome logic working correctly (Boolean(lane && preselectedPrimaryGoal))."
+
+  - task: "Manual Lane Selection - Skip Welcome Question for Build"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/BusinessLanePage.jsx, frontend/src/pages/GrowthAssessmentPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Manual build lane selection verified. Navigating to /start, selecting build lane manually, and clicking continue navigates to /assessment with lane=build and primaryGoal=build_brand. Assessment skips welcome question and lands on 'About You & Your Digital Setup' business phase. Welcome question skip working correctly for manual selection."
+
+  - task: "Manual Lane Selection - Skip Welcome Question for Operations"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/BusinessLanePage.jsx, frontend/src/pages/GrowthAssessmentPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Manual operations lane selection verified. Navigating to /start, selecting operations lane manually, and clicking continue navigates to /assessment with lane=operations and primaryGoal=automate_ops. Assessment skips welcome question and lands on 'About You & Your Current Systems' business phase. Welcome question skip working correctly for manual selection."
+
+  - task: "Lane Mapping - Service to Lane Routing"
+    implemented: true
+    working: true
+    file: "frontend/src/lib/assessmentFlow.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Lane mapping verified in code. SERVICE_LANE_ROUTING_MAP correctly maps: Social Media Management/Content Creation/Paid Advertising/Brand Strategy/Video Production → social lane (expand_online goal), Website Development → build lane (build_brand goal), App Development/Analytics & Reporting → operations lane (automate_ops goal). All 8 services have correct lane mappings."
 
     - agent: "testing"
       message: "Completed final verification of upgraded SWAVE client shell UI. ALL 5 REQUIREMENTS PASSED: ✅ Sidebar stays inside viewport (x=0, y=0, width=256px, fixed positioning), ✅ All action buttons visible (Sign Out, Account Setup, Upgrade Plan, Profile Settings), ✅ No horizontal overflow detected in main content or body, ✅ Growth Tips and Best Times to Post sections successfully removed, ✅ All 6 core sections present and working (Growth Hub Title, Value Delivered, Achievements, Growth Streak, Services, Custom Proposals). Sidebar remains visible after scrolling. No critical console errors. The client shell UI is working correctly and production-ready!"
