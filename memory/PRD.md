@@ -62,6 +62,7 @@ Give SWAVE operators one system to:
 - **2026-03-29 lead → client workflow upgraded: converting a lead now refreshes admin state professionally, opens the new client profile automatically, and preserves tier/status/source data correctly in Clients**
 - **2026-03-29 homepage-first Public Site CMS added: Settings now includes a structured Public Site editor with draft/publish, rollback, homepage section controls, managed CTA/SEO fields, and image upload support via public-site media storage**
 - **2026-03-29 Public Site CMS extended across the remaining funnel pages: `/book-call`, `/start`, and assessment intro/help copy now use the same draft/publish/rollback workflow with dedicated admin tabs and managed SEO/media support**
+- **2026-03-29 Admin-only draft preview added for all CMS-managed public pages: editors can now open draft previews in a new tab or an inline preview panel before publishing**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -146,6 +147,7 @@ Score bands:
 - Extended the Public Site editor beyond Homepage + Services by adding dedicated Book a Call and Assessment Funnel tabs with draft/publish/rollback controls, extra editable fields, and matching SEO/media support
 - Updated `/app/frontend/src/pages/BookCallPage.jsx` to consume managed public CMS content for hero, expectations, scheduler labels, form copy, success-state copy, and SEO/meta
 - Updated `/app/frontend/src/pages/BusinessLanePage.jsx` and `/app/frontend/src/pages/GrowthAssessmentPage.jsx` to consume managed `/start` content for lane-selection copy plus assessment welcome/business/focus/growth/contact intro/help text
+- Added admin-session draft preview support across Homepage, Services, Book a Call, Start, and Assessment pages using `?preview=draft`, plus inline iframe preview and open-in-new-tab controls directly inside the Public Site editor
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -230,6 +232,7 @@ Score bands:
 - 2026-03-29: dedicated backend QA passed for homepage content fetch/save/publish/rollback plus public-site media list endpoints; route conflict on `/admin/public-site/media` was corrected during verification
 - 2026-03-29: manual smoke test passed for public `/start` and `/book-call` after CMS extension
 - Iteration 65: dedicated backend + frontend QA passed for the Public Site CMS extension to `/book-call` and `/start`, including admin draft/publish/rollback, public rendering, assessment intro/help wiring, and Homepage/Services regression coverage
+- Iteration 66: dedicated backend + frontend QA passed for admin-only draft preview across all CMS-managed public pages, including inline preview, new-tab preview URLs, assessment lane previews, and published-mode regression coverage
 
 ## Known Mocked Areas
 - Social listening data
