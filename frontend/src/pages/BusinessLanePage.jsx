@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Share2, Globe, Cog, ArrowRight, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import AppLogo from '../components/AppLogo';
 import { LANE_PRIMARY_GOAL_MAP } from '../lib/assessmentFlow';
+import axios from 'axios';
+import { DEFAULT_START_PAGE_CONTENT, normalizeStartPageContent, setPageMeta } from '../lib/publicSiteDefaults';
 
 
 const LANES = [
@@ -43,13 +45,50 @@ const LANES = [
   },
 ];
 
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+
+const renderHeadlineWithBrand = (headline) => {
+  if (!headline.includes('SWAVE')) {
+    return headline;
+  }
+
+  const [before, ...afterParts] = headline.split('SWAVE');
+  return (
+    <>
+      {before}
+      <span className="gradient-text-primary">SWAVE</span>
+      {afterParts.join('SWAVE')}
+    </>
+  );
+};
+
 export default function BusinessLanePage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [selected, setSelected] = useState(null);
+  const [pageContent, setPageContent] = useState(DEFAULT_START_PAGE_CONTENT);
   const preselectedLane = location.state?.preselectedLane || null;
   const preselectedPrimaryGoal = location.state?.preselectedPrimaryGoal || null;
   const sourceServiceId = location.state?.sourceServiceId || null;
+  const startContent = useMemo(() => normalizeStartPageContent(pageContent), [pageContent]);
+  const laneOverrides = Object.fromEntries((startContent.start_page.lane_options || []).map((item) => [item.id, item]));
+
+  useEffect(() => {
+    const loadManagedContent = async () => {
+      try {
+        const res = await axios.get(`${API_URL}/public-site/start`);
+        const normalized = normalizeStartPageContent(res.data.content);
+        setPageContent(normalized);
+        setPageMeta(normalized.seo);
+      } catch (error) {
+        console.error('Failed to load managed start content:', error);
+        setPageContent(DEFAULT_START_PAGE_CONTENT);
+        setPageMeta(DEFAULT_START_PAGE_CONTENT.seo);
+      }
+    };
+
+    loadManagedContent();
+  }, []);
 
   useEffect(() => {
     if (!preselectedLane) return;
@@ -84,7 +123,7 @@ export default function BusinessLanePage() {
           <div className="w-14 h-14 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-swave-secondary to-swave-primary flex items-center justify-center animate-pulse">
             <Sparkles className="w-7 h-7 text-white" />
           </div>
-          <p className="font-outfit text-2xl font-semibold text-white">Taking you to the right assessment lane…</p>
+          <p className="font-outfit text-2xl font-semibold text-white" data-testid="lane-auto-route-message">{startContent.start_page.auto_route_message}</p>
         </div>
       </div>
     );
@@ -113,11 +152,11 @@ export default function BusinessLanePage() {
             <div className="w-14 h-14 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-swave-secondary to-swave-primary flex items-center justify-center">
               <Sparkles className="w-7 h-7 text-white" />
             </div>
-            <h1 className="font-outfit text-3xl md:text-4xl lg:text-5xl font-bold mb-3">
-              What brings you to <span className="gradient-text-primary">SWAVE</span>?
+            <h1 className="font-outfit text-3xl md:text-4xl lg:text-5xl font-bold mb-3" data-testid="start-page-headline">
+              {renderHeadlineWithBrand(startContent.start_page.headline)}
             </h1>
-            <p className="text-base text-swave-text-muted max-w-xl mx-auto">
-              Select the area that best matches your priority. We'll tailor your assessment and recommendations to fit.
+            <p className="text-base text-swave-text-muted max-w-xl mx-auto" data-testid="start-page-subheadline">
+              {startContent.start_page.subheadline}
             </p>
           </motion.div>
 
@@ -125,6 +164,7 @@ export default function BusinessLanePage() {
             {LANES.map((lane, i) => {
               const Icon = lane.icon;
               const isSelected = selected === lane.id;
+              const managedLane = laneOverrides[lane.id] || {};
               return (
                 <motion.button
                   key={lane.id}
@@ -147,8 +187,8 @@ export default function BusinessLanePage() {
                       <Icon className={`w-6 h-6 ${lane.iconColor}`} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-outfit font-semibold text-lg mb-0.5">{lane.title}</h3>
-                      <p className="text-sm text-swave-text-muted">{lane.description}</p>
+                      <h3 className="font-outfit font-semibold text-lg mb-0.5" data-testid={`lane-title-${lane.id}`}>{managedLane.title || lane.title}</h3>
+                      <p className="text-sm text-swave-text-muted" data-testid={`lane-description-${lane.id}`}>{managedLane.description || lane.description}</p>
                     </div>
                     <div className={`w-6 h-6 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${
                       isSelected ? `${lane.border} ${lane.accentBg}` : 'border-swave-border/50'
@@ -173,7 +213,7 @@ export default function BusinessLanePage() {
               className="btn-cta px-8 py-3 text-base"
               data-testid="lane-continue-btn"
             >
-              Continue
+              {startContent.start_page.continue_label}
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>
           </motion.div>

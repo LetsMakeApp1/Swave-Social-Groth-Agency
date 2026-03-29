@@ -3,7 +3,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-rate-card.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-saas-build.preview.emergentagent.com')
 
 class TestAssessmentAPI:
     """Tests for the Assessment API endpoints"""

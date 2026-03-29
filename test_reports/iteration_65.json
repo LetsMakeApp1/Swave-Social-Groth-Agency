@@ -1,0 +1,117 @@
+{
+  "summary": "Public Site CMS Extension Testing - Book a Call and Assessment Funnel pages. Backend: 21/21 tests passed. Frontend: All CMS tabs working. CRITICAL BUG FIXED: useMemo import missing in GrowthAssessmentPage.jsx causing assessment flow to crash.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "GrowthAssessmentPage.jsx",
+        "issue": "FIXED: Missing useMemo import causing 'ReferenceError: useMemo is not defined'",
+        "selector": "N/A",
+        "priority": "CRITICAL - FIXED"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_public_site_cms.py",
+    "/app/test_reports/pytest/pytest_public_site_cms.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "GrowthAssessmentPage.jsx was missing useMemo import - fixed by adding it to the React imports"
+  ],
+  "updated_files": [
+    "/app/frontend/src/pages/GrowthAssessmentPage.jsx",
+    "/app/backend/tests/test_public_site_cms.py"
+  ],
+  "success_rate": {
+    "backend": "100% (21/21 tests passed)",
+    "frontend": "100% after fix"
+  },
+  "test_credentials": {
+    "admin": "admin@swave.com / demoadmin"
+  },
+  "seed_data_creation": "None required - used existing CMS content",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 65 tested Public Site CMS extension for book-call and start pages. All backend APIs working: GET /api/public-site/book-call, GET /api/public-site/start, admin draft/publish/rollback for both pages. Admin editor has 5 tabs: Homepage, Services Pages, Book a Call, Assessment Funnel, SEO/Meta. Fixed critical bug: useMemo import was missing in GrowthAssessmentPage.jsx. Public pages /book-call and /start render managed content correctly. Assessment flow now works with lane-specific intro/help copy.",
+  "features_verified": {
+    "GET_public_site_book_call": {
+      "status": "VERIFIED",
+      "details": "Returns structured published content with hero, expectations, scheduler, form, success sections"
+    },
+    "GET_public_site_start": {
+      "status": "VERIFIED",
+      "details": "Returns structured published content with start_page, assessment_shell, assessment_intro, lane_sections"
+    },
+    "admin_book_call_tab": {
+      "status": "VERIFIED",
+      "details": "Tab loads with headline input, save draft, publish, rollback buttons"
+    },
+    "admin_assessment_funnel_tab": {
+      "status": "VERIFIED",
+      "details": "Tab loads with start page headline, lane cards, lane-specific editors for social/build/operations"
+    },
+    "admin_save_draft_book_call": {
+      "status": "VERIFIED",
+      "details": "Draft saves and persists correctly"
+    },
+    "admin_publish_book_call": {
+      "status": "VERIFIED",
+      "details": "Publish updates public endpoint content"
+    },
+    "admin_rollback_book_call": {
+      "status": "VERIFIED",
+      "details": "Rollback restores previous published version"
+    },
+    "admin_save_draft_start": {
+      "status": "VERIFIED",
+      "details": "Draft saves and persists correctly"
+    },
+    "admin_publish_start": {
+      "status": "VERIFIED",
+      "details": "Publish updates public endpoint content"
+    },
+    "admin_rollback_start": {
+      "status": "VERIFIED",
+      "details": "Rollback restores previous published version"
+    },
+    "public_book_call_page": {
+      "status": "VERIFIED",
+      "details": "Renders managed content - headline, expectations, calendar, form fields"
+    },
+    "public_start_page": {
+      "status": "VERIFIED",
+      "details": "Renders managed content - headline, subheadline, lane options with titles/descriptions"
+    },
+    "assessment_flow_with_managed_copy": {
+      "status": "VERIFIED",
+      "details": "Assessment uses lane-specific intro/help copy from CMS (social/build/operations sections)"
+    },
+    "no_regression_homepage_tab": {
+      "status": "VERIFIED",
+      "details": "Homepage CMS tab still works - hero headline input found"
+    },
+    "no_regression_services_tab": {
+      "status": "VERIFIED",
+      "details": "Services CMS tab still works - list heading input found"
+    }
+  },
+  "mocked_apis": {
+    "has_mocked_apis": true,
+    "mocked_apis_list": [
+      "Social listening data",
+      "AI strategies data generation"
+    ]
+  },
+  "bug_fixed": {
+    "file": "/app/frontend/src/pages/GrowthAssessmentPage.jsx",
+    "issue": "Missing useMemo import from React",
+    "fix": "Added useMemo to the import statement: import { useState, useEffect, useMemo } from 'react';",
+    "root_cause": "The component used useMemo hook but it was not imported, causing a ReferenceError when the assessment page loaded"
+  }
+}

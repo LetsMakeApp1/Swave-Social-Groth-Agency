@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -15,6 +15,7 @@ import { Label } from '../components/ui/label';
 import axios from 'axios';
 import { toast } from 'sonner';
 import AppLogo from '../components/AppLogo';
+import { DEFAULT_START_PAGE_CONTENT, normalizeStartPageContent, setPageMeta } from '../lib/publicSiteDefaults';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const ASSESSMENT_BACKGROUND_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png';
@@ -450,13 +451,22 @@ export default function GrowthAssessmentPage() {
   const lane = location.state?.lane || null; // "social" | "build" | "operations" | null
   const preselectedPrimaryGoal = location.state?.primaryGoal || '';
   const shouldSkipWelcome = Boolean(lane && preselectedPrimaryGoal);
-  const laneAdapt = getLaneAdaptation(lane);
-  const lanePresentation = lane ? LANE_PRESENTATION[lane] : null;
   
   // Reorder phases based on lane
-  const orderedPhases = laneAdapt
-    ? laneAdapt.phaseOrder.map(id => PHASES.find(p => p.id === id))
-    : PHASES;
+  const [assessmentContent, setAssessmentContent] = useState(DEFAULT_START_PAGE_CONTENT);
+  const managedAssessmentContent = useMemo(() => normalizeStartPageContent(assessmentContent), [assessmentContent]);
+  const laneSectionContent = lane ? managedAssessmentContent.assessment_intro.lane_sections?.[lane] || {} : {};
+  const laneAdapt = lane ? {
+    ...(getLaneAdaptation(lane) || {}),
+    welcomeTitle: laneSectionContent.welcome_title || getLaneAdaptation(lane)?.welcomeTitle,
+    welcomeDesc: laneSectionContent.welcome_description || getLaneAdaptation(lane)?.welcomeDesc,
+  } : getLaneAdaptation(lane);
+  const lanePresentation = lane ? {
+    ...(LANE_PRESENTATION[lane] || {}),
+    label: laneSectionContent.lane_label || LANE_PRESENTATION[lane]?.label,
+    note: laneSectionContent.lane_note || LANE_PRESENTATION[lane]?.note,
+  } : null;
+  const orderedPhases = laneAdapt ? laneAdapt.phaseOrder.map(id => PHASES.find(p => p.id === id)) : PHASES;
   
   const [currentPhase, setCurrentPhase] = useState(shouldSkipWelcome ? 1 : 0);
   const [currentStep, setCurrentStep] = useState(0);
@@ -531,6 +541,23 @@ export default function GrowthAssessmentPage() {
   const updateData = (field, value) => {
     setData(prev => ({ ...prev, [field]: value }));
   };
+
+  useEffect(() => {
+    const loadManagedContent = async () => {
+      try {
+        const res = await axios.get(`${API_URL}/public-site/start`);
+        const normalized = normalizeStartPageContent(res.data.content);
+        setAssessmentContent(normalized);
+        setPageMeta(normalized.seo);
+      } catch (error) {
+        console.error('Failed to load managed assessment content:', error);
+        setAssessmentContent(DEFAULT_START_PAGE_CONTENT);
+        setPageMeta(DEFAULT_START_PAGE_CONTENT.seo);
+      }
+    };
+
+    loadManagedContent();
+  }, []);
 
   const toggleArrayValue = (field, value) => {
     setData(prev => {
@@ -708,11 +735,11 @@ export default function GrowthAssessmentPage() {
               <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-swave-secondary to-swave-primary flex items-center justify-center">
                 <Sparkles className="w-8 h-8 text-white" />
               </div>
-              <h1 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                {laneAdapt?.welcomeTitle || "Let's Build Your Growth Plan"}
+              <h1 className="font-outfit text-2xl md:text-3xl font-bold mb-2" data-testid="assessment-welcome-title">
+                {laneAdapt?.welcomeTitle || managedAssessmentContent.assessment_intro.welcome_title_default}
               </h1>
-              <p className="text-swave-text-muted mb-8">
-                {laneAdapt?.welcomeDesc || 'Choose the area that feels most urgent right now and we’ll turn it into a focused plan.'}
+              <p className="text-swave-text-muted mb-8" data-testid="assessment-welcome-description">
+                {laneAdapt?.welcomeDesc || managedAssessmentContent.assessment_intro.welcome_description_default}
               </p>
             </motion.div>
             
@@ -748,30 +775,31 @@ export default function GrowthAssessmentPage() {
               animate={{ opacity: 1 }}
               transition={{ delay: 0.8 }}
               className="text-sm text-swave-text-muted flex items-center justify-center gap-2"
+              data-testid="assessment-welcome-helper-note"
             >
               <CheckCircle2 className="w-4 h-4 text-green-500" />
-              Takes about 3 minutes — no commitment required
+              {managedAssessmentContent.assessment_intro.welcome_helper_note}
             </motion.p>
           </div>
         );
         
       case 'business':
         const currentStateOpts = lane ? (CURRENT_STATE_OPTIONS[lane] || CURRENT_STATE_OPTIONS.default) : CURRENT_STATE_OPTIONS.default;
-        const businessHeader = lane === 'social' ? 'A Quick Picture of Your Brand & Audience'
-          : lane === 'build' ? 'About You & Your Digital Setup'
-          : lane === 'operations' ? 'About You & Your Current Systems'
+        const businessHeader = lane === 'social' ? (laneSectionContent.business_title || 'A Quick Picture of Your Brand & Audience')
+          : lane === 'build' ? (laneSectionContent.business_title || 'About You & Your Digital Setup')
+          : lane === 'operations' ? (laneSectionContent.business_title || 'About You & Your Current Systems')
           : 'Tell Us About Your Business';
-        const businessSubtext = lane === 'social' ? 'A little context helps us understand how visible your business is today and where the gaps are.'
-          : lane === 'build' ? 'A few quick answers help us understand the digital foundation you’re working with right now.'
-          : lane === 'operations' ? 'A few quick answers help us see where your workflow is creating friction or slowing growth.'
+        const businessSubtext = lane === 'social' ? (laneSectionContent.business_description || 'A little context helps us understand how visible your business is today and where the gaps are.')
+          : lane === 'build' ? (laneSectionContent.business_description || 'A few quick answers help us understand the digital foundation you’re working with right now.')
+          : lane === 'operations' ? (laneSectionContent.business_description || 'A few quick answers help us see where your workflow is creating friction or slowing growth.')
           : 'Give us a clear snapshot of the business so the recommendations fit your reality.';
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
-              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2" data-testid="assessment-business-title">
                 {businessHeader}
               </h2>
-              <p className="text-swave-text-muted">
+              <p className="text-swave-text-muted" data-testid="assessment-business-description">
                 {businessSubtext}
               </p>
             </div>
@@ -902,16 +930,16 @@ export default function GrowthAssessmentPage() {
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
-              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                {lane === 'social' ? 'Your Social Media Presence'
-                  : lane === 'build' ? 'Your Website / App'
-                  : lane === 'operations' ? 'Your Systems & Workflow'
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2" data-testid="assessment-focus-title">
+                {lane === 'social' ? (laneSectionContent.focus_title || 'Your Social Media Presence')
+                  : lane === 'build' ? (laneSectionContent.focus_title || 'Your Website / App')
+                  : lane === 'operations' ? (laneSectionContent.focus_title || 'Your Systems & Workflow')
                   : 'Your Focus Area'}
               </h2>
-              <p className="text-swave-text-muted">
-                {lane === 'social' ? 'These answers help us understand where content, consistency, or traction is breaking down.'
-                  : lane === 'build' ? 'These answers help us understand what your website or app needs to achieve first.'
-                  : lane === 'operations' ? 'These answers help us pinpoint the manual work that is draining time and slowing delivery.'
+              <p className="text-swave-text-muted" data-testid="assessment-focus-description">
+                {lane === 'social' ? (laneSectionContent.focus_description || 'These answers help us understand where content, consistency, or traction is breaking down.')
+                  : lane === 'build' ? (laneSectionContent.focus_description || 'These answers help us understand what your website or app needs to achieve first.')
+                  : lane === 'operations' ? (laneSectionContent.focus_description || 'These answers help us pinpoint the manual work that is draining time and slowing delivery.')
                   : "Tell us about your current situation"}
               </p>
             </div>
@@ -1297,11 +1325,11 @@ export default function GrowthAssessmentPage() {
         return (
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center mb-8">
-              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                Budget, Timing & Readiness
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2" data-testid="assessment-growth-title">
+                {managedAssessmentContent.assessment_intro.growth_section.title}
               </h2>
-              <p className="text-swave-text-muted">
-                These answers help us shape the most realistic next step and level of support.
+              <p className="text-swave-text-muted" data-testid="assessment-growth-description">
+                {managedAssessmentContent.assessment_intro.growth_section.description}
               </p>
             </div>
             
@@ -1482,11 +1510,11 @@ export default function GrowthAssessmentPage() {
               <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
                 <CheckCircle2 className="w-8 h-8 text-white" />
               </div>
-              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2">
-                Where should we send your plan?
+              <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-2" data-testid="assessment-contact-title">
+                {managedAssessmentContent.assessment_intro.contact_section.title}
               </h2>
-              <p className="text-swave-text-muted">
-                Add your details so we can deliver your tailored recommendation and follow up the right way.
+              <p className="text-swave-text-muted" data-testid="assessment-contact-description">
+                {managedAssessmentContent.assessment_intro.contact_section.description}
               </p>
             </div>
             
@@ -1571,10 +1599,9 @@ export default function GrowthAssessmentPage() {
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5" />
                 <div>
-                  <p className="font-medium text-sm">What happens next?</p>
+                  <p className="font-medium text-sm" data-testid="assessment-contact-next-steps-title">{managedAssessmentContent.assessment_intro.contact_section.next_steps_title}</p>
                   <p className="text-sm text-swave-text-muted">
-                    You'll get your personalized growth plan instantly. A SWAVE growth consultant 
-                    will reach out within 24 hours to discuss your options.
+                    {managedAssessmentContent.assessment_intro.contact_section.next_steps_description}
                   </p>
                 </div>
               </div>
@@ -1604,12 +1631,12 @@ export default function GrowthAssessmentPage() {
               </div>
               <div className="leading-none">
                 <span className="font-outfit font-semibold tracking-[0.2em] text-white hidden sm:block">SWAVE</span>
-                <span className="hidden sm:block text-[10px] uppercase tracking-[0.28em] text-swave-text-muted">Assessment Flow</span>
+                <span className="hidden sm:block text-[10px] uppercase tracking-[0.28em] text-swave-text-muted" data-testid="assessment-header-eyebrow">{managedAssessmentContent.assessment_shell.header_eyebrow}</span>
               </div>
             </Link>
 
             <div className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-right">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-swave-text-muted">Step</p>
+              <p className="text-[10px] uppercase tracking-[0.24em] text-swave-text-muted">{managedAssessmentContent.assessment_shell.step_label}</p>
               <p className="text-sm font-medium text-white">{currentPhase + 1} / {orderedPhases.length}</p>
             </div>
           </div>
@@ -1662,7 +1689,7 @@ export default function GrowthAssessmentPage() {
 
           <div className="mt-3 flex items-center justify-between gap-3 rounded-[20px] border border-white/10 bg-white/[0.045] px-4 py-3" data-testid="assessment-phase-summary">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-swave-text-muted">Current phase</p>
+              <p className="text-[10px] uppercase tracking-[0.24em] text-swave-text-muted">{managedAssessmentContent.assessment_shell.current_phase_label}</p>
               <p className="font-outfit text-lg font-medium text-white">{currentPhaseMeta?.title}</p>
             </div>
             {lanePresentation && (
@@ -1684,7 +1711,7 @@ export default function GrowthAssessmentPage() {
         <div className="mx-auto max-w-6xl">
           {lanePresentation && (
             <div className="mb-5 rounded-[24px] border border-white/10 bg-white/[0.045] px-5 py-4 shadow-[0_20px_50px_rgba(0,0,0,0.25)]" data-testid="assessment-lane-note">
-              <p className="text-[11px] uppercase tracking-[0.24em] text-swave-text-muted">Tailored flow</p>
+              <p className="text-[11px] uppercase tracking-[0.24em] text-swave-text-muted">{managedAssessmentContent.assessment_shell.lane_note_label}</p>
               <p className="mt-2 text-sm leading-6 text-swave-text-body">{lanePresentation.note}</p>
             </div>
           )}
@@ -1729,11 +1756,11 @@ export default function GrowthAssessmentPage() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Generating Your Plan...
+                    {managedAssessmentContent.assessment_intro.navigation.submitting_label}
                   </>
                 ) : (
                   <>
-                    Get My Growth Plan
+                    {managedAssessmentContent.assessment_intro.navigation.submit_label}
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </>
                 )}
@@ -1746,7 +1773,7 @@ export default function GrowthAssessmentPage() {
                   className="rounded-full bg-gradient-to-r from-swave-secondary to-sky-500 px-6 text-white shadow-glow-orange disabled:opacity-50"
                   data-testid="assessment-next-btn"
                 >
-                  {currentPhase === 0 ? "Let's Start" : 'Continue'}
+                  {currentPhase === 0 ? managedAssessmentContent.assessment_intro.navigation.start_label : managedAssessmentContent.assessment_intro.navigation.continue_label}
                   <ChevronRight className="ml-1 h-5 w-5" />
                 </Button>
                 {!canProceed() && currentPhase > 0 && (

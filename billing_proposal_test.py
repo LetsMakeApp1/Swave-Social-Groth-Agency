@@ -17,7 +17,7 @@ import os
 from datetime import datetime, timedelta
 
 # Configuration
-BASE_URL = "https://swave-rate-card.preview.emergentagent.com"
+BASE_URL = "https://swave-saas-build.preview.emergentagent.com"
 API_BASE = f"{BASE_URL}/api"
 
 # Test credentials

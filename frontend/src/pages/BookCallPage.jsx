@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, Loader2, CheckCircle2, ArrowLeft } from 'lucide-react';
@@ -13,9 +13,15 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { format, addDays, isWeekend } from 'date-fns';
 import AppLogo from '../components/AppLogo';
+import { DEFAULT_BOOK_CALL_PAGE_CONTENT, normalizeBookCallPageContent, setPageMeta } from '../lib/publicSiteDefaults';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-const FUNNEL_BACKGROUND_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png';
+
+const resolveManagedAsset = (asset) => {
+  const url = typeof asset === 'string' ? asset : asset?.url;
+  if (!url) return '';
+  return url.startsWith('http') ? url : `${process.env.REACT_APP_BACKEND_URL}${url}`;
+};
 
 const timeSlots = [
   '09:00 AM', '10:00 AM', '11:00 AM',
@@ -41,6 +47,27 @@ export default function BookCallPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isBooked, setIsBooked] = useState(false);
+  const [pageContent, setPageContent] = useState(DEFAULT_BOOK_CALL_PAGE_CONTENT);
+
+  useEffect(() => {
+    const loadManagedContent = async () => {
+      try {
+        const res = await axios.get(`${API_URL}/public-site/book-call`);
+        const normalized = normalizeBookCallPageContent(res.data.content);
+        setPageContent(normalized);
+        setPageMeta(normalized.seo);
+      } catch (error) {
+        console.error('Failed to load managed book-call content:', error);
+        setPageContent(DEFAULT_BOOK_CALL_PAGE_CONTENT);
+        setPageMeta(DEFAULT_BOOK_CALL_PAGE_CONTENT.seo);
+      }
+    };
+
+    loadManagedContent();
+  }, []);
+
+  const bookCallContent = useMemo(() => normalizeBookCallPageContent(pageContent), [pageContent]);
+  const backgroundUrl = resolveManagedAsset(bookCallContent.hero.background_image) || DEFAULT_BOOK_CALL_PAGE_CONTENT.hero.background_image.url;
 
   const handleDateSelect = (date) => {
     setSelectedDate(date);
@@ -99,20 +126,20 @@ export default function BookCallPage() {
           <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-swave-success/10 flex items-center justify-center">
             <CheckCircle2 className="w-10 h-10 text-swave-success" />
           </div>
-          <h1 className="font-outfit text-3xl font-bold mb-4">You're All Set!</h1>
+          <h1 className="font-outfit text-3xl font-bold mb-4" data-testid="book-call-success-title">{bookCallContent.success.title}</h1>
           <p className="text-swave-text-muted mb-6">
-            Your strategy call is scheduled for{' '}
+            {bookCallContent.success.description_prefix}{' '}
             <span className="text-white font-semibold">
               {format(selectedDate, 'MMMM d, yyyy')} at {selectedTime}
             </span>
-            . We'll send you a confirmation email with all the details.
+            {bookCallContent.success.description_suffix}
           </p>
           <Button 
-            onClick={() => navigate('/')}
+            onClick={() => navigate(bookCallContent.success.primary_cta.destination || '/')}
             className="btn-cta px-8"
             data-testid="back-home-btn"
           >
-            Back to Home
+            {bookCallContent.success.primary_cta.label}
           </Button>
         </motion.div>
       </div>
@@ -122,7 +149,7 @@ export default function BookCallPage() {
   return (
     <div className="min-h-screen overflow-hidden bg-[#06040d] text-white" data-testid="book-call-page-root">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: `url(${FUNNEL_BACKGROUND_URL})`, backgroundSize: 'cover', backgroundPosition: 'center top' }} />
+        <div className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: `url(${backgroundUrl})`, backgroundSize: 'cover', backgroundPosition: 'center top' }} />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(123,97,255,0.22),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(255,122,24,0.14),transparent_24%),linear-gradient(180deg,rgba(6,4,13,0.16),rgba(6,4,13,0.96))]" />
       </div>
 
@@ -134,7 +161,7 @@ export default function BookCallPage() {
             </div>
             <div>
               <p className="font-outfit font-semibold tracking-[0.2em] text-white">SWAVE</p>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-swave-text-muted">Strategy Call</p>
+              <p className="text-[10px] uppercase tracking-[0.24em] text-swave-text-muted" data-testid="book-call-header-eyebrow">{bookCallContent.header.brand_eyebrow}</p>
             </div>
           </Link>
           <Button 
@@ -144,7 +171,7 @@ export default function BookCallPage() {
             data-testid="back-btn"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
+            {bookCallContent.header.back_label}
           </Button>
         </div>
       </header>
@@ -158,31 +185,25 @@ export default function BookCallPage() {
           <section className="space-y-6" data-testid="book-call-info-panel">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.24em] text-swave-text-body" data-testid="book-call-kicker">
-                Strategy-first next step
+                {bookCallContent.hero.badge_text}
               </div>
               <h1 className="mt-6 font-outfit text-4xl font-semibold tracking-[-0.04em] text-white sm:text-5xl" data-testid="book-call-title">
-                Book your strategy call and let’s turn the plan into action.
+                {bookCallContent.hero.headline}
               </h1>
               <p className="mt-5 max-w-xl text-base leading-7 text-swave-text-body sm:text-lg" data-testid="book-call-subtitle">
-                We’ll review your priorities, confirm scope, and help you move into the right delivery path with confidence.
+                {bookCallContent.hero.subheadline}
               </p>
             </div>
 
             <div className="rounded-[30px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.88),rgba(8,7,14,0.96))] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.36)]" data-testid="book-call-summary-card">
-              <p className="text-[11px] uppercase tracking-[0.24em] text-swave-text-muted">What to expect</p>
+              <p className="text-[11px] uppercase tracking-[0.24em] text-swave-text-muted" data-testid="book-call-expectations-eyebrow">{bookCallContent.expectations.eyebrow}</p>
               <div className="mt-4 space-y-4">
-                <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-4">
-                  <p className="font-medium text-white">1. Review the assessment</p>
-                  <p className="mt-2 text-sm leading-6 text-swave-text-body">We align on what the diagnostic surfaced and what should happen first.</p>
-                </div>
-                <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-4">
-                  <p className="font-medium text-white">2. Confirm the right scope</p>
-                  <p className="mt-2 text-sm leading-6 text-swave-text-body">We clarify whether you need strategy, execution, or both.</p>
-                </div>
-                <div className="rounded-[22px] border border-white/10 bg-white/[0.04] p-4">
-                  <p className="font-medium text-white">3. Leave with a next step</p>
-                  <p className="mt-2 text-sm leading-6 text-swave-text-body">No pressure — just a clearer path forward for the business.</p>
-                </div>
+                {(bookCallContent.expectations.items || []).map((item, index) => (
+                  <div key={`${item.title}-${index}`} className="rounded-[22px] border border-white/10 bg-white/[0.04] p-4" data-testid={`book-call-expectation-${index}`}>
+                    <p className="font-medium text-white">{item.title}</p>
+                    <p className="mt-2 text-sm leading-6 text-swave-text-body">{item.description}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </section>
@@ -190,7 +211,7 @@ export default function BookCallPage() {
           <div className="space-y-6" data-testid="book-call-scheduler-panel">
             <Card className="border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.9),rgba(8,7,14,0.96))] shadow-[0_30px_80px_rgba(0,0,0,0.36)]">
               <CardHeader>
-                <CardTitle className="font-outfit text-2xl text-white">Choose a date</CardTitle>
+                <CardTitle className="font-outfit text-2xl text-white" data-testid="book-call-calendar-title">{bookCallContent.scheduler.calendar_title}</CardTitle>
               </CardHeader>
               <CardContent>
                 <CalendarComponent
@@ -210,7 +231,7 @@ export default function BookCallPage() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 font-outfit text-white">
                       <Clock className="w-5 h-5 text-swave-primary" />
-                      Pick a time
+                      {bookCallContent.scheduler.time_title}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -240,63 +261,63 @@ export default function BookCallPage() {
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                 <Card className="border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.9),rgba(8,7,14,0.96))] shadow-[0_20px_60px_rgba(0,0,0,0.28)]">
                   <CardHeader>
-                    <CardTitle className="font-outfit text-2xl text-white">Confirm your details</CardTitle>
+                    <CardTitle className="font-outfit text-2xl text-white" data-testid="book-call-details-title">{bookCallContent.scheduler.details_title}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
-                      <Label htmlFor="name">Your name *</Label>
+                      <Label htmlFor="name">{bookCallContent.form.name_label}</Label>
                       <Input
                         id="name"
                         value={formData.name}
                         onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                         className="input-swave mt-1"
-                        placeholder="Your name"
+                        placeholder={bookCallContent.form.name_placeholder}
                         data-testid="name-input"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="email">Email *</Label>
+                      <Label htmlFor="email">{bookCallContent.form.email_label}</Label>
                       <Input
                         id="email"
                         type="email"
                         value={formData.email}
                         onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
                         className="input-swave mt-1"
-                        placeholder="you@example.com"
+                        placeholder={bookCallContent.form.email_placeholder}
                         data-testid="email-input"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="business_name">Business name</Label>
+                      <Label htmlFor="business_name">{bookCallContent.form.business_name_label}</Label>
                       <Input
                         id="business_name"
                         value={formData.business_name}
                         onChange={(e) => setFormData(prev => ({ ...prev, business_name: e.target.value }))}
                         className="input-swave mt-1"
-                        placeholder="Your business"
+                        placeholder={bookCallContent.form.business_name_placeholder}
                         data-testid="business-name-input"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="phone">Phone</Label>
+                      <Label htmlFor="phone">{bookCallContent.form.phone_label}</Label>
                       <Input
                         id="phone"
                         type="tel"
                         value={formData.phone}
                         onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
                         className="input-swave mt-1"
-                        placeholder="+1 (555) 000-0000"
+                        placeholder={bookCallContent.form.phone_placeholder}
                         data-testid="phone-input"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="notes">Anything we should know before the call?</Label>
+                      <Label htmlFor="notes">{bookCallContent.form.notes_label}</Label>
                       <Textarea
                         id="notes"
                         value={formData.notes}
                         onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
                         className="input-swave mt-1 min-h-[100px]"
-                        placeholder="Any context, goals, or questions to bring into the call..."
+                        placeholder={bookCallContent.form.notes_placeholder}
                         data-testid="notes-input"
                       />
                     </div>
@@ -309,10 +330,10 @@ export default function BookCallPage() {
                       {isSubmitting ? (
                         <>
                           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                          Scheduling...
+                          {bookCallContent.scheduler.submitting_label}
                         </>
                       ) : (
-                        'Confirm Booking'
+                        bookCallContent.scheduler.submit_label
                       )}
                     </Button>
                   </CardContent>

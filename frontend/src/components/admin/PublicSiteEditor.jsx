@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Globe, ImagePlus, Loader2, RefreshCcw, Rocket, Save, Upload, Eye, Link as LinkIcon, Type, PanelTop, ShieldCheck } from 'lucide-react';
+import { Globe, ImagePlus, Loader2, RefreshCcw, Rocket, Save, Upload, Link as LinkIcon, PanelTop, ShieldCheck, CalendarDays, ClipboardList } from 'lucide-react';
 
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -10,7 +10,16 @@ import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Switch } from '../ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { DEFAULT_HOMEPAGE_CONTENT, DEFAULT_SERVICES_PAGE_CONTENT, normalizeHomepageContent, normalizeServicesPageContent } from '../../lib/publicSiteDefaults';
+import {
+  DEFAULT_HOMEPAGE_CONTENT,
+  DEFAULT_SERVICES_PAGE_CONTENT,
+  DEFAULT_BOOK_CALL_PAGE_CONTENT,
+  DEFAULT_START_PAGE_CONTENT,
+  normalizeHomepageContent,
+  normalizeServicesPageContent,
+  normalizeBookCallPageContent,
+  normalizeStartPageContent,
+} from '../../lib/publicSiteDefaults';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const APP_ORIGIN = process.env.REACT_APP_BACKEND_URL;
@@ -18,13 +27,27 @@ const APP_ORIGIN = process.env.REACT_APP_BACKEND_URL;
 const TAB_OPTIONS = [
   { id: 'homepage', label: 'Homepage', icon: Globe },
   { id: 'services', label: 'Services Pages', icon: PanelTop },
-  { id: 'global', label: 'Global Public Content', icon: Type },
+  { id: 'book-call', label: 'Book a Call', icon: CalendarDays },
+  { id: 'assessment', label: 'Assessment Funnel', icon: ClipboardList },
   { id: 'seo', label: 'SEO / Meta', icon: LinkIcon },
 ];
 
+const PAGE_KEYS_BY_TAB = {
+  homepage: 'homepage',
+  services: 'services',
+  'book-call': 'book-call',
+  assessment: 'start',
+};
+
+const PAGE_LABELS = {
+  homepage: 'Homepage',
+  services: 'Services page',
+  'book-call': 'Book a Call page',
+  start: 'Assessment funnel',
+};
+
 const CTA_VARIANTS = ['primary', 'outline', 'ghost'];
 const ICON_OPTIONS = ['share2', 'camera', 'globe', 'smartphone', 'target', 'sparkles', 'message_square', 'rocket', 'eye', 'users', 'dollar_sign'];
-const SERVICES_OVERRIDE_IDS = ['social_management', 'content_creation', 'website_development', 'app_development', 'paid_advertising', 'brand_strategy', 'video_production', 'analytics_reporting'];
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const getIn = (obj, path) => path.split('.').reduce((acc, key) => (acc ? acc[key] : undefined), obj);
@@ -81,41 +104,69 @@ export const PublicSiteEditor = () => {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [rollingBack, setRollingBack] = useState(false);
-  const [contentDoc, setContentDoc] = useState(null);
-  const [servicesDoc, setServicesDoc] = useState(null);
-  const [draft, setDraft] = useState(DEFAULT_HOMEPAGE_CONTENT);
-  const [servicesDraft, setServicesDraft] = useState(DEFAULT_SERVICES_PAGE_CONTENT);
+  const [docs, setDocs] = useState({ homepage: null, services: null, 'book-call': null, start: null });
+  const [drafts, setDrafts] = useState({
+    homepage: DEFAULT_HOMEPAGE_CONTENT,
+    services: DEFAULT_SERVICES_PAGE_CONTENT,
+    'book-call': DEFAULT_BOOK_CALL_PAGE_CONTENT,
+    start: DEFAULT_START_PAGE_CONTENT,
+  });
   const [mediaItems, setMediaItems] = useState([]);
   const fileInputRefs = useRef({});
 
-  const homepage = useMemo(() => normalizeHomepageContent(draft), [draft]);
-  const servicesContent = useMemo(() => normalizeServicesPageContent(servicesDraft), [servicesDraft]);
-  const currentPageKey = activeTab === 'services' ? 'services' : 'homepage';
-  const currentDoc = currentPageKey === 'services' ? servicesDoc : contentDoc;
+  const normalizers = {
+    homepage: normalizeHomepageContent,
+    services: normalizeServicesPageContent,
+    'book-call': normalizeBookCallPageContent,
+    start: normalizeStartPageContent,
+  };
+
+  const homepage = useMemo(() => normalizeHomepageContent(drafts.homepage), [drafts.homepage]);
+  const servicesContent = useMemo(() => normalizeServicesPageContent(drafts.services), [drafts.services]);
+  const bookCallContent = useMemo(() => normalizeBookCallPageContent(drafts['book-call']), [drafts['book-call']]);
+  const startContent = useMemo(() => normalizeStartPageContent(drafts.start), [drafts.start]);
+
+  const currentPageKey = PAGE_KEYS_BY_TAB[activeTab] || 'homepage';
+  const currentDoc = docs[currentPageKey];
+  const contentByPage = {
+    homepage,
+    services: servicesContent,
+    'book-call': bookCallContent,
+    start: startContent,
+  };
 
   useEffect(() => {
     loadEditor();
   }, []);
 
+  const applyPageResponse = (pageKey, response) => {
+    setDocs((prev) => ({ ...prev, [pageKey]: response }));
+    setDrafts((prev) => ({ ...prev, [pageKey]: normalizers[pageKey](response.draft) }));
+  };
+
   const loadEditor = async () => {
     setLoading(true);
     try {
-      const [pageRes, servicesRes, mediaRes] = await Promise.all([
-        axios.get(`${API_URL}/admin/public-site/homepage`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
-        }),
-        axios.get(`${API_URL}/admin/public-site/services`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
-        }),
-        axios.get(`${API_URL}/admin/public-site/media?page=homepage`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
-        }),
+      const [homepageRes, servicesRes, bookCallRes, startRes, mediaRes] = await Promise.all([
+        axios.get(`${API_URL}/admin/public-site/homepage`, { headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` } }),
+        axios.get(`${API_URL}/admin/public-site/services`, { headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` } }),
+        axios.get(`${API_URL}/admin/public-site/book-call`, { headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` } }),
+        axios.get(`${API_URL}/admin/public-site/start`, { headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` } }),
+        axios.get(`${API_URL}/admin/public-site/media`, { headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` } }),
       ]);
 
-      setContentDoc(pageRes.data);
-      setDraft(normalizeHomepageContent(pageRes.data.draft));
-      setServicesDoc(servicesRes.data);
-      setServicesDraft(normalizeServicesPageContent(servicesRes.data.draft));
+      setDocs({
+        homepage: homepageRes.data,
+        services: servicesRes.data,
+        'book-call': bookCallRes.data,
+        start: startRes.data,
+      });
+      setDrafts({
+        homepage: normalizeHomepageContent(homepageRes.data.draft),
+        services: normalizeServicesPageContent(servicesRes.data.draft),
+        'book-call': normalizeBookCallPageContent(bookCallRes.data.draft),
+        start: normalizeStartPageContent(startRes.data.draft),
+      });
       setMediaItems(mediaRes.data.items || []);
     } catch (error) {
       console.error('Failed to load public site editor:', error);
@@ -130,26 +181,28 @@ export const PublicSiteEditor = () => {
       toast.error('Hero headline and primary CTA are required before saving.');
       return;
     }
-
     if (currentPageKey === 'services' && (!servicesContent.list_page.heading || !servicesContent.list_page.primary_cta?.label || !servicesContent.list_page.primary_cta?.destination)) {
       toast.error('Services page heading and primary CTA are required before saving.');
+      return;
+    }
+    if (currentPageKey === 'book-call' && !bookCallContent.hero.headline) {
+      toast.error('Book a Call headline is required before saving.');
+      return;
+    }
+    if (currentPageKey === 'start' && !startContent.start_page.headline) {
+      toast.error('Assessment funnel headline is required before saving.');
       return;
     }
 
     setSaving(true);
     try {
-      const content = currentPageKey === 'services' ? servicesContent : homepage;
-      const res = await axios.put(`${API_URL}/admin/public-site/${currentPageKey}/draft`, { content }, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
-      });
-      if (currentPageKey === 'services') {
-        setServicesDoc(res.data);
-        setServicesDraft(normalizeServicesPageContent(res.data.draft));
-      } else {
-        setContentDoc(res.data);
-        setDraft(normalizeHomepageContent(res.data.draft));
-      }
-      toast.success(`${currentPageKey === 'services' ? 'Services page' : 'Homepage'} draft saved`);
+      const res = await axios.put(
+        `${API_URL}/admin/public-site/${currentPageKey}/draft`,
+        { content: contentByPage[currentPageKey] },
+        { headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` } }
+      );
+      applyPageResponse(currentPageKey, res.data);
+      toast.success(`${PAGE_LABELS[currentPageKey]} draft saved`);
     } catch (error) {
       console.error('Failed to save public page draft:', error);
       toast.error(error.response?.data?.detail || 'Failed to save draft');
@@ -158,78 +211,63 @@ export const PublicSiteEditor = () => {
     }
   };
 
-  const publishHomepage = async () => {
-    if (!window.confirm('Publish the current homepage draft live?')) return;
+  const publishPage = async () => {
+    if (!window.confirm(`Publish the current ${PAGE_LABELS[currentPageKey].toLowerCase()} live?`)) return;
     setPublishing(true);
     try {
-      const res = await axios.post(`${API_URL}/admin/public-site/${currentPageKey}/publish`, {}, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
-      });
-      if (currentPageKey === 'services') {
-        setServicesDoc(res.data);
-        setServicesDraft(normalizeServicesPageContent(res.data.draft));
-      } else {
-        setContentDoc(res.data);
-        setDraft(normalizeHomepageContent(res.data.draft));
-      }
-      toast.success(`${currentPageKey === 'services' ? 'Services page' : 'Homepage'} published`);
+      const res = await axios.post(
+        `${API_URL}/admin/public-site/${currentPageKey}/publish`,
+        {},
+        { headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` } }
+      );
+      applyPageResponse(currentPageKey, res.data);
+      toast.success(`${PAGE_LABELS[currentPageKey]} published`);
     } catch (error) {
-      console.error('Failed to publish homepage:', error);
-      toast.error(error.response?.data?.detail || 'Failed to publish homepage');
+      console.error('Failed to publish page:', error);
+      toast.error(error.response?.data?.detail || 'Failed to publish page');
     } finally {
       setPublishing(false);
     }
   };
 
-  const rollbackHomepage = async () => {
-    if (!window.confirm('Roll back the homepage to the previous published snapshot?')) return;
+  const rollbackPage = async () => {
+    if (!window.confirm(`Roll back the ${PAGE_LABELS[currentPageKey].toLowerCase()} to the previous published snapshot?`)) return;
     setRollingBack(true);
     try {
-      const res = await axios.post(`${API_URL}/admin/public-site/${currentPageKey}/rollback`, {}, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
-      });
-      if (currentPageKey === 'services') {
-        setServicesDoc(res.data);
-        setServicesDraft(normalizeServicesPageContent(res.data.draft));
-      } else {
-        setContentDoc(res.data);
-        setDraft(normalizeHomepageContent(res.data.draft));
-      }
-      toast.success(`${currentPageKey === 'services' ? 'Services page' : 'Homepage'} rolled back to the previous published version`);
+      const res = await axios.post(
+        `${API_URL}/admin/public-site/${currentPageKey}/rollback`,
+        {},
+        { headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` } }
+      );
+      applyPageResponse(currentPageKey, res.data);
+      toast.success(`${PAGE_LABELS[currentPageKey]} rolled back to the previous published version`);
     } catch (error) {
-      console.error('Failed to rollback homepage:', error);
-      toast.error(error.response?.data?.detail || 'Failed to rollback homepage');
+      console.error('Failed to roll back page:', error);
+      toast.error(error.response?.data?.detail || 'Failed to roll back page');
     } finally {
       setRollingBack(false);
     }
   };
 
-  const updateField = (path, value) => setDraft((prev) => setIn(prev, path, value));
-  const updateServicesField = (path, value) => setServicesDraft((prev) => setIn(prev, path, value));
+  const updatePageField = (pageKey, path, value) => {
+    setDrafts((prev) => ({ ...prev, [pageKey]: setIn(prev[pageKey], path, value) }));
+  };
 
-  const updateArrayItem = (path, index, field, value) => {
-    const nextItems = clone(getIn(homepage, path) || []);
+  const updateArrayItem = (pageKey, path, index, field, value) => {
+    const nextItems = clone(getIn(contentByPage[pageKey], path) || []);
     nextItems[index] = { ...nextItems[index], [field]: value };
-    updateField(path, nextItems);
+    updatePageField(pageKey, path, nextItems);
   };
 
-  const addArrayItem = (path, newItem) => {
-    updateField(path, [...(getIn(homepage, path) || []), newItem]);
+  const addArrayItem = (pageKey, path, newItem) => {
+    updatePageField(pageKey, path, [...(getIn(contentByPage[pageKey], path) || []), newItem]);
   };
 
-  const addServicesArrayItem = (path, newItem) => {
-    updateServicesField(path, [...(getIn(servicesContent, path) || []), newItem]);
+  const removeArrayItem = (pageKey, path, index) => {
+    updatePageField(pageKey, path, (getIn(contentByPage[pageKey], path) || []).filter((_, itemIndex) => itemIndex !== index));
   };
 
-  const removeArrayItem = (path, index) => {
-    updateField(path, (getIn(homepage, path) || []).filter((_, itemIndex) => itemIndex !== index));
-  };
-
-  const removeServicesArrayItem = (path, index) => {
-    updateServicesField(path, (getIn(servicesContent, path) || []).filter((_, itemIndex) => itemIndex !== index));
-  };
-
-  const uploadAsset = async (path, section, file, pageKey = currentPageKey) => {
+  const uploadAsset = async (pageKey, path, section, file) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('page', pageKey);
@@ -246,8 +284,7 @@ export const PublicSiteEditor = () => {
       });
       const uploaded = res.data;
       setMediaItems((prev) => [uploaded, ...prev.filter((item) => item.id !== uploaded.id)]);
-      const updater = pageKey === 'services' ? updateServicesField : updateField;
-      updater(path, {
+      updatePageField(pageKey, path, {
         url: uploaded.url,
         alt: uploaded.alt_text || file.name,
         label: uploaded.label || file.name,
@@ -260,9 +297,8 @@ export const PublicSiteEditor = () => {
     }
   };
 
-  const removeAsset = async (path, pageKey = currentPageKey) => {
-    const source = pageKey === 'services' ? servicesContent : homepage;
-    const asset = getIn(source, path);
+  const removeAsset = async (pageKey, path) => {
+    const asset = getIn(contentByPage[pageKey], path);
     if (asset?.media_id) {
       try {
         await axios.delete(`${API_URL}/admin/public-site/media/${asset.media_id}`, {
@@ -275,88 +311,45 @@ export const PublicSiteEditor = () => {
         return;
       }
     }
-    const updater = pageKey === 'services' ? updateServicesField : updateField;
-    updater(path, { url: '', alt: '', label: '', media_id: null });
+    updatePageField(pageKey, path, { url: '', alt: '', label: '', media_id: null });
   };
 
-  const renderTextField = (label, path, testId, placeholder = '') => (
+  const renderManagedTextField = (pageKey, label, path, testId, placeholder = '') => (
     <div>
       <Label className="text-xs text-swave-text-muted">{label}</Label>
-      <Input value={getIn(homepage, path) || ''} onChange={(e) => updateField(path, e.target.value)} className="mt-1 bg-swave-bg border-swave-border" placeholder={placeholder} data-testid={testId} />
+      <Input
+        value={getIn(contentByPage[pageKey], path) || ''}
+        onChange={(e) => updatePageField(pageKey, path, e.target.value)}
+        className="mt-1 bg-swave-bg border-swave-border"
+        placeholder={placeholder}
+        data-testid={testId}
+      />
     </div>
   );
 
-  const renderTextareaField = (label, path, testId, rows = 4) => (
+  const renderManagedTextareaField = (pageKey, label, path, testId, rows = 4) => (
     <div>
       <Label className="text-xs text-swave-text-muted">{label}</Label>
-      <Textarea value={getIn(homepage, path) || ''} onChange={(e) => updateField(path, e.target.value)} rows={rows} className="mt-1 bg-swave-bg border-swave-border" data-testid={testId} />
+      <Textarea
+        value={getIn(contentByPage[pageKey], path) || ''}
+        onChange={(e) => updatePageField(pageKey, path, e.target.value)}
+        rows={rows}
+        className="mt-1 bg-swave-bg border-swave-border"
+        data-testid={testId}
+      />
     </div>
   );
 
-  const renderServicesTextField = (label, path, testId, placeholder = '') => (
-    <div>
-      <Label className="text-xs text-swave-text-muted">{label}</Label>
-      <Input value={getIn(servicesContent, path) || ''} onChange={(e) => updateServicesField(path, e.target.value)} className="mt-1 bg-swave-bg border-swave-border" placeholder={placeholder} data-testid={testId} />
-    </div>
-  );
-
-  const renderServicesTextareaField = (label, path, testId, rows = 4) => (
-    <div>
-      <Label className="text-xs text-swave-text-muted">{label}</Label>
-      <Textarea value={getIn(servicesContent, path) || ''} onChange={(e) => updateServicesField(path, e.target.value)} rows={rows} className="mt-1 bg-swave-bg border-swave-border" data-testid={testId} />
-    </div>
-  );
-
-  const renderServicesCtaFields = (title, prefix, testPrefix) => (
-    <div className="grid gap-4 md:grid-cols-3 rounded-2xl border border-swave-border bg-swave-bg/40 p-4">
-      <div className="md:col-span-3"><p className="text-sm font-medium text-swave-text">{title}</p></div>
-      {renderServicesTextField('Label', `${prefix}.label`, `${testPrefix}-label`, 'Button label')}
-      {renderServicesTextField('Destination', `${prefix}.destination`, `${testPrefix}-destination`, '/services or proposal_modal')}
-      <div>
-        <Label className="text-xs text-swave-text-muted">Style variant</Label>
-        <Select value={getIn(servicesContent, `${prefix}.variant`) || 'primary'} onValueChange={(value) => updateServicesField(`${prefix}.variant`, value)}>
-          <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid={`${testPrefix}-variant`}><SelectValue /></SelectTrigger>
-          <SelectContent>{CTA_VARIANTS.map((variant) => <SelectItem key={variant} value={variant}>{variant}</SelectItem>)}</SelectContent>
-        </Select>
-      </div>
-    </div>
-  );
-
-  const renderServicesMediaField = (title, path, section, testPrefix) => {
-    const asset = getIn(servicesContent, path);
-    const previewUrl = resolveMediaUrl(asset);
-    return (
-      <div className="rounded-2xl border border-swave-border bg-swave-bg/40 p-4 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-medium text-swave-text">{title}</p>
-            <p className="text-xs text-swave-text-muted">Optional managed image for this services-page section.</p>
-          </div>
-          <div className="flex gap-2">
-            <input ref={(node) => { fileInputRefs.current[testPrefix] = node; }} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadAsset(path, section, e.target.files[0], 'services')} />
-            <Button type="button" size="sm" variant="outline" className="border-swave-border" onClick={() => fileInputRefs.current[testPrefix]?.click()} data-testid={`${testPrefix}-upload`}><Upload className="w-4 h-4 mr-2" /> Upload</Button>
-            {(asset?.url || asset?.media_id) && <Button type="button" size="sm" variant="ghost" onClick={() => removeAsset(path, 'services')} data-testid={`${testPrefix}-remove`}>Remove</Button>}
-          </div>
-        </div>
-        {previewUrl ? <img src={previewUrl} alt={asset?.alt || title} className="h-32 w-full rounded-2xl border border-swave-border object-cover" data-testid={`${testPrefix}-preview`} /> : <div className="flex h-28 items-center justify-center rounded-2xl border border-dashed border-swave-border bg-swave-surface text-sm text-swave-text-muted"><ImagePlus className="mr-2 h-4 w-4" /> No image selected</div>}
-        <div className="grid gap-4 md:grid-cols-2">
-          {renderServicesTextField('Image label', `${path}.label`, `${testPrefix}-label`, 'Internal label')}
-          {renderServicesTextField('Alt text', `${path}.alt`, `${testPrefix}-alt`, 'Accessible image description')}
-        </div>
-      </div>
-    );
-  };
-
-  const renderCtaFields = (title, prefix, testPrefix) => (
-    <div className="grid gap-4 md:grid-cols-3 rounded-2xl border border-swave-border bg-swave-bg/40 p-4">
+  const renderManagedCtaFields = (pageKey, title, prefix, testPrefix, destinationPlaceholder) => (
+    <div className="grid gap-4 rounded-2xl border border-swave-border bg-swave-bg/40 p-4 md:grid-cols-3">
       <div className="md:col-span-3">
         <p className="text-sm font-medium text-swave-text">{title}</p>
       </div>
-      {renderTextField('Label', `${prefix}.label`, `${testPrefix}-label`, 'Button label')}
-      {renderTextField('Destination', `${prefix}.destination`, `${testPrefix}-destination`, '/start or #services')}
+      {renderManagedTextField(pageKey, 'Label', `${prefix}.label`, `${testPrefix}-label`, 'Button label')}
+      {renderManagedTextField(pageKey, 'Destination', `${prefix}.destination`, `${testPrefix}-destination`, destinationPlaceholder)}
       <div>
         <Label className="text-xs text-swave-text-muted">Style variant</Label>
-        <Select value={getIn(homepage, `${prefix}.variant`) || 'primary'} onValueChange={(value) => updateField(`${prefix}.variant`, value)}>
+        <Select value={getIn(contentByPage[pageKey], `${prefix}.variant`) || 'primary'} onValueChange={(value) => updatePageField(pageKey, `${prefix}.variant`, value)}>
           <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid={`${testPrefix}-variant`}>
             <SelectValue />
           </SelectTrigger>
@@ -370,15 +363,15 @@ export const PublicSiteEditor = () => {
     </div>
   );
 
-  const renderMediaField = (title, path, section, testPrefix) => {
-    const asset = getIn(homepage, path);
+  const renderManagedMediaField = (pageKey, title, path, section, testPrefix, helperText) => {
+    const asset = getIn(contentByPage[pageKey], path);
     const previewUrl = resolveMediaUrl(asset);
     return (
       <div className="rounded-2xl border border-swave-border bg-swave-bg/40 p-4 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-swave-text">{title}</p>
-            <p className="text-xs text-swave-text-muted">Upload, replace, or remove the image for this homepage section.</p>
+            <p className="text-xs text-swave-text-muted">{helperText}</p>
           </div>
           <div className="flex gap-2">
             <input
@@ -386,13 +379,13 @@ export const PublicSiteEditor = () => {
               type="file"
               accept="image/*"
               className="hidden"
-              onChange={(e) => e.target.files?.[0] && uploadAsset(path, section, e.target.files[0])}
+              onChange={(e) => e.target.files?.[0] && uploadAsset(pageKey, path, section, e.target.files[0])}
             />
             <Button type="button" size="sm" variant="outline" className="border-swave-border" onClick={() => fileInputRefs.current[testPrefix]?.click()} data-testid={`${testPrefix}-upload`}>
-              <Upload className="w-4 h-4 mr-2" /> Upload
+              <Upload className="mr-2 h-4 w-4" /> Upload
             </Button>
             {(asset?.url || asset?.media_id) && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => removeAsset(path)} data-testid={`${testPrefix}-remove`}>
+              <Button type="button" size="sm" variant="ghost" onClick={() => removeAsset(pageKey, path)} data-testid={`${testPrefix}-remove`}>
                 Remove
               </Button>
             )}
@@ -408,8 +401,8 @@ export const PublicSiteEditor = () => {
           </div>
         )}
         <div className="grid gap-4 md:grid-cols-2">
-          {renderTextField('Image label', `${path}.label`, `${testPrefix}-label`, 'Internal label')}
-          {renderTextField('Alt text', `${path}.alt`, `${testPrefix}-alt`, 'Accessible image description')}
+          {renderManagedTextField(pageKey, 'Image label', `${path}.label`, `${testPrefix}-label`, 'Internal label')}
+          {renderManagedTextField(pageKey, 'Alt text', `${path}.alt`, `${testPrefix}-alt`, 'Accessible image description')}
         </div>
       </div>
     );
@@ -427,7 +420,7 @@ export const PublicSiteEditor = () => {
             <div className="space-y-2">
               <CardTitle className="font-outfit text-lg flex items-center gap-2"><Rocket className="w-5 h-5 text-swave-primary" /> Public Site Editor</CardTitle>
               <CardDescription className="max-w-3xl">
-                Homepage-first publishing controls for SWAVE. Draft safely, publish intentionally, and keep a rollback snapshot before public changes go live.
+                Manage SWAVE public pages with the same draft, publish, rollback, and managed-media workflow across the full funnel.
               </CardDescription>
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -459,14 +452,14 @@ export const PublicSiteEditor = () => {
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" className="border-swave-border" onClick={rollbackHomepage} disabled={rollingBack} data-testid="public-site-rollback-btn">
-              {rollingBack ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-2 h-4 w-4" />} Roll back {currentPageKey === 'services' ? 'services' : 'homepage'}
+            <Button type="button" variant="outline" className="border-swave-border" onClick={rollbackPage} disabled={rollingBack} data-testid="public-site-rollback-btn">
+              {rollingBack ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-2 h-4 w-4" />} Roll back {PAGE_LABELS[currentPageKey].toLowerCase()}
             </Button>
             <Button type="button" variant="outline" className="border-swave-border" onClick={saveDraft} disabled={saving} data-testid="public-site-save-draft-btn">
-              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save {currentPageKey === 'services' ? 'services' : 'homepage'} draft
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save {PAGE_LABELS[currentPageKey].toLowerCase()} draft
             </Button>
-            <Button type="button" onClick={publishHomepage} disabled={publishing} data-testid="public-site-publish-btn">
-              {publishing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />} Publish {currentPageKey === 'services' ? 'services page' : 'homepage'}
+            <Button type="button" onClick={publishPage} disabled={publishing} data-testid="public-site-publish-btn">
+              {publishing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />} Publish {PAGE_LABELS[currentPageKey].toLowerCase()}
             </Button>
           </div>
         </CardContent>
@@ -486,24 +479,24 @@ export const PublicSiteEditor = () => {
                 items={homepage.header.nav_items}
                 addLabel="Add nav item"
                 testIdPrefix="homepage-nav-item"
-                onAdd={() => addArrayItem('header.nav_items', { id: `nav_${Date.now()}`, label: 'New Item', target: '#proof', visible: true })}
-                onRemove={(index) => removeArrayItem('header.nav_items', index)}
+                onAdd={() => addArrayItem('homepage', 'header.nav_items', { id: `nav_${Date.now()}`, label: 'New Item', target: '#proof', visible: true })}
+                onRemove={(index) => removeArrayItem('homepage', 'header.nav_items', index)}
                 renderItem={(item, index) => (
                   <div className="grid gap-4 md:grid-cols-3">
-                    {renderTextField('Label', `header.nav_items.${index}.label`, `homepage-nav-label-${index}`)}
-                    {renderTextField('Destination', `header.nav_items.${index}.target`, `homepage-nav-target-${index}`, '#section or /route')}
+                    {renderManagedTextField('homepage', 'Label', `header.nav_items.${index}.label`, `homepage-nav-label-${index}`)}
+                    {renderManagedTextField('homepage', 'Destination', `header.nav_items.${index}.target`, `homepage-nav-target-${index}`, '#section or /route')}
                     <div className="flex items-center justify-between rounded-2xl border border-swave-border bg-swave-bg px-4 py-3">
                       <div>
                         <p className="text-sm font-medium text-swave-text">Visible</p>
                         <p className="text-xs text-swave-text-muted">Hide without deleting the nav item.</p>
                       </div>
-                      <Switch checked={Boolean(item.visible)} onCheckedChange={(value) => updateArrayItem('header.nav_items', index, 'visible', value)} data-testid={`homepage-nav-visible-${index}`} />
+                      <Switch checked={Boolean(item.visible)} onCheckedChange={(value) => updateArrayItem('homepage', 'header.nav_items', index, 'visible', value)} data-testid={`homepage-nav-visible-${index}`} />
                     </div>
                   </div>
                 )}
               />
-              {renderCtaFields('Login CTA', 'header.login_cta', 'homepage-header-login-cta')}
-              {renderCtaFields('Primary CTA', 'header.primary_cta', 'homepage-header-primary-cta')}
+              {renderManagedCtaFields('homepage', 'Login CTA', 'header.login_cta', 'homepage-header-login-cta', '/login')}
+              {renderManagedCtaFields('homepage', 'Primary CTA', 'header.primary_cta', 'homepage-header-primary-cta', '/start')}
             </CardContent>
           </Card>
 
@@ -514,21 +507,21 @@ export const PublicSiteEditor = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 lg:grid-cols-2">
-                {renderTextField('Badge text', 'hero.badge_text', 'homepage-hero-badge')}
-                {renderTextField('Headline highlight', 'hero.headline_highlight', 'homepage-hero-highlight')}
+                {renderManagedTextField('homepage', 'Badge text', 'hero.badge_text', 'homepage-hero-badge')}
+                {renderManagedTextField('homepage', 'Headline highlight', 'hero.headline_highlight', 'homepage-hero-highlight')}
               </div>
-              {renderTextField('Headline', 'hero.headline', 'homepage-hero-headline')}
-              {renderTextareaField('Subheadline', 'hero.subheadline', 'homepage-hero-subheadline')}
-              {renderTextareaField('Helper text', 'hero.helper_text', 'homepage-hero-helper-text', 3)}
+              {renderManagedTextField('homepage', 'Headline', 'hero.headline', 'homepage-hero-headline')}
+              {renderManagedTextareaField('homepage', 'Subheadline', 'hero.subheadline', 'homepage-hero-subheadline')}
+              {renderManagedTextareaField('homepage', 'Helper text', 'hero.helper_text', 'homepage-hero-helper-text', 3)}
               <div>
                 <Label className="text-xs text-swave-text-muted">Helper pills</Label>
-                <Textarea value={(homepage.hero.helper_pills || []).join('\n')} onChange={(e) => updateField('hero.helper_pills', e.target.value.split('\n').map((item) => item.trim()).filter(Boolean))} rows={3} className="mt-1 bg-swave-bg border-swave-border" data-testid="homepage-hero-helper-pills" />
+                <Textarea value={(homepage.hero.helper_pills || []).join('\n')} onChange={(e) => updatePageField('homepage', 'hero.helper_pills', e.target.value.split('\n').map((item) => item.trim()).filter(Boolean))} rows={3} className="mt-1 bg-swave-bg border-swave-border" data-testid="homepage-hero-helper-pills" />
               </div>
-              {renderCtaFields('Hero primary CTA', 'hero.primary_cta', 'homepage-hero-primary-cta')}
-              {renderCtaFields('Hero secondary CTA', 'hero.secondary_cta', 'homepage-hero-secondary-cta')}
+              {renderManagedCtaFields('homepage', 'Hero primary CTA', 'hero.primary_cta', 'homepage-hero-primary-cta', '/start')}
+              {renderManagedCtaFields('homepage', 'Hero secondary CTA', 'hero.secondary_cta', 'homepage-hero-secondary-cta', '#services')}
               <div className="grid gap-4 xl:grid-cols-2">
-                {renderMediaField('Hero background image', 'hero.background_image', 'hero-background', 'homepage-hero-background')}
-                {renderMediaField('Hero brand image', 'hero.brand_image', 'hero-brand', 'homepage-hero-brand')}
+                {renderManagedMediaField('homepage', 'Hero background image', 'hero.background_image', 'hero-background', 'homepage-hero-background', 'Upload, replace, or remove the image for this homepage section.')}
+                {renderManagedMediaField('homepage', 'Hero brand image', 'hero.brand_image', 'hero-brand', 'homepage-hero-brand', 'Upload, replace, or remove the image for this homepage section.')}
               </div>
             </CardContent>
           </Card>
@@ -537,22 +530,22 @@ export const PublicSiteEditor = () => {
             <CardHeader><CardTitle>Hero diagnostic panel</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
-                {renderTextField('Eyebrow', 'hero_panel.eyebrow', 'homepage-hero-panel-eyebrow')}
-                {renderTextField('Title', 'hero_panel.title', 'homepage-hero-panel-title')}
-                {renderTextField('Outcome label', 'hero_panel.outcome_label', 'homepage-hero-panel-outcome-label')}
-                {renderTextField('Outcome value', 'hero_panel.outcome_value', 'homepage-hero-panel-outcome-value')}
+                {renderManagedTextField('homepage', 'Eyebrow', 'hero_panel.eyebrow', 'homepage-hero-panel-eyebrow')}
+                {renderManagedTextField('homepage', 'Title', 'hero_panel.title', 'homepage-hero-panel-title')}
+                {renderManagedTextField('homepage', 'Outcome label', 'hero_panel.outcome_label', 'homepage-hero-panel-outcome-label')}
+                {renderManagedTextField('homepage', 'Outcome value', 'hero_panel.outcome_value', 'homepage-hero-panel-outcome-value')}
               </div>
               <StructuredListEditor
                 title="Signals"
                 items={homepage.hero_panel.signals}
                 addLabel="Add signal"
                 testIdPrefix="homepage-hero-signal"
-                onAdd={() => addArrayItem('hero_panel.signals', { title: 'New signal', description: 'Describe the insight.' })}
-                onRemove={(index) => removeArrayItem('hero_panel.signals', index)}
+                onAdd={() => addArrayItem('homepage', 'hero_panel.signals', { title: 'New signal', description: 'Describe the insight.' })}
+                onRemove={(index) => removeArrayItem('homepage', 'hero_panel.signals', index)}
                 renderItem={(_, index) => (
                   <div className="grid gap-4 md:grid-cols-2">
-                    {renderTextField('Title', `hero_panel.signals.${index}.title`, `homepage-hero-signal-title-${index}`)}
-                    {renderTextareaField('Description', `hero_panel.signals.${index}.description`, `homepage-hero-signal-description-${index}`, 3)}
+                    {renderManagedTextField('homepage', 'Title', `hero_panel.signals.${index}.title`, `homepage-hero-signal-title-${index}`)}
+                    {renderManagedTextareaField('homepage', 'Description', `hero_panel.signals.${index}.description`, `homepage-hero-signal-description-${index}`, 3)}
                   </div>
                 )}
               />
@@ -561,12 +554,12 @@ export const PublicSiteEditor = () => {
                 items={homepage.hero_panel.metrics}
                 addLabel="Add metric"
                 testIdPrefix="homepage-hero-metric"
-                onAdd={() => addArrayItem('hero_panel.metrics', { label: 'Metric label', value: 'Metric value' })}
-                onRemove={(index) => removeArrayItem('hero_panel.metrics', index)}
+                onAdd={() => addArrayItem('homepage', 'hero_panel.metrics', { label: 'Metric label', value: 'Metric value' })}
+                onRemove={(index) => removeArrayItem('homepage', 'hero_panel.metrics', index)}
                 renderItem={(_, index) => (
                   <div className="grid gap-4 md:grid-cols-2">
-                    {renderTextField('Label', `hero_panel.metrics.${index}.label`, `homepage-hero-metric-label-${index}`)}
-                    {renderTextField('Value', `hero_panel.metrics.${index}.value`, `homepage-hero-metric-value-${index}`)}
+                    {renderManagedTextField('homepage', 'Label', `hero_panel.metrics.${index}.label`, `homepage-hero-metric-label-${index}`)}
+                    {renderManagedTextField('homepage', 'Value', `hero_panel.metrics.${index}.value`, `homepage-hero-metric-value-${index}`)}
                   </div>
                 )}
               />
@@ -577,36 +570,34 @@ export const PublicSiteEditor = () => {
             <CardHeader><CardTitle>Proof section</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
-                {renderTextField('Badge text', 'proof.badge_text', 'homepage-proof-badge')}
-                {renderTextField('Chart badge', 'proof.chart_badge', 'homepage-proof-chart-badge')}
+                {renderManagedTextField('homepage', 'Badge text', 'proof.badge_text', 'homepage-proof-badge')}
+                {renderManagedTextField('homepage', 'Chart badge', 'proof.chart_badge', 'homepage-proof-chart-badge')}
               </div>
-              {renderTextField('Heading', 'proof.heading', 'homepage-proof-heading')}
-              {renderTextareaField('Subheading', 'proof.subheading', 'homepage-proof-subheading')}
+              {renderManagedTextField('homepage', 'Heading', 'proof.heading', 'homepage-proof-heading')}
+              {renderManagedTextareaField('homepage', 'Subheading', 'proof.subheading', 'homepage-proof-subheading')}
               <div className="grid gap-4 md:grid-cols-3">
-                {renderTextField('Chart eyebrow', 'proof.chart_eyebrow', 'homepage-proof-chart-eyebrow')}
-                {renderTextField('Chart title', 'proof.chart_title', 'homepage-proof-chart-title')}
-                {renderTextField('Chart caption', 'proof.chart_caption', 'homepage-proof-chart-caption')}
+                {renderManagedTextField('homepage', 'Chart eyebrow', 'proof.chart_eyebrow', 'homepage-proof-chart-eyebrow')}
+                {renderManagedTextField('homepage', 'Chart title', 'proof.chart_title', 'homepage-proof-chart-title')}
+                {renderManagedTextField('homepage', 'Chart caption', 'proof.chart_caption', 'homepage-proof-chart-caption')}
               </div>
               <StructuredListEditor
                 title="Stat cards"
                 items={homepage.proof.stats}
                 addLabel="Add stat"
                 testIdPrefix="homepage-proof-stat"
-                onAdd={() => addArrayItem('proof.stats', { label: 'Stat label', before: 'Before', value: 'After', change: '+0%', icon: 'eye' })}
-                onRemove={(index) => removeArrayItem('proof.stats', index)}
+                onAdd={() => addArrayItem('homepage', 'proof.stats', { label: 'Stat label', before: 'Before', value: 'After', change: '+0%', icon: 'eye' })}
+                onRemove={(index) => removeArrayItem('homepage', 'proof.stats', index)}
                 renderItem={(_, index) => (
                   <div className="grid gap-4 lg:grid-cols-5">
-                    {renderTextField('Label', `proof.stats.${index}.label`, `homepage-proof-stat-label-${index}`)}
-                    {renderTextField('Before', `proof.stats.${index}.before`, `homepage-proof-stat-before-${index}`)}
-                    {renderTextField('Value', `proof.stats.${index}.value`, `homepage-proof-stat-value-${index}`)}
-                    {renderTextField('Change', `proof.stats.${index}.change`, `homepage-proof-stat-change-${index}`)}
+                    {renderManagedTextField('homepage', 'Label', `proof.stats.${index}.label`, `homepage-proof-stat-label-${index}`)}
+                    {renderManagedTextField('homepage', 'Before', `proof.stats.${index}.before`, `homepage-proof-stat-before-${index}`)}
+                    {renderManagedTextField('homepage', 'Value', `proof.stats.${index}.value`, `homepage-proof-stat-value-${index}`)}
+                    {renderManagedTextField('homepage', 'Change', `proof.stats.${index}.change`, `homepage-proof-stat-change-${index}`)}
                     <div>
                       <Label className="text-xs text-swave-text-muted">Icon</Label>
-                      <Select value={homepage.proof.stats[index].icon || 'eye'} onValueChange={(value) => updateArrayItem('proof.stats', index, 'icon', value)}>
+                      <Select value={homepage.proof.stats[index].icon || 'eye'} onValueChange={(value) => updateArrayItem('homepage', 'proof.stats', index, 'icon', value)}>
                         <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid={`homepage-proof-stat-icon-${index}`}><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {ICON_OPTIONS.map((icon) => <SelectItem key={icon} value={icon}>{icon}</SelectItem>)}
-                        </SelectContent>
+                        <SelectContent>{ICON_OPTIONS.map((icon) => <SelectItem key={icon} value={icon}>{icon}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                   </div>
@@ -619,26 +610,26 @@ export const PublicSiteEditor = () => {
             <CardHeader><CardTitle>Testimonials</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
-                {renderTextField('Badge text', 'testimonials.badge_text', 'homepage-testimonials-badge')}
-                {renderTextField('Heading', 'testimonials.heading', 'homepage-testimonials-heading')}
+                {renderManagedTextField('homepage', 'Badge text', 'testimonials.badge_text', 'homepage-testimonials-badge')}
+                {renderManagedTextField('homepage', 'Heading', 'testimonials.heading', 'homepage-testimonials-heading')}
               </div>
-              {renderTextareaField('Subheading', 'testimonials.subheading', 'homepage-testimonials-subheading')}
+              {renderManagedTextareaField('homepage', 'Subheading', 'testimonials.subheading', 'homepage-testimonials-subheading')}
               <StructuredListEditor
                 title="Fallback testimonials"
                 description="These appear only when the live reviews API has nothing to show."
                 items={homepage.testimonials.fallback_items}
                 addLabel="Add testimonial"
                 testIdPrefix="homepage-testimonial"
-                onAdd={() => addArrayItem('testimonials.fallback_items', { content: '', reviewer_name: '', business_type: '', result: '', rating: 5 })}
-                onRemove={(index) => removeArrayItem('testimonials.fallback_items', index)}
+                onAdd={() => addArrayItem('homepage', 'testimonials.fallback_items', { content: '', reviewer_name: '', business_type: '', result: '', rating: 5 })}
+                onRemove={(index) => removeArrayItem('homepage', 'testimonials.fallback_items', index)}
                 renderItem={(_, index) => (
                   <div className="grid gap-4 lg:grid-cols-2">
-                    {renderTextareaField('Quote', `testimonials.fallback_items.${index}.content`, `homepage-testimonial-content-${index}`, 4)}
+                    {renderManagedTextareaField('homepage', 'Quote', `testimonials.fallback_items.${index}.content`, `homepage-testimonial-content-${index}`, 4)}
                     <div className="space-y-4">
-                      {renderTextField('Reviewer name', `testimonials.fallback_items.${index}.reviewer_name`, `homepage-testimonial-name-${index}`)}
-                      {renderTextField('Business / role', `testimonials.fallback_items.${index}.business_type`, `homepage-testimonial-business-${index}`)}
-                      {renderTextField('Result badge', `testimonials.fallback_items.${index}.result`, `homepage-testimonial-result-${index}`)}
-                      {renderTextField('Rating', `testimonials.fallback_items.${index}.rating`, `homepage-testimonial-rating-${index}`)}
+                      {renderManagedTextField('homepage', 'Reviewer name', `testimonials.fallback_items.${index}.reviewer_name`, `homepage-testimonial-name-${index}`)}
+                      {renderManagedTextField('homepage', 'Business / role', `testimonials.fallback_items.${index}.business_type`, `homepage-testimonial-business-${index}`)}
+                      {renderManagedTextField('homepage', 'Result badge', `testimonials.fallback_items.${index}.result`, `homepage-testimonial-result-${index}`)}
+                      {renderManagedTextField('homepage', 'Rating', `testimonials.fallback_items.${index}.rating`, `homepage-testimonial-rating-${index}`)}
                     </div>
                   </div>
                 )}
@@ -650,35 +641,33 @@ export const PublicSiteEditor = () => {
             <CardHeader><CardTitle>How it works</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
-                {renderTextField('Badge text', 'how_it_works.badge_text', 'homepage-how-badge')}
-                {renderTextField('Heading', 'how_it_works.heading', 'homepage-how-heading')}
+                {renderManagedTextField('homepage', 'Badge text', 'how_it_works.badge_text', 'homepage-how-badge')}
+                {renderManagedTextField('homepage', 'Heading', 'how_it_works.heading', 'homepage-how-heading')}
               </div>
-              {renderTextareaField('Subheading', 'how_it_works.subheading', 'homepage-how-subheading')}
+              {renderManagedTextareaField('homepage', 'Subheading', 'how_it_works.subheading', 'homepage-how-subheading')}
               <StructuredListEditor
                 title="Steps"
                 items={homepage.how_it_works.steps}
                 addLabel="Add step"
                 testIdPrefix="homepage-how-step"
-                onAdd={() => addArrayItem('how_it_works.steps', { step: (homepage.how_it_works.steps?.length || 0) + 1, title: '', description: '', detail: '', icon: 'target' })}
-                onRemove={(index) => removeArrayItem('how_it_works.steps', index)}
+                onAdd={() => addArrayItem('homepage', 'how_it_works.steps', { step: (homepage.how_it_works.steps?.length || 0) + 1, title: '', description: '', detail: '', icon: 'target' })}
+                onRemove={(index) => removeArrayItem('homepage', 'how_it_works.steps', index)}
                 renderItem={(_, index) => (
                   <div className="grid gap-4 lg:grid-cols-4">
-                    {renderTextField('Title', `how_it_works.steps.${index}.title`, `homepage-how-step-title-${index}`)}
-                    {renderTextareaField('Description', `how_it_works.steps.${index}.description`, `homepage-how-step-description-${index}`, 3)}
-                    {renderTextField('Detail', `how_it_works.steps.${index}.detail`, `homepage-how-step-detail-${index}`)}
+                    {renderManagedTextField('homepage', 'Title', `how_it_works.steps.${index}.title`, `homepage-how-step-title-${index}`)}
+                    {renderManagedTextareaField('homepage', 'Description', `how_it_works.steps.${index}.description`, `homepage-how-step-description-${index}`, 3)}
+                    {renderManagedTextField('homepage', 'Detail', `how_it_works.steps.${index}.detail`, `homepage-how-step-detail-${index}`)}
                     <div>
                       <Label className="text-xs text-swave-text-muted">Icon</Label>
-                      <Select value={homepage.how_it_works.steps[index].icon || 'target'} onValueChange={(value) => updateArrayItem('how_it_works.steps', index, 'icon', value)}>
+                      <Select value={homepage.how_it_works.steps[index].icon || 'target'} onValueChange={(value) => updateArrayItem('homepage', 'how_it_works.steps', index, 'icon', value)}>
                         <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid={`homepage-how-step-icon-${index}`}><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {ICON_OPTIONS.map((icon) => <SelectItem key={icon} value={icon}>{icon}</SelectItem>)}
-                        </SelectContent>
+                        <SelectContent>{ICON_OPTIONS.map((icon) => <SelectItem key={icon} value={icon}>{icon}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                   </div>
                 )}
               />
-              {renderCtaFields('How it works CTA', 'how_it_works.cta', 'homepage-how-cta')}
+              {renderManagedCtaFields('homepage', 'How it works CTA', 'how_it_works.cta', 'homepage-how-cta', '/start')}
             </CardContent>
           </Card>
 
@@ -686,34 +675,32 @@ export const PublicSiteEditor = () => {
             <CardHeader><CardTitle>Services overview</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
-                {renderTextField('Badge text', 'services_overview.badge_text', 'homepage-services-badge')}
-                {renderTextField('Heading', 'services_overview.heading', 'homepage-services-heading')}
+                {renderManagedTextField('homepage', 'Badge text', 'services_overview.badge_text', 'homepage-services-badge')}
+                {renderManagedTextField('homepage', 'Heading', 'services_overview.heading', 'homepage-services-heading')}
               </div>
-              {renderTextareaField('Subheading', 'services_overview.subheading', 'homepage-services-subheading')}
+              {renderManagedTextareaField('homepage', 'Subheading', 'services_overview.subheading', 'homepage-services-subheading')}
               <StructuredListEditor
                 title="Service cards"
                 items={homepage.services_overview.cards}
                 addLabel="Add card"
                 testIdPrefix="homepage-service-card"
-                onAdd={() => addArrayItem('services_overview.cards', { id: `service_${Date.now()}`, title: '', description: '', icon: 'globe', image: null, destination: '/start', service_id: '' })}
-                onRemove={(index) => removeArrayItem('services_overview.cards', index)}
+                onAdd={() => addArrayItem('homepage', 'services_overview.cards', { id: `service_${Date.now()}`, title: '', description: '', icon: 'globe', image: null, destination: '/start', service_id: '' })}
+                onRemove={(index) => removeArrayItem('homepage', 'services_overview.cards', index)}
                 renderItem={(_, index) => (
                   <div className="space-y-4">
                     <div className="grid gap-4 lg:grid-cols-2">
-                      {renderTextField('Title', `services_overview.cards.${index}.title`, `homepage-service-card-title-${index}`)}
-                      {renderTextField('Destination', `services_overview.cards.${index}.destination`, `homepage-service-card-destination-${index}`, '/start or /services')}
-                      {renderTextField('Service ID (optional)', `services_overview.cards.${index}.service_id`, `homepage-service-card-service-id-${index}`, 'social_management')}
+                      {renderManagedTextField('homepage', 'Title', `services_overview.cards.${index}.title`, `homepage-service-card-title-${index}`)}
+                      {renderManagedTextField('homepage', 'Destination', `services_overview.cards.${index}.destination`, `homepage-service-card-destination-${index}`, '/start or /services')}
+                      {renderManagedTextField('homepage', 'Service ID (optional)', `services_overview.cards.${index}.service_id`, `homepage-service-card-service-id-${index}`, 'social_management')}
                       <div>
                         <Label className="text-xs text-swave-text-muted">Icon</Label>
-                        <Select value={homepage.services_overview.cards[index].icon || 'globe'} onValueChange={(value) => updateArrayItem('services_overview.cards', index, 'icon', value)}>
+                        <Select value={homepage.services_overview.cards[index].icon || 'globe'} onValueChange={(value) => updateArrayItem('homepage', 'services_overview.cards', index, 'icon', value)}>
                           <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid={`homepage-service-card-icon-${index}`}><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {ICON_OPTIONS.map((icon) => <SelectItem key={icon} value={icon}>{icon}</SelectItem>)}
-                          </SelectContent>
+                          <SelectContent>{ICON_OPTIONS.map((icon) => <SelectItem key={icon} value={icon}>{icon}</SelectItem>)}</SelectContent>
                         </Select>
                       </div>
                     </div>
-                    {renderTextareaField('Description', `services_overview.cards.${index}.description`, `homepage-service-card-description-${index}`, 3)}
+                    {renderManagedTextareaField('homepage', 'Description', `services_overview.cards.${index}.description`, `homepage-service-card-description-${index}`, 3)}
                   </div>
                 )}
               />
@@ -724,30 +711,30 @@ export const PublicSiteEditor = () => {
             <CardHeader><CardTitle>Final CTA + Footer</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
-                {renderTextField('Final CTA badge', 'final_cta.badge_text', 'homepage-final-badge')}
-                {renderTextField('Final CTA headline', 'final_cta.headline', 'homepage-final-headline')}
+                {renderManagedTextField('homepage', 'Final CTA badge', 'final_cta.badge_text', 'homepage-final-badge')}
+                {renderManagedTextField('homepage', 'Final CTA headline', 'final_cta.headline', 'homepage-final-headline')}
               </div>
-              {renderTextareaField('Final CTA subheadline', 'final_cta.subheadline', 'homepage-final-subheadline')}
-              {renderCtaFields('Final CTA primary', 'final_cta.primary_cta', 'homepage-final-primary-cta')}
-              {renderCtaFields('Final CTA secondary', 'final_cta.secondary_cta', 'homepage-final-secondary-cta')}
-              {renderMediaField('Final CTA background image', 'final_cta.background_image', 'final-cta', 'homepage-final-background')}
-              {renderTextareaField('Footer description', 'footer.description', 'homepage-footer-description')}
+              {renderManagedTextareaField('homepage', 'Final CTA subheadline', 'final_cta.subheadline', 'homepage-final-subheadline')}
+              {renderManagedCtaFields('homepage', 'Final CTA primary', 'final_cta.primary_cta', 'homepage-final-primary-cta', '/start')}
+              {renderManagedCtaFields('homepage', 'Final CTA secondary', 'final_cta.secondary_cta', 'homepage-final-secondary-cta', '/book-call')}
+              {renderManagedMediaField('homepage', 'Final CTA background image', 'final_cta.background_image', 'final-cta', 'homepage-final-background', 'Upload, replace, or remove the image for this homepage section.')}
+              {renderManagedTextareaField('homepage', 'Footer description', 'footer.description', 'homepage-footer-description')}
               <div className="grid gap-4 md:grid-cols-3">
-                {renderTextField('Footer email', 'footer.contact.email', 'homepage-footer-email')}
-                {renderTextField('Footer phone', 'footer.contact.phone', 'homepage-footer-phone')}
-                {renderTextField('Footer location', 'footer.contact.location', 'homepage-footer-location')}
+                {renderManagedTextField('homepage', 'Footer email', 'footer.contact.email', 'homepage-footer-email')}
+                {renderManagedTextField('homepage', 'Footer phone', 'footer.contact.phone', 'homepage-footer-phone')}
+                {renderManagedTextField('homepage', 'Footer location', 'footer.contact.location', 'homepage-footer-location')}
               </div>
               <StructuredListEditor
                 title="Footer social links"
                 items={homepage.footer.social_links}
                 addLabel="Add social link"
                 testIdPrefix="homepage-footer-social"
-                onAdd={() => addArrayItem('footer.social_links', { id: `social_${Date.now()}`, label: '', url: '' })}
-                onRemove={(index) => removeArrayItem('footer.social_links', index)}
+                onAdd={() => addArrayItem('homepage', 'footer.social_links', { id: `social_${Date.now()}`, label: '', url: '' })}
+                onRemove={(index) => removeArrayItem('homepage', 'footer.social_links', index)}
                 renderItem={(_, index) => (
                   <div className="grid gap-4 md:grid-cols-2">
-                    {renderTextField('Label', `footer.social_links.${index}.label`, `homepage-footer-social-label-${index}`)}
-                    {renderTextField('URL', `footer.social_links.${index}.url`, `homepage-footer-social-url-${index}`, 'https://')}
+                    {renderManagedTextField('homepage', 'Label', `footer.social_links.${index}.label`, `homepage-footer-social-label-${index}`)}
+                    {renderManagedTextField('homepage', 'URL', `footer.social_links.${index}.url`, `homepage-footer-social-url-${index}`, 'https://')}
                   </div>
                 )}
               />
@@ -756,12 +743,12 @@ export const PublicSiteEditor = () => {
                 items={homepage.footer.footer_nav}
                 addLabel="Add nav link"
                 testIdPrefix="homepage-footer-nav"
-                onAdd={() => addArrayItem('footer.footer_nav', { id: `footer_nav_${Date.now()}`, label: '', target: '#proof' })}
-                onRemove={(index) => removeArrayItem('footer.footer_nav', index)}
+                onAdd={() => addArrayItem('homepage', 'footer.footer_nav', { id: `footer_nav_${Date.now()}`, label: '', target: '#proof' })}
+                onRemove={(index) => removeArrayItem('homepage', 'footer.footer_nav', index)}
                 renderItem={(_, index) => (
                   <div className="grid gap-4 md:grid-cols-2">
-                    {renderTextField('Label', `footer.footer_nav.${index}.label`, `homepage-footer-nav-label-${index}`)}
-                    {renderTextField('Target', `footer.footer_nav.${index}.target`, `homepage-footer-nav-target-${index}`)}
+                    {renderManagedTextField('homepage', 'Label', `footer.footer_nav.${index}.label`, `homepage-footer-nav-label-${index}`)}
+                    {renderManagedTextField('homepage', 'Target', `footer.footer_nav.${index}.target`, `homepage-footer-nav-target-${index}`)}
                   </div>
                 )}
               />
@@ -770,12 +757,12 @@ export const PublicSiteEditor = () => {
                 items={homepage.footer.footer_services}
                 addLabel="Add footer service link"
                 testIdPrefix="homepage-footer-service"
-                onAdd={() => addArrayItem('footer.footer_services', { label: '', target: '/start' })}
-                onRemove={(index) => removeArrayItem('footer.footer_services', index)}
+                onAdd={() => addArrayItem('homepage', 'footer.footer_services', { label: '', target: '/start' })}
+                onRemove={(index) => removeArrayItem('homepage', 'footer.footer_services', index)}
                 renderItem={(_, index) => (
                   <div className="grid gap-4 md:grid-cols-2">
-                    {renderTextField('Label', `footer.footer_services.${index}.label`, `homepage-footer-service-label-${index}`)}
-                    {renderTextField('Target', `footer.footer_services.${index}.target`, `homepage-footer-service-target-${index}`)}
+                    {renderManagedTextField('homepage', 'Label', `footer.footer_services.${index}.label`, `homepage-footer-service-label-${index}`)}
+                    {renderManagedTextField('homepage', 'Target', `footer.footer_services.${index}.target`, `homepage-footer-service-target-${index}`)}
                   </div>
                 )}
               />
@@ -784,60 +771,16 @@ export const PublicSiteEditor = () => {
                 items={homepage.footer.legal_links}
                 addLabel="Add legal link"
                 testIdPrefix="homepage-footer-legal"
-                onAdd={() => addArrayItem('footer.legal_links', { label: '', target: '/privacy' })}
-                onRemove={(index) => removeArrayItem('footer.legal_links', index)}
+                onAdd={() => addArrayItem('homepage', 'footer.legal_links', { label: '', target: '/privacy' })}
+                onRemove={(index) => removeArrayItem('homepage', 'footer.legal_links', index)}
                 renderItem={(_, index) => (
                   <div className="grid gap-4 md:grid-cols-2">
-                    {renderTextField('Label', `footer.legal_links.${index}.label`, `homepage-footer-legal-label-${index}`)}
-                    {renderTextField('Target', `footer.legal_links.${index}.target`, `homepage-footer-legal-target-${index}`)}
+                    {renderManagedTextField('homepage', 'Label', `footer.legal_links.${index}.label`, `homepage-footer-legal-label-${index}`)}
+                    {renderManagedTextField('homepage', 'Target', `footer.legal_links.${index}.target`, `homepage-footer-legal-target-${index}`)}
                   </div>
                 )}
               />
-              {renderTextField('Copyright', 'footer.copyright', 'homepage-footer-copyright')}
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {activeTab === 'seo' && (
-        <div className="space-y-6">
-          <Card className="bg-swave-surface border-swave-border">
-            <CardHeader>
-              <CardTitle>Homepage SEO / Meta</CardTitle>
-              <CardDescription>Manage the homepage title, description, and OG image while keeping the current route structure intact.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                {renderTextField('Page title', 'seo.page_title', 'homepage-seo-title')}
-                {renderTextField('OG title', 'seo.og_title', 'homepage-seo-og-title')}
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                {renderTextareaField('Meta description', 'seo.meta_description', 'homepage-seo-description', 4)}
-                {renderTextareaField('OG description', 'seo.og_description', 'homepage-seo-og-description', 4)}
-              </div>
-              {renderMediaField('OG image', 'seo.og_image', 'seo-og', 'homepage-seo-og-image')}
-            </CardContent>
-          </Card>
-
-          <Card className="bg-swave-surface border-swave-border">
-            <CardHeader>
-              <CardTitle>Services SEO / Meta</CardTitle>
-              <CardDescription>Control list-page and detail-page SEO defaults for the managed services pages.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                {renderServicesTextField('Services page title', 'seo.page_title', 'services-seo-title')}
-                {renderServicesTextField('OG title', 'seo.og_title', 'services-seo-og-title')}
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                {renderServicesTextareaField('Meta description', 'seo.meta_description', 'services-seo-description', 4)}
-                {renderServicesTextareaField('OG description', 'seo.og_description', 'services-seo-og-description', 4)}
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                {renderServicesTextField('Detail page title template', 'seo.detail_title_template', 'services-seo-detail-title', '{service_name} | SWAVE')}
-                {renderServicesTextareaField('Detail page description template', 'seo.detail_description_template', 'services-seo-detail-description', 3)}
-              </div>
-              {renderServicesMediaField('Services OG image', 'seo.og_image', 'services-seo', 'services-seo-og-image')}
+              {renderManagedTextField('homepage', 'Copyright', 'footer.copyright', 'homepage-footer-copyright')}
             </CardContent>
           </Card>
         </div>
@@ -856,35 +799,31 @@ export const PublicSiteEditor = () => {
                 items={servicesContent.header.nav_items}
                 addLabel="Add nav item"
                 testIdPrefix="services-nav-item"
-                onAdd={() => addServicesArrayItem('header.nav_items', { id: `nav_${Date.now()}`, label: 'New Item', target: '/services', visible: true })}
-                onRemove={(index) => removeServicesArrayItem('header.nav_items', index)}
+                onAdd={() => addArrayItem('services', 'header.nav_items', { id: `nav_${Date.now()}`, label: 'New Item', target: '/services', visible: true })}
+                onRemove={(index) => removeArrayItem('services', 'header.nav_items', index)}
                 renderItem={(item, index) => (
                   <div className="grid gap-4 md:grid-cols-3">
-                    {renderServicesTextField('Label', `header.nav_items.${index}.label`, `services-nav-label-${index}`)}
-                    {renderServicesTextField('Destination', `header.nav_items.${index}.target`, `services-nav-target-${index}`, '/services or /#proof')}
+                    {renderManagedTextField('services', 'Label', `header.nav_items.${index}.label`, `services-nav-label-${index}`)}
+                    {renderManagedTextField('services', 'Destination', `header.nav_items.${index}.target`, `services-nav-target-${index}`, '/services or /#proof')}
                     <div className="flex items-center justify-between rounded-2xl border border-swave-border bg-swave-bg px-4 py-3">
                       <div><p className="text-sm font-medium text-swave-text">Visible</p></div>
-                      <Switch checked={Boolean(item.visible)} onCheckedChange={(value) => {
-                        const next = clone(servicesContent.header.nav_items);
-                        next[index] = { ...next[index], visible: value };
-                        updateServicesField('header.nav_items', next);
-                      }} data-testid={`services-nav-visible-${index}`} />
+                      <Switch checked={Boolean(item.visible)} onCheckedChange={(value) => updateArrayItem('services', 'header.nav_items', index, 'visible', value)} data-testid={`services-nav-visible-${index}`} />
                     </div>
                   </div>
                 )}
               />
-              {renderServicesCtaFields('Header login CTA', 'header.login_cta', 'services-header-login-cta')}
-              {renderServicesCtaFields('Header primary CTA', 'header.primary_cta', 'services-header-primary-cta')}
+              {renderManagedCtaFields('services', 'Header login CTA', 'header.login_cta', 'services-header-login-cta', '/login')}
+              {renderManagedCtaFields('services', 'Header primary CTA', 'header.primary_cta', 'services-header-primary-cta', '/start')}
               <div className="grid gap-4 md:grid-cols-2">
-                {renderServicesTextField('Badge text', 'list_page.badge_text', 'services-list-badge')}
-                {renderServicesTextField('Heading', 'list_page.heading', 'services-list-heading')}
+                {renderManagedTextField('services', 'Badge text', 'list_page.badge_text', 'services-list-badge')}
+                {renderManagedTextField('services', 'Heading', 'list_page.heading', 'services-list-heading')}
               </div>
-              {renderServicesTextareaField('Subheading', 'list_page.subheading', 'services-list-subheading')}
-              {renderServicesCtaFields('List page primary CTA', 'list_page.primary_cta', 'services-list-primary-cta')}
-              {renderServicesCtaFields('List page secondary CTA', 'list_page.secondary_cta', 'services-list-secondary-cta')}
+              {renderManagedTextareaField('services', 'Subheading', 'list_page.subheading', 'services-list-subheading')}
+              {renderManagedCtaFields('services', 'List page primary CTA', 'list_page.primary_cta', 'services-list-primary-cta', '/start')}
+              {renderManagedCtaFields('services', 'List page secondary CTA', 'list_page.secondary_cta', 'services-list-secondary-cta', '/book-call')}
               <div className="grid gap-4 md:grid-cols-2">
-                {renderServicesTextField('Explore heading', 'list_page.explore_heading', 'services-list-explore-heading')}
-                {renderServicesTextField('Pricing note', 'list_page.pricing_note', 'services-list-pricing-note')}
+                {renderManagedTextField('services', 'Explore heading', 'list_page.explore_heading', 'services-list-explore-heading')}
+                {renderManagedTextField('services', 'Pricing note', 'list_page.pricing_note', 'services-list-pricing-note')}
               </div>
             </CardContent>
           </Card>
@@ -896,16 +835,16 @@ export const PublicSiteEditor = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-3">
-                {renderServicesTextField('Home breadcrumb label', 'detail_defaults.breadcrumb_home_label', 'services-detail-breadcrumb-home')}
-                {renderServicesTextField('Services breadcrumb label', 'detail_defaults.breadcrumb_services_label', 'services-detail-breadcrumb-services')}
-                {renderServicesTextField('Features heading', 'detail_defaults.features_heading', 'services-detail-features-heading')}
-                {renderServicesTextField('Platforms label', 'detail_defaults.platforms_label', 'services-detail-platforms-label')}
-                {renderServicesTextField('Pricing heading', 'detail_defaults.pricing_heading', 'services-detail-pricing-heading')}
-                {renderServicesTextField('Final CTA headline template', 'detail_defaults.final_cta_headline', 'services-detail-final-headline')}
+                {renderManagedTextField('services', 'Home breadcrumb label', 'detail_defaults.breadcrumb_home_label', 'services-detail-breadcrumb-home')}
+                {renderManagedTextField('services', 'Services breadcrumb label', 'detail_defaults.breadcrumb_services_label', 'services-detail-breadcrumb-services')}
+                {renderManagedTextField('services', 'Features heading', 'detail_defaults.features_heading', 'services-detail-features-heading')}
+                {renderManagedTextField('services', 'Platforms label', 'detail_defaults.platforms_label', 'services-detail-platforms-label')}
+                {renderManagedTextField('services', 'Pricing heading', 'detail_defaults.pricing_heading', 'services-detail-pricing-heading')}
+                {renderManagedTextField('services', 'Final CTA headline template', 'detail_defaults.final_cta_headline', 'services-detail-final-headline')}
               </div>
-              {renderServicesTextareaField('Final CTA subheadline', 'detail_defaults.final_cta_subheadline', 'services-detail-final-subheadline')}
-              {renderServicesCtaFields('Detail page primary CTA', 'detail_defaults.primary_cta', 'services-detail-primary-cta')}
-              {renderServicesCtaFields('Detail page secondary CTA', 'detail_defaults.secondary_cta', 'services-detail-secondary-cta')}
+              {renderManagedTextareaField('services', 'Final CTA subheadline', 'detail_defaults.final_cta_subheadline', 'services-detail-final-subheadline')}
+              {renderManagedCtaFields('services', 'Detail page primary CTA', 'detail_defaults.primary_cta', 'services-detail-primary-cta', '/start')}
+              {renderManagedCtaFields('services', 'Detail page secondary CTA', 'detail_defaults.secondary_cta', 'services-detail-secondary-cta', 'proposal_modal')}
             </CardContent>
           </Card>
 
@@ -918,12 +857,12 @@ export const PublicSiteEditor = () => {
               {(servicesContent.service_overrides || []).map((service, index) => (
                 <div key={service.id || index} className="rounded-2xl border border-swave-border bg-swave-bg/40 p-5 space-y-4" data-testid={`services-override-${service.id}`}>
                   <div className="grid gap-4 md:grid-cols-2">
-                    {renderServicesTextField('Service title', `service_overrides.${index}.title`, `services-override-title-${index}`)}
-                    {renderServicesTextField('CTA label override', `service_overrides.${index}.cta_label`, `services-override-cta-label-${index}`)}
+                    {renderManagedTextField('services', 'Service title', `service_overrides.${index}.title`, `services-override-title-${index}`)}
+                    {renderManagedTextField('services', 'CTA label override', `service_overrides.${index}.cta_label`, `services-override-cta-label-${index}`)}
                   </div>
-                  {renderServicesTextField('Tagline', `service_overrides.${index}.tagline`, `services-override-tagline-${index}`)}
-                  {renderServicesTextareaField('Description', `service_overrides.${index}.description`, `services-override-description-${index}`)}
-                  {renderServicesMediaField('Optional hero image', `service_overrides.${index}.hero_image`, `service-${service.id}`, `services-override-image-${index}`)}
+                  {renderManagedTextField('services', 'Tagline', `service_overrides.${index}.tagline`, `services-override-tagline-${index}`)}
+                  {renderManagedTextareaField('services', 'Description', `service_overrides.${index}.description`, `services-override-description-${index}`)}
+                  {renderManagedMediaField('services', 'Optional hero image', `service_overrides.${index}.hero_image`, `service-${service.id}`, `services-override-image-${index}`, 'Optional managed image for this services-page section.')}
                 </div>
               ))}
             </CardContent>
@@ -931,23 +870,254 @@ export const PublicSiteEditor = () => {
         </div>
       )}
 
-      {activeTab === 'global' && (
-        <Card className="bg-swave-surface border-swave-border">
-          <CardHeader>
-            <CardTitle>Global Public Content</CardTitle>
-            <CardDescription>This tab is staged for the following pass. Homepage and Services Pages now share the same CMS architecture and publish safety model.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-2xl border border-swave-border bg-swave-bg/40 p-5">
-              <p className="text-sm text-swave-text">Homepage and Services Pages are now managed from the Public Site CMS.</p>
-              <p className="mt-2 text-sm text-swave-text-muted">Next, we can centralize shared CTA/contact/footer content across `/book-call`, `/start`, and public assessment surfaces without changing the schema or publishing workflow.</p>
-            </div>
-            <div className="rounded-2xl border border-dashed border-swave-border bg-swave-bg/20 p-5" data-testid="public-site-phase-two-note">
-              <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted">Phase 2 placeholder</p>
-              <p className="mt-2 text-sm text-swave-text">Schema, media library, publish controls, and rollback safety are already in place for the next public pages.</p>
-            </div>
-          </CardContent>
-        </Card>
+      {activeTab === 'book-call' && (
+        <div className="space-y-6">
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Book a Call hero</CardTitle>
+              <CardDescription>Manage the top-level strategy-call framing, supporting copy, and managed background image.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('book-call', 'Header eyebrow', 'header.brand_eyebrow', 'book-call-header-eyebrow')}
+                {renderManagedTextField('book-call', 'Back button label', 'header.back_label', 'book-call-back-label')}
+                {renderManagedTextField('book-call', 'Badge text', 'hero.badge_text', 'book-call-hero-badge')}
+                {renderManagedTextField('book-call', 'Headline', 'hero.headline', 'book-call-hero-headline')}
+              </div>
+              {renderManagedTextareaField('book-call', 'Subheadline', 'hero.subheadline', 'book-call-hero-subheadline')}
+              {renderManagedMediaField('book-call', 'Background image', 'hero.background_image', 'book-call-hero', 'book-call-background', 'Upload, replace, or remove the image for the public booking page.')}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Expectations + scheduler</CardTitle>
+              <CardDescription>Edit the reassurance copy and booking-step labels without changing scheduling behavior.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {renderManagedTextField('book-call', 'Expectations eyebrow', 'expectations.eyebrow', 'book-call-expectations-eyebrow')}
+              <StructuredListEditor
+                title="Expectation cards"
+                items={bookCallContent.expectations.items}
+                addLabel="Add item"
+                testIdPrefix="book-call-expectation"
+                onAdd={() => addArrayItem('book-call', 'expectations.items', { title: 'New expectation', description: 'Add guidance here.' })}
+                onRemove={(index) => removeArrayItem('book-call', 'expectations.items', index)}
+                renderItem={(_, index) => (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {renderManagedTextField('book-call', 'Title', `expectations.items.${index}.title`, `book-call-expectation-title-${index}`)}
+                    {renderManagedTextareaField('book-call', 'Description', `expectations.items.${index}.description`, `book-call-expectation-description-${index}`, 3)}
+                  </div>
+                )}
+              />
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('book-call', 'Calendar title', 'scheduler.calendar_title', 'book-call-calendar-title')}
+                {renderManagedTextField('book-call', 'Time title', 'scheduler.time_title', 'book-call-time-title')}
+                {renderManagedTextField('book-call', 'Details title', 'scheduler.details_title', 'book-call-details-title')}
+                {renderManagedTextField('book-call', 'Submit button label', 'scheduler.submit_label', 'book-call-submit-label')}
+                {renderManagedTextField('book-call', 'Submitting label', 'scheduler.submitting_label', 'book-call-submitting-label')}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Form + success state</CardTitle>
+              <CardDescription>Control the lead-capture wording and the booked-success confirmation copy.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('book-call', 'Name label', 'form.name_label', 'book-call-form-name-label')}
+                {renderManagedTextField('book-call', 'Name placeholder', 'form.name_placeholder', 'book-call-form-name-placeholder')}
+                {renderManagedTextField('book-call', 'Email label', 'form.email_label', 'book-call-form-email-label')}
+                {renderManagedTextField('book-call', 'Email placeholder', 'form.email_placeholder', 'book-call-form-email-placeholder')}
+                {renderManagedTextField('book-call', 'Business label', 'form.business_name_label', 'book-call-form-business-label')}
+                {renderManagedTextField('book-call', 'Business placeholder', 'form.business_name_placeholder', 'book-call-form-business-placeholder')}
+                {renderManagedTextField('book-call', 'Phone label', 'form.phone_label', 'book-call-form-phone-label')}
+                {renderManagedTextField('book-call', 'Phone placeholder', 'form.phone_placeholder', 'book-call-form-phone-placeholder')}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('book-call', 'Notes label', 'form.notes_label', 'book-call-form-notes-label')}
+                {renderManagedTextareaField('book-call', 'Notes placeholder', 'form.notes_placeholder', 'book-call-form-notes-placeholder', 3)}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('book-call', 'Success title', 'success.title', 'book-call-success-title')}
+                {renderManagedTextField('book-call', 'Success CTA label', 'success.primary_cta.label', 'book-call-success-cta-label')}
+                {renderManagedTextField('book-call', 'Success CTA destination', 'success.primary_cta.destination', 'book-call-success-cta-destination', '/')}
+                {renderManagedTextField('book-call', 'Success description prefix', 'success.description_prefix', 'book-call-success-prefix')}
+              </div>
+              {renderManagedTextareaField('book-call', 'Success description suffix', 'success.description_suffix', 'book-call-success-suffix', 3)}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'assessment' && (
+        <div className="space-y-6">
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Start page shell</CardTitle>
+              <CardDescription>Manage the `/start` intro text, lane choices, and continue button while preserving routing behavior.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('start', 'Headline', 'start_page.headline', 'start-headline')}
+                {renderManagedTextField('start', 'Continue button label', 'start_page.continue_label', 'start-continue-label')}
+              </div>
+              {renderManagedTextareaField('start', 'Subheadline', 'start_page.subheadline', 'start-subheadline')}
+              {renderManagedTextField('start', 'Auto-route message', 'start_page.auto_route_message', 'start-auto-route-message')}
+              <div className="space-y-4 rounded-2xl border border-swave-border bg-swave-bg/40 p-4">
+                <p className="text-sm font-medium text-swave-text">Lane cards</p>
+                {(startContent.start_page.lane_options || []).map((lane, index) => (
+                  <div key={lane.id || index} className="rounded-2xl border border-swave-border bg-swave-surface p-4" data-testid={`start-lane-editor-${lane.id}`}>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {renderManagedTextField('start', 'Lane title', `start_page.lane_options.${index}.title`, `start-lane-title-${lane.id}`)}
+                      {renderManagedTextareaField('start', 'Lane description', `start_page.lane_options.${index}.description`, `start-lane-description-${lane.id}`, 3)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Assessment intros + lane help</CardTitle>
+              <CardDescription>Edit the welcome/help copy across the assessment flow while keeping all questions and scoring intact.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('start', 'Header eyebrow', 'assessment_shell.header_eyebrow', 'assessment-shell-header-eyebrow')}
+                {renderManagedTextField('start', 'Step label', 'assessment_shell.step_label', 'assessment-shell-step-label')}
+                {renderManagedTextField('start', 'Current phase label', 'assessment_shell.current_phase_label', 'assessment-shell-current-phase-label')}
+                {renderManagedTextField('start', 'Lane note label', 'assessment_shell.lane_note_label', 'assessment-shell-lane-note-label')}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('start', 'Default welcome title', 'assessment_intro.welcome_title_default', 'assessment-welcome-title-default')}
+                {renderManagedTextareaField('start', 'Default welcome description', 'assessment_intro.welcome_description_default', 'assessment-welcome-description-default', 3)}
+              </div>
+              {renderManagedTextField('start', 'Welcome helper note', 'assessment_intro.welcome_helper_note', 'assessment-welcome-helper-note')}
+              {['social', 'build', 'operations'].map((laneKey) => (
+                <div key={laneKey} className="rounded-2xl border border-swave-border bg-swave-bg/40 p-4 space-y-4" data-testid={`assessment-lane-copy-${laneKey}`}>
+                  <p className="text-sm font-medium capitalize text-swave-text">{laneKey} lane</p>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {renderManagedTextField('start', 'Lane label', `assessment_intro.lane_sections.${laneKey}.lane_label`, `assessment-lane-label-${laneKey}`)}
+                    {renderManagedTextareaField('start', 'Lane note', `assessment_intro.lane_sections.${laneKey}.lane_note`, `assessment-lane-note-${laneKey}`, 3)}
+                    {renderManagedTextField('start', 'Welcome title', `assessment_intro.lane_sections.${laneKey}.welcome_title`, `assessment-welcome-title-${laneKey}`)}
+                    {renderManagedTextareaField('start', 'Welcome description', `assessment_intro.lane_sections.${laneKey}.welcome_description`, `assessment-welcome-description-${laneKey}`, 3)}
+                    {renderManagedTextField('start', 'Business title', `assessment_intro.lane_sections.${laneKey}.business_title`, `assessment-business-title-${laneKey}`)}
+                    {renderManagedTextareaField('start', 'Business description', `assessment_intro.lane_sections.${laneKey}.business_description`, `assessment-business-description-${laneKey}`, 3)}
+                    {renderManagedTextField('start', 'Focus title', `assessment_intro.lane_sections.${laneKey}.focus_title`, `assessment-focus-title-${laneKey}`)}
+                    {renderManagedTextareaField('start', 'Focus description', `assessment_intro.lane_sections.${laneKey}.focus_description`, `assessment-focus-description-${laneKey}`, 3)}
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Later-phase copy</CardTitle>
+              <CardDescription>Control growth-step copy, contact-step copy, and footer CTA labels.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('start', 'Growth section title', 'assessment_intro.growth_section.title', 'assessment-growth-title')}
+                {renderManagedTextareaField('start', 'Growth section description', 'assessment_intro.growth_section.description', 'assessment-growth-description', 3)}
+                {renderManagedTextField('start', 'Contact section title', 'assessment_intro.contact_section.title', 'assessment-contact-title')}
+                {renderManagedTextareaField('start', 'Contact section description', 'assessment_intro.contact_section.description', 'assessment-contact-description', 3)}
+                {renderManagedTextField('start', 'Next steps title', 'assessment_intro.contact_section.next_steps_title', 'assessment-next-steps-title')}
+                {renderManagedTextareaField('start', 'Next steps description', 'assessment_intro.contact_section.next_steps_description', 'assessment-next-steps-description', 3)}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('start', 'First next button label', 'assessment_intro.navigation.start_label', 'assessment-nav-start-label')}
+                {renderManagedTextField('start', 'Continue button label', 'assessment_intro.navigation.continue_label', 'assessment-nav-continue-label')}
+                {renderManagedTextField('start', 'Submit button label', 'assessment_intro.navigation.submit_label', 'assessment-nav-submit-label')}
+                {renderManagedTextField('start', 'Submitting label', 'assessment_intro.navigation.submitting_label', 'assessment-nav-submitting-label')}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'seo' && (
+        <div className="space-y-6">
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Homepage SEO / Meta</CardTitle>
+              <CardDescription>Manage the homepage title, description, and OG image while keeping the current route structure intact.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('homepage', 'Page title', 'seo.page_title', 'homepage-seo-title')}
+                {renderManagedTextField('homepage', 'OG title', 'seo.og_title', 'homepage-seo-og-title')}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextareaField('homepage', 'Meta description', 'seo.meta_description', 'homepage-seo-description', 4)}
+                {renderManagedTextareaField('homepage', 'OG description', 'seo.og_description', 'homepage-seo-og-description', 4)}
+              </div>
+              {renderManagedMediaField('homepage', 'OG image', 'seo.og_image', 'seo-og', 'homepage-seo-og-image', 'Upload, replace, or remove the image for this homepage section.')}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Services SEO / Meta</CardTitle>
+              <CardDescription>Control list-page and detail-page SEO defaults for the managed services pages.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('services', 'Services page title', 'seo.page_title', 'services-seo-title')}
+                {renderManagedTextField('services', 'OG title', 'seo.og_title', 'services-seo-og-title')}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextareaField('services', 'Meta description', 'seo.meta_description', 'services-seo-description', 4)}
+                {renderManagedTextareaField('services', 'OG description', 'seo.og_description', 'services-seo-og-description', 4)}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('services', 'Detail page title template', 'seo.detail_title_template', 'services-seo-detail-title', '{service_name} | SWAVE')}
+                {renderManagedTextareaField('services', 'Detail page description template', 'seo.detail_description_template', 'services-seo-detail-description', 3)}
+              </div>
+              {renderManagedMediaField('services', 'Services OG image', 'seo.og_image', 'services-seo', 'services-seo-og-image', 'Optional managed image for this services-page section.')}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Book a Call SEO / Meta</CardTitle>
+              <CardDescription>Control search and social metadata for the public booking page.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('book-call', 'Page title', 'seo.page_title', 'book-call-seo-title')}
+                {renderManagedTextField('book-call', 'OG title', 'seo.og_title', 'book-call-seo-og-title')}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextareaField('book-call', 'Meta description', 'seo.meta_description', 'book-call-seo-description', 4)}
+                {renderManagedTextareaField('book-call', 'OG description', 'seo.og_description', 'book-call-seo-og-description', 4)}
+              </div>
+              {renderManagedMediaField('book-call', 'Book a Call OG image', 'seo.og_image', 'book-call-seo', 'book-call-seo-og-image', 'Upload, replace, or remove the image for the public booking page.')}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Assessment Funnel SEO / Meta</CardTitle>
+              <CardDescription>Control metadata for `/start` and the public assessment flow.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextField('start', 'Page title', 'seo.page_title', 'start-seo-title')}
+                {renderManagedTextField('start', 'OG title', 'seo.og_title', 'start-seo-og-title')}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderManagedTextareaField('start', 'Meta description', 'seo.meta_description', 'start-seo-description', 4)}
+                {renderManagedTextareaField('start', 'OG description', 'seo.og_description', 'start-seo-og-description', 4)}
+              </div>
+              {renderManagedMediaField('start', 'Assessment Funnel OG image', 'seo.og_image', 'start-seo', 'start-seo-og-image', 'Upload, replace, or remove the image for the assessment funnel.')}
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );

@@ -208,6 +208,154 @@ export const DEFAULT_SERVICES_PAGE_CONTENT = {
   },
 };
 
+export const DEFAULT_BOOK_CALL_PAGE_CONTENT = {
+  header: {
+    brand_eyebrow: 'Strategy Call',
+    back_label: 'Back',
+  },
+  hero: {
+    badge_text: 'Strategy-first next step',
+    headline: 'Book your strategy call and let’s turn the plan into action.',
+    subheadline: 'We’ll review your priorities, confirm scope, and help you move into the right delivery path with confidence.',
+    background_image: {
+      url: 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png',
+      alt: 'SWAVE booking background',
+      label: 'Book Call Background',
+      media_id: null,
+    },
+  },
+  expectations: {
+    eyebrow: 'What to expect',
+    items: [
+      { title: '1. Review the assessment', description: 'We align on what the diagnostic surfaced and what should happen first.' },
+      { title: '2. Confirm the right scope', description: 'We clarify whether you need strategy, execution, or both.' },
+      { title: '3. Leave with a next step', description: 'No pressure — just a clearer path forward for the business.' },
+    ],
+  },
+  scheduler: {
+    calendar_title: 'Choose a date',
+    time_title: 'Pick a time',
+    details_title: 'Confirm your details',
+    submit_label: 'Confirm Booking',
+    submitting_label: 'Scheduling...',
+  },
+  form: {
+    name_label: 'Your name *',
+    name_placeholder: 'Your name',
+    email_label: 'Email *',
+    email_placeholder: 'you@example.com',
+    business_name_label: 'Business name',
+    business_name_placeholder: 'Your business',
+    phone_label: 'Phone',
+    phone_placeholder: '+1 (555) 000-0000',
+    notes_label: 'Anything we should know before the call?',
+    notes_placeholder: 'Any context, goals, or questions to bring into the call...',
+  },
+  success: {
+    title: "You're All Set!",
+    description_prefix: 'Your strategy call is scheduled for',
+    description_suffix: ". We'll send you a confirmation email with all the details.",
+    primary_cta: { label: 'Back to Home', destination: '/', variant: 'primary' },
+  },
+  seo: {
+    page_title: 'Book a Strategy Call | SWAVE',
+    meta_description: 'Schedule a SWAVE strategy call to review your priorities and align on the right next move.',
+    og_title: 'Book a Strategy Call | SWAVE',
+    og_description: 'Book a SWAVE strategy call and turn your plan into action.',
+    og_image: {
+      url: 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png',
+      alt: 'SWAVE strategy call background',
+      label: 'Book Call OG Image',
+      media_id: null,
+    },
+  },
+};
+
+export const DEFAULT_START_PAGE_CONTENT = {
+  start_page: {
+    headline: 'What brings you to SWAVE?',
+    subheadline: "Select the area that best matches your priority. We'll tailor your assessment and recommendations to fit.",
+    continue_label: 'Continue',
+    auto_route_message: 'Taking you to the right assessment lane…',
+    lane_options: [
+      { id: 'social', title: 'Grow My Social Presence', description: 'Content strategy, posting, engagement, and audience growth across social platforms.' },
+      { id: 'build', title: 'Build My Website or App', description: 'Modern website, web app, or mobile app to establish your digital storefront.' },
+      { id: 'operations', title: 'Streamline My Operations', description: 'Automate bookings, CRM, invoicing, and internal workflows to save time.' },
+    ],
+  },
+  assessment_shell: {
+    header_eyebrow: 'Assessment Flow',
+    step_label: 'Step',
+    current_phase_label: 'Current phase',
+    lane_note_label: 'Tailored flow',
+  },
+  assessment_intro: {
+    welcome_title_default: "Let's Build Your Growth Plan",
+    welcome_description_default: 'Choose the area that feels most urgent right now and we’ll turn it into a focused plan.',
+    welcome_helper_note: 'Takes about 3 minutes — no commitment required',
+    lane_sections: {
+      social: {
+        lane_label: 'Social Growth Lane',
+        lane_note: 'Questions tuned for visibility, content, and audience growth.',
+        welcome_title: "Let's Build Your Social Growth Plan",
+        welcome_description: "We'll assess your social media presence and create a plan to grow your audience and engagement.",
+        business_title: 'A Quick Picture of Your Brand & Audience',
+        business_description: 'A little context helps us understand how visible your business is today and where the gaps are.',
+        focus_title: 'Your Social Media Presence',
+        focus_description: 'These answers help us understand where content, consistency, or traction is breaking down.',
+      },
+      build: {
+        lane_label: 'Digital Build Lane',
+        lane_note: 'Questions tuned for your website, app, and conversion flow.',
+        welcome_title: "Let's Plan Your Digital Build",
+        welcome_description: "We'll assess your website and app needs to design the right digital experience for your business.",
+        business_title: 'About You & Your Digital Setup',
+        business_description: 'A few quick answers help us understand the digital foundation you’re working with right now.',
+        focus_title: 'Your Website / App',
+        focus_description: 'These answers help us understand what your website or app needs to achieve first.',
+      },
+      operations: {
+        lane_label: 'Operations Lane',
+        lane_note: 'Questions tuned for systems, automation, and internal efficiency.',
+        welcome_title: "Let's Optimize Your Operations",
+        welcome_description: "We'll assess your systems and processes to find automation and efficiency opportunities.",
+        business_title: 'About You & Your Current Systems',
+        business_description: 'A few quick answers help us see where your workflow is creating friction or slowing growth.',
+        focus_title: 'Your Systems & Workflow',
+        focus_description: 'These answers help us pinpoint the manual work that is draining time and slowing delivery.',
+      },
+    },
+    growth_section: {
+      title: 'Budget, Timing & Readiness',
+      description: 'These answers help us shape the most realistic next step and level of support.',
+    },
+    contact_section: {
+      title: 'Where should we send your plan?',
+      description: 'Add your details so we can deliver your tailored recommendation and follow up the right way.',
+      next_steps_title: 'What happens next?',
+      next_steps_description: "You'll get your personalized growth plan instantly. A SWAVE growth consultant will reach out within 24 hours to discuss your options.",
+    },
+    navigation: {
+      start_label: "Let's Start",
+      continue_label: 'Continue',
+      submit_label: 'Get My Growth Plan',
+      submitting_label: 'Generating Your Plan...',
+    },
+  },
+  seo: {
+    page_title: 'Build My Growth Plan | SWAVE',
+    meta_description: 'Start the SWAVE assessment funnel and get a growth plan tailored to your business priority.',
+    og_title: 'Build My Growth Plan | SWAVE',
+    og_description: 'Choose your lane, answer a few focused questions, and get a tailored SWAVE growth plan.',
+    og_image: {
+      url: 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png',
+      alt: 'SWAVE assessment background',
+      label: 'Assessment Funnel OG Image',
+      media_id: null,
+    },
+  },
+};
+
 export const mergeDeep = (base, override) => {
   const output = { ...(base || {}) };
   Object.entries(override || {}).forEach(([key, value]) => {
@@ -222,6 +370,8 @@ export const mergeDeep = (base, override) => {
 
 export const normalizeHomepageContent = (content) => mergeDeep(DEFAULT_HOMEPAGE_CONTENT, content || {});
 export const normalizeServicesPageContent = (content) => mergeDeep(DEFAULT_SERVICES_PAGE_CONTENT, content || {});
+export const normalizeBookCallPageContent = (content) => mergeDeep(DEFAULT_BOOK_CALL_PAGE_CONTENT, content || {});
+export const normalizeStartPageContent = (content) => mergeDeep(DEFAULT_START_PAGE_CONTENT, content || {});
 
 export const setPageMeta = (seo = {}) => {
   if (seo.page_title) {
