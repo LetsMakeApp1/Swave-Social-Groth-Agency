@@ -6,12 +6,13 @@ import {
   Youtube, Calendar as CalendarIcon, Sparkles, Smile
 } from 'lucide-react';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { Badge } from '../ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { DatePicker } from '../ui/date-picker';
 import { EmojiPicker } from '../ui/emoji-picker';
 import { ContentCalendar } from './ContentCalendar';
@@ -192,6 +193,7 @@ const CreatePostModal = ({
   isOpen, 
   onClose, 
   clients, 
+  campaigns,
   newPost, 
   setNewPost, 
   postValidation, 
@@ -249,7 +251,7 @@ const CreatePostModal = ({
           {/* Content */}
           <div className="p-6 space-y-6">
             {/* Client & Platforms */}
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-3 gap-4">
               <div>
                 <Label className={`text-xs ${postValidation.client_id ? 'text-red-400' : ''}`}>Client *</Label>
                 <Select onValueChange={(value) => { setNewPost({...newPost, client_id: value}); setPostValidation(v => ({...v, client_id: false})); }}>
@@ -274,6 +276,20 @@ const CreatePostModal = ({
                     <SelectItem value="video">Video/Reel</SelectItem>
                     <SelectItem value="carousel">Carousel</SelectItem>
                     <SelectItem value="story">Story</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs">Campaign</Label>
+                <Select value={newPost.campaign_id || 'none'} onValueChange={(value) => setNewPost({...newPost, campaign_id: value === 'none' ? null : value})}>
+                  <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                    <SelectValue placeholder="Assign campaign" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No campaign</SelectItem>
+                    {campaigns.map((campaign) => (
+                      <SelectItem key={campaign.id} value={campaign.id}>{campaign.name}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -407,7 +423,7 @@ const CreatePostModal = ({
             </div>
             
             {/* Hashtags, CTA, Schedule */}
-            <div className="grid sm:grid-cols-3 gap-4">
+            <div className="grid sm:grid-cols-4 gap-4">
               <div>
                 <Label className="text-xs">Hashtags</Label>
                 <Input
@@ -438,6 +454,16 @@ const CreatePostModal = ({
                   />
                 </div>
               </div>
+              <div>
+                <Label className="text-xs">Canva Preview Link</Label>
+                <Input
+                  value={newPost.canva_preview_link || ''}
+                  onChange={(e) => setNewPost({...newPost, canva_preview_link: e.target.value})}
+                  placeholder="https://www.canva.com/design/.../view"
+                  className="bg-swave-bg border-swave-border mt-1"
+                  data-testid="content-canva-link-input"
+                />
+              </div>
             </div>
             
             {/* Media Upload */}
@@ -452,7 +478,7 @@ const CreatePostModal = ({
                 {newPost.media_urls?.length > 0 && (
                   <div className="flex gap-2 flex-wrap">
                     {newPost.media_urls.map((item, index) => {
-                      const mediaUrl = typeof item === 'object' ? item.url : item;
+                      const mediaUrl = resolveMediaUrl(item);
                       const isVideo = typeof item === 'object' ? item.is_video : /\.(mp4|mov|webm)$/i.test(mediaUrl);
                       return (
                         <div key={index} className="relative group">
@@ -545,10 +571,21 @@ export const ContentSection = ({
   suggestBestTime,
   handleMediaUpload,
   uploadingMedia,
+  campaigns = [],
 }) => {
   const [previewMedia, setPreviewMedia] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null); // For preview panel
+  const [workspaceTab, setWorkspaceTab] = useState('workspace');
+  const [selectedPostIds, setSelectedPostIds] = useState([]);
+  const [bulkAction, setBulkAction] = useState('set_status');
+  const [bulkStatus, setBulkStatus] = useState('approved');
+  const [bulkScheduledDate, setBulkScheduledDate] = useState('');
+  const [bulkClientId, setBulkClientId] = useState('none');
+  const [bulkCampaignId, setBulkCampaignId] = useState('none');
+  const [bulkApplying, setBulkApplying] = useState(false);
+  const [showCanvaPreview, setShowCanvaPreview] = useState(false);
+  const [availableCampaigns, setAvailableCampaigns] = useState(campaigns);
 
   useEffect(() => {
     if (!filteredContent.length) {
@@ -562,6 +599,88 @@ export const ContentSection = ({
     const refreshed = filteredContent.find((post) => post.id === selectedPost.id);
     setSelectedPost(refreshed || filteredContent[0]);
   }, [filteredContent, selectedPost?.id]);
+
+  useEffect(() => {
+    setSelectedPostIds((prev) => prev.filter((id) => filteredContent.some((post) => post.id === id)));
+  }, [filteredContent]);
+
+  useEffect(() => {
+    const loadCampaignOptions = async () => {
+      if (campaigns.length > 0) {
+        setAvailableCampaigns(campaigns);
+        return;
+      }
+      try {
+        const token = localStorage.getItem('swave_token');
+        const res = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/campaigns`, { headers: { Authorization: `Bearer ${token}` } });
+        setAvailableCampaigns(res.data.campaigns || []);
+      } catch (error) {
+        console.error('Failed to load campaign options for content:', error);
+      }
+    };
+    loadCampaignOptions();
+  }, [campaigns]);
+
+  const auditEntries = content
+    .flatMap((post) => (post.audit_history || []).map((entry) => ({
+      ...entry,
+      post_id: post.id,
+      post_title: post.title,
+      client_name: resolveClientName(post, clients),
+    })))
+    .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+  const togglePostSelection = (postId) => {
+    setSelectedPostIds((prev) => prev.includes(postId) ? prev.filter((id) => id !== postId) : [...prev, postId]);
+  };
+
+  const toggleSelectAllFiltered = () => {
+    if (selectedPostIds.length === filteredContent.length) {
+      setSelectedPostIds([]);
+    } else {
+      setSelectedPostIds(filteredContent.map((post) => post.id));
+    }
+  };
+
+  const applyBulkAction = async () => {
+    if (!selectedPostIds.length) {
+      toast.error('Select at least one post');
+      return;
+    }
+
+    const payload = { post_ids: selectedPostIds, action: bulkAction };
+    if (bulkAction === 'set_status') payload.status = bulkStatus;
+    if (bulkAction === 'schedule') payload.scheduled_date = bulkScheduledDate;
+    if (bulkAction === 'assign_client') payload.client_id = bulkClientId === 'none' ? null : bulkClientId;
+    if (bulkAction === 'assign_campaign') payload.campaign_id = bulkCampaignId === 'none' ? null : bulkCampaignId;
+
+    if (bulkAction === 'schedule' && !bulkScheduledDate) {
+      toast.error('Choose a schedule date first');
+      return;
+    }
+    if (bulkAction === 'assign_client' && bulkClientId === 'none') {
+      toast.error('Choose a client first');
+      return;
+    }
+    if (bulkAction === 'assign_campaign' && bulkCampaignId === 'none') {
+      toast.error('Choose a campaign first');
+      return;
+    }
+
+    setBulkApplying(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      const res = await axios.post(`${API_URL}/admin/content/bulk`, payload, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success(`${res.data.updated_count} content item(s) updated`);
+      setSelectedPostIds([]);
+      await loadAllData();
+    } catch (error) {
+      console.error('Bulk content action failed:', error);
+      toast.error(error.response?.data?.detail || 'Bulk action failed');
+    } finally {
+      setBulkApplying(false);
+    }
+  };
   
   return (
     <div className="space-y-4">
@@ -570,6 +689,7 @@ export const ContentSection = ({
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         clients={clients}
+        campaigns={campaigns}
         newPost={newPost}
         setNewPost={setNewPost}
         postValidation={postValidation}
@@ -588,6 +708,14 @@ export const ContentSection = ({
         handleMediaUpload={handleMediaUpload}
         uploadingMedia={uploadingMedia}
       />
+
+      <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
+        <TabsList className="bg-swave-surface border border-swave-border">
+          <TabsTrigger value="workspace" data-testid="content-workspace-tab">Workspace</TabsTrigger>
+          <TabsTrigger value="history" data-testid="content-history-tab">Audit History</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="workspace" className="space-y-4 mt-4">
       
       {/* Header with Create Button */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-swave-primary/10 to-swave-secondary/10 rounded-xl p-4 border border-swave-primary/20">
@@ -604,6 +732,92 @@ export const ContentSection = ({
           Create Post
         </Button>
       </div>
+
+      {contentView === 'list' && filteredContent.length > 0 && (
+        <Card className="bg-swave-surface border-swave-border">
+          <CardContent className="p-4 space-y-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <p className="text-sm font-medium text-swave-text">Bulk actions</p>
+                <p className="text-xs text-swave-text-muted">Status changes, bulk approve, bulk scheduling, and assignment updates for selected content.</p>
+              </div>
+              <Button variant="outline" className="border-swave-border" onClick={toggleSelectAllFiltered} data-testid="content-select-all-btn">
+                {selectedPostIds.length === filteredContent.length ? 'Clear selection' : 'Select all visible'}
+              </Button>
+            </div>
+            <div className="grid gap-3 xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto] items-end">
+              <div>
+                <Label className="text-xs text-swave-text-muted">Bulk action</Label>
+                <Select value={bulkAction} onValueChange={setBulkAction}>
+                  <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid="content-bulk-action-select"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="set_status">Change status</SelectItem>
+                    <SelectItem value="approve">Bulk approve</SelectItem>
+                    <SelectItem value="schedule">Bulk schedule</SelectItem>
+                    <SelectItem value="assign_client">Assign client</SelectItem>
+                    <SelectItem value="assign_campaign">Assign campaign</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {bulkAction === 'set_status' && (
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Status</Label>
+                  <Select value={bulkStatus} onValueChange={setBulkStatus}>
+                    <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid="content-bulk-status-select"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="draft">Draft</SelectItem>
+                      <SelectItem value="pending_review">Pending Review</SelectItem>
+                      <SelectItem value="approved">Approved</SelectItem>
+                      <SelectItem value="scheduled">Scheduled</SelectItem>
+                      <SelectItem value="published">Published</SelectItem>
+                      <SelectItem value="revision_requested">Revision Requested</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {bulkAction === 'schedule' && (
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Schedule date</Label>
+                  <Input type="datetime-local" value={bulkScheduledDate} onChange={(e) => setBulkScheduledDate(e.target.value)} className="mt-1 bg-swave-bg border-swave-border" data-testid="content-bulk-schedule-input" />
+                </div>
+              )}
+
+              {bulkAction === 'assign_client' && (
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Client</Label>
+                  <Select value={bulkClientId} onValueChange={setBulkClientId}>
+                    <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid="content-bulk-client-select"><SelectValue placeholder="Choose client" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Choose client</SelectItem>
+                      {clients.map((client) => <SelectItem key={client.id} value={client.id}>{client.business_name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {bulkAction === 'assign_campaign' && (
+                <div>
+                  <Label className="text-xs text-swave-text-muted">Campaign</Label>
+                  <Select value={bulkCampaignId} onValueChange={setBulkCampaignId}>
+                    <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid="content-bulk-campaign-select"><SelectValue placeholder="Choose campaign" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Choose campaign</SelectItem>
+                      {availableCampaigns.map((campaign) => <SelectItem key={campaign.id} value={campaign.id}>{campaign.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              <Button onClick={applyBulkAction} disabled={bulkApplying || selectedPostIds.length === 0} data-testid="content-apply-bulk-btn">
+                {bulkApplying ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                Apply to {selectedPostIds.length || 0} post(s)
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* View Toggle & Filters */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -717,6 +931,14 @@ export const ContentSection = ({
                 >
                   <CardContent className="p-3">
                     <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedPostIds.includes(post.id)}
+                        onChange={(e) => { e.stopPropagation(); togglePostSelection(post.id); }}
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-1 h-4 w-4 rounded border-swave-border bg-swave-bg"
+                        data-testid={`content-select-${post.id}`}
+                      />
                       {platform && (
                         <div className={`w-8 h-8 rounded-lg ${platform.bg} flex items-center justify-center flex-shrink-0`}>
                           {(() => { const Icon = platform.icon; return <Icon className={`w-4 h-4 ${platform.color}`} />; })()}
@@ -804,6 +1026,11 @@ export const ContentSection = ({
                       </div>
                     )}
                     {selectedPost.media_count > 0 && <Badge className="bg-swave-bg">{selectedPost.media_count} media assets</Badge>}
+                    {selectedPost.canva_preview_link && (
+                      <Button variant="outline" size="sm" className="border-swave-border" onClick={() => setShowCanvaPreview(true)} data-testid="content-canva-preview-btn">
+                        Canva Preview
+                      </Button>
+                    )}
                     {selectedPost.scheduled_date && (
                       <span className="text-sm text-swave-text-muted flex items-center gap-1">
                         <Clock className="w-4 h-4" />
@@ -878,6 +1105,32 @@ export const ContentSection = ({
                       <p>{(selectedPost.platforms || [selectedPost.platform]).filter(Boolean).join(', ') || '—'}</p>
                     </div>
                   </div>
+
+                  {selectedPost.audit_history?.length > 0 && (
+                    <div className="rounded-lg border border-swave-border bg-swave-bg p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-sm font-medium text-swave-text">Recent audit history</p>
+                        <Button variant="ghost" size="sm" onClick={() => setWorkspaceTab('history')} data-testid="content-open-history-btn">Open full history</Button>
+                      </div>
+                      <div className="space-y-2">
+                        {selectedPost.audit_history.slice(-3).reverse().map((entry) => (
+                          <div key={entry.id} className="text-xs text-swave-text-muted border-t border-swave-border/60 pt-2 first:border-t-0 first:pt-0">
+                            <span className="font-medium text-swave-text capitalize">{entry.action.replace(/_/g, ' ')}</span>
+                            <span className="mx-2">•</span>
+                            <span>{entry.actor_email || 'system'}</span>
+                            <span className="mx-2">•</span>
+                            <span>{entry.created_at ? new Date(entry.created_at).toLocaleString() : '—'}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedPost.canva_preview_link && (
+                    <div className="rounded-lg border border-swave-border bg-swave-bg p-3 text-sm text-swave-text-muted">
+                      Canva preview link is attached to this post for client-safe previewing.
+                    </div>
+                  )}
                   
                   {/* Client Feedback */}
                   {selectedPost.client_feedback && (
@@ -938,7 +1191,7 @@ export const ContentSection = ({
               </Button>
             </div>
             <div className="space-y-4">
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-3 gap-4">
                 <div>
                   <Label className="text-xs">Client</Label>
                   <Select value={editingPost.client_id} onValueChange={(v) => setEditingPost({...editingPost, client_id: v})}>
@@ -981,6 +1234,20 @@ export const ContentSection = ({
                       );
                     })}
                   </div>
+                </div>
+                <div>
+                  <Label className="text-xs">Campaign</Label>
+                  <Select value={editingPost.campaign_id || 'none'} onValueChange={(v) => setEditingPost({...editingPost, campaign_id: v === 'none' ? null : v})}>
+                    <SelectTrigger className="bg-swave-bg border-swave-border mt-1">
+                      <SelectValue placeholder="Assign campaign" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No campaign</SelectItem>
+                      {availableCampaigns.map((campaign) => (
+                        <SelectItem key={campaign.id} value={campaign.id}>{campaign.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div>
@@ -1055,7 +1322,7 @@ export const ContentSection = ({
                 </div>
               </div>
               
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-3 gap-4">
                 <div>
                   <Label className="text-xs">Status</Label>
                   <Select value={editingPost.status} onValueChange={(v) => setEditingPost({...editingPost, status: v})}>
@@ -1082,6 +1349,10 @@ export const ContentSection = ({
                       showTime={true}
                     />
                   </div>
+                </div>
+                <div>
+                  <Label className="text-xs">Canva Preview Link</Label>
+                  <Input value={editingPost.canva_preview_link || ''} onChange={(e) => setEditingPost({...editingPost, canva_preview_link: e.target.value})} className="bg-swave-bg border-swave-border mt-1" placeholder="https://www.canva.com/design/.../view" data-testid="edit-content-canva-link-input" />
                 </div>
               </div>
               <div>
@@ -1222,6 +1493,54 @@ export const ContentSection = ({
                 <Button variant="outline" onClick={() => setEditingPost(null)} className="border-swave-border">Cancel</Button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+        </TabsContent>
+
+        <TabsContent value="history" className="mt-4">
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Content audit history</CardTitle>
+              <CardDescription>Track approvals, edits, scheduling changes, and bulk actions across all content.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {auditEntries.length > 0 ? auditEntries.map((entry) => (
+                <div key={entry.id} className="rounded-xl border border-swave-border bg-swave-bg p-3" data-testid={`content-audit-entry-${entry.id}`}>
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div>
+                      <p className="text-sm font-medium text-swave-text">{entry.post_title}</p>
+                      <p className="text-xs text-swave-text-muted">{entry.client_name}</p>
+                    </div>
+                    <div className="text-right">
+                      <Badge className="bg-swave-surface capitalize">{entry.action.replace(/_/g, ' ')}</Badge>
+                      <p className="mt-1 text-xs text-swave-text-muted">{entry.created_at ? new Date(entry.created_at).toLocaleString() : '—'}</p>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs text-swave-text-muted">By {entry.actor_email || 'system'}</p>
+                </div>
+              )) : (
+                <p className="text-sm text-swave-text-muted">No audit history available yet.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {showCanvaPreview && selectedPost?.canva_preview_link && (
+        <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4" onClick={() => setShowCanvaPreview(false)}>
+          <div className="bg-swave-surface border border-swave-border rounded-xl w-full max-w-5xl h-[85vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-4 border-b border-swave-border">
+              <div>
+                <h3 className="font-outfit font-semibold">Canva Preview</h3>
+                <p className="text-sm text-swave-text-muted">Review the linked Canva view without exposing edit tools.</p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setShowCanvaPreview(false)} data-testid="close-canva-preview-btn">
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+            <iframe title="Canva Preview" src={selectedPost.canva_preview_link} className="w-full h-[calc(85vh-80px)] bg-white" data-testid="content-canva-preview-iframe" />
           </div>
         </div>
       )}

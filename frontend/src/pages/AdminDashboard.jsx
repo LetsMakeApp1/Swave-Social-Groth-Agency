@@ -139,7 +139,7 @@ export default function AdminDashboard() {
   // Forms
   const [newPost, setNewPost] = useState({ 
     client_id: '', title: '', content: '', platforms: ['instagram'], 
-    status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '', content_type: 'image'
+    status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '', content_type: 'image', campaign_id: null, canva_preview_link: ''
   });
   const [replyText, setReplyText] = useState('');
   const [newInvoice, setNewInvoice] = useState({
@@ -704,7 +704,7 @@ export default function AdminDashboard() {
       toast.success(`Post created for ${newPost.platforms.length} platform(s)`);
       
       // Reset form
-      setNewPost({ client_id: '', title: '', content: '', platforms: ['instagram'], status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '' });
+      setNewPost({ client_id: '', title: '', content: '', platforms: ['instagram'], status: 'draft', scheduled_date: '', media_urls: [], hashtags: '', cta: '', content_type: 'image', campaign_id: null, canva_preview_link: '' });
       setPostValidation({ client_id: false, title: false, content: false, platforms: false });
       
       // Refresh data to show new posts

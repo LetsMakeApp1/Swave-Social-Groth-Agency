@@ -25,6 +25,21 @@ const statusConfig = {
   revision_requested: { bg: 'bg-orange-500/10', text: 'text-orange-500', label: 'Revisions' },
 };
 
+const resolveMediaUrl = (value) => {
+  const url = typeof value === 'string' ? value : value?.url;
+  if (!url) return '';
+  if (!url.startsWith('http')) return `${process.env.REACT_APP_BACKEND_URL}${url}`;
+  try {
+    const parsed = new URL(url);
+    if (parsed.pathname.startsWith('/api/uploads/')) {
+      return `${process.env.REACT_APP_BACKEND_URL}${parsed.pathname}${parsed.search}`;
+    }
+  } catch (error) {
+    console.warn('Failed to normalize client content media URL', error);
+  }
+  return url;
+};
+
 export default function ContentSection({
   user,
   profile,
@@ -373,7 +388,7 @@ export default function ContentSection({
                 const PlatformIcon = platform.icon;
                 const status = statusConfig[post.status] || statusConfig.draft;
                 const mediaUrl = post.media_urls?.[0];
-                const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
+                const imageUrl = resolveMediaUrl(mediaUrl);
                 const isVideo = typeof mediaUrl === 'object' 
                   ? mediaUrl?.is_video 
                   : imageUrl?.match(/\.(mp4|mov|webm)$/i);
@@ -618,6 +633,19 @@ export default function ContentSection({
                 {/* Approval Actions */}
                 <div className="p-3 sm:p-4 bg-swave-bg/50 border-t border-swave-border/50">
                   <div className="flex gap-2 sm:gap-3">
+                    {post.canva_preview_link && (
+                      <Button
+                        onClick={() => window.open(post.canva_preview_link, '_blank', 'noopener,noreferrer')}
+                        variant="outline"
+                        size="sm"
+                        className="border-swave-border text-xs sm:text-sm h-9 sm:h-10"
+                        data-testid={`canva-preview-btn-${post.id}`}
+                      >
+                        <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                        <span className="hidden sm:inline">Canva Preview</span>
+                        <span className="sm:hidden">Preview</span>
+                      </Button>
+                    )}
                     <Button
                       onClick={() => handleApprovePost(post.id)}
                       size="sm"
@@ -662,7 +690,7 @@ export default function ContentSection({
                 const platform = platformConfig[post.platform] || platformConfig.instagram;
                 const PlatformIcon = platform.icon;
                 const mediaUrl = post.media_urls?.[0];
-                const imageUrl = typeof mediaUrl === 'string' ? mediaUrl : mediaUrl?.url;
+                const imageUrl = resolveMediaUrl(mediaUrl);
                 const isSelected = selectedPostIds.includes(post.id);
                 
                 return (
@@ -833,7 +861,7 @@ export default function ContentSection({
             >
               {mediaPreview.isVideo ? (
                 <video
-                  src={mediaPreview.url}
+                  src={resolveMediaUrl(mediaPreview.url)}
                   controls
                   autoPlay
                   className="w-full h-full max-h-[70vh] rounded-xl"
@@ -843,7 +871,7 @@ export default function ContentSection({
                 </video>
               ) : (
                 <img 
-                  src={mediaPreview.url} 
+                  src={resolveMediaUrl(mediaPreview.url)} 
                   alt="Preview" 
                   className="w-full h-full max-h-[70vh] rounded-xl object-contain"
                 />

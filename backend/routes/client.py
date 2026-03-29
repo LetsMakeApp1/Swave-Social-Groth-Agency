@@ -17,6 +17,7 @@ from shared.invoice_contracts import decorate_invoice_contract
 
 # Auth dependency
 from routes.auth import get_current_user
+from routes.admin import build_content_audit_entry
 
 logger = logging.getLogger(__name__)
 
@@ -834,11 +835,16 @@ async def approve_content_post(post_id: str, current_user: dict = Depends(get_cu
     
     await db.content_posts.update_one(
         {"id": post_id},
-        {"$set": {
-            "status": "approved",
-            "approved_by": current_user["id"],
-            "approved_at": datetime.now(timezone.utc).isoformat()
-        }}
+        {
+            "$set": {
+                "status": "approved",
+                "approved_by": current_user["id"],
+                "approved_at": datetime.now(timezone.utc).isoformat()
+            },
+            "$push": {
+                "audit_history": build_content_audit_entry("client_approved", current_user["id"], current_user.get("email", "client"), {})
+            }
+        }
     )
     return {"status": "approved", "message": "Post approved successfully"}
 
@@ -851,11 +857,16 @@ async def submit_content_feedback(post_id: str, feedback: ContentFeedback, curre
     
     await db.content_posts.update_one(
         {"id": post_id},
-        {"$set": {
-            "client_feedback": feedback.feedback,
-            "feedback_at": datetime.now(timezone.utc).isoformat(),
-            "status": "draft"
-        }}
+        {
+            "$set": {
+                "client_feedback": feedback.feedback,
+                "feedback_at": datetime.now(timezone.utc).isoformat(),
+                "status": "draft"
+            },
+            "$push": {
+                "audit_history": build_content_audit_entry("client_feedback", current_user["id"], current_user.get("email", "client"), {"feedback": feedback.feedback})
+            }
+        }
     )
     return {"status": "feedback_submitted", "message": "Feedback sent to SWAVE team"}
 

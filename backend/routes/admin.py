@@ -57,6 +57,7 @@ class ContentPost(BaseModel):
     cta: Optional[str] = None
     content_type: Optional[str] = None
     campaign_id: Optional[str] = None
+    canva_preview_link: Optional[str] = None
 
 class ContentPostUpdate(BaseModel):
     client_id: Optional[str] = None
@@ -70,6 +71,16 @@ class ContentPostUpdate(BaseModel):
     hashtags: Optional[str] = None
     cta: Optional[str] = None
     content_type: Optional[str] = None
+    campaign_id: Optional[str] = None
+    canva_preview_link: Optional[str] = None
+
+
+class ContentBulkActionRequest(BaseModel):
+    post_ids: List[str]
+    action: str
+    status: Optional[str] = None
+    scheduled_date: Optional[str] = None
+    client_id: Optional[str] = None
     campaign_id: Optional[str] = None
 
 class NotificationCreate(BaseModel):
@@ -860,6 +871,11 @@ async def create_content_post(post: ContentPost, user: dict = Depends(require_pe
         "hashtags": post.hashtags,
         "cta": post.cta,
         "campaign_id": post.campaign_id,
+        "canva_preview_link": post.canva_preview_link,
+        "audit_history": [build_content_audit_entry("created", user["id"], user.get("email", "admin"), {
+            "status": post.status,
+            "scheduled_date": post.scheduled_date,
+        })],
         "created_by": user["id"],
         "created_at": datetime.now(timezone.utc).isoformat()
     }
@@ -989,6 +1005,17 @@ async def enrich_content_post(post: dict) -> dict:
     post["primary_media_url"] = media_urls[0] if media_urls else None
     return post
 
+
+def build_content_audit_entry(action: str, actor_id: str, actor_email: str, details: Optional[dict] = None) -> dict:
+    return {
+        "id": str(uuid.uuid4()),
+        "action": action,
+        "actor_id": actor_id,
+        "actor_email": actor_email,
+        "details": details or {},
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+
 @router.get("/admin/content/client/{client_id}")
 async def get_client_content_admin(client_id: str, user: dict = Depends(require_permission("content.read"))):
     """Get client content - requires content.read permission"""
@@ -1000,17 +1027,100 @@ async def get_client_content_admin(client_id: str, user: dict = Depends(require_
 @router.put("/admin/content/{post_id}")
 async def update_content_post(post_id: str, update: ContentPostUpdate, user: dict = Depends(require_permission("content.write"))):
     """Update content - requires content.write permission"""
+    existing_post = await db.content_posts.find_one({"id": post_id}, {"_id": 0})
+    if not existing_post:
+        raise HTTPException(status_code=404, detail="Content not found")
+
     update_data = {k: v for k, v in update.model_dump().items() if v is not None}
     if "platforms" in update_data and update_data["platforms"]:
         update_data["platform"] = update_data["platforms"][0]
     update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
     update_data["updated_by"] = user["id"]
-    await db.content_posts.update_one({"id": post_id}, {"$set": update_data})
+    changed_fields = {}
+    for key, value in update_data.items():
+        if key in {"updated_at", "updated_by"}:
+            continue
+        if existing_post.get(key) != value:
+            changed_fields[key] = {"from": existing_post.get(key), "to": value}
+
+    update_ops = {"$set": update_data}
+    if changed_fields:
+        update_ops["$push"] = {
+            "audit_history": build_content_audit_entry(
+                "updated",
+                user["id"],
+                user.get("email", "admin"),
+                {"changed_fields": changed_fields},
+            )
+        }
+
+    await db.content_posts.update_one({"id": post_id}, update_ops)
     updated_post = await db.content_posts.find_one({"id": post_id}, {"_id": 0})
-    if not updated_post:
-        raise HTTPException(status_code=404, detail="Content not found")
     await enrich_content_post(updated_post)
     return {"status": "updated", "post": updated_post}
+
+
+@router.post("/admin/content/bulk")
+async def bulk_update_content(request: ContentBulkActionRequest, user: dict = Depends(require_permission("content.write"))):
+    if not request.post_ids:
+        raise HTTPException(status_code=400, detail="Select at least one content item")
+
+    allowed_statuses = {"draft", "pending_review", "approved", "scheduled", "published", "revision_requested"}
+    bulk_updates = {}
+    audit_details = {}
+
+    if request.action == "approve":
+        bulk_updates["status"] = "approved"
+        audit_details = {"status": "approved"}
+    elif request.action == "set_status":
+        if request.status not in allowed_statuses:
+            raise HTTPException(status_code=400, detail="Invalid status")
+        bulk_updates["status"] = request.status
+        audit_details = {"status": request.status}
+    elif request.action == "schedule":
+        if not request.scheduled_date:
+            raise HTTPException(status_code=400, detail="Scheduled date is required")
+        bulk_updates["scheduled_date"] = request.scheduled_date
+        bulk_updates["status"] = "scheduled"
+        audit_details = {"scheduled_date": request.scheduled_date, "status": "scheduled"}
+    elif request.action == "assign_client":
+        if not request.client_id:
+            raise HTTPException(status_code=400, detail="Client is required")
+        client = await db.users.find_one({"id": request.client_id, "role": "client"}, {"_id": 0, "id": 1})
+        if not client:
+            raise HTTPException(status_code=404, detail="Client not found")
+        bulk_updates["client_id"] = request.client_id
+        audit_details = {"client_id": request.client_id}
+    elif request.action == "assign_campaign":
+        if not request.campaign_id:
+            raise HTTPException(status_code=400, detail="Campaign is required")
+        campaign = await db.campaigns.find_one({"id": request.campaign_id}, {"_id": 0, "id": 1, "name": 1})
+        if not campaign:
+            raise HTTPException(status_code=404, detail="Campaign not found")
+        bulk_updates["campaign_id"] = request.campaign_id
+        audit_details = {"campaign_id": request.campaign_id, "campaign_name": campaign.get("name")}
+    else:
+        raise HTTPException(status_code=400, detail="Unsupported bulk action")
+
+    bulk_updates["updated_at"] = datetime.now(timezone.utc).isoformat()
+    bulk_updates["updated_by"] = user["id"]
+    audit_entry = build_content_audit_entry(
+        f"bulk_{request.action}",
+        user["id"],
+        user.get("email", "admin"),
+        {"post_ids": request.post_ids, **audit_details},
+    )
+
+    result = await db.content_posts.update_many(
+        {"id": {"$in": request.post_ids}},
+        {"$set": bulk_updates, "$push": {"audit_history": audit_entry}},
+    )
+
+    updated_posts = await db.content_posts.find({"id": {"$in": request.post_ids}}, {"_id": 0}).to_list(len(request.post_ids))
+    for post in updated_posts:
+        await enrich_content_post(post)
+
+    return {"status": "updated", "updated_count": result.modified_count, "posts": updated_posts}
 
 @router.delete("/admin/content/{post_id}")
 async def delete_content_post(post_id: str, user: dict = Depends(require_permission("content.delete"))):
@@ -1355,23 +1465,18 @@ async def upload_media(request: Request, file: UploadFile = File(...), admin: di
     }
     await db.media_files.insert_one(media_doc)
     
-    # Use environment variable for consistent URL generation
-    backend_url = os.environ.get('REACT_APP_BACKEND_URL', '')
-    if not backend_url:
-        # Fallback to request-based URL
-        base_url = str(request.base_url).rstrip('/')
-        forwarded_host = request.headers.get("x-forwarded-host")
-        forwarded_proto = request.headers.get("x-forwarded-proto", "https")
-        if forwarded_host:
-            base_url = f"{forwarded_proto}://{forwarded_host}"
-        media_url = f"{base_url}/api/uploads/{filename}"
-    else:
-        # Use configured backend URL with /api/uploads path
-        media_url = f"{backend_url}/api/uploads/{filename}"
+    relative_media_url = f"/api/uploads/{filename}"
+    forwarded_host = request.headers.get("x-forwarded-host")
+    forwarded_proto = request.headers.get("x-forwarded-proto", "https")
+    base_url = str(request.base_url).rstrip('/')
+    if forwarded_host:
+        base_url = f"{forwarded_proto}://{forwarded_host}"
+    absolute_media_url = f"{base_url}/api/uploads/{filename}"
     
     return {
         "id": media_doc["id"],
-        "url": media_url,
+        "url": relative_media_url,
+        "absolute_url": absolute_media_url,
         "filename": filename,
         "content_type": file.content_type,
         "size": len(contents),
