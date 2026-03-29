@@ -28,8 +28,16 @@ import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
 import { RequestProposalButton } from '../components/CustomProposalModal';
 import AppLogo from '../components/AppLogo';
+import { DEFAULT_SERVICES_PAGE_CONTENT, normalizeServicesPageContent, setPageMeta } from '../lib/publicSiteDefaults';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+const APP_ORIGIN = process.env.REACT_APP_BACKEND_URL;
+
+const resolveManagedAsset = (asset) => {
+  const url = typeof asset === 'string' ? asset : asset?.url;
+  if (!url) return '';
+  return url.startsWith('http') ? url : `${APP_ORIGIN}${url}`;
+};
 
 // Animation variants
 const fadeInUp = {
@@ -268,6 +276,7 @@ export default function ServicesPage() {
   const [loading, setLoading] = useState(true);
   const [services, setServices] = useState([]);
   const [tiers, setTiers] = useState({});
+  const [servicesPageContent, setServicesPageContent] = useState(DEFAULT_SERVICES_PAGE_CONTENT);
   
   // Fetch rate card on mount
   useEffect(() => {
@@ -276,26 +285,43 @@ export default function ServicesPage() {
 
   const loadRateCard = async () => {
     try {
+      let normalizedContent = DEFAULT_SERVICES_PAGE_CONTENT;
+      try {
+        const contentRes = await axios.get(`${API_URL}/public-site/services`);
+        normalizedContent = normalizeServicesPageContent(contentRes.data.content);
+        setServicesPageContent(normalizedContent);
+        setPageMeta(normalizedContent.seo);
+      } catch (contentError) {
+        console.error('Failed to load managed services content:', contentError);
+        setServicesPageContent(DEFAULT_SERVICES_PAGE_CONTENT);
+        setPageMeta(DEFAULT_SERVICES_PAGE_CONTENT.seo);
+      }
+
       const res = await axios.get(`${API_URL}/rate-card/`);
       const rateCard = res.data;
       
       // Convert services array to map for easier lookup
       const servicesMap = {};
+      const overrideMap = Object.fromEntries((normalizedContent.service_overrides || DEFAULT_SERVICES_PAGE_CONTENT.service_overrides).map((item) => [item.id, item]));
       (rateCard.services || []).forEach(svc => {
         if (svc.active !== false) {
           const iconData = SERVICE_ICONS[svc.id] || SERVICE_ICONS[svc.category] || { icon: Star, color: 'from-gray-500 to-gray-400' };
           // Merge with SERVICES_DATA for features/platforms/pricing if not present
           const staticData = SERVICES_DATA[svc.id] || {};
+          const override = overrideMap[svc.id] || {};
           servicesMap[svc.id] = {
             ...staticData,
             ...svc,
             icon: iconData.icon,
             color: iconData.color,
-            tagline: svc.description || staticData.tagline,
-            cta: `Get ${svc.name}`,
+            name: override.title || svc.service_name || svc.name || staticData.name,
+            tagline: override.tagline || svc.description || staticData.tagline,
+            description: override.description || svc.description || staticData.description,
+            cta: override.cta_label || staticData.cta || `Get ${svc.service_name || svc.name}`,
             features: svc.features || staticData.features || [],
             platforms: svc.platforms || staticData.platforms || [],
-            pricing: svc.pricing || staticData.pricing || []
+            pricing: svc.pricing || staticData.pricing || [],
+            hero_image: override.hero_image || null,
           };
         }
       });
@@ -329,6 +355,20 @@ export default function ServicesPage() {
     navigate(`/services/${id}`);
   };
 
+  const goToManagedDestination = (destination) => {
+    if (!destination) return;
+    if (destination === 'proposal_modal') return;
+    if (destination.startsWith('http')) {
+      window.open(destination, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (destination.startsWith('/#')) {
+      window.location.href = destination;
+      return;
+    }
+    navigate(destination);
+  };
+
   const nextService = () => {
     const nextIndex = (currentIndex + 1) % services.length;
     navigateToService(services[nextIndex]?.id);
@@ -348,6 +388,27 @@ export default function ServicesPage() {
       platforms: `${tier.limits?.platforms === -1 ? 'All' : tier.limits?.platforms || 0} platforms`
     }));
   };
+
+  const detailHeadline = servicesPageContent.detail_defaults.final_cta_headline.replace('{service_name}', service?.name || 'this service');
+  const detailImageUrl = resolveManagedAsset(service?.hero_image);
+
+  useEffect(() => {
+    if (!service) return;
+    const pageTitle = serviceId
+      ? (servicesPageContent.seo.detail_title_template || '{service_name} | SWAVE').replace('{service_name}', service.name)
+      : servicesPageContent.seo.page_title;
+    const metaDescription = serviceId
+      ? (servicesPageContent.seo.detail_description_template || 'Explore how SWAVE delivers {service_name} for growth-focused businesses.').replace('{service_name}', service.name)
+      : servicesPageContent.seo.meta_description;
+
+    setPageMeta({
+      ...servicesPageContent.seo,
+      page_title: pageTitle,
+      meta_description: metaDescription,
+      og_title: serviceId ? pageTitle : servicesPageContent.seo.og_title,
+      og_description: serviceId ? metaDescription : servicesPageContent.seo.og_description,
+    });
+  }, [service, serviceId, servicesPageContent]);
 
   if (loading) {
     return (
@@ -373,10 +434,11 @@ export default function ServicesPage() {
           </Link>
           
           <nav className="hidden md:flex items-center gap-6">
-            <Link to="/#proof" className="text-swave-text-body hover:text-white transition-colors text-sm">Results</Link>
-            <Link to="/#how-it-works" className="text-swave-text-body hover:text-white transition-colors text-sm">How It Works</Link>
-            <Link to="/#services" className="text-white transition-colors text-sm font-medium">Services</Link>
-            <Link to="/#testimonials" className="text-swave-text-body hover:text-white transition-colors text-sm">Testimonials</Link>
+            {servicesPageContent.header.nav_items.filter((item) => item.visible !== false).map((item) => (
+              <button key={item.id} onClick={() => goToManagedDestination(item.target)} className={`transition-colors text-sm ${item.id === 'services' ? 'text-white font-medium' : 'text-swave-text-body hover:text-white'}`}>
+                {item.label}
+              </button>
+            ))}
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
@@ -386,11 +448,11 @@ export default function ServicesPage() {
               </Button>
             ) : (
               <>
-                <Button variant="ghost" onClick={() => navigate('/login')} className="text-swave-text-body hover:text-white text-sm">
-                  Login
+                <Button variant="ghost" onClick={() => goToManagedDestination(servicesPageContent.header.login_cta.destination)} className="text-swave-text-body hover:text-white text-sm">
+                  {servicesPageContent.header.login_cta.label}
                 </Button>
-                <Button onClick={() => navigate('/assessment')} className="btn-cta text-sm py-2 px-5">
-                  Build My Growth Plan
+                <Button onClick={() => goToManagedDestination(servicesPageContent.header.primary_cta.destination)} className="btn-cta text-sm py-2 px-5">
+                  {servicesPageContent.header.primary_cta.label}
                 </Button>
               </>
             )}
@@ -411,18 +473,20 @@ export default function ServicesPage() {
               className="md:hidden glass-card rounded-none border-t border-swave-border/30 px-4 py-4"
             >
               <div className="flex flex-col gap-3">
-                <Link to="/" onClick={() => setMobileMenuOpen(false)} className="py-2 text-swave-text-body">Home</Link>
+                {servicesPageContent.header.nav_items.filter((item) => item.visible !== false).map((item) => (
+                  <button key={item.id} onClick={() => { goToManagedDestination(item.target); setMobileMenuOpen(false); }} className="py-2 text-left text-swave-text-body">{item.label}</button>
+                ))}
                 {isAuthenticated ? (
                   <Button onClick={() => { handleDashboardClick(); setMobileMenuOpen(false); }} className="btn-cta">
                     Dashboard
                   </Button>
                 ) : (
                   <>
-                    <Button onClick={() => { navigate('/assessment'); setMobileMenuOpen(false); }} className="btn-cta">
-                      Build My Growth Plan
+                    <Button onClick={() => { goToManagedDestination(servicesPageContent.header.primary_cta.destination); setMobileMenuOpen(false); }} className="btn-cta">
+                      {servicesPageContent.header.primary_cta.label}
                     </Button>
-                    <Button variant="outline" onClick={() => { navigate('/login'); setMobileMenuOpen(false); }} className="btn-secondary">
-                      Login
+                    <Button variant="outline" onClick={() => { goToManagedDestination(servicesPageContent.header.login_cta.destination); setMobileMenuOpen(false); }} className="btn-secondary">
+                      {servicesPageContent.header.login_cta.label}
                     </Button>
                   </>
                 )}
@@ -443,9 +507,9 @@ export default function ServicesPage() {
           <div className="max-w-5xl mx-auto relative z-10">
             {/* Breadcrumb */}
             <div className="flex items-center gap-2 text-sm text-swave-text-muted mb-6">
-              <Link to="/" className="hover:text-white transition-colors">Home</Link>
+              <Link to="/" className="hover:text-white transition-colors">{servicesPageContent.detail_defaults.breadcrumb_home_label}</Link>
               <ChevronRight className="w-4 h-4" />
-              <Link to="/#services" className="hover:text-white transition-colors">Services</Link>
+              <Link to="/services" className="hover:text-white transition-colors">{servicesPageContent.detail_defaults.breadcrumb_services_label}</Link>
               <ChevronRight className="w-4 h-4" />
               <span className="text-white">{service.name}</span>
             </div>
@@ -459,30 +523,39 @@ export default function ServicesPage() {
               <div className={`hex-soft w-20 h-20 bg-gradient-to-br ${service?.color || 'from-purple-500 to-pink-500'} flex items-center justify-center mb-6 mx-auto md:mx-0`}>
                 <ServiceIcon className="w-10 h-10 text-white" />
               </div>
+              {detailImageUrl && (
+                <div className="mb-6 overflow-hidden rounded-[28px] border border-white/10 bg-white/5 max-w-2xl" data-testid="service-detail-hero-image">
+                  <img src={detailImageUrl} alt={service?.hero_image?.alt || service?.name} className="h-56 w-full object-cover" />
+                </div>
+              )}
               
               <h1 className="font-outfit text-4xl md:text-5xl font-bold mb-4">
                 {service?.name}
               </h1>
               <p className="text-xl text-swave-text-body mb-6 max-w-2xl">
-                {service?.description}
+                {service?.tagline || service?.description}
               </p>
+              <p className="text-base text-swave-text-body/80 mb-6 max-w-2xl">{service?.description}</p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
                 <Button 
-                  onClick={() => navigate('/assessment')}
+                  onClick={() => goToManagedDestination(servicesPageContent.detail_defaults.primary_cta.destination)}
                   className="btn-cta text-base"
                 >
                   {service?.cta || 'Get Started'}
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
-                <Button 
-                  variant="outline"
-                  onClick={() => navigate('/book-call')}
-                  className="btn-secondary text-base"
-                >
-                  <Phone className="mr-2 h-5 w-5" />
-                  Talk to Us
-                </Button>
+                {servicesPageContent.list_page.secondary_cta.destination === 'proposal_modal' || servicesPageContent.detail_defaults.secondary_cta.destination === 'proposal_modal' ? (
+                  <RequestProposalButton variant="outline" className="btn-secondary text-base">
+                    <Phone className="mr-2 h-5 w-5" />
+                    {servicesPageContent.list_page.secondary_cta.label}
+                  </RequestProposalButton>
+                ) : (
+                  <Button variant="outline" onClick={() => goToManagedDestination(servicesPageContent.list_page.secondary_cta.destination)} className="btn-secondary text-base">
+                    <Phone className="mr-2 h-5 w-5" />
+                    {servicesPageContent.list_page.secondary_cta.label}
+                  </Button>
+                )}
               </div>
             </motion.div>
           </div>
@@ -499,7 +572,7 @@ export default function ServicesPage() {
                 transition={{ delay: 0.2 }}
                 className="glass-card p-6"
               >
-                <h2 className="font-outfit text-2xl font-bold mb-6">What's Included</h2>
+                <h2 className="font-outfit text-2xl font-bold mb-6">{servicesPageContent.detail_defaults.features_heading}</h2>
                 <ul className="space-y-3">
                   {(service?.features || []).map((feature, i) => (
                     <li key={i} className="flex items-start gap-3">
@@ -511,7 +584,7 @@ export default function ServicesPage() {
                 
                 {/* Platforms */}
                 <div className="mt-6 pt-6 border-t border-swave-border/30">
-                  <h3 className="text-sm font-medium text-swave-text-muted mb-3">Platforms</h3>
+                  <h3 className="text-sm font-medium text-swave-text-muted mb-3">{servicesPageContent.detail_defaults.platforms_label}</h3>
                   <div className="flex flex-wrap gap-2">
                     {(service?.platforms || []).map((platform, i) => (
                       <span key={i} className="text-xs px-3 py-1 rounded-full bg-swave-primary/10 text-swave-primary">
@@ -529,7 +602,7 @@ export default function ServicesPage() {
                 transition={{ delay: 0.3 }}
                 className="glass-card p-6"
               >
-                <h2 className="font-outfit text-2xl font-bold mb-6">Pricing</h2>
+                <h2 className="font-outfit text-2xl font-bold mb-6">{servicesPageContent.detail_defaults.pricing_heading}</h2>
                 <div className="space-y-4">
                   {(service?.pricing || []).map((tier, i) => (
                     <div 
@@ -555,7 +628,7 @@ export default function ServicesPage() {
                 </div>
                 
                 <p className="text-xs text-swave-text-muted mt-4">
-                  * Prices in EC$. Custom packages available.
+                  {servicesPageContent.list_page.pricing_note}
                 </p>
               </motion.div>
             </div>
@@ -566,7 +639,7 @@ export default function ServicesPage() {
         <section className="py-12 px-4">
           <div className="max-w-5xl mx-auto">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-outfit text-xl font-bold">Explore Other Services</h2>
+              <h2 className="font-outfit text-xl font-bold">{servicesPageContent.list_page.explore_heading}</h2>
               <div className="flex gap-2">
                 <button onClick={prevService} className="p-2 rounded-full glass-card hover:border-swave-primary/30 transition-all">
                   <ChevronLeft className="w-5 h-5" />
@@ -603,21 +676,29 @@ export default function ServicesPage() {
               <div className="absolute inset-0 bg-gradient-to-br from-swave-primary/10 to-swave-cta/10 pointer-events-none" />
               <div className="relative z-10">
                 <h2 className="font-outfit text-2xl md:text-3xl font-bold mb-4">
-                  Ready to get started with {service?.name}?
+                  {detailHeadline}
                 </h2>
                 <p className="text-swave-text-body mb-6">
-                  Build your personalized growth plan and see exactly how we can help your business.
+                  {servicesPageContent.detail_defaults.final_cta_subheadline}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Button onClick={() => navigate('/assessment')} className="btn-cta text-lg px-8 py-4">
-                    Build My Growth Plan
+                  <Button onClick={() => goToManagedDestination(servicesPageContent.detail_defaults.primary_cta.destination)} className="btn-cta text-lg px-8 py-4">
+                    {servicesPageContent.detail_defaults.primary_cta.label}
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
-                  <RequestProposalButton 
-                    variant="outline"
-                    size="lg"
-                    className="border-swave-border hover:border-swave-primary/50 text-lg px-8 py-4"
-                  />
+                  {servicesPageContent.detail_defaults.secondary_cta.destination === 'proposal_modal' ? (
+                    <RequestProposalButton 
+                      variant="outline"
+                      size="lg"
+                      className="border-swave-border hover:border-swave-primary/50 text-lg px-8 py-4"
+                    >
+                      {servicesPageContent.detail_defaults.secondary_cta.label}
+                    </RequestProposalButton>
+                  ) : (
+                    <Button variant="outline" size="lg" onClick={() => goToManagedDestination(servicesPageContent.detail_defaults.secondary_cta.destination)} className="border-swave-border hover:border-swave-primary/50 text-lg px-8 py-4">
+                      {servicesPageContent.detail_defaults.secondary_cta.label}
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
@@ -635,9 +716,7 @@ export default function ServicesPage() {
               </div>
               <span className="font-outfit font-bold gradient-text-primary">SWAVE</span>
             </div>
-            <p className="text-sm text-swave-text-muted">
-              © 2026 SWAVE. Caribbean Growth Operating System.
-            </p>
+            <p className="text-sm text-swave-text-muted">{servicesPageContent.footer.copyright}</p>
           </div>
         </div>
       </footer>

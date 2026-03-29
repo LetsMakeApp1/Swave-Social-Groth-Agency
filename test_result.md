@@ -2052,14 +2052,110 @@ agent_communication:
           agent: "testing"
           comment: "✓ SEO/Meta tab shows structured editing fields for homepage SEO: Page title, OG title, Meta description, OG description, OG image upload. All fields editable and properly structured."
 
+  - task: "Public Site Editor - Services Pages Tab UI"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Services Pages tab opens and shows structured editing UI (NOT raw JSON). All structured fields present: services list heading, services list subheading, breadcrumb home label, breadcrumb services label, features heading, platforms label, pricing heading. Service page shell section, service detail defaults section, and service overrides section all visible with proper input fields. No raw JSON editor detected."
+
+  - task: "Public Site Editor - Services Pages Page-Aware Controls"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Save draft / Publish / Roll back controls are page-aware (not homepage-only wording). Save button shows 'Save services draft', Publish button shows 'Publish services page', Rollback button shows 'Roll back services'. All controls dynamically update based on active tab (services vs homepage)."
+
+  - task: "Public Site Editor - Services Pages Save/Publish/Rollback Workflow"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx, backend/routes/public_site.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Complete save/publish/rollback workflow tested successfully. Made non-destructive edit to pricing note field, saved draft (value persisted correctly), published services page (confirmation dialog appeared), verified change appeared on public page, then rolled back successfully (test change removed). All backend endpoints working correctly: PUT /api/admin/public-site/services/draft, POST /api/admin/public-site/services/publish, POST /api/admin/public-site/services/rollback."
+
+  - task: "Public Services List Page - Rendering"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/ServicesPage.jsx, backend/routes/public_site.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Public /services page loads correctly with no blank screen. Page has substantial content (200+ characters), header navigation present, 9 service-related elements found, 2 CTA buttons visible. Published changes from admin editor appear on public page immediately. Page uses dynamic service/rate-card data while respecting managed copy/labels from CMS."
+
+  - task: "Public Service Detail Page - Rendering"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/ServicesPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Public service detail pages load correctly (tested /services/social_management). Service heading present, features section ('What's Included') visible, pricing section visible, platforms section present, page has substantial content. Breadcrumb navigation present (Home > Services > Service Name). Managed copy/labels/SEO wiring does not break the design."
+
+  - task: "Public Services Pages - CTA Routes"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/ServicesPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Existing core CTA routes remain usable. Primary CTA ('Get Updated Test Service') routes correctly to /assessment. Secondary CTA ('Talk to Us') present. All CTAs functional and routing to expected destinations."
+
+  - task: "Public Site Editor - Global Public Content Placeholder"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Global Public Content tab correctly shows phase 2 placeholder as intended (NOT a bug). Placeholder message visible: 'PHASE 2 PLACEHOLDER - Schema, media library, publish controls, and rollback safety are already in place for the next public pages.' This is expected behavior per review request."
+
+  - task: "Services Pages Extension - No Blocking Errors"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx, frontend/src/pages/ServicesPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ No blank screen or blocking console errors detected. Only 2 non-blocking WebSocket warnings in console (expected in preview environment). All pages load correctly with proper content rendering."
+
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 7
+  test_sequence: 8
 
 test_plan:
   current_focus:
-    - "SWAVE Public Site Editor (Homepage-First CMS) QA COMPLETED with 100% success rate"
+    - "SWAVE Public Site CMS - Services Pages Extension QA COMPLETED with 100% success rate"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -2067,4 +2163,6 @@ test_plan:
 agent_communication:
     - agent: "testing"
       message: "SWAVE PUBLIC SITE EDITOR QA - HOMEPAGE-FIRST CMS COMPLETED WITH 100% SUCCESS RATE. ALL 10 REQUIREMENTS VERIFIED: ✅ Admin -> Settings -> Public Site tab opens successfully, ✅ Public Site editor shows all 4 structured sub-tabs (Homepage, Services Pages, Global Public Content, SEO/Meta), ✅ Homepage tab loads structured editing cards (NOT raw JSON) with proper input fields for all sections, ✅ Save draft button works correctly with toast confirmation, ✅ Publish homepage button works correctly with confirmation dialog and immediate public homepage updates, ✅ Roll back button works correctly with confirmation dialog and immediate content restoration, ✅ Public homepage loads without breaking - all core layout sections visible (Hero, Proof, Testimonials, How It Works, Services, Final CTA, Footer), ✅ Reviews carousel fallback working, branding/logo displays correctly, ✅ Content change test successful - changed final CTA badge text, saved draft, published, verified on homepage, then rolled back successfully, ✅ Existing routes work correctly from homepage CTAs (/start, /book-call, /services, /login), ✅ No blank screen or blocking console errors (only non-blocking WebSocket warnings). Services Pages and Global Public Content tabs correctly show phase 2 placeholders as intended. The homepage-first CMS is production-ready and fully functional."
+    - agent: "testing"
+      message: "SWAVE PUBLIC SITE CMS - SERVICES PAGES EXTENSION QA COMPLETED WITH 100% SUCCESS RATE. ALL 8 REQUIREMENTS VERIFIED: ✅ Settings -> Public Site -> Services Pages tab opens and shows structured editing UI (NOT raw JSON) with all required fields (services list heading, breadcrumb labels, features heading, platforms label, pricing heading, service overrides), ✅ Save draft / Publish / Roll back controls are page-aware (not homepage-only wording) - buttons dynamically show 'Save services draft', 'Publish services page', 'Roll back services', ✅ Public /services page loads correctly with header navigation, service elements, CTAs, and substantial content (no blank screen), ✅ Public service detail pages load correctly (tested /services/social_management) with heading, features section, pricing section, platforms section, and breadcrumb navigation, ✅ Services pages use dynamic service/rate-card data where appropriate, and managed copy/labels/SEO wiring does not break the design, ✅ Existing core CTA routes remain usable (primary CTA routes to /assessment, secondary CTA present), ✅ No blank screen or blocking console errors (only 2 non-blocking WebSocket warnings), ✅ Complete save/publish/rollback workflow tested successfully - made non-destructive edit to pricing note, saved draft (persisted correctly), published (change appeared on public page), rolled back (test change removed). Global Public Content tab correctly shows phase 2 placeholder as intended (NOT a bug). The Services Pages extension is production-ready and fully functional."
 

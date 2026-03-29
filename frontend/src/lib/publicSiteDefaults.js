@@ -153,6 +153,61 @@ export const DEFAULT_HOMEPAGE_CONTENT = {
   },
 };
 
+export const DEFAULT_SERVICES_PAGE_CONTENT = {
+  header: {
+    nav_items: [
+      { id: 'results', label: 'Results', target: '/#proof', visible: true },
+      { id: 'how_it_works', label: 'How It Works', target: '/#how-it-works', visible: true },
+      { id: 'services', label: 'Services', target: '/services', visible: true },
+      { id: 'testimonials', label: 'Testimonials', target: '/#testimonials', visible: true },
+    ],
+    login_cta: { label: 'Login', destination: '/login', variant: 'outline' },
+    primary_cta: { label: 'Build My Growth Plan', destination: '/assessment', variant: 'primary' },
+  },
+  list_page: {
+    badge_text: 'Service capabilities',
+    heading: 'See the service areas SWAVE can activate once the right priority is clear.',
+    subheading: 'Browse what we build, manage, and optimize — then move into a tailored growth plan built around your business.',
+    primary_cta: { label: 'Build My Growth Plan', destination: '/assessment', variant: 'primary' },
+    secondary_cta: { label: 'Talk to Us', destination: '/book-call', variant: 'outline' },
+    explore_heading: 'Explore Other Services',
+    pricing_note: '* Prices in EC$. Custom packages available.',
+  },
+  detail_defaults: {
+    breadcrumb_home_label: 'Home',
+    breadcrumb_services_label: 'Services',
+    features_heading: "What's Included",
+    platforms_label: 'Platforms',
+    pricing_heading: 'Pricing',
+    final_cta_headline: 'Ready to get started with {service_name}?',
+    final_cta_subheadline: 'Build your personalized growth plan and see exactly how we can help your business.',
+    primary_cta: { label: 'Build My Growth Plan', destination: '/assessment', variant: 'primary' },
+    secondary_cta: { label: 'Request Custom Proposal', destination: 'proposal_modal', variant: 'outline' },
+  },
+  service_overrides: [
+    { id: 'social_management', title: 'Social Media Management', tagline: 'Consistent content & engagement across platforms', description: 'We handle your entire social media presence — from content planning to posting to engagement. You focus on your business while we grow your audience.', cta_label: 'Get My Social Media Strategy', hero_image: { url: '', alt: '', label: '', media_id: null } },
+    { id: 'content_creation', title: 'Content Creation', tagline: 'Professional photos, videos & graphics', description: 'From stunning photos to scroll-stopping videos, we create content that captures attention and drives engagement.', cta_label: 'Start Creating Content', hero_image: { url: '', alt: '', label: '', media_id: null } },
+    { id: 'website_development', title: 'Website Development', tagline: 'Professional & conversion-ready websites', description: 'Get a stunning, mobile-first website that converts visitors into customers. Built for speed, SEO, and results.', cta_label: 'Build My Website', hero_image: { url: '', alt: '', label: '', media_id: null } },
+    { id: 'app_development', title: 'App Development', tagline: 'Bookings, loyalty & customer engagement', description: 'A custom mobile app for your business. Bookings, loyalty programs, push notifications, and more — all in your customers\' pockets.', cta_label: 'Build My App', hero_image: { url: '', alt: '', label: '', media_id: null } },
+    { id: 'paid_advertising', title: 'Paid Advertising', tagline: 'Strategic ad campaigns that convert', description: 'Targeted ad campaigns on Facebook, Instagram, and Google that reach your ideal customers and drive real results.', cta_label: 'Launch My Ad Campaign', hero_image: { url: '', alt: '', label: '', media_id: null } },
+    { id: 'brand_strategy', title: 'Brand Strategy', tagline: 'Logo, identity & brand refresh', description: 'Build a brand that stands out. From logo design to complete brand identity systems, we help you look professional and memorable.', cta_label: 'Build My Brand', hero_image: { url: '', alt: '', label: '', media_id: null } },
+    { id: 'video_production', title: 'Video Production', tagline: 'Reels, stories & professional video content', description: 'Video content that captures attention. From quick Reels to professional brand videos, we make your business shine.', cta_label: 'Create My Videos', hero_image: { url: '', alt: '', label: '', media_id: null } },
+    { id: 'analytics_reporting', title: 'Analytics & Reporting', tagline: 'Track growth and optimize performance', description: 'Know exactly what is working. Get detailed reports on your social media performance, website traffic, and business growth.', cta_label: 'Get My Analytics', hero_image: { url: '', alt: '', label: '', media_id: null } },
+  ],
+  seo: {
+    page_title: 'Services | SWAVE',
+    meta_description: 'Explore SWAVE services across social, content, web, apps, ads, brand, video, and analytics.',
+    og_title: 'Services | SWAVE',
+    og_description: 'Browse SWAVE services and move into a tailored growth plan.',
+    og_image: { url: '', alt: '', label: '', media_id: null },
+    detail_title_template: '{service_name} | SWAVE',
+    detail_description_template: 'Explore how SWAVE delivers {service_name} for growth-focused businesses.',
+  },
+  footer: {
+    copyright: '© 2026 SWAVE. Caribbean Growth Operating System.',
+  },
+};
+
 export const mergeDeep = (base, override) => {
   const output = { ...(base || {}) };
   Object.entries(override || {}).forEach(([key, value]) => {
@@ -166,6 +221,7 @@ export const mergeDeep = (base, override) => {
 };
 
 export const normalizeHomepageContent = (content) => mergeDeep(DEFAULT_HOMEPAGE_CONTENT, content || {});
+export const normalizeServicesPageContent = (content) => mergeDeep(DEFAULT_SERVICES_PAGE_CONTENT, content || {});
 
 export const setPageMeta = (seo = {}) => {
   if (seo.page_title) {

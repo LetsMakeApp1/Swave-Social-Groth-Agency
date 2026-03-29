@@ -10,7 +10,7 @@ import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Switch } from '../ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { DEFAULT_HOMEPAGE_CONTENT, normalizeHomepageContent } from '../../lib/publicSiteDefaults';
+import { DEFAULT_HOMEPAGE_CONTENT, DEFAULT_SERVICES_PAGE_CONTENT, normalizeHomepageContent, normalizeServicesPageContent } from '../../lib/publicSiteDefaults';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 const APP_ORIGIN = process.env.REACT_APP_BACKEND_URL;
@@ -24,6 +24,7 @@ const TAB_OPTIONS = [
 
 const CTA_VARIANTS = ['primary', 'outline', 'ghost'];
 const ICON_OPTIONS = ['share2', 'camera', 'globe', 'smartphone', 'target', 'sparkles', 'message_square', 'rocket', 'eye', 'users', 'dollar_sign'];
+const SERVICES_OVERRIDE_IDS = ['social_management', 'content_creation', 'website_development', 'app_development', 'paid_advertising', 'brand_strategy', 'video_production', 'analytics_reporting'];
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const getIn = (obj, path) => path.split('.').reduce((acc, key) => (acc ? acc[key] : undefined), obj);
@@ -81,11 +82,16 @@ export const PublicSiteEditor = () => {
   const [publishing, setPublishing] = useState(false);
   const [rollingBack, setRollingBack] = useState(false);
   const [contentDoc, setContentDoc] = useState(null);
+  const [servicesDoc, setServicesDoc] = useState(null);
   const [draft, setDraft] = useState(DEFAULT_HOMEPAGE_CONTENT);
+  const [servicesDraft, setServicesDraft] = useState(DEFAULT_SERVICES_PAGE_CONTENT);
   const [mediaItems, setMediaItems] = useState([]);
   const fileInputRefs = useRef({});
 
   const homepage = useMemo(() => normalizeHomepageContent(draft), [draft]);
+  const servicesContent = useMemo(() => normalizeServicesPageContent(servicesDraft), [servicesDraft]);
+  const currentPageKey = activeTab === 'services' ? 'services' : 'homepage';
+  const currentDoc = currentPageKey === 'services' ? servicesDoc : contentDoc;
 
   useEffect(() => {
     loadEditor();
@@ -94,8 +100,11 @@ export const PublicSiteEditor = () => {
   const loadEditor = async () => {
     setLoading(true);
     try {
-      const [pageRes, mediaRes] = await Promise.all([
+      const [pageRes, servicesRes, mediaRes] = await Promise.all([
         axios.get(`${API_URL}/admin/public-site/homepage`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
+        }),
+        axios.get(`${API_URL}/admin/public-site/services`, {
           headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
         }),
         axios.get(`${API_URL}/admin/public-site/media?page=homepage`, {
@@ -105,6 +114,8 @@ export const PublicSiteEditor = () => {
 
       setContentDoc(pageRes.data);
       setDraft(normalizeHomepageContent(pageRes.data.draft));
+      setServicesDoc(servicesRes.data);
+      setServicesDraft(normalizeServicesPageContent(servicesRes.data.draft));
       setMediaItems(mediaRes.data.items || []);
     } catch (error) {
       console.error('Failed to load public site editor:', error);
@@ -115,21 +126,32 @@ export const PublicSiteEditor = () => {
   };
 
   const saveDraft = async () => {
-    if (!homepage.hero.headline || !homepage.hero.primary_cta?.label || !homepage.hero.primary_cta?.destination) {
+    if (currentPageKey === 'homepage' && (!homepage.hero.headline || !homepage.hero.primary_cta?.label || !homepage.hero.primary_cta?.destination)) {
       toast.error('Hero headline and primary CTA are required before saving.');
+      return;
+    }
+
+    if (currentPageKey === 'services' && (!servicesContent.list_page.heading || !servicesContent.list_page.primary_cta?.label || !servicesContent.list_page.primary_cta?.destination)) {
+      toast.error('Services page heading and primary CTA are required before saving.');
       return;
     }
 
     setSaving(true);
     try {
-      const res = await axios.put(`${API_URL}/admin/public-site/homepage/draft`, { content: homepage }, {
+      const content = currentPageKey === 'services' ? servicesContent : homepage;
+      const res = await axios.put(`${API_URL}/admin/public-site/${currentPageKey}/draft`, { content }, {
         headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
       });
-      setContentDoc(res.data);
-      setDraft(normalizeHomepageContent(res.data.draft));
-      toast.success('Homepage draft saved');
+      if (currentPageKey === 'services') {
+        setServicesDoc(res.data);
+        setServicesDraft(normalizeServicesPageContent(res.data.draft));
+      } else {
+        setContentDoc(res.data);
+        setDraft(normalizeHomepageContent(res.data.draft));
+      }
+      toast.success(`${currentPageKey === 'services' ? 'Services page' : 'Homepage'} draft saved`);
     } catch (error) {
-      console.error('Failed to save homepage draft:', error);
+      console.error('Failed to save public page draft:', error);
       toast.error(error.response?.data?.detail || 'Failed to save draft');
     } finally {
       setSaving(false);
@@ -140,12 +162,17 @@ export const PublicSiteEditor = () => {
     if (!window.confirm('Publish the current homepage draft live?')) return;
     setPublishing(true);
     try {
-      const res = await axios.post(`${API_URL}/admin/public-site/homepage/publish`, {}, {
+      const res = await axios.post(`${API_URL}/admin/public-site/${currentPageKey}/publish`, {}, {
         headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
       });
-      setContentDoc(res.data);
-      setDraft(normalizeHomepageContent(res.data.draft));
-      toast.success('Homepage published');
+      if (currentPageKey === 'services') {
+        setServicesDoc(res.data);
+        setServicesDraft(normalizeServicesPageContent(res.data.draft));
+      } else {
+        setContentDoc(res.data);
+        setDraft(normalizeHomepageContent(res.data.draft));
+      }
+      toast.success(`${currentPageKey === 'services' ? 'Services page' : 'Homepage'} published`);
     } catch (error) {
       console.error('Failed to publish homepage:', error);
       toast.error(error.response?.data?.detail || 'Failed to publish homepage');
@@ -158,12 +185,17 @@ export const PublicSiteEditor = () => {
     if (!window.confirm('Roll back the homepage to the previous published snapshot?')) return;
     setRollingBack(true);
     try {
-      const res = await axios.post(`${API_URL}/admin/public-site/homepage/rollback`, {}, {
+      const res = await axios.post(`${API_URL}/admin/public-site/${currentPageKey}/rollback`, {}, {
         headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
       });
-      setContentDoc(res.data);
-      setDraft(normalizeHomepageContent(res.data.draft));
-      toast.success('Homepage rolled back to the previous published version');
+      if (currentPageKey === 'services') {
+        setServicesDoc(res.data);
+        setServicesDraft(normalizeServicesPageContent(res.data.draft));
+      } else {
+        setContentDoc(res.data);
+        setDraft(normalizeHomepageContent(res.data.draft));
+      }
+      toast.success(`${currentPageKey === 'services' ? 'Services page' : 'Homepage'} rolled back to the previous published version`);
     } catch (error) {
       console.error('Failed to rollback homepage:', error);
       toast.error(error.response?.data?.detail || 'Failed to rollback homepage');
@@ -173,6 +205,7 @@ export const PublicSiteEditor = () => {
   };
 
   const updateField = (path, value) => setDraft((prev) => setIn(prev, path, value));
+  const updateServicesField = (path, value) => setServicesDraft((prev) => setIn(prev, path, value));
 
   const updateArrayItem = (path, index, field, value) => {
     const nextItems = clone(getIn(homepage, path) || []);
@@ -184,14 +217,22 @@ export const PublicSiteEditor = () => {
     updateField(path, [...(getIn(homepage, path) || []), newItem]);
   };
 
+  const addServicesArrayItem = (path, newItem) => {
+    updateServicesField(path, [...(getIn(servicesContent, path) || []), newItem]);
+  };
+
   const removeArrayItem = (path, index) => {
     updateField(path, (getIn(homepage, path) || []).filter((_, itemIndex) => itemIndex !== index));
   };
 
-  const uploadAsset = async (path, section, file) => {
+  const removeServicesArrayItem = (path, index) => {
+    updateServicesField(path, (getIn(servicesContent, path) || []).filter((_, itemIndex) => itemIndex !== index));
+  };
+
+  const uploadAsset = async (path, section, file, pageKey = currentPageKey) => {
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('page', 'homepage');
+    formData.append('page', pageKey);
     formData.append('section', section);
     formData.append('label', file.name);
     formData.append('alt_text', file.name.replace(/\.[^.]+$/, ''));
@@ -205,7 +246,8 @@ export const PublicSiteEditor = () => {
       });
       const uploaded = res.data;
       setMediaItems((prev) => [uploaded, ...prev.filter((item) => item.id !== uploaded.id)]);
-      updateField(path, {
+      const updater = pageKey === 'services' ? updateServicesField : updateField;
+      updater(path, {
         url: uploaded.url,
         alt: uploaded.alt_text || file.name,
         label: uploaded.label || file.name,
@@ -218,8 +260,9 @@ export const PublicSiteEditor = () => {
     }
   };
 
-  const removeAsset = async (path) => {
-    const asset = getIn(homepage, path);
+  const removeAsset = async (path, pageKey = currentPageKey) => {
+    const source = pageKey === 'services' ? servicesContent : homepage;
+    const asset = getIn(source, path);
     if (asset?.media_id) {
       try {
         await axios.delete(`${API_URL}/admin/public-site/media/${asset.media_id}`, {
@@ -232,7 +275,8 @@ export const PublicSiteEditor = () => {
         return;
       }
     }
-    updateField(path, { url: '', alt: '', label: '', media_id: null });
+    const updater = pageKey === 'services' ? updateServicesField : updateField;
+    updater(path, { url: '', alt: '', label: '', media_id: null });
   };
 
   const renderTextField = (label, path, testId, placeholder = '') => (
@@ -248,6 +292,60 @@ export const PublicSiteEditor = () => {
       <Textarea value={getIn(homepage, path) || ''} onChange={(e) => updateField(path, e.target.value)} rows={rows} className="mt-1 bg-swave-bg border-swave-border" data-testid={testId} />
     </div>
   );
+
+  const renderServicesTextField = (label, path, testId, placeholder = '') => (
+    <div>
+      <Label className="text-xs text-swave-text-muted">{label}</Label>
+      <Input value={getIn(servicesContent, path) || ''} onChange={(e) => updateServicesField(path, e.target.value)} className="mt-1 bg-swave-bg border-swave-border" placeholder={placeholder} data-testid={testId} />
+    </div>
+  );
+
+  const renderServicesTextareaField = (label, path, testId, rows = 4) => (
+    <div>
+      <Label className="text-xs text-swave-text-muted">{label}</Label>
+      <Textarea value={getIn(servicesContent, path) || ''} onChange={(e) => updateServicesField(path, e.target.value)} rows={rows} className="mt-1 bg-swave-bg border-swave-border" data-testid={testId} />
+    </div>
+  );
+
+  const renderServicesCtaFields = (title, prefix, testPrefix) => (
+    <div className="grid gap-4 md:grid-cols-3 rounded-2xl border border-swave-border bg-swave-bg/40 p-4">
+      <div className="md:col-span-3"><p className="text-sm font-medium text-swave-text">{title}</p></div>
+      {renderServicesTextField('Label', `${prefix}.label`, `${testPrefix}-label`, 'Button label')}
+      {renderServicesTextField('Destination', `${prefix}.destination`, `${testPrefix}-destination`, '/services or proposal_modal')}
+      <div>
+        <Label className="text-xs text-swave-text-muted">Style variant</Label>
+        <Select value={getIn(servicesContent, `${prefix}.variant`) || 'primary'} onValueChange={(value) => updateServicesField(`${prefix}.variant`, value)}>
+          <SelectTrigger className="mt-1 bg-swave-bg border-swave-border" data-testid={`${testPrefix}-variant`}><SelectValue /></SelectTrigger>
+          <SelectContent>{CTA_VARIANTS.map((variant) => <SelectItem key={variant} value={variant}>{variant}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+
+  const renderServicesMediaField = (title, path, section, testPrefix) => {
+    const asset = getIn(servicesContent, path);
+    const previewUrl = resolveMediaUrl(asset);
+    return (
+      <div className="rounded-2xl border border-swave-border bg-swave-bg/40 p-4 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-swave-text">{title}</p>
+            <p className="text-xs text-swave-text-muted">Optional managed image for this services-page section.</p>
+          </div>
+          <div className="flex gap-2">
+            <input ref={(node) => { fileInputRefs.current[testPrefix] = node; }} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadAsset(path, section, e.target.files[0], 'services')} />
+            <Button type="button" size="sm" variant="outline" className="border-swave-border" onClick={() => fileInputRefs.current[testPrefix]?.click()} data-testid={`${testPrefix}-upload`}><Upload className="w-4 h-4 mr-2" /> Upload</Button>
+            {(asset?.url || asset?.media_id) && <Button type="button" size="sm" variant="ghost" onClick={() => removeAsset(path, 'services')} data-testid={`${testPrefix}-remove`}>Remove</Button>}
+          </div>
+        </div>
+        {previewUrl ? <img src={previewUrl} alt={asset?.alt || title} className="h-32 w-full rounded-2xl border border-swave-border object-cover" data-testid={`${testPrefix}-preview`} /> : <div className="flex h-28 items-center justify-center rounded-2xl border border-dashed border-swave-border bg-swave-surface text-sm text-swave-text-muted"><ImagePlus className="mr-2 h-4 w-4" /> No image selected</div>}
+        <div className="grid gap-4 md:grid-cols-2">
+          {renderServicesTextField('Image label', `${path}.label`, `${testPrefix}-label`, 'Internal label')}
+          {renderServicesTextField('Alt text', `${path}.alt`, `${testPrefix}-alt`, 'Accessible image description')}
+        </div>
+      </div>
+    );
+  };
 
   const renderCtaFields = (title, prefix, testPrefix) => (
     <div className="grid gap-4 md:grid-cols-3 rounded-2xl border border-swave-border bg-swave-bg/40 p-4">
@@ -335,19 +433,19 @@ export const PublicSiteEditor = () => {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <div className="rounded-2xl border border-swave-border bg-swave-bg/80 px-4 py-3" data-testid="public-site-last-updated">
                 <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted">Last updated</p>
-                <p className="mt-2 text-sm font-medium text-swave-text">{contentDoc?.updated_at ? new Date(contentDoc.updated_at).toLocaleString() : '—'}</p>
+                <p className="mt-2 text-sm font-medium text-swave-text">{currentDoc?.updated_at ? new Date(currentDoc.updated_at).toLocaleString() : '—'}</p>
               </div>
               <div className="rounded-2xl border border-swave-border bg-swave-bg/80 px-4 py-3" data-testid="public-site-published-at">
                 <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted">Published</p>
-                <p className="mt-2 text-sm font-medium text-swave-text">{contentDoc?.published_at ? new Date(contentDoc.published_at).toLocaleString() : 'Not yet'}</p>
+                <p className="mt-2 text-sm font-medium text-swave-text">{currentDoc?.published_at ? new Date(currentDoc.published_at).toLocaleString() : 'Not yet'}</p>
               </div>
               <div className="rounded-2xl border border-swave-border bg-swave-bg/80 px-4 py-3" data-testid="public-site-updated-by">
                 <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted">Updated by</p>
-                <p className="mt-2 text-sm font-medium text-swave-text">{contentDoc?.updated_by || 'system'}</p>
+                <p className="mt-2 text-sm font-medium text-swave-text">{currentDoc?.updated_by || 'system'}</p>
               </div>
               <div className="rounded-2xl border border-swave-border bg-swave-bg/80 px-4 py-3" data-testid="public-site-published-by">
                 <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted">Published by</p>
-                <p className="mt-2 text-sm font-medium text-swave-text">{contentDoc?.published_by || 'system'}</p>
+                <p className="mt-2 text-sm font-medium text-swave-text">{currentDoc?.published_by || 'system'}</p>
               </div>
             </div>
           </div>
@@ -362,13 +460,13 @@ export const PublicSiteEditor = () => {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" className="border-swave-border" onClick={rollbackHomepage} disabled={rollingBack} data-testid="public-site-rollback-btn">
-              {rollingBack ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-2 h-4 w-4" />} Roll back
+              {rollingBack ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-2 h-4 w-4" />} Roll back {currentPageKey === 'services' ? 'services' : 'homepage'}
             </Button>
             <Button type="button" variant="outline" className="border-swave-border" onClick={saveDraft} disabled={saving} data-testid="public-site-save-draft-btn">
-              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save draft
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save {currentPageKey === 'services' ? 'services' : 'homepage'} draft
             </Button>
             <Button type="button" onClick={publishHomepage} disabled={publishing} data-testid="public-site-publish-btn">
-              {publishing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />} Publish homepage
+              {publishing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />} Publish {currentPageKey === 'services' ? 'services page' : 'homepage'}
             </Button>
           </div>
         </CardContent>
@@ -702,35 +800,147 @@ export const PublicSiteEditor = () => {
       )}
 
       {activeTab === 'seo' && (
-        <Card className="bg-swave-surface border-swave-border">
-          <CardHeader>
-            <CardTitle>Homepage SEO / Meta</CardTitle>
-            <CardDescription>Manage the homepage title, description, and OG image while keeping the current route structure intact.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              {renderTextField('Page title', 'seo.page_title', 'homepage-seo-title')}
-              {renderTextField('OG title', 'seo.og_title', 'homepage-seo-og-title')}
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              {renderTextareaField('Meta description', 'seo.meta_description', 'homepage-seo-description', 4)}
-              {renderTextareaField('OG description', 'seo.og_description', 'homepage-seo-og-description', 4)}
-            </div>
-            {renderMediaField('OG image', 'seo.og_image', 'seo-og', 'homepage-seo-og-image')}
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Homepage SEO / Meta</CardTitle>
+              <CardDescription>Manage the homepage title, description, and OG image while keeping the current route structure intact.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderTextField('Page title', 'seo.page_title', 'homepage-seo-title')}
+                {renderTextField('OG title', 'seo.og_title', 'homepage-seo-og-title')}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderTextareaField('Meta description', 'seo.meta_description', 'homepage-seo-description', 4)}
+                {renderTextareaField('OG description', 'seo.og_description', 'homepage-seo-og-description', 4)}
+              </div>
+              {renderMediaField('OG image', 'seo.og_image', 'seo-og', 'homepage-seo-og-image')}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Services SEO / Meta</CardTitle>
+              <CardDescription>Control list-page and detail-page SEO defaults for the managed services pages.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderServicesTextField('Services page title', 'seo.page_title', 'services-seo-title')}
+                {renderServicesTextField('OG title', 'seo.og_title', 'services-seo-og-title')}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderServicesTextareaField('Meta description', 'seo.meta_description', 'services-seo-description', 4)}
+                {renderServicesTextareaField('OG description', 'seo.og_description', 'services-seo-og-description', 4)}
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderServicesTextField('Detail page title template', 'seo.detail_title_template', 'services-seo-detail-title', '{service_name} | SWAVE')}
+                {renderServicesTextareaField('Detail page description template', 'seo.detail_description_template', 'services-seo-detail-description', 3)}
+              </div>
+              {renderServicesMediaField('Services OG image', 'seo.og_image', 'services-seo', 'services-seo-og-image')}
+            </CardContent>
+          </Card>
+        </div>
       )}
 
-      {(activeTab === 'services' || activeTab === 'global') && (
+      {activeTab === 'services' && (
+        <div className="space-y-6">
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Services page shell</CardTitle>
+              <CardDescription>Manage the public services list-page hero and its top-level CTA framing without touching service logic.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <StructuredListEditor
+                title="Header navigation"
+                items={servicesContent.header.nav_items}
+                addLabel="Add nav item"
+                testIdPrefix="services-nav-item"
+                onAdd={() => addServicesArrayItem('header.nav_items', { id: `nav_${Date.now()}`, label: 'New Item', target: '/services', visible: true })}
+                onRemove={(index) => removeServicesArrayItem('header.nav_items', index)}
+                renderItem={(item, index) => (
+                  <div className="grid gap-4 md:grid-cols-3">
+                    {renderServicesTextField('Label', `header.nav_items.${index}.label`, `services-nav-label-${index}`)}
+                    {renderServicesTextField('Destination', `header.nav_items.${index}.target`, `services-nav-target-${index}`, '/services or /#proof')}
+                    <div className="flex items-center justify-between rounded-2xl border border-swave-border bg-swave-bg px-4 py-3">
+                      <div><p className="text-sm font-medium text-swave-text">Visible</p></div>
+                      <Switch checked={Boolean(item.visible)} onCheckedChange={(value) => {
+                        const next = clone(servicesContent.header.nav_items);
+                        next[index] = { ...next[index], visible: value };
+                        updateServicesField('header.nav_items', next);
+                      }} data-testid={`services-nav-visible-${index}`} />
+                    </div>
+                  </div>
+                )}
+              />
+              {renderServicesCtaFields('Header login CTA', 'header.login_cta', 'services-header-login-cta')}
+              {renderServicesCtaFields('Header primary CTA', 'header.primary_cta', 'services-header-primary-cta')}
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderServicesTextField('Badge text', 'list_page.badge_text', 'services-list-badge')}
+                {renderServicesTextField('Heading', 'list_page.heading', 'services-list-heading')}
+              </div>
+              {renderServicesTextareaField('Subheading', 'list_page.subheading', 'services-list-subheading')}
+              {renderServicesCtaFields('List page primary CTA', 'list_page.primary_cta', 'services-list-primary-cta')}
+              {renderServicesCtaFields('List page secondary CTA', 'list_page.secondary_cta', 'services-list-secondary-cta')}
+              <div className="grid gap-4 md:grid-cols-2">
+                {renderServicesTextField('Explore heading', 'list_page.explore_heading', 'services-list-explore-heading')}
+                {renderServicesTextField('Pricing note', 'list_page.pricing_note', 'services-list-pricing-note')}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Service detail defaults</CardTitle>
+              <CardDescription>Set the shared labels and CTAs used by all service detail pages unless a service override says otherwise.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-3">
+                {renderServicesTextField('Home breadcrumb label', 'detail_defaults.breadcrumb_home_label', 'services-detail-breadcrumb-home')}
+                {renderServicesTextField('Services breadcrumb label', 'detail_defaults.breadcrumb_services_label', 'services-detail-breadcrumb-services')}
+                {renderServicesTextField('Features heading', 'detail_defaults.features_heading', 'services-detail-features-heading')}
+                {renderServicesTextField('Platforms label', 'detail_defaults.platforms_label', 'services-detail-platforms-label')}
+                {renderServicesTextField('Pricing heading', 'detail_defaults.pricing_heading', 'services-detail-pricing-heading')}
+                {renderServicesTextField('Final CTA headline template', 'detail_defaults.final_cta_headline', 'services-detail-final-headline')}
+              </div>
+              {renderServicesTextareaField('Final CTA subheadline', 'detail_defaults.final_cta_subheadline', 'services-detail-final-subheadline')}
+              {renderServicesCtaFields('Detail page primary CTA', 'detail_defaults.primary_cta', 'services-detail-primary-cta')}
+              {renderServicesCtaFields('Detail page secondary CTA', 'detail_defaults.secondary_cta', 'services-detail-secondary-cta')}
+            </CardContent>
+          </Card>
+
+          <Card className="bg-swave-surface border-swave-border">
+            <CardHeader>
+              <CardTitle>Service overrides</CardTitle>
+              <CardDescription>Edit service-specific copy and optional managed media while keeping pricing, package, and rate-card logic dynamic.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {(servicesContent.service_overrides || []).map((service, index) => (
+                <div key={service.id || index} className="rounded-2xl border border-swave-border bg-swave-bg/40 p-5 space-y-4" data-testid={`services-override-${service.id}`}>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {renderServicesTextField('Service title', `service_overrides.${index}.title`, `services-override-title-${index}`)}
+                    {renderServicesTextField('CTA label override', `service_overrides.${index}.cta_label`, `services-override-cta-label-${index}`)}
+                  </div>
+                  {renderServicesTextField('Tagline', `service_overrides.${index}.tagline`, `services-override-tagline-${index}`)}
+                  {renderServicesTextareaField('Description', `service_overrides.${index}.description`, `services-override-description-${index}`)}
+                  {renderServicesMediaField('Optional hero image', `service_overrides.${index}.hero_image`, `service-${service.id}`, `services-override-image-${index}`)}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'global' && (
         <Card className="bg-swave-surface border-swave-border">
           <CardHeader>
-            <CardTitle>{activeTab === 'services' ? 'Services Pages' : 'Global Public Content'}</CardTitle>
-            <CardDescription>This tab is staged for phase two. The underlying public-site schema is now ready to extend once you review the homepage editor.</CardDescription>
+            <CardTitle>Global Public Content</CardTitle>
+            <CardDescription>This tab is staged for the following pass. Homepage and Services Pages now share the same CMS architecture and publish safety model.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="rounded-2xl border border-swave-border bg-swave-bg/40 p-5">
-              <p className="text-sm text-swave-text">Homepage publishing is fully active in this first pass.</p>
-              <p className="mt-2 text-sm text-swave-text-muted">The next extension will reuse the same `public_site_content` schema for `/services`, service detail pages, `/book-call`, `/start`, and public assessment copy without changing the overall editor architecture.</p>
+              <p className="text-sm text-swave-text">Homepage and Services Pages are now managed from the Public Site CMS.</p>
+              <p className="mt-2 text-sm text-swave-text-muted">Next, we can centralize shared CTA/contact/footer content across `/book-call`, `/start`, and public assessment surfaces without changing the schema or publishing workflow.</p>
             </div>
             <div className="rounded-2xl border border-dashed border-swave-border bg-swave-bg/20 p-5" data-testid="public-site-phase-two-note">
               <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted">Phase 2 placeholder</p>
