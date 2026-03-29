@@ -61,6 +61,7 @@ Give SWAVE operators one system to:
 - **2026-03-28 billing + proposals workflow fixed: invoice creation now reads live Rate Card entries, invoice viewing is viewport-constrained, and converted proposals can reliably open their linked invoices**
 - **2026-03-29 lead → client workflow upgraded: converting a lead now refreshes admin state professionally, opens the new client profile automatically, and preserves tier/status/source data correctly in Clients**
 - **2026-03-29 homepage-first Public Site CMS added: Settings now includes a structured Public Site editor with draft/publish, rollback, homepage section controls, managed CTA/SEO fields, and image upload support via public-site media storage**
+- **2026-03-29 Public Site CMS extended across the remaining funnel pages: `/book-call`, `/start`, and assessment intro/help copy now use the same draft/publish/rollback workflow with dedicated admin tabs and managed SEO/media support**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -142,6 +143,9 @@ Score bands:
 - Updated the public homepage to read managed content from the new public-site system while preserving reviews API integration, branding/logo rendering, auth-aware header behavior, and existing CTA route support
 - Added managed homepage media handling with upload / replace / remove using the existing object-storage pattern and public media serving endpoints
 - Services Pages / Global Public Content tabs were added as phase-two placeholders so the same schema/editor architecture can extend cleanly after homepage review
+- Extended the Public Site editor beyond Homepage + Services by adding dedicated Book a Call and Assessment Funnel tabs with draft/publish/rollback controls, extra editable fields, and matching SEO/media support
+- Updated `/app/frontend/src/pages/BookCallPage.jsx` to consume managed public CMS content for hero, expectations, scheduler labels, form copy, success-state copy, and SEO/meta
+- Updated `/app/frontend/src/pages/BusinessLanePage.jsx` and `/app/frontend/src/pages/GrowthAssessmentPage.jsx` to consume managed `/start` content for lane-selection copy plus assessment welcome/business/focus/growth/contact intro/help text
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -174,6 +178,10 @@ Score bands:
 - `/app/frontend/src/pages/LoginPage.jsx`
 - `/app/frontend/src/pages/RegisterPage.jsx`
 - `/app/frontend/src/pages/BookCallPage.jsx`
+- `/app/frontend/src/pages/BusinessLanePage.jsx`
+- `/app/frontend/src/components/admin/PublicSiteEditor.jsx`
+- `/app/frontend/src/lib/publicSiteDefaults.js`
+- `/app/backend/shared/public_site_defaults.py`
 - `/app/memory/system_flow_documentation.md`
 
 ## Testing Status
@@ -220,6 +228,8 @@ Score bands:
 - 2026-03-29: frontend smoke test passed for Settings → Public Site editor load on live preview
 - 2026-03-29: dedicated frontend QA passed for the homepage-first Public Site CMS, including save draft, publish, rollback, public homepage rendering, and preserved CTA routing
 - 2026-03-29: dedicated backend QA passed for homepage content fetch/save/publish/rollback plus public-site media list endpoints; route conflict on `/admin/public-site/media` was corrected during verification
+- 2026-03-29: manual smoke test passed for public `/start` and `/book-call` after CMS extension
+- Iteration 65: dedicated backend + frontend QA passed for the Public Site CMS extension to `/book-call` and `/start`, including admin draft/publish/rollback, public rendering, assessment intro/help wiring, and Homepage/Services regression coverage
 
 ## Known Mocked Areas
 - Social listening data
