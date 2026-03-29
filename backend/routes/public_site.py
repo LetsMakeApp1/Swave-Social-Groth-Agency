@@ -99,6 +99,17 @@ def serialize_media(record: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+@router.get("/admin/public-site/media")
+async def list_public_site_media(page: Optional[str] = None, section: Optional[str] = None, admin: dict = Depends(require_admin)):
+    query: Dict[str, Any] = {"is_deleted": False}
+    if page:
+        query["page"] = page
+    if section:
+        query["section"] = section
+    items = await db.public_site_media.find(query, {"_id": 0}).sort("created_at", -1).to_list(200)
+    return {"items": [serialize_media(item) for item in items]}
+
+
 @router.get("/admin/public-site/{page}")
 async def get_public_site_page(page: str, admin: dict = Depends(require_admin)):
     doc = await ensure_public_page(page)
@@ -167,17 +178,6 @@ async def get_public_site_page_public(page: str):
         "content": serialized["published"],
         "updated_at": serialized.get("published_at") or serialized.get("updated_at"),
     }
-
-
-@router.get("/admin/public-site/media")
-async def list_public_site_media(page: Optional[str] = None, section: Optional[str] = None, admin: dict = Depends(require_admin)):
-    query: Dict[str, Any] = {"is_deleted": False}
-    if page:
-        query["page"] = page
-    if section:
-        query["section"] = section
-    items = await db.public_site_media.find(query, {"_id": 0}).sort("created_at", -1).to_list(200)
-    return {"items": [serialize_media(item) for item in items]}
 
 
 @router.post("/admin/public-site/media")
