@@ -67,6 +67,7 @@ Give SWAVE operators one system to:
 - **2026-03-29 Automations upgraded into a real operations workspace: Settings > Automations now includes editable stalled-review reminder settings, working rule editing, manual run controls, scheduler health, and live email/in-app reminder handling for review bottlenecks**
 - **2026-03-29 Campaigns and Content admin workflows upgraded to production-ready quality: campaign edits now persist cleanly, orphan campaigns are handled safely, and Content now shows rich client metadata with working previews**
 - **2026-03-29 Content moved to launch-ready operations quality: bulk actions, dedicated audit history, Canva preview links, and fixed upload preview handling now work across admin and client content flows**
+- **2026-03-30 Homepage refinement pass: softened card shadows (layered 8px+32px), button hover transitions (translateY(-1px)+scale(1.02) with smooth cubic-bezier easing), normalized mobile spacing (py-16/lg:py-24 across all sections), and rewrote proof+testimonials copy to premium founder-oriented tone**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
