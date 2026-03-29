@@ -833,9 +833,7 @@ async def automation_rules_scheduler_task():
             rules = await db.automation_rules.find({"is_active": True}, {"_id": 0}).to_list(100)
             
             if not rules:
-                logger.info("No active automation rules found")
-                await asyncio.sleep(7200)  # 2 hours
-                continue
+                logger.info("No active automation rules found; stalled-review reminders will still be checked")
             
             # Get all clients
             clients = await db.users.find(
@@ -964,8 +962,16 @@ async def automation_rules_scheduler_task():
                         results["errors"] += 1
                         logger.error(f"Error evaluating rule {rule.get('name')} for client {client_id}: {e}")
             
+            from routes.automations import run_stalled_review_reminders
+
+            reminder_results = await run_stalled_review_reminders(triggered_by="scheduler")
+            results["review_reminders_sent"] = reminder_results.get("sent", 0)
+
             # Log summary
-            logger.info(f"Automation run complete: {results['triggered']} triggered, {results['errors']} errors")
+            logger.info(
+                f"Automation run complete: {results['triggered']} triggered, "
+                f"{results['review_reminders_sent']} review reminders sent, {results['errors']} errors"
+            )
             
             # Store run log
             await db.scheduler_logs.insert_one({
@@ -974,6 +980,7 @@ async def automation_rules_scheduler_task():
                 "rules_evaluated": len(rules),
                 "clients_evaluated": len(clients),
                 "triggers_fired": results["triggered"],
+                "review_reminders_sent": results.get("review_reminders_sent", 0),
                 "errors": results["errors"]
             })
             

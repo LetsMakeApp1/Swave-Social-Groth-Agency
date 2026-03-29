@@ -5,11 +5,13 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
 import uuid
 import logging
+import asyncio
 
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
 from pathlib import Path
 import os
+import resend
 
 ROOT_DIR = Path(__file__).parent.parent
 load_dotenv(ROOT_DIR / '.env')
@@ -24,6 +26,7 @@ router = APIRouter(tags=["Automations"])
 
 from routes.auth import get_current_user
 from routes.push_notifications import create_notification, create_admin_notification, trigger_automation_notification, NotificationType
+from shared.project_workflow import normalize_project_document
 
 async def require_admin(current_user: dict = Depends(get_current_user)):
     if not current_user.get("is_admin"):
@@ -61,6 +64,18 @@ class AutomationRuleUpdate(BaseModel):
     priority: Optional[str] = None
     cooldown_days: Optional[int] = None
     is_active: Optional[bool] = None
+
+
+class ApprovalReminderSettingsUpdate(BaseModel):
+    enabled: bool
+    reminder_hours: List[int]
+    in_app_enabled: bool
+    email_enabled: bool
+    remind_client: bool
+    remind_admin: bool
+    monitor_projects: bool
+    monitor_content: bool
+    monitor_proposals: bool
 
 # ============== DEFAULT RULES ==============
 
@@ -195,6 +210,154 @@ DEFAULT_RULES = [
     }
 ]
 
+DEFAULT_APPROVAL_REMINDER_SETTINGS = {
+    "type": "approval_reminder_settings",
+    "enabled": True,
+    "reminder_hours": [24, 72, 168],
+    "in_app_enabled": True,
+    "email_enabled": True,
+    "remind_client": True,
+    "remind_admin": True,
+    "monitor_projects": True,
+    "monitor_content": True,
+    "monitor_proposals": True,
+}
+
+CLIENT_PROJECT_REVIEW_STAGES = {"review_revisions", "final_approval"}
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def parse_datetime(value: Optional[str]) -> Optional[datetime]:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    try:
+        return datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+    except Exception:
+        return None
+
+
+async def get_approval_reminder_settings() -> Dict[str, Any]:
+    settings = await db.automation_settings.find_one({"type": "approval_reminder_settings"}, {"_id": 0})
+    if not settings:
+        settings = {**DEFAULT_APPROVAL_REMINDER_SETTINGS, "created_at": now_iso(), "updated_at": now_iso()}
+        await db.automation_settings.insert_one(settings)
+        settings.pop("_id", None)
+    settings["reminder_hours"] = sorted({max(1, int(value)) for value in settings.get("reminder_hours", [24, 72, 168])})
+    return settings
+
+
+async def send_resend_email(recipient_email: str, subject: str, html_content: str) -> bool:
+    resend_api_key = os.environ.get("RESEND_API_KEY")
+    sender_email = os.environ.get("SENDER_EMAIL")
+
+    if not resend_api_key or not sender_email:
+      return False
+
+    resend.api_key = resend_api_key
+    params = {
+        "from": sender_email,
+        "to": [recipient_email],
+        "subject": subject,
+        "html": html_content,
+    }
+
+    try:
+        await asyncio.to_thread(resend.Emails.send, params)
+        return True
+    except Exception as exc:
+        logger.error(f"Failed to send Resend email: {exc}")
+        return False
+
+
+def build_email_shell(title: str, body_html: str, accent: str = "#7B61FF") -> str:
+    return f"""
+    <html>
+      <body style="margin:0;padding:32px;background:#0b1020;font-family:Arial,sans-serif;color:#ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;background:#131a2b;border:1px solid rgba(255,255,255,0.08);border-radius:20px;overflow:hidden;">
+          <tr>
+            <td style="padding:28px 32px;background:linear-gradient(135deg,{accent},#111827);">
+              <p style="margin:0;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#d1d5db;">SWAVE Automation</p>
+              <h1 style="margin:12px 0 0;font-size:28px;line-height:1.2;color:#ffffff;">{title}</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px;line-height:1.7;color:#d1d5db;font-size:15px;">
+              {body_html}
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
+    """
+
+
+def render_automation_email(template: str, client: Dict[str, Any], rule_name: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    payload = payload or {}
+    client_name = client.get("name") or client.get("business_name") or "there"
+
+    if template == "re_engagement":
+        return {
+            "subject": "We’d love to help you get momentum back",
+            "html": build_email_shell(
+                "Let’s get back in motion",
+                f"<p>Hi {client_name},</p><p>It looks like things have been quiet inside your SWAVE workspace. If you need help, direction, or a next step, we’re ready to jump in.</p><p>Log in to review your latest updates and pending items.</p>",
+                "#2563EB",
+            ),
+        }
+    if template == "payment_reminder":
+        return {
+            "subject": "Friendly reminder about your SWAVE billing",
+            "html": build_email_shell(
+                "Billing reminder",
+                f"<p>Hi {client_name},</p><p>This is a friendly reminder that there is billing activity that needs your attention in SWAVE.</p><p>Please review your billing tab to keep delivery moving smoothly.</p>",
+                "#10B981",
+            ),
+        }
+    if template == "approval_reminder":
+        return {
+            "subject": "You have approvals waiting in SWAVE",
+            "html": build_email_shell(
+                "Approval reminder",
+                f"<p>Hi {client_name},</p><p>You have items waiting for review in SWAVE. A quick approval or feedback reply helps keep delivery on schedule.</p><p>Please check your dashboard when you have a moment.</p>",
+                "#F59E0B",
+            ),
+        }
+    if template == "stalled_review_client":
+        workflow_name = payload.get("workflow_name", "workflow")
+        wait_time = payload.get("wait_time_label", "a while")
+        return {
+            "subject": f"Action needed: {workflow_name} is waiting for your review",
+            "html": build_email_shell(
+                "Your review is holding up delivery",
+                f"<p>Hi {client_name},</p><p>Your <strong>{workflow_name}</strong> has been waiting for review for {wait_time}.</p><p>Please log in to approve it or request changes so SWAVE can keep moving.</p>",
+                "#F97316",
+            ),
+        }
+    if template == "stalled_review_admin":
+        workflow_name = payload.get("workflow_name", "workflow")
+        wait_time = payload.get("wait_time_label", "a while")
+        return {
+            "subject": f"Follow-up needed: {workflow_name} is stalled in review",
+            "html": build_email_shell(
+                "A workflow needs follow-up",
+                f"<p>{workflow_name} for <strong>{client.get('business_name') or client_name}</strong> has been stalled in review for {wait_time}.</p><p>Please follow up so approval does not stall delivery.</p>",
+                "#DC2626",
+            ),
+        }
+
+    return {
+        "subject": f"SWAVE automation: {rule_name}",
+        "html": build_email_shell(
+            rule_name,
+            f"<p>Hi {client_name},</p><p>This is an automated SWAVE update related to <strong>{rule_name}</strong>.</p>",
+        ),
+    }
+
 # ============== ROUTES ==============
 
 @router.get("/automations/rules")
@@ -304,6 +467,263 @@ async def toggle_automation_rule(rule_id: str, admin: dict = Depends(require_adm
     
     return {"status": "toggled", "is_active": new_status}
 
+
+@router.get("/automations/settings")
+async def get_automation_settings(admin: dict = Depends(require_admin)):
+    settings = await get_approval_reminder_settings()
+    return {"approval_reminders": settings}
+
+
+@router.patch("/automations/settings")
+async def update_automation_settings(payload: ApprovalReminderSettingsUpdate, admin: dict = Depends(require_admin)):
+    reminder_hours = sorted({max(1, int(value)) for value in payload.reminder_hours})
+    update_doc = {
+        "enabled": payload.enabled,
+        "reminder_hours": reminder_hours,
+        "in_app_enabled": payload.in_app_enabled,
+        "email_enabled": payload.email_enabled,
+        "remind_client": payload.remind_client,
+        "remind_admin": payload.remind_admin,
+        "monitor_projects": payload.monitor_projects,
+        "monitor_content": payload.monitor_content,
+        "monitor_proposals": payload.monitor_proposals,
+        "updated_at": now_iso(),
+    }
+    await db.automation_settings.update_one(
+        {"type": "approval_reminder_settings"},
+        {"$set": update_doc, "$setOnInsert": {"created_at": now_iso(), "type": "approval_reminder_settings"}},
+        upsert=True,
+    )
+    settings = await get_approval_reminder_settings()
+    return {"status": "updated", "approval_reminders": settings}
+
+
+@router.get("/automations/health")
+async def get_automations_health(admin: dict = Depends(require_admin)):
+    settings = await get_approval_reminder_settings()
+    last_rules_run = await db.scheduler_logs.find_one({"task": "automation_rules"}, {"_id": 0}, sort=[("run_at", -1)])
+    last_reminder_run = await db.scheduler_logs.find_one({"task": "stalled_review_reminders"}, {"_id": 0}, sort=[("run_at", -1)])
+    email_enabled = bool(os.environ.get("RESEND_API_KEY") and os.environ.get("SENDER_EMAIL"))
+    return {
+        "approval_reminders": settings,
+        "email_enabled": email_enabled,
+        "last_rules_run": last_rules_run,
+        "last_reminder_run": last_reminder_run,
+    }
+
+
+async def was_reminder_already_sent(reminder_key: str, recipient: str, channel: str, threshold_hours: int) -> bool:
+    existing = await db.workflow_reminder_events.find_one(
+        {
+            "reminder_key": reminder_key,
+            "recipient": recipient,
+            "channel": channel,
+            "threshold_hours": threshold_hours,
+        },
+        {"_id": 0, "id": 1},
+    )
+    return existing is not None
+
+
+async def log_workflow_reminder_event(reminder_event: Dict[str, Any]) -> None:
+    await db.workflow_reminder_events.insert_one({"id": str(uuid.uuid4()), **reminder_event, "created_at": now_iso()})
+
+
+async def send_workflow_reminder(
+    *,
+    client: Dict[str, Any],
+    workflow_name: str,
+    workflow_type: str,
+    entity_id: str,
+    reminder_key: str,
+    threshold_hours: int,
+    wait_time_label: str,
+    client_message: str,
+    admin_message: str,
+    client_action: str,
+    admin_priority: str = "high",
+    settings: Dict[str, Any],
+):
+    sent_count = 0
+    metadata = {
+        "workflow_name": workflow_name,
+        "workflow_type": workflow_type,
+        "entity_id": entity_id,
+        "threshold_hours": threshold_hours,
+        "wait_time_label": wait_time_label,
+    }
+
+    if settings.get("in_app_enabled") and settings.get("remind_client"):
+        if not await was_reminder_already_sent(reminder_key, "client", "in_app", threshold_hours):
+            await create_notification(
+                user_id=client["id"],
+                notification_type=NotificationType.SYSTEM_ALERT,
+                title="Review needed",
+                message=client_message,
+                data={**metadata, "dashboard_tab": client_action},
+                action="view_projects" if client_action == "services" else ("view_content" if client_action == "content" else None),
+                priority="high",
+            )
+            await log_workflow_reminder_event({**metadata, "reminder_key": reminder_key, "recipient": "client", "channel": "in_app"})
+            sent_count += 1
+
+    if settings.get("in_app_enabled") and settings.get("remind_admin"):
+        if not await was_reminder_already_sent(reminder_key, "admin", "in_app", threshold_hours):
+            await create_admin_notification(
+                notification_type="system_alert",
+                title="Workflow follow-up needed",
+                message=admin_message,
+                client_id=client["id"],
+                data=metadata,
+                priority=admin_priority,
+            )
+            await log_workflow_reminder_event({**metadata, "reminder_key": reminder_key, "recipient": "admin", "channel": "in_app"})
+            sent_count += 1
+
+    if settings.get("email_enabled"):
+        if settings.get("remind_client") and client.get("email") and not await was_reminder_already_sent(reminder_key, "client", "email", threshold_hours):
+            email_payload = render_automation_email("stalled_review_client", client, workflow_name, metadata)
+            if await send_resend_email(client["email"], email_payload["subject"], email_payload["html"]):
+                await log_workflow_reminder_event({**metadata, "reminder_key": reminder_key, "recipient": "client", "channel": "email"})
+                sent_count += 1
+
+        admin_email = os.environ.get("ADMIN_EMAIL")
+        if settings.get("remind_admin") and admin_email and not await was_reminder_already_sent(reminder_key, "admin", "email", threshold_hours):
+            email_payload = render_automation_email("stalled_review_admin", client, workflow_name, metadata)
+            if await send_resend_email(admin_email, email_payload["subject"], email_payload["html"]):
+                await log_workflow_reminder_event({**metadata, "reminder_key": reminder_key, "recipient": "admin", "channel": "email"})
+                sent_count += 1
+
+    return sent_count
+
+
+async def run_stalled_review_reminders(triggered_by: str = "manual") -> Dict[str, Any]:
+    settings = await get_approval_reminder_settings()
+    if not settings.get("enabled"):
+        return {"sent": 0, "items": [], "settings_enabled": False}
+
+    now = datetime.now(timezone.utc)
+    thresholds = settings.get("reminder_hours", [24, 72, 168])
+    total_sent = 0
+    items = []
+
+    def qualifying_threshold(hours_waiting: int) -> Optional[int]:
+        candidates = [threshold for threshold in thresholds if hours_waiting >= threshold]
+        return max(candidates) if candidates else None
+
+    if settings.get("monitor_projects"):
+        projects = await db.projects.find({"workflow_ready": True, "status": {"$ne": "completed"}}, {"_id": 0}).to_list(500)
+        for raw_project in projects:
+            project = normalize_project_document(raw_project)
+            current_stage = next((stage for stage in project.get("stages", []) if stage.get("status") == "active"), None)
+            if not current_stage or current_stage.get("id") not in CLIENT_PROJECT_REVIEW_STAGES:
+                continue
+            client = await db.users.find_one({"id": project.get("client_id")}, {"_id": 0, "id": 1, "email": 1, "name": 1, "business_name": 1})
+            if not client:
+                continue
+            stage_started_at = parse_datetime(current_stage.get("started_at") or project.get("updated_at") or project.get("created_at"))
+            if not stage_started_at:
+                continue
+            hours_waiting = int((now - stage_started_at).total_seconds() // 3600)
+            threshold_hours = qualifying_threshold(hours_waiting)
+            if not threshold_hours:
+                continue
+            wait_label = f"{threshold_hours} hours" if threshold_hours < 48 else f"{round(threshold_hours / 24)} days"
+            reminder_key = f"project:{project['id']}:{current_stage.get('id')}:{current_stage.get('started_at') or project.get('updated_at')}"
+            sent = await send_workflow_reminder(
+                client=client,
+                workflow_name=f"{project.get('service_name', 'Project')} — {current_stage.get('name')}",
+                workflow_type="project",
+                entity_id=project["id"],
+                reminder_key=reminder_key,
+                threshold_hours=threshold_hours,
+                wait_time_label=wait_label,
+                client_message=f"{project.get('service_name', 'Your project')} is waiting for your review in {current_stage.get('name')}.",
+                admin_message=f"{project.get('business_name', 'Client')} has a project stalled in {current_stage.get('name')}: {project.get('service_name', 'Project')}",
+                client_action="services",
+                settings=settings,
+            )
+            if sent:
+                total_sent += sent
+                items.append({"type": "project", "entity_id": project["id"], "workflow_name": project.get("service_name"), "threshold_hours": threshold_hours, "sent": sent})
+
+    if settings.get("monitor_content"):
+        posts = await db.content_posts.find({"status": "pending_review"}, {"_id": 0}).to_list(500)
+        for post in posts:
+            pending_since = parse_datetime(post.get("updated_at") or post.get("created_at"))
+            if not pending_since:
+                continue
+            hours_waiting = int((now - pending_since).total_seconds() // 3600)
+            threshold_hours = qualifying_threshold(hours_waiting)
+            if not threshold_hours:
+                continue
+            client = await db.users.find_one({"id": post.get("client_id")}, {"_id": 0, "id": 1, "email": 1, "name": 1, "business_name": 1})
+            if not client:
+                continue
+            wait_label = f"{threshold_hours} hours" if threshold_hours < 48 else f"{round(threshold_hours / 24)} days"
+            reminder_key = f"content:{post['id']}:{post.get('updated_at') or post.get('created_at')}"
+            sent = await send_workflow_reminder(
+                client=client,
+                workflow_name=f"Content approval — {post.get('title', 'Scheduled post')}",
+                workflow_type="content",
+                entity_id=post["id"],
+                reminder_key=reminder_key,
+                threshold_hours=threshold_hours,
+                wait_time_label=wait_label,
+                client_message=f"A content item is waiting for your approval: {post.get('title', 'Scheduled post')}",
+                admin_message=f"{client.get('business_name', 'Client')} has pending content approval waiting too long: {post.get('title', 'Scheduled post')}",
+                client_action="content",
+                settings=settings,
+            )
+            if sent:
+                total_sent += sent
+                items.append({"type": "content", "entity_id": post["id"], "workflow_name": post.get("title"), "threshold_hours": threshold_hours, "sent": sent})
+
+    if settings.get("monitor_proposals"):
+        proposals = await db.proposals.find({"status": "reviewing"}, {"_id": 0}).to_list(500)
+        for proposal in proposals:
+            review_started_at = parse_datetime(proposal.get("reviewed_at") or proposal.get("updated_at") or proposal.get("created_at"))
+            if not review_started_at:
+                continue
+            hours_waiting = int((now - review_started_at).total_seconds() // 3600)
+            threshold_hours = qualifying_threshold(hours_waiting)
+            if not threshold_hours:
+                continue
+            client = {
+                "id": proposal.get("user_id") or proposal.get("id"),
+                "email": proposal.get("email"),
+                "name": proposal.get("name"),
+                "business_name": proposal.get("business_name"),
+            }
+            wait_label = f"{threshold_hours} hours" if threshold_hours < 48 else f"{round(threshold_hours / 24)} days"
+            reminder_key = f"proposal:{proposal['id']}:{proposal.get('reviewed_at') or proposal.get('updated_at')}"
+            sent = await send_workflow_reminder(
+                client=client,
+                workflow_name=f"Proposal review — {proposal.get('business_name', 'Proposal request')}",
+                workflow_type="proposal",
+                entity_id=proposal["id"],
+                reminder_key=reminder_key,
+                threshold_hours=threshold_hours,
+                wait_time_label=wait_label,
+                client_message=f"Your proposal request for {proposal.get('business_name', 'your business')} is still under review. We’ve nudged the team to keep it moving.",
+                admin_message=f"Proposal review for {proposal.get('business_name', 'Proposal request')} has been sitting in review too long.",
+                client_action="support",
+                settings=settings,
+            )
+            if sent:
+                total_sent += sent
+                items.append({"type": "proposal", "entity_id": proposal["id"], "workflow_name": proposal.get("business_name"), "threshold_hours": threshold_hours, "sent": sent})
+
+    await db.scheduler_logs.insert_one({
+        "task": "stalled_review_reminders",
+        "run_at": now_iso(),
+        "triggered_by": triggered_by,
+        "sent": total_sent,
+        "items": items,
+    })
+
+    return {"sent": total_sent, "items": items, "settings_enabled": True}
+
 # ============== RULE EVALUATION ==============
 
 async def evaluate_conditions(conditions: List[Dict], client_data: Dict) -> bool:
@@ -410,19 +830,21 @@ async def execute_actions(actions: List[Dict], client: Dict, rule: Dict):
                 executed.append(f"create_task:{payload.get('type')}")
                 
             elif action_type == "send_email":
-                # Email action - log but note it may fail due to Resend domain issue
-                logger.info(f"Email action triggered for {client.get('email')} - template: {template}")
-                # Store email intent for manual follow-up if automated email fails
-                await db.pending_emails.insert_one({
-                    "id": str(uuid.uuid4()),
-                    "client_id": client["id"],
-                    "client_email": client.get("email"),
-                    "template": template,
-                    "rule_id": rule["id"],
-                    "rule_name": rule["name"],
-                    "status": "pending",
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                })
+                email_payload = render_automation_email(template or "automation_update", client, rule["name"], payload)
+                email_sent = False
+                if client.get("email"):
+                    email_sent = await send_resend_email(client["email"], email_payload["subject"], email_payload["html"])
+                if not email_sent:
+                    await db.pending_emails.insert_one({
+                        "id": str(uuid.uuid4()),
+                        "client_id": client["id"],
+                        "client_email": client.get("email"),
+                        "template": template,
+                        "rule_id": rule["id"],
+                        "rule_name": rule["name"],
+                        "status": "pending",
+                        "created_at": datetime.now(timezone.utc).isoformat()
+                    })
                 executed.append(f"send_email:{template}")
                 
             elif action_type == "lock_feature":
@@ -567,13 +989,17 @@ async def run_automations(
                     "actions": actions_taken
                 })
     
+    reminder_results = await run_stalled_review_reminders(triggered_by="manual")
+
     return {
         "status": "completed",
         "results": results,
+        "review_reminders": reminder_results,
         "summary": {
             "rules_evaluated": len(rules),
             "clients_evaluated": len(clients),
-            "triggers_fired": len(results["triggered"])
+            "triggers_fired": len(results["triggered"]),
+            "review_reminders_sent": reminder_results.get("sent", 0),
         }
     }
 
