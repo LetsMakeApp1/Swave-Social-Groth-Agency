@@ -59,6 +59,7 @@ Give SWAVE operators one system to:
 - **2026-03-28 rate card refactor completed: fixed admin rate-card save/update bug, removed user-facing Legacy Pricing + Posting Limits tabs, expanded the rate-card service schema to the new detailed delivery/pricing fields, and switched assessment/intelligence/recommendation pricing reads onto the rate card**
 - **2026-03-28 login/signup funnel tightened: removed the public create-account CTA from login, redirected `/register` to `/login`, and aligned login support links to the blue assessment-first accent styling**
 - **2026-03-28 billing + proposals workflow fixed: invoice creation now reads live Rate Card entries, invoice viewing is viewport-constrained, and converted proposals can reliably open their linked invoices**
+- **2026-03-29 lead → client workflow upgraded: converting a lead now refreshes admin state professionally, opens the new client profile automatically, and preserves tier/status/source data correctly in Clients**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -129,6 +130,9 @@ Score bands:
 - Replaced the hardcoded invoice/proposal service catalog with a shared frontend catalog builder that reads live data from `/api/rate-card/`, including current service entries and tier/setup pricing
 - Fixed invoice viewing to render from `line_items` correctly and constrained the invoice modal with internal scrolling so it no longer overflows the available screen
 - Completed the proposal-to-invoice workflow by wiring converted proposals to open linked invoices from the proposal detail pane and keeping invoice creation aligned to the Rate Card catalog
+- Fixed the lead-to-client admin workflow so successful conversion refreshes both leads and clients, switches the admin into the new client profile, and shows a success handoff instead of leaving stale UI behind
+- Corrected converted client enrichment so tier/status/source display properly in Clients instead of falling back to blank or misleading values after a lead conversion
+- Aligned backend lead conversion onboarding/strategy flags more coherently and improved service-created project naming to use normalized Rate Card service names
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -200,6 +204,9 @@ Score bands:
 - 2026-03-28: manual billing QA passed for Rate Card-driven invoice item selection, invoice modal viewport fit, converted proposal invoice viewing, and a full proposal → invoice conversion using test proposal `Proposal Workflow QA`
 - 2026-03-28: dedicated frontend QA passed for billing/proposals on live preview, confirming Rate Card invoice options, invoice modal sizing, and converted-proposal invoice access
 - 2026-03-28: dedicated backend QA passed for `/api/rate-card/`, `/api/admin/invoices`, `/api/admin/invoices/{id}`, `/api/proposals`, `/api/proposals/{id}`, and proposal invoice linking endpoints
+- 2026-03-29: manual live-browser lead conversion QA passed for lead search → convert modal → client profile handoff using test lead `lead.ui.7331e6@example.com`
+- 2026-03-29: dedicated frontend QA passed for the full lead → client workflow, including auto-navigation into the new client profile and correct starter tier display
+- 2026-03-29: dedicated backend QA passed for lead creation, lead conversion, converted client list enrichment, client profile retrieval, and converted lead linkage
 
 ## Known Mocked Areas
 - Social listening data
