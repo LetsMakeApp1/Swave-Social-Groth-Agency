@@ -22,8 +22,11 @@ import { CAMPAIGN_STATUS_CONFIG, TIER_CONFIG } from '../../config/adminConfig';
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
 // Campaign Card Component
-const CampaignCard = ({ campaign, onView, onEdit, onDelete, onStatusChange }) => {
+const resolveCampaignClientName = (campaign, clients = []) => campaign.client_name || clients.find((client) => client.id === campaign.client_id)?.business_name || 'Unknown';
+
+const CampaignCard = ({ campaign, clients, onView, onEdit, onDelete, onStatusChange }) => {
   const statusCfg = CAMPAIGN_STATUS_CONFIG[campaign.status] || CAMPAIGN_STATUS_CONFIG.planned;
+  const clientName = resolveCampaignClientName(campaign, clients);
   
   // Calculate progress based on dates
   const getProgress = () => {
@@ -57,7 +60,7 @@ const CampaignCard = ({ campaign, onView, onEdit, onDelete, onStatusChange }) =>
                   {statusCfg.label}
                 </Badge>
               </div>
-              <p className="text-sm text-swave-text-muted mt-1">{campaign.client_name}</p>
+              <p className="text-sm text-swave-text-muted mt-1" data-testid={`campaign-client-name-${campaign.id}`}>{clientName}</p>
             </div>
             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
               <Button variant="ghost" size="sm" onClick={() => onEdit(campaign)}>
@@ -140,6 +143,7 @@ const CampaignDetailModal = ({ campaign, isOpen, onClose, onStatusChange, client
   if (!campaign) return null;
 
   const statusCfg = CAMPAIGN_STATUS_CONFIG[campaign.status] || CAMPAIGN_STATUS_CONFIG.planned;
+  const clientName = resolveCampaignClientName(campaign, clients);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -149,7 +153,7 @@ const CampaignDetailModal = ({ campaign, isOpen, onClose, onStatusChange, client
             <DialogTitle className="font-outfit text-xl">{campaign.name}</DialogTitle>
             <Badge className={`${statusCfg.bg} ${statusCfg.color}`}>{statusCfg.label}</Badge>
           </div>
-          <DialogDescription>{campaign.client_name}</DialogDescription>
+          <DialogDescription>{clientName}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -357,17 +361,18 @@ const CampaignFormModal = ({ isOpen, onClose, campaign, clients, onSave }) => {
       };
 
       if (campaign?.id) {
-        await axios.patch(`${API_URL}/campaigns/${campaign.id}`, payload, {
+        const res = await axios.patch(`${API_URL}/campaigns/${campaign.id}`, payload, {
           headers: { Authorization: `Bearer ${token}` }
         });
         toast.success('Campaign updated');
+        onSave?.(res.data.campaign);
       } else {
-        await axios.post(`${API_URL}/campaigns`, payload, {
+        const res = await axios.post(`${API_URL}/campaigns`, payload, {
           headers: { Authorization: `Bearer ${token}` }
         });
         toast.success('Campaign created');
+        onSave?.(res.data.campaign);
       }
-      onSave();
       onClose();
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to save campaign');
@@ -510,6 +515,7 @@ export const CampaignsSection = ({ clients }) => {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('all');
   const [clientFilter, setClientFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
   
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -540,6 +546,19 @@ export const CampaignsSection = ({ clients }) => {
     fetchCampaigns();
   }, [statusFilter, clientFilter]);
 
+  useEffect(() => {
+    if (!campaigns.length) {
+      setSelectedCampaign(null);
+      return;
+    }
+    if (selectedCampaign?.id) {
+      const refreshedSelection = campaigns.find((item) => item.id === selectedCampaign.id);
+      if (refreshedSelection) {
+        setSelectedCampaign(refreshedSelection);
+      }
+    }
+  }, [campaigns]);
+
   const handleView = (campaign) => {
     setSelectedCampaign(campaign);
     setShowDetailModal(true);
@@ -568,10 +587,12 @@ export const CampaignsSection = ({ clients }) => {
   const handleStatusChange = async (campaignId, newStatus) => {
     try {
       const token = localStorage.getItem('swave_token');
-      await axios.patch(`${API_URL}/campaigns/${campaignId}`, { status: newStatus }, {
+      const res = await axios.patch(`${API_URL}/campaigns/${campaignId}`, { status: newStatus }, {
         headers: { Authorization: `Bearer ${token}` }
       });
       toast.success(`Campaign ${newStatus}`);
+      setCampaigns((prev) => prev.map((item) => item.id === campaignId ? res.data.campaign : item));
+      setSelectedCampaign(res.data.campaign);
       fetchCampaigns();
       setShowDetailModal(false);
     } catch (error) {
@@ -583,6 +604,26 @@ export const CampaignsSection = ({ clients }) => {
     setEditingCampaign(null);
     setShowFormModal(true);
   };
+
+  const handleSavedCampaign = (savedCampaign) => {
+    if (!savedCampaign) {
+      fetchCampaigns();
+      return;
+    }
+    setCampaigns((prev) => {
+      const exists = prev.some((item) => item.id === savedCampaign.id);
+      return exists ? prev.map((item) => item.id === savedCampaign.id ? savedCampaign : item) : [savedCampaign, ...prev];
+    });
+    setSelectedCampaign(savedCampaign);
+    fetchCampaigns();
+  };
+
+  const visibleCampaigns = campaigns.filter((campaign) => {
+    const needle = searchTerm.trim().toLowerCase();
+    if (!needle) return true;
+    const clientName = resolveCampaignClientName(campaign, clients).toLowerCase();
+    return [campaign.name, campaign.goal, campaign.description, clientName].filter(Boolean).some((value) => value.toLowerCase().includes(needle));
+  });
 
   // Stats
   const stats = {
@@ -601,7 +642,7 @@ export const CampaignsSection = ({ clients }) => {
             <Megaphone className="w-7 h-7 text-swave-primary" />
             Campaigns
           </h1>
-          <p className="text-swave-text-muted">Manage marketing campaigns for your clients</p>
+          <p className="text-swave-text-muted">Manage campaign planning, client assignment, launch status, and performance tracking professionally.</p>
         </div>
         <Button onClick={handleCreate} className="bg-swave-primary hover:bg-swave-primary-glow" data-testid="create-campaign-btn">
           <Plus className="w-4 h-4 mr-2" />
@@ -659,6 +700,7 @@ export const CampaignsSection = ({ clients }) => {
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
+        <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search campaign or client" className="w-56 bg-swave-surface border-swave-border" data-testid="campaign-search-input" />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-36 bg-swave-surface border-swave-border">
             <SelectValue placeholder="Status" />
@@ -688,17 +730,26 @@ export const CampaignsSection = ({ clients }) => {
       </div>
 
       {/* Campaign List */}
+      {!loading && campaigns.some((campaign) => campaign.has_missing_client) && (
+        <Card className="bg-amber-500/10 border-amber-500/30">
+          <CardContent className="p-4 text-sm text-amber-100">
+            Some campaigns are linked to missing clients. Open the campaign editor to reassign them to an active client and restore full workflow tracking.
+          </CardContent>
+        </Card>
+      )}
+
       {loading ? (
         <div className="flex items-center justify-center py-16">
           <Loader2 className="w-8 h-8 animate-spin text-swave-primary" />
         </div>
-      ) : campaigns.length > 0 ? (
+      ) : visibleCampaigns.length > 0 ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           <AnimatePresence mode="popLayout">
-            {campaigns.map((campaign) => (
+            {visibleCampaigns.map((campaign) => (
               <CampaignCard
                 key={campaign.id}
                 campaign={campaign}
+                clients={clients}
                 onView={handleView}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
@@ -737,7 +788,7 @@ export const CampaignsSection = ({ clients }) => {
         onClose={() => setShowFormModal(false)}
         campaign={editingCampaign}
         clients={clients}
-        onSave={fetchCampaigns}
+        onSave={handleSavedCampaign}
       />
     </div>
   );

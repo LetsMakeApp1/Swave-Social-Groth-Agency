@@ -49,11 +49,17 @@ class ContentPost(BaseModel):
     title: str
     content: str
     platform: str
+    platforms: Optional[List[str]] = None
     scheduled_date: Optional[str] = None
     status: str = "draft"
     media_urls: Optional[List[str]] = None
+    hashtags: Optional[str] = None
+    cta: Optional[str] = None
+    content_type: Optional[str] = None
+    campaign_id: Optional[str] = None
 
 class ContentPostUpdate(BaseModel):
+    client_id: Optional[str] = None
     title: Optional[str] = None
     content: Optional[str] = None
     platform: Optional[str] = None
@@ -64,6 +70,7 @@ class ContentPostUpdate(BaseModel):
     hashtags: Optional[str] = None
     cta: Optional[str] = None
     content_type: Optional[str] = None
+    campaign_id: Optional[str] = None
 
 class NotificationCreate(BaseModel):
     title: str
@@ -845,15 +852,20 @@ async def create_content_post(post: ContentPost, user: dict = Depends(require_pe
         "title": post.title,
         "content": post.content,
         "platform": post.platform,
+        "platforms": post.platforms or ([post.platform] if post.platform else []),
         "scheduled_date": post.scheduled_date,
         "status": post.status,
         "media_urls": post.media_urls,
-        "content_type": content_type or "image",
+        "content_type": post.content_type or content_type or "image",
+        "hashtags": post.hashtags,
+        "cta": post.cta,
+        "campaign_id": post.campaign_id,
         "created_by": user["id"],
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.content_posts.insert_one(post_doc)
     post_doc.pop("_id", None)
+    await enrich_content_post(post_doc)
     
     # Send real-time notification to client if content is pending review
     if post.status == "pending_review":
@@ -872,6 +884,8 @@ async def create_content_post(post: ContentPost, user: dict = Depends(require_pe
 async def get_all_content(user: dict = Depends(require_permission("content.read"))):
     """Get all content - requires content.read permission"""
     posts = await db.content_posts.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    for post in posts:
+        await enrich_content_post(post)
     return {"posts": posts}
 
 @router.get("/admin/client/{client_id}/usage")
@@ -952,20 +966,51 @@ def _get_upgrade_benefits(current_tier: str) -> list:
         ]
     return []
 
+
+async def enrich_content_post(post: dict) -> dict:
+    if not post:
+        return post
+
+    client = await db.users.find_one({"id": post.get("client_id")}, {"_id": 0, "business_name": 1, "email": 1})
+    campaign = None
+    if post.get("campaign_id"):
+        campaign = await db.campaigns.find_one({"id": post.get("campaign_id")}, {"_id": 0, "name": 1, "status": 1})
+
+    media_urls = [item for item in (post.get("media_urls") or []) if item]
+    normalized_platforms = post.get("platforms") or ([post.get("platform")] if post.get("platform") else [])
+    post["client_name"] = client.get("business_name") if client else post.get("client_name") or "Unknown Client"
+    post["client_email"] = client.get("email") if client else post.get("client_email")
+    post["campaign_name"] = campaign.get("name") if campaign else post.get("campaign_name")
+    post["campaign_status"] = campaign.get("status") if campaign else post.get("campaign_status")
+    post["media_urls"] = media_urls
+    post["platforms"] = normalized_platforms
+    post["platform_count"] = len(normalized_platforms)
+    post["media_count"] = len(media_urls)
+    post["primary_media_url"] = media_urls[0] if media_urls else None
+    return post
+
 @router.get("/admin/content/client/{client_id}")
 async def get_client_content_admin(client_id: str, user: dict = Depends(require_permission("content.read"))):
     """Get client content - requires content.read permission"""
     posts = await db.content_posts.find({"client_id": client_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    for post in posts:
+        await enrich_content_post(post)
     return {"posts": posts}
 
 @router.put("/admin/content/{post_id}")
 async def update_content_post(post_id: str, update: ContentPostUpdate, user: dict = Depends(require_permission("content.write"))):
     """Update content - requires content.write permission"""
     update_data = {k: v for k, v in update.model_dump().items() if v is not None}
+    if "platforms" in update_data and update_data["platforms"]:
+        update_data["platform"] = update_data["platforms"][0]
     update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
     update_data["updated_by"] = user["id"]
     await db.content_posts.update_one({"id": post_id}, {"$set": update_data})
-    return {"status": "updated"}
+    updated_post = await db.content_posts.find_one({"id": post_id}, {"_id": 0})
+    if not updated_post:
+        raise HTTPException(status_code=404, detail="Content not found")
+    await enrich_content_post(updated_post)
+    return {"status": "updated", "post": updated_post}
 
 @router.delete("/admin/content/{post_id}")
 async def delete_content_post(post_id: str, user: dict = Depends(require_permission("content.delete"))):

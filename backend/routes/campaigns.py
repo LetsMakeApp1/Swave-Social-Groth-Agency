@@ -43,6 +43,7 @@ class CampaignCreate(BaseModel):
     target_leads: Optional[int] = None
 
 class CampaignUpdate(BaseModel):
+    client_id: Optional[str] = None
     name: Optional[str] = None
     goal: Optional[str] = None
     description: Optional[str] = None
@@ -54,6 +55,16 @@ class CampaignUpdate(BaseModel):
     target_leads: Optional[int] = None
 
 # ============== ROUTES ==============
+
+async def enrich_campaign(campaign: dict) -> dict:
+    if not campaign:
+        return campaign
+    client = await db.users.find_one({"id": campaign.get("client_id")}, {"_id": 0, "business_name": 1, "email": 1})
+    campaign["client_name"] = client.get("business_name") if client else campaign.get("client_name") or "Unknown"
+    campaign["client_email"] = client.get("email") if client else campaign.get("client_email")
+    campaign["post_count"] = len(campaign.get("post_ids", []))
+    campaign["has_missing_client"] = client is None
+    return campaign
 
 @router.get("/campaigns")
 async def list_campaigns(
@@ -71,11 +82,8 @@ async def list_campaigns(
     
     campaigns = await db.campaigns.find(query, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
     
-    # Enrich with client names and post counts
     for campaign in campaigns:
-        client = await db.users.find_one({"id": campaign.get("client_id")}, {"business_name": 1})
-        campaign["client_name"] = client.get("business_name") if client else "Unknown"
-        campaign["post_count"] = len(campaign.get("post_ids", []))
+        await enrich_campaign(campaign)
     
     return {"campaigns": campaigns, "total": len(campaigns)}
 
@@ -96,6 +104,7 @@ async def get_campaign(campaign_id: str, admin: dict = Depends(require_admin)):
         {"_id": 0}
     ).to_list(100)
     campaign["posts"] = posts
+    await enrich_campaign(campaign)
     
     return campaign
 
@@ -107,13 +116,18 @@ async def create_campaign(campaign_data: CampaignCreate, admin: dict = Depends(r
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     
+    if not campaign_data.name.strip():
+        raise HTTPException(status_code=400, detail="Campaign name is required")
+    if campaign_data.start_date and campaign_data.end_date and campaign_data.end_date < campaign_data.start_date:
+        raise HTTPException(status_code=400, detail="End date cannot be before start date")
+
     now = datetime.now(timezone.utc).isoformat()
     campaign = {
         "id": str(uuid.uuid4()),
         "client_id": campaign_data.client_id,
-        "name": campaign_data.name,
-        "goal": campaign_data.goal,
-        "description": campaign_data.description,
+        "name": campaign_data.name.strip(),
+        "goal": campaign_data.goal.strip() if isinstance(campaign_data.goal, str) else campaign_data.goal,
+        "description": campaign_data.description.strip() if isinstance(campaign_data.description, str) else campaign_data.description,
         "start_date": campaign_data.start_date,
         "end_date": campaign_data.end_date,
         "status": "planned",
@@ -131,6 +145,7 @@ async def create_campaign(campaign_data: CampaignCreate, admin: dict = Depends(r
     
     await db.campaigns.insert_one(campaign)
     campaign.pop("_id", None)
+    await enrich_campaign(campaign)
     
     return {"status": "created", "campaign": campaign}
 
@@ -141,12 +156,36 @@ async def update_campaign(campaign_id: str, updates: CampaignUpdate, admin: dict
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
     
-    update_data = {k: v for k, v in updates.dict().items() if v is not None}
+    update_data = {k: v for k, v in updates.model_dump().items() if v is not None}
+
+    if "name" in update_data:
+        update_data["name"] = update_data["name"].strip()
+        if not update_data["name"]:
+            raise HTTPException(status_code=400, detail="Campaign name is required")
+
+    if "goal" in update_data and isinstance(update_data["goal"], str):
+        update_data["goal"] = update_data["goal"].strip()
+
+    if "description" in update_data and isinstance(update_data["description"], str):
+        update_data["description"] = update_data["description"].strip()
+
+    next_start = update_data.get("start_date", campaign.get("start_date"))
+    next_end = update_data.get("end_date", campaign.get("end_date"))
+    if next_start and next_end and next_end < next_start:
+        raise HTTPException(status_code=400, detail="End date cannot be before start date")
+
+    if update_data.get("client_id") and update_data.get("client_id") != campaign.get("client_id"):
+        next_client = await db.users.find_one({"id": update_data["client_id"], "role": "client"}, {"_id": 0, "id": 1})
+        if not next_client:
+            raise HTTPException(status_code=404, detail="Selected client could not be found")
+
     update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
     
     await db.campaigns.update_one({"id": campaign_id}, {"$set": update_data})
+    updated_campaign = await db.campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    await enrich_campaign(updated_campaign)
     
-    return {"status": "updated", "campaign_id": campaign_id}
+    return {"status": "updated", "campaign": updated_campaign}
 
 @router.delete("/campaigns/{campaign_id}")
 async def delete_campaign(campaign_id: str, admin: dict = Depends(require_admin)):

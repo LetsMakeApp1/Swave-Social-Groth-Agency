@@ -20,6 +20,27 @@ import { toast } from 'sonner';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
+const resolveMediaUrl = (value) => {
+  const url = typeof value === 'string' ? value : value?.url;
+  if (!url) return '';
+  if (!url.startsWith('http')) {
+    return `${process.env.REACT_APP_BACKEND_URL}${url}`;
+  }
+
+  try {
+    const parsed = new URL(url);
+    if (parsed.pathname.startsWith('/api/uploads/')) {
+      return `${process.env.REACT_APP_BACKEND_URL}${parsed.pathname}${parsed.search}`;
+    }
+  } catch (error) {
+    console.warn('Failed to normalize media URL', error);
+  }
+
+  return url;
+};
+
+const resolveClientName = (post, clients) => post.client_name || clients.find((client) => client.id === post.client_id)?.business_name || 'Unknown Client';
+
 // Video Preview Modal Component
 const VideoPreviewModal = ({ src, isOpen, onClose }) => {
   if (!isOpen || !src) return null;
@@ -528,6 +549,19 @@ export const ContentSection = ({
   const [previewMedia, setPreviewMedia] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null); // For preview panel
+
+  useEffect(() => {
+    if (!filteredContent.length) {
+      setSelectedPost(null);
+      return;
+    }
+    if (!selectedPost) {
+      setSelectedPost(filteredContent[0]);
+      return;
+    }
+    const refreshed = filteredContent.find((post) => post.id === selectedPost.id);
+    setSelectedPost(refreshed || filteredContent[0]);
+  }, [filteredContent, selectedPost?.id]);
   
   return (
     <div className="space-y-4">
@@ -664,9 +698,10 @@ export const ContentSection = ({
           {/* Post List - Left Side */}
           <div className="lg:col-span-2 space-y-2 max-h-[70vh] overflow-y-auto pr-2">
             {filteredContent.map((post) => {
-              const client = clients.find(c => c.id === post.client_id);
+              const clientName = resolveClientName(post, clients);
               const status = statusConfig[post.status] || statusConfig.draft;
-              const platform = platformIcons[post.platform];
+              const primaryPlatform = (post.platforms && post.platforms[0]) || post.platform;
+              const platform = platformIcons[primaryPlatform];
               const isSelected = selectedPost?.id === post.id;
               const isArchived = post.status === 'published' && new Date(post.scheduled_date || post.created_at) < new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
               
@@ -694,10 +729,13 @@ export const ContentSection = ({
                             {status.label}
                           </span>
                         </div>
-                        <p className="text-xs text-swave-text-muted mb-1">
-                          {client?.business_name || 'Unknown'}
-                        </p>
+                        <p className="text-xs text-swave-text-muted mb-1" data-testid={`content-post-client-${post.id}`}>{clientName}</p>
                         <p className="text-xs text-swave-text-muted line-clamp-1">{post.content}</p>
+                        <div className="mt-2 flex items-center gap-2 flex-wrap">
+                          {post.campaign_name && <Badge className="bg-swave-bg text-xs">{post.campaign_name}</Badge>}
+                          {post.media_count > 0 && <Badge className="bg-swave-bg text-xs">{post.media_count} media</Badge>}
+                          {post.content_type && <Badge className="bg-swave-bg text-xs capitalize">{post.content_type}</Badge>}
+                        </div>
                         {post.scheduled_date && (
                           <p className="text-xs text-swave-text-muted mt-1 flex items-center gap-1">
                             <Clock className="w-3 h-3" />
@@ -721,8 +759,13 @@ export const ContentSection = ({
                     <div>
                       <CardTitle className="text-lg">{selectedPost.title}</CardTitle>
                       <p className="text-sm text-swave-text-muted mt-1">
-                        {clients.find(c => c.id === selectedPost.client_id)?.business_name || 'Unknown Client'}
+                        {resolveClientName(selectedPost, clients)}
                       </p>
+                      <div className="mt-2 flex items-center gap-2 flex-wrap text-xs text-swave-text-muted">
+                        {selectedPost.client_email && <span>{selectedPost.client_email}</span>}
+                        {selectedPost.campaign_name && <Badge className="bg-swave-bg">Campaign: {selectedPost.campaign_name}</Badge>}
+                        {selectedPost.content_type && <Badge className="bg-swave-bg capitalize">{selectedPost.content_type}</Badge>}
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Select onValueChange={(value) => { updatePostStatus(selectedPost.id, value); setSelectedPost({...selectedPost, status: value}); }}>
@@ -760,6 +803,7 @@ export const ContentSection = ({
                         })}
                       </div>
                     )}
+                    {selectedPost.media_count > 0 && <Badge className="bg-swave-bg">{selectedPost.media_count} media assets</Badge>}
                     {selectedPost.scheduled_date && (
                       <span className="text-sm text-swave-text-muted flex items-center gap-1">
                         <Clock className="w-4 h-4" />
@@ -772,7 +816,7 @@ export const ContentSection = ({
                   {selectedPost.media_urls && selectedPost.media_urls.length > 0 && (
                     <div className="grid grid-cols-2 gap-2">
                       {selectedPost.media_urls.slice(0, 4).map((mediaItem, idx) => {
-                        const mediaUrl = typeof mediaItem === 'string' ? mediaItem : mediaItem?.url;
+                        const mediaUrl = resolveMediaUrl(mediaItem);
                         const isVideo = typeof mediaItem === 'object' 
                           ? mediaItem?.is_video 
                           : /\.(mp4|mov|webm)$/i.test(mediaUrl || '');
@@ -812,6 +856,27 @@ export const ContentSection = ({
                     {selectedPost.hashtags && (
                       <p className="text-swave-primary text-sm mt-2">{selectedPost.hashtags}</p>
                     )}
+                    {selectedPost.cta && (
+                      <div className="mt-3 rounded-lg border border-swave-border bg-swave-surface px-3 py-2 text-sm text-swave-text">
+                        <span className="text-swave-text-muted mr-2">CTA:</span>
+                        {selectedPost.cta}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-3 text-sm">
+                    <div className="rounded-lg border border-swave-border bg-swave-bg px-3 py-2">
+                      <p className="text-xs text-swave-text-muted">Created</p>
+                      <p>{selectedPost.created_at ? new Date(selectedPost.created_at).toLocaleString() : '—'}</p>
+                    </div>
+                    <div className="rounded-lg border border-swave-border bg-swave-bg px-3 py-2">
+                      <p className="text-xs text-swave-text-muted">Last updated</p>
+                      <p>{selectedPost.updated_at ? new Date(selectedPost.updated_at).toLocaleString() : 'Not updated yet'}</p>
+                    </div>
+                    <div className="rounded-lg border border-swave-border bg-swave-bg px-3 py-2">
+                      <p className="text-xs text-swave-text-muted">Platforms</p>
+                      <p>{(selectedPost.platforms || [selectedPost.platform]).filter(Boolean).join(', ') || '—'}</p>
+                    </div>
                   </div>
                   
                   {/* Client Feedback */}
@@ -1039,7 +1104,7 @@ export const ContentSection = ({
                 {editingPost.media_urls?.length > 0 && (
                   <div className="flex gap-2 flex-wrap mb-3">
                     {editingPost.media_urls.filter(item => item).map((item, idx) => {
-                      const mediaUrl = typeof item === 'object' ? item.url : item;
+                      const mediaUrl = resolveMediaUrl(item);
                       const isVideo = typeof item === 'object' ? item.is_video : /\.(mp4|mov|webm)$/i.test(mediaUrl);
                       return (
                         <div key={idx} className="relative group">
@@ -1104,7 +1169,7 @@ export const ContentSection = ({
                       const newPlatforms = editingPost.platforms || [originalPlatform];
                       
                       // Update the existing post (keep original platform)
-                      await axios.put(`${API_URL}/admin/content/${editingPost.id}`, { 
+                      const updateRes = await axios.put(`${API_URL}/admin/content/${editingPost.id}`, { 
                         ...editingPost, 
                         platform: originalPlatform,
                         media_urls: mediaUrls 
@@ -1121,12 +1186,14 @@ export const ContentSection = ({
                             title: editingPost.title,
                             content: editingPost.content,
                             platform: platform,
+                            platforms: [platform],
                             status: editingPost.status || 'draft',
                             scheduled_date: editingPost.scheduled_date || '',
                             media_urls: mediaUrls,
                             hashtags: editingPost.hashtags || '',
                             cta: editingPost.cta || '',
-                            content_type: editingPost.content_type || 'image'
+                            content_type: editingPost.content_type || 'image',
+                            campaign_id: editingPost.campaign_id || null,
                           });
                           newPostsCreated++;
                         } catch (err) {
@@ -1141,6 +1208,7 @@ export const ContentSection = ({
                       }
                       
                       await loadAllData();
+                      setSelectedPost(updateRes.data.post || null);
                       setEditingPost(null);
                     } catch (err) {
                       console.error('Update error:', err);
@@ -1165,9 +1233,9 @@ export const ContentSection = ({
             <X className="w-6 h-6" />
           </Button>
           {previewMedia.isVideo ? (
-            <video src={previewMedia.url} controls autoPlay className="max-w-full max-h-[80vh] rounded-lg" />
+            <video src={resolveMediaUrl(previewMedia.url)} controls autoPlay className="max-w-full max-h-[80vh] rounded-lg" />
           ) : (
-            <img src={previewMedia.url} alt="Preview" className="max-w-full max-h-[80vh] rounded-lg object-contain" />
+            <img src={resolveMediaUrl(previewMedia.url)} alt="Preview" className="max-w-full max-h-[80vh] rounded-lg object-contain" />
           )}
         </div>
       )}
