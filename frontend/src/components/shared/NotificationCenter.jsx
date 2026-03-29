@@ -31,7 +31,10 @@ const NOTIFICATION_CONFIG = {
   churn_warning: { icon: Heart, color: 'text-red-400', bg: 'bg-red-500/20' },
   welcome: { icon: Rocket, color: 'text-primary', bg: 'bg-primary/20' },
   system_alert: { icon: Bell, color: 'text-gray-400', bg: 'bg-gray-500/20' },
-  new_message: { icon: MessageCircle, color: 'text-blue-400', bg: 'bg-blue-500/20' }
+  new_message: { icon: MessageCircle, color: 'text-blue-400', bg: 'bg-blue-500/20' },
+  project_update: { icon: Rocket, color: 'text-blue-400', bg: 'bg-blue-500/20' },
+  project_feedback_required: { icon: Clock, color: 'text-orange-400', bg: 'bg-orange-500/20' },
+  project_completed: { icon: Trophy, color: 'text-green-400', bg: 'bg-green-500/20' },
 };
 
 // Single notification item
@@ -251,9 +254,10 @@ export default function NotificationCenter({ onNavigate }) {
         'view_content': 'content',
         'view_billing': 'billing',
         'view_support': 'support',
-        'view_upgrade': 'billing'
+        'view_upgrade': 'billing',
+        'view_projects': 'services',
       };
-      const tab = actionMap[notification.action];
+      const tab = notification.data?.dashboard_tab || actionMap[notification.action];
       if (tab) onNavigate(tab);
     }
     setIsOpen(false);

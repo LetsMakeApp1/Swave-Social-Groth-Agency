@@ -54,6 +54,9 @@ class NotificationType(str, Enum):
     WELCOME = "welcome"
     SYSTEM_ALERT = "system_alert"
     NEW_MESSAGE = "new_message"
+    PROJECT_UPDATE = "project_update"
+    PROJECT_FEEDBACK_REQUIRED = "project_feedback_required"
+    PROJECT_COMPLETED = "project_completed"
 
 # Notification templates with icons and colors
 NOTIFICATION_TEMPLATES = {
@@ -152,6 +155,24 @@ NOTIFICATION_TEMPLATES = {
         "color": "blue",
         "title_template": "New Message",
         "default_action": "view_support"
+    },
+    NotificationType.PROJECT_UPDATE: {
+        "icon": "🛠️",
+        "color": "blue",
+        "title_template": "Project Update",
+        "default_action": "view_projects"
+    },
+    NotificationType.PROJECT_FEEDBACK_REQUIRED: {
+        "icon": "📝",
+        "color": "orange",
+        "title_template": "Feedback Required",
+        "default_action": "view_projects"
+    },
+    NotificationType.PROJECT_COMPLETED: {
+        "icon": "🎉",
+        "color": "green",
+        "title_template": "Project Complete",
+        "default_action": "view_projects"
     }
 }
 
@@ -221,6 +242,7 @@ async def create_notification(
     title: Optional[str] = None,
     data: Optional[Dict] = None,
     action_url: Optional[str] = None,
+    action: Optional[str] = None,
     priority: str = "normal"
 ) -> Dict:
     """Create a notification and optionally send via WebSocket"""
@@ -236,7 +258,7 @@ async def create_notification(
         "message": message,
         "data": data or {},
         "action_url": action_url,
-        "action": template.get("default_action"),
+        "action": action if action is not None else template.get("default_action"),
         "priority": priority,
         "read": False,
         "dismissed": False,

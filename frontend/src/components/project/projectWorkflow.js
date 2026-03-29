@@ -35,6 +35,8 @@ export const STAGE_LABELS = {
   delivery: 'Delivery',
 };
 
+export const CLIENT_REVIEW_STAGE_IDS = ['review_revisions', 'final_approval'];
+
 export function normalizeStages(project) {
   const raw = project?.stages || [];
   if (!raw.length) return [];
@@ -94,5 +96,65 @@ export function getStageTargetStatus(stage) {
 export function needsClientInput(project) {
   const currentStage = getCurrentStage(project);
   const openFeedback = (project?.project_feedback || []).some((item) => item.status === 'open');
-  return openFeedback || ['review_revisions', 'final_approval'].includes(currentStage?.id);
+  return openFeedback || CLIENT_REVIEW_STAGE_IDS.includes(currentStage?.id);
+}
+
+export function isClientReviewStage(project) {
+  const currentStage = getCurrentStage(project);
+  return CLIENT_REVIEW_STAGE_IDS.includes(currentStage?.id);
+}
+
+export function getOpenFeedbackCount(project, stageId = null) {
+  return (project?.project_feedback || []).filter((item) => {
+    if (item.status !== 'open') return false;
+    if (!stageId) return true;
+    return item.stage === stageId;
+  }).length;
+}
+
+export function getLatestVisibleUpdate(project) {
+  return (project?.project_updates || []).find((item) => item.visible_to_client !== false) || null;
+}
+
+export function getNextActionSummary(project) {
+  const currentStage = getCurrentStage(project);
+  const openFeedbackCount = getOpenFeedbackCount(project, currentStage?.id);
+
+  if (!project?.workflow_ready) {
+    return {
+      label: 'Legacy tracking',
+      description: 'SWAVE is tracking progress here, but the newer approval workflow is only enabled on current workflow projects.',
+      tone: 'muted',
+    };
+  }
+
+  if (project?.status === 'completed') {
+    return {
+      label: 'Project complete',
+      description: 'Delivery is complete. Review the final updates and any post-launch notes here.',
+      tone: 'success',
+    };
+  }
+
+  if (openFeedbackCount > 0) {
+    return {
+      label: 'Feedback in progress',
+      description: `${openFeedbackCount} open feedback item${openFeedbackCount === 1 ? '' : 's'} is currently with the SWAVE team.`,
+      tone: 'warning',
+    };
+  }
+
+  if (CLIENT_REVIEW_STAGE_IDS.includes(currentStage?.id)) {
+    return {
+      label: 'Your approval is needed',
+      description: `Review the ${currentStage?.name || 'current stage'} and either approve it or request changes.`,
+      tone: 'primary',
+    };
+  }
+
+  return {
+    label: 'SWAVE is currently working',
+    description: `The team is progressing through ${currentStage?.name || 'the current stage'}. You can still leave guidance anytime.`,
+    tone: 'info',
+  };
 }

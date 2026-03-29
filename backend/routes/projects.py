@@ -31,6 +31,7 @@ from shared.project_workflow import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/projects", tags=["Projects"])
+CLIENT_REVIEW_STAGE_IDS = {"review_revisions", "final_approval"}
 
 
 class ProjectCreate(BaseModel):
@@ -77,18 +78,23 @@ async def require_admin(current_user: dict = Depends(get_current_user)):
     return current_user
 
 
-async def create_client_notification(user_id: str, title: str, message: str, data: Optional[dict] = None):
-    await db.client_notifications.insert_one(
-        {
-            "id": str(uuid.uuid4()),
-            "user_id": user_id,
-            "type": "project_workflow",
-            "title": title,
-            "message": message,
-            "read": False,
-            "data": data or {},
-            "created_at": now_iso(),
-        }
+async def create_client_notification(
+    user_id: str,
+    title: str,
+    message: str,
+    data: Optional[dict] = None,
+    notification_type: str = "project_update",
+):
+    from routes.push_notifications import create_notification
+
+    payload = {**(data or {}), "dashboard_tab": "services"}
+    await create_notification(
+        user_id=user_id,
+        notification_type=notification_type,
+        title=title,
+        message=message,
+        data=payload,
+        action="view_projects",
     )
 
 
@@ -303,12 +309,30 @@ async def complete_project_stage(project_id: str, admin: dict = Depends(require_
     after = current_stage_from_entries(project.get("stages", []))
     if project.get("status") == "completed":
         project = append_project_update(project, "Project completed and moved to final delivery state.", admin.get("email", "admin"), True)
-        await create_client_notification(project["client_id"], "Your project is complete", f"{project['service_name']} is complete.", {"project_id": project_id})
+        await create_client_notification(
+            project["client_id"],
+            "Your project is complete",
+            f"{project['service_name']} is complete.",
+            {"project_id": project_id},
+            notification_type="project_completed",
+        )
     elif after and before and after.get("id") != before.get("id"):
         project = append_project_update(project, f"Project moved to {after['name']}.", admin.get("email", "admin"), True)
-        await create_client_notification(project["client_id"], "Project stage updated", f"Your project moved to {after['name']}.", {"project_id": project_id, "stage": after['id']})
+        await create_client_notification(
+            project["client_id"],
+            "Project stage updated",
+            f"Your project moved to {after['name']}.",
+            {"project_id": project_id, "stage": after['id']},
+            notification_type="project_feedback_required" if after.get("id") in CLIENT_REVIEW_STAGE_IDS else "project_update",
+        )
         if after.get("id") in {"review_revisions", "final_approval"}:
-            await create_client_notification(project["client_id"], "Your feedback is required", f"SWAVE is ready for your input in {after['name']}.", {"project_id": project_id, "stage": after['id']})
+            await create_client_notification(
+                project["client_id"],
+                "Your feedback is required",
+                f"SWAVE is ready for your input in {after['name']}.",
+                {"project_id": project_id, "stage": after['id']},
+                notification_type="project_feedback_required",
+            )
 
     return await save_project(project_id, project)
 
@@ -340,16 +364,32 @@ async def move_project_stage_forward(project_id: str, admin: dict = Depends(requ
     current_after = current_stage_from_entries(project.get("stages", []))
     if current_after:
         project = append_project_update(project, f"Project moved to {current_after['name']}.", admin.get("email", "admin"), True)
-        await create_client_notification(project["client_id"], "Project stage updated", f"Your project moved to {current_after['name']}.", {"project_id": project_id, "stage": current_after['id']})
+        await create_client_notification(
+            project["client_id"],
+            "Project stage updated",
+            f"Your project moved to {current_after['name']}.",
+            {"project_id": project_id, "stage": current_after['id']},
+            notification_type="project_feedback_required" if current_after.get("id") in CLIENT_REVIEW_STAGE_IDS else "project_update",
+        )
     return await save_project(project_id, project)
 
 
 @router.post("/{project_id}/updates")
 async def add_project_update(project_id: str, data: ProjectUpdateCreate, admin: dict = Depends(require_admin)):
     project = await get_project_or_404(project_id)
-    project = append_project_update(project, data.message.strip(), admin.get("email", "admin"), data.visible_to_client)
+    clean_message = data.message.strip()
+    if not clean_message:
+        raise HTTPException(status_code=400, detail="Project update message is required")
+
+    project = append_project_update(project, clean_message, admin.get("email", "admin"), data.visible_to_client)
     if data.visible_to_client:
-        await create_client_notification(project["client_id"], "Project update from SWAVE", data.message.strip(), {"project_id": project_id})
+        await create_client_notification(
+            project["client_id"],
+            "Project update from SWAVE",
+            clean_message,
+            {"project_id": project_id},
+            notification_type="project_update",
+        )
     return await save_project(project_id, project)
 
 
@@ -385,10 +425,14 @@ async def submit_project_feedback(project_id: str, data: ProjectFeedbackCreate, 
     if not is_admin and project.get("client_id") != current_user.get("id"):
         raise HTTPException(status_code=403, detail="Not authorized")
 
+    clean_message = data.message.strip()
+    if not clean_message:
+        raise HTTPException(status_code=400, detail="Feedback message is required")
+
     feedback = {
         "id": str(uuid.uuid4()),
         "stage": data.stage or project.get("current_stage"),
-        "message": data.message.strip(),
+        "message": clean_message,
         "attachments": data.attachments,
         "status": "open",
         "created_at": now_iso(),
@@ -417,6 +461,16 @@ async def approve_project_stage(project_id: str, current_user: dict = Depends(ge
         raise HTTPException(status_code=400, detail="Approvals are only available for newer workflow projects")
 
     current_stage = current_stage_from_entries(project.get("stages", []))
+    if current_stage.get("id") not in CLIENT_REVIEW_STAGE_IDS:
+        raise HTTPException(status_code=400, detail="Stage approval is only available during review or final approval")
+
+    open_feedback = [
+        item for item in project.get("project_feedback", [])
+        if item.get("status") == "open" and item.get("stage") == current_stage.get("id")
+    ]
+    if open_feedback:
+        raise HTTPException(status_code=400, detail="Resolve outstanding feedback before approving this stage")
+
     project = append_project_update(project, f"Client approved {current_stage.get('name', 'the current stage')}.", current_user.get("email", "client"), False)
     await notify_admins(
         title="Client approved project stage",
@@ -433,10 +487,21 @@ async def request_project_revision(project_id: str, data: ProjectFeedbackCreate,
     project = await get_project_or_404(project_id)
     if project.get("client_id") != current_user.get("id"):
         raise HTTPException(status_code=403, detail="Not authorized")
+    if not project.get("workflow_ready"):
+        raise HTTPException(status_code=400, detail="Revision requests are only available for workflow projects")
+
+    current_stage = current_stage_from_entries(project.get("stages", []))
+    if current_stage.get("id") not in CLIENT_REVIEW_STAGE_IDS:
+        raise HTTPException(status_code=400, detail="Revision requests are only available during review or final approval")
+
+    clean_message = data.message.strip()
+    if not clean_message:
+        raise HTTPException(status_code=400, detail="Revision message is required")
+
     feedback = {
         "id": str(uuid.uuid4()),
         "stage": data.stage or project.get("current_stage"),
-        "message": data.message.strip(),
+        "message": clean_message,
         "attachments": data.attachments,
         "status": "open",
         "created_at": now_iso(),
@@ -476,7 +541,13 @@ async def resolve_project_feedback(project_id: str, feedback_id: str, data: Proj
 
     project["project_feedback"] = feedback_items
     project = append_project_update(project, data.response_message or "Client feedback resolved.", admin.get("email", "admin"), True)
-    await create_client_notification(project["client_id"], "Project feedback addressed", data.response_message or "SWAVE has responded to your project feedback.", {"project_id": project_id, "feedback_id": feedback_id})
+    await create_client_notification(
+        project["client_id"],
+        "Project feedback addressed",
+        data.response_message or "SWAVE has responded to your project feedback.",
+        {"project_id": project_id, "feedback_id": feedback_id},
+        notification_type="project_update",
+    )
     return await save_project(project_id, project)
 
 

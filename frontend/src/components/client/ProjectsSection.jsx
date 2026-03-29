@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Globe, Loader2, Package, Smartphone } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Globe, Loader2, Package, Smartphone } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
 
@@ -12,7 +12,17 @@ import { Progress } from '../ui/progress';
 import { Textarea } from '../ui/textarea';
 import { ProjectFeedbackList } from '../project/ProjectFeedbackList';
 import { ProjectStageTimeline } from '../project/ProjectStageTimeline';
-import { PROJECT_TYPE_LABELS, getCurrentStage, getProgress, needsClientInput, timeAgo } from '../project/projectWorkflow';
+import {
+  PROJECT_TYPE_LABELS,
+  getCurrentStage,
+  getLatestVisibleUpdate,
+  getNextActionSummary,
+  getOpenFeedbackCount,
+  getProgress,
+  isClientReviewStage,
+  needsClientInput,
+  timeAgo,
+} from '../project/projectWorkflow';
 import { ProjectUpdatesFeed } from '../project/ProjectUpdatesFeed';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
@@ -44,7 +54,11 @@ export default function ProjectsSection({ token }) {
   const [attachmentInput, setAttachmentInput] = useState('');
   const [submittingAction, setSubmittingAction] = useState(false);
 
-  useEffect(() => { loadProjects(); }, []);
+  useEffect(() => {
+    if (token) {
+      loadProjects();
+    }
+  }, [token]);
 
   const loadProjects = async () => {
     try {
@@ -52,7 +66,8 @@ export default function ProjectsSection({ token }) {
         headers: { Authorization: `Bearer ${token}` },
       });
       setProjects(res.data);
-      if (!selectedProjectId && res.data?.[0]?.id) {
+      const stillSelected = res.data.some((project) => project.id === selectedProjectId);
+      if ((!selectedProjectId || !stillSelected) && res.data?.[0]?.id) {
         setSelectedProjectId(res.data[0].id);
       }
     } catch (err) {
@@ -67,6 +82,24 @@ export default function ProjectsSection({ token }) {
   const inProgressCount = projects.filter((project) => project.status === 'in_progress').length;
   const completedCount = projects.filter((project) => project.status === 'completed').length;
   const selectedProject = useMemo(() => projects.find((project) => project.id === selectedProjectId) || projects[0], [projects, selectedProjectId]);
+  const selectedStage = selectedProject ? getCurrentStage(selectedProject) : null;
+  const reviewStageActive = selectedProject ? isClientReviewStage(selectedProject) : false;
+  const openFeedbackCount = selectedProject ? getOpenFeedbackCount(selectedProject, selectedStage?.id) : 0;
+  const latestVisibleUpdate = selectedProject ? getLatestVisibleUpdate(selectedProject) : null;
+  const nextAction = selectedProject ? getNextActionSummary(selectedProject) : null;
+  const currentStageTargetDate = selectedStage?.target_date
+    ? new Date(selectedStage.target_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+    : null;
+  const canApproveStage = Boolean(selectedProject?.workflow_ready && reviewStageActive && openFeedbackCount === 0 && selectedProject?.status !== 'completed');
+  const canRequestRevision = Boolean(selectedProject?.workflow_ready && reviewStageActive && selectedProject?.status !== 'completed');
+
+  const nextActionTone = {
+    primary: 'border-swave-primary/30 bg-swave-primary/10 text-swave-text',
+    warning: 'border-orange-500/25 bg-orange-500/10 text-orange-100',
+    success: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-100',
+    info: 'border-sky-500/25 bg-sky-500/10 text-sky-100',
+    muted: 'border-swave-border/70 bg-swave-bg/60 text-swave-text',
+  };
 
   const submitFeedback = async (mode) => {
     if (!selectedProject || !feedbackMessage.trim()) {
@@ -180,6 +213,7 @@ export default function ProjectsSection({ token }) {
             const statusStyle = STATUS_STYLES[project.status] || STATUS_STYLES.pending;
             const currentStage = getCurrentStage(project);
             const isSelected = selectedProject?.id === project.id;
+            const cardAction = getNextActionSummary(project);
             return (
               <motion.div key={project.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}>
                 <Card
@@ -209,6 +243,7 @@ export default function ProjectsSection({ token }) {
                           <span>{currentStage?.name || project.current_stage_name || project.stage}</span>
                           <span>{timeAgo(project.updated_at)}</span>
                         </div>
+                        <p className="mt-2 text-xs text-swave-text-muted" data-testid={`project-card-next-action-${project.id}`}>{cardAction.description}</p>
                       </div>
                     </div>
                   </CardContent>
@@ -238,6 +273,29 @@ export default function ProjectsSection({ token }) {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              {nextAction && (
+                <div className={`rounded-2xl border p-4 ${nextActionTone[nextAction.tone] || nextActionTone.muted}`} data-testid="project-next-action-summary">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.16em] text-swave-text-muted">Next step</p>
+                      <p className="mt-1 text-sm font-medium">{nextAction.label}</p>
+                      <p className="mt-1 text-sm opacity-90">{nextAction.description}</p>
+                    </div>
+                    {currentStageTargetDate && (
+                      <div className="flex items-center gap-2 text-sm" data-testid="project-current-stage-target-date">
+                        <CalendarClock className="w-4 h-4" />
+                        Target: {currentStageTargetDate}
+                      </div>
+                    )}
+                  </div>
+                  {latestVisibleUpdate && (
+                    <div className="mt-3 border-t border-white/10 pt-3 text-xs text-swave-text-muted" data-testid="project-last-visible-update">
+                      Latest client update {timeAgo(latestVisibleUpdate.created_at)}: {latestVisibleUpdate.message}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="rounded-2xl border border-swave-border/70 bg-swave-bg/60 p-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-white">Delivery timeline</p>
@@ -266,6 +324,11 @@ export default function ProjectsSection({ token }) {
                 <p className="mb-3 text-sm font-medium text-white">Take action</p>
                 {selectedProject.workflow_ready ? (
                   <div className="space-y-3">
+                    <div className="rounded-2xl border border-swave-border/70 bg-swave-surface/70 p-3 text-sm text-swave-text-muted" data-testid="project-review-guidance">
+                      {reviewStageActive
+                        ? 'This stage is ready for your review. Approve it to move forward, or request changes if something needs another pass.'
+                        : 'You can leave guidance anytime. Formal approve / revision actions unlock when SWAVE moves the project into a review milestone.'}
+                    </div>
                     <Textarea
                       value={feedbackMessage}
                       onChange={(event) => setFeedbackMessage(event.target.value)}
@@ -283,15 +346,25 @@ export default function ProjectsSection({ token }) {
                     <div className="flex flex-wrap gap-2">
                       <Button onClick={() => submitFeedback('feedback')} disabled={submittingAction} className="bg-swave-primary hover:bg-swave-primary-glow" data-testid="project-send-feedback-btn">
                         {submittingAction ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-                        Submit feedback
+                        Send guidance
                       </Button>
-                      <Button variant="outline" onClick={() => submitFeedback('revision')} disabled={submittingAction} data-testid="project-request-revision-btn">
+                      <Button variant="outline" onClick={() => submitFeedback('revision')} disabled={submittingAction || !canRequestRevision} data-testid="project-request-revision-btn">
                         Request revision
                       </Button>
-                      <Button variant="outline" onClick={approveStage} disabled={submittingAction} data-testid="project-approve-stage-btn">
+                      <Button variant="outline" onClick={approveStage} disabled={submittingAction || !canApproveStage} data-testid="project-approve-stage-btn">
                         <CheckCircle2 className="w-4 h-4 mr-2" /> Approve stage
                       </Button>
                     </div>
+                    {!reviewStageActive && (
+                      <p className="text-xs text-swave-text-muted" data-testid="project-review-gate-note">
+                        Approvals and revision requests become available during Review / Revisions and Final Approval stages.
+                      </p>
+                    )}
+                    {reviewStageActive && openFeedbackCount > 0 && (
+                      <p className="text-xs text-orange-200" data-testid="project-open-feedback-note">
+                        Resolve current open feedback with the SWAVE team before approving this stage.
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <p className="text-sm text-swave-text-muted" data-testid="legacy-project-note">

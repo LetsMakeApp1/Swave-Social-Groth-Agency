@@ -23,7 +23,7 @@ import { TIER_CONFIG, STATUS_CONFIG, CHURN_RISK_CONFIG, CONTENT_STATUS_CONFIG } 
 import { ProjectStageTimeline } from '../project/ProjectStageTimeline';
 import { ProjectUpdatesFeed } from '../project/ProjectUpdatesFeed';
 import { ProjectFeedbackList } from '../project/ProjectFeedbackList';
-import { PROJECT_TYPE_LABELS, getCurrentStage, getProgress, needsClientInput } from '../project/projectWorkflow';
+import { PROJECT_TYPE_LABELS, getCurrentStage, getLatestVisibleUpdate, getNextActionSummary, getProgress, needsClientInput, timeAgo } from '../project/projectWorkflow';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -492,6 +492,9 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
   const callProjectAction = async (projectId, action, body = {}) => {
     try {
       await axios.post(`${API_URL}/projects/${projectId}/${action}`, body, { headers });
+      if (action === 'updates') {
+        setUpdateDrafts((prev) => ({ ...prev, [projectId]: '' }));
+      }
       toast.success('Project updated');
       onReload();
     } catch (e) {
@@ -618,7 +621,14 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
           <Globe className="w-10 h-10 text-swave-text-muted mx-auto mb-2" />
           <p className="text-sm text-swave-text-muted">No projects yet</p>
         </div>
-      ) : projects.map(p => (
+      ) : projects.map(p => {
+        const stages = p.stages || [];
+        const currentStage = getCurrentStage(p);
+        const currentStageIndex = Math.max(stages.findIndex((stage) => stage.id === currentStage?.id), 0);
+        const latestVisibleUpdate = getLatestVisibleUpdate(p);
+        const nextAction = getNextActionSummary(p);
+
+        return (
         <Card key={p.id} className="bg-swave-bg border-swave-border" data-testid={`admin-project-${p.id}`}>
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-2">
@@ -643,20 +653,30 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
             </div>
             <div className="flex items-center gap-2 mb-2">
               <span className="text-xs text-swave-text-muted">Stage:</span>
-              <span className="text-xs font-medium">{p.current_stage_name || getCurrentStage(p)?.name || p.stage}</span>
+              <span className="text-xs font-medium">{p.current_stage_name || currentStage?.name || p.stage}</span>
             </div>
             <div className="flex items-center gap-3 mb-1">
               <Progress value={getProgress(p)} className="flex-1 h-1.5" />
               <span className="text-xs text-swave-text-muted">{getProgress(p)}%</span>
             </div>
             {p.notes && <p className="text-xs text-swave-text-muted mt-2">{p.notes}</p>}
+            {nextAction && (
+              <div className="mt-3 rounded-xl border border-swave-border/60 bg-swave-surface/40 px-3 py-2 text-xs text-swave-text-muted" data-testid={`project-next-action-${p.id}`}>
+                <span className="font-medium text-swave-text">{nextAction.label}:</span> {nextAction.description}
+              </div>
+            )}
+            {latestVisibleUpdate && (
+              <p className="mt-2 text-[11px] text-swave-text-muted" data-testid={`project-last-visible-update-${p.id}`}>
+                Last client-visible update {timeAgo(latestVisibleUpdate.created_at)}
+              </p>
+            )}
 
             {p.workflow_ready ? (
               <div className="mt-4 space-y-4 border-t border-swave-border/50 pt-4">
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => callProjectAction(p.id, 'stage/back')} data-testid={`project-stage-back-${p.id}`}>Move back</Button>
-                  <Button size="sm" variant="outline" onClick={() => callProjectAction(p.id, 'stage/forward')} data-testid={`project-stage-forward-${p.id}`}>Move forward</Button>
-                  <Button size="sm" onClick={() => callProjectAction(p.id, 'stage/complete')} className="bg-swave-primary hover:bg-swave-primary-glow" data-testid={`project-stage-complete-${p.id}`}>Complete stage</Button>
+                  <Button size="sm" variant="outline" onClick={() => callProjectAction(p.id, 'stage/back')} disabled={currentStageIndex <= 0 || p.status === 'completed'} data-testid={`project-stage-back-${p.id}`}>Move back</Button>
+                  <Button size="sm" variant="outline" onClick={() => callProjectAction(p.id, 'stage/forward')} disabled={currentStageIndex >= stages.length - 1 || p.status === 'completed'} data-testid={`project-stage-forward-${p.id}`}>Move forward</Button>
+                  <Button size="sm" onClick={() => callProjectAction(p.id, 'stage/complete')} disabled={p.status === 'completed'} className="bg-swave-primary hover:bg-swave-primary-glow" data-testid={`project-stage-complete-${p.id}`}>Complete stage</Button>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-2">
@@ -666,7 +686,7 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
                       project={p}
                       compact
                       dataTestIdPrefix={`admin-project-${p.id}`}
-                      feedbackRequiredStageId={needsClientInput(p) ? (p.current_stage || getCurrentStage(p)?.id) : null}
+                      feedbackRequiredStageId={needsClientInput(p) ? (p.current_stage || currentStage?.id) : null}
                       editableTargetDates
                       targetDateDrafts={Object.fromEntries(Object.entries(targetDateDrafts).filter(([key]) => key.startsWith(`${p.id}:`)).map(([key, value]) => [key.split(':')[1], value]))}
                       onTargetDateDraftChange={(stageId, value) => setTargetDateDrafts((prev) => ({ ...prev, [`${p.id}:${stageId}`]: value }))}
@@ -739,7 +759,7 @@ const AdminProjectsTab = ({ clientId, projects, onReload }) => {
             )}
           </CardContent>
         </Card>
-      ))}
+      )})}
     </div>
   );
 };
