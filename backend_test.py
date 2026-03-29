@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-SWAVE Rate Card Backend Testing Suite
-Tests the rate card refactor functionality including:
+SWAVE Lead Conversion Backend Testing Suite
+Tests the lead -> client conversion workflow including:
 1. Admin authentication
-2. Rate card CRUD operations
-3. Assessment pricing integration
-4. Service schema validation
-5. Tier management
+2. Lead creation
+3. Lead to client conversion
+4. Client profile verification
+5. Lead status updates
+6. No ObjectId serialization issues
 """
 
 import requests
@@ -23,11 +24,13 @@ API_BASE = f"{BASE_URL}/api"
 ADMIN_EMAIL = "admin@swave.com"
 ADMIN_PASSWORD = "demoadmin"
 
-class RateCardTester:
+class LeadConversionTester:
     def __init__(self):
         self.session = requests.Session()
         self.admin_token = None
         self.test_results = []
+        self.test_lead_id = None
+        self.test_client_id = None
         
     def log_test(self, test_name, success, details="", error=None):
         """Log test result"""
@@ -75,271 +78,213 @@ class RateCardTester:
             self.log_test("Admin Login", False, error=e)
             return False
     
-    def test_get_rate_card(self):
-        """Test 2: GET /api/rate-card/ returns normalized rate card data"""
+    def test_create_lead(self):
+        """Test 2: POST /api/admin/leads creates a lead"""
         try:
-            response = self.session.get(f"{API_BASE}/rate-card/")
+            # Create a unique test lead
+            test_email = f"test.lead.{datetime.now().strftime('%Y%m%d%H%M%S')}@example.com"
+            lead_data = {
+                "contact_name": "Test Lead User",
+                "email": test_email,
+                "business_name": "Test Business LLC",
+                "phone": "+1-758-555-0123",
+                "source": "manual",
+                "notes": "Test lead for conversion workflow verification"
+            }
+            
+            response = self.session.post(f"{API_BASE}/admin/leads", json=lead_data)
             
             if response.status_code == 200:
                 data = response.json()
+                if data.get("status") == "created" and data.get("lead_id"):
+                    self.test_lead_id = data["lead_id"]
+                    self.log_test("Create Lead", True, 
+                        f"Successfully created lead {self.test_lead_id} with email {test_email}")
+                    return True
+                else:
+                    self.log_test("Create Lead", False, f"Unexpected response: {data}")
+                    return False
+            else:
+                self.log_test("Create Lead", False, f"HTTP {response.status_code}: {response.text}")
+                return False
                 
-                # Verify structure
-                required_fields = ["services", "tiers", "currency", "upgrade_pricing"]
-                missing_fields = [field for field in required_fields if field not in data]
+        except Exception as e:
+            self.log_test("Create Lead", False, error=e)
+            return False
+    
+    def test_convert_lead_to_client(self):
+        """Test 3: POST /api/admin/leads/{lead_id}/convert converts lead to client"""
+        if not self.test_lead_id:
+            self.log_test("Convert Lead to Client", False, "No test lead ID available")
+            return False
+            
+        try:
+            conversion_data = {
+                "tier": "starter",
+                "assigned_services": ["social_media_management", "content_creation"],
+                "skip_onboarding": False,
+                "notes": "Test conversion from lead to client"
+            }
+            
+            response = self.session.post(
+                f"{API_BASE}/admin/leads/{self.test_lead_id}/convert", 
+                json=conversion_data
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data.get("status") == "converted" and data.get("client_id"):
+                    self.test_client_id = data["client_id"]
+                    temp_password = data.get("temp_password", "")
+                    self.log_test("Convert Lead to Client", True, 
+                        f"Successfully converted lead {self.test_lead_id} to client {self.test_client_id}. "
+                        f"Temp password provided: {'Yes' if temp_password else 'No'}")
+                    return True
+                else:
+                    self.log_test("Convert Lead to Client", False, f"Unexpected response: {data}")
+                    return False
+            else:
+                self.log_test("Convert Lead to Client", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Convert Lead to Client", False, error=e)
+            return False
+    
+    def test_get_clients_includes_converted(self):
+        """Test 4: GET /api/admin/clients includes converted client with correct tier"""
+        if not self.test_client_id:
+            self.log_test("Get Clients Includes Converted", False, "No test client ID available")
+            return False
+            
+        try:
+            response = self.session.get(f"{API_BASE}/admin/clients")
+            
+            if response.status_code == 200:
+                data = response.json()
+                clients = data.get("clients", [])
+                
+                # Find our converted client
+                converted_client = None
+                for client in clients:
+                    if client.get("id") == self.test_client_id:
+                        converted_client = client
+                        break
+                
+                if converted_client:
+                    tier = converted_client.get("tier")
+                    if tier and tier != "null" and tier != "":
+                        self.log_test("Get Clients Includes Converted", True, 
+                            f"Found converted client {self.test_client_id} with tier '{tier}' (not blank/null)")
+                        return True
+                    else:
+                        self.log_test("Get Clients Includes Converted", False, 
+                            f"Client found but tier is blank/null: '{tier}'")
+                        return False
+                else:
+                    self.log_test("Get Clients Includes Converted", False, 
+                        f"Converted client {self.test_client_id} not found in clients list")
+                    return False
+            else:
+                self.log_test("Get Clients Includes Converted", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Get Clients Includes Converted", False, error=e)
+            return False
+    
+    def test_get_client_profile(self):
+        """Test 5: GET /api/admin/clients/{client_id} returns created client profile correctly"""
+        if not self.test_client_id:
+            self.log_test("Get Client Profile", False, "No test client ID available")
+            return False
+            
+        try:
+            response = self.session.get(f"{API_BASE}/admin/clients/{self.test_client_id}")
+            
+            if response.status_code == 200:
+                data = response.json()
+                client = data.get("client", {})
+                
+                # Verify essential client fields
+                required_fields = ["id", "email", "business_name", "tier", "role"]
+                missing_fields = [field for field in required_fields if not client.get(field)]
                 
                 if missing_fields:
-                    self.log_test("GET Rate Card", False, f"Missing fields: {missing_fields}")
+                    self.log_test("Get Client Profile", False, f"Missing required fields: {missing_fields}")
                     return False
                 
-                # Verify services have expanded schema
-                services = data.get("services", [])
-                if not services:
-                    self.log_test("GET Rate Card", False, "No services found")
-                    return False
-                
-                # Check first service for expanded fields
-                first_service = services[0]
-                expanded_fields = [
-                    "service_category", "service_name", "package_tier", "service_type",
-                    "price_range_ec", "setup_fee", "commitment_period", "whats_included",
-                    "deliverables_output", "content_type", "platforms_covered", "not_included",
-                    "limitations", "add_ons_available", "purpose_goal", "best_for",
-                    "expected_outcome", "client_responsibilities", "delivery_timeline",
-                    "workflow_stage", "assigned_team_member", "payment_structure",
-                    "billing_cycle", "contract_length", "renewal_review_point", "service_tagging"
-                ]
-                
-                present_fields = [field for field in expanded_fields if field in first_service]
-                
-                self.log_test("GET Rate Card", True, 
-                    f"Found {len(services)} services, {len(data.get('tiers', {}))} tiers. "
-                    f"Expanded schema fields present: {len(present_fields)}/{len(expanded_fields)}")
-                return True
-                
-            else:
-                self.log_test("GET Rate Card", False, f"HTTP {response.status_code}: {response.text}")
-                return False
-                
-        except Exception as e:
-            self.log_test("GET Rate Card", False, error=e)
-            return False
-    
-    def test_put_rate_card(self):
-        """Test 3: PUT /api/rate-card/ succeeds with auth (this used to fail)"""
-        try:
-            # First get current rate card
-            get_response = self.session.get(f"{API_BASE}/rate-card/")
-            if get_response.status_code != 200:
-                self.log_test("PUT Rate Card", False, "Could not fetch current rate card")
-                return False
-            
-            current_data = get_response.json()
-            
-            # Make a small update to test the endpoint
-            update_payload = {
-                "currency": current_data.get("currency", "XCD"),
-                "services": current_data.get("services", [])[:5]  # Just first 5 services
-            }
-            
-            response = self.session.put(f"{API_BASE}/rate-card/", json=update_payload)
-            
-            if response.status_code == 200:
-                data = response.json()
-                if data.get("status") == "updated":
-                    self.log_test("PUT Rate Card", True, "Successfully updated rate card with auth")
+                # Verify client data integrity
+                if client.get("id") == self.test_client_id and client.get("role") == "client":
+                    tier = client.get("tier")
+                    business_name = client.get("business_name")
+                    self.log_test("Get Client Profile", True, 
+                        f"Client profile correct: ID={self.test_client_id}, tier='{tier}', "
+                        f"business='{business_name}', role='{client.get('role')}'")
                     return True
                 else:
-                    self.log_test("PUT Rate Card", False, f"Unexpected response: {data}")
+                    self.log_test("Get Client Profile", False, 
+                        f"Client data mismatch: expected ID {self.test_client_id}, got {client.get('id')}")
                     return False
             else:
-                self.log_test("PUT Rate Card", False, f"HTTP {response.status_code}: {response.text}")
+                self.log_test("Get Client Profile", False, f"HTTP {response.status_code}: {response.text}")
                 return False
                 
         except Exception as e:
-            self.log_test("PUT Rate Card", False, error=e)
+            self.log_test("Get Client Profile", False, error=e)
             return False
     
-    def test_put_service(self):
-        """Test 4: PUT /api/rate-card/services/{id} succeeds with normalized payload"""
+    def test_lead_shows_converted_status(self):
+        """Test 6: GET /api/admin/leads/{lead_id} shows lead as converted and linked to client"""
+        if not self.test_lead_id or not self.test_client_id:
+            self.log_test("Lead Shows Converted Status", False, "Missing test lead or client ID")
+            return False
+            
         try:
-            # Get current services
-            get_response = self.session.get(f"{API_BASE}/rate-card/")
-            if get_response.status_code != 200:
-                self.log_test("PUT Service", False, "Could not fetch current rate card")
-                return False
-            
-            services = get_response.json().get("services", [])
-            if not services:
-                self.log_test("PUT Service", False, "No services found to update")
-                return False
-            
-            # Update first service
-            service_id = services[0]["id"]
-            update_payload = {
-                "id": service_id,
-                "service_name": "Updated Test Service",
-                "service_category": "testing",
-                "price_range_ec": {"min": 100, "max": 200},
-                "setup_fee": 50,
-                "whats_included": ["Test feature 1", "Test feature 2"],
-                "service_type": "project",
-                "requires_strategy_call": False
-            }
-            
-            response = self.session.put(f"{API_BASE}/rate-card/services/{service_id}", json=update_payload)
+            response = self.session.get(f"{API_BASE}/admin/leads/{self.test_lead_id}")
             
             if response.status_code == 200:
                 data = response.json()
-                if data.get("status") == "updated":
-                    self.log_test("PUT Service", True, f"Successfully updated service {service_id}")
-                    return True
+                
+                # Check lead status
+                status = data.get("status")
+                converted_to_user_id = data.get("converted_to_user_id")
+                
+                if status == "converted":
+                    if converted_to_user_id == self.test_client_id:
+                        self.log_test("Lead Shows Converted Status", True, 
+                            f"Lead {self.test_lead_id} correctly shows status='converted' and "
+                            f"linked to client {self.test_client_id}")
+                        return True
+                    else:
+                        self.log_test("Lead Shows Converted Status", False, 
+                            f"Lead shows converted but wrong client link: expected {self.test_client_id}, "
+                            f"got {converted_to_user_id}")
+                        return False
                 else:
-                    self.log_test("PUT Service", False, f"Unexpected response: {data}")
+                    self.log_test("Lead Shows Converted Status", False, 
+                        f"Lead status is '{status}', expected 'converted'")
                     return False
             else:
-                self.log_test("PUT Service", False, f"HTTP {response.status_code}: {response.text}")
+                self.log_test("Lead Shows Converted Status", False, f"HTTP {response.status_code}: {response.text}")
                 return False
                 
         except Exception as e:
-            self.log_test("PUT Service", False, error=e)
-            return False
-    
-    def test_put_tier(self):
-        """Test 5: PUT /api/rate-card/tiers/{tier_id} succeeds"""
-        try:
-            # Update starter tier
-            tier_id = "starter"
-            update_payload = {
-                "name": "Starter Plus",
-                "description": "Enhanced starter package for testing",
-                "monthly_cost": 175,
-                "features": ["Enhanced feature 1", "Enhanced feature 2"]
-            }
-            
-            response = self.session.put(f"{API_BASE}/rate-card/tiers/{tier_id}", json=update_payload)
-            
-            if response.status_code == 200:
-                data = response.json()
-                if data.get("status") == "updated":
-                    self.log_test("PUT Tier", True, f"Successfully updated tier {tier_id}")
-                    return True
-                else:
-                    self.log_test("PUT Tier", False, f"Unexpected response: {data}")
-                    return False
-            else:
-                self.log_test("PUT Tier", False, f"HTTP {response.status_code}: {response.text}")
-                return False
-                
-        except Exception as e:
-            self.log_test("PUT Tier", False, error=e)
-            return False
-    
-    def test_assessment_pricing(self):
-        """Test 6: GET /api/assessment/pricing now resolves from rate card"""
-        try:
-            response = self.session.get(f"{API_BASE}/assessment/pricing")
-            
-            if response.status_code == 200:
-                data = response.json()
-                
-                # Verify structure matches rate card format
-                required_fields = ["tiers", "website_packages", "app_packages", "currency"]
-                missing_fields = [field for field in required_fields if field not in data]
-                
-                if missing_fields:
-                    self.log_test("Assessment Pricing", False, f"Missing fields: {missing_fields}")
-                    return False
-                
-                # Verify tiers structure
-                tiers = data.get("tiers", {})
-                expected_tiers = ["starter", "growth", "scale"]
-                found_tiers = [tier for tier in expected_tiers if tier in tiers]
-                
-                if len(found_tiers) != len(expected_tiers):
-                    self.log_test("Assessment Pricing", False, f"Expected tiers {expected_tiers}, found {found_tiers}")
-                    return False
-                
-                # Verify tier has required pricing fields
-                starter_tier = tiers.get("starter", {})
-                tier_fields = ["name", "description", "monthly_cost", "setup_min", "setup_max", "features", "limits"]
-                missing_tier_fields = [field for field in tier_fields if field not in starter_tier]
-                
-                if missing_tier_fields:
-                    self.log_test("Assessment Pricing", False, f"Starter tier missing fields: {missing_tier_fields}")
-                    return False
-                
-                self.log_test("Assessment Pricing", True, 
-                    f"Found {len(found_tiers)} tiers, {len(data.get('website_packages', {}))} website packages, "
-                    f"{len(data.get('app_packages', {}))} app packages")
-                return True
-                
-            else:
-                self.log_test("Assessment Pricing", False, f"HTTP {response.status_code}: {response.text}")
-                return False
-                
-        except Exception as e:
-            self.log_test("Assessment Pricing", False, error=e)
-            return False
-    
-    def test_expanded_service_schema(self):
-        """Test 7: Rate card response includes expanded service schema fields"""
-        try:
-            response = self.session.get(f"{API_BASE}/rate-card/services")
-            
-            if response.status_code == 200:
-                data = response.json()
-                services = data.get("services", [])
-                
-                if not services:
-                    self.log_test("Expanded Service Schema", False, "No services found")
-                    return False
-                
-                # Check expanded fields on all services
-                expanded_fields = [
-                    "service_category", "service_name", "package_tier", "service_type",
-                    "price_range_ec", "setup_fee", "commitment_period", "whats_included",
-                    "deliverables_output", "content_type", "platforms_covered", "not_included",
-                    "limitations", "add_ons_available", "purpose_goal", "best_for",
-                    "expected_outcome", "client_responsibilities", "delivery_timeline",
-                    "workflow_stage", "assigned_team_member", "payment_structure",
-                    "billing_cycle", "contract_length", "renewal_review_point", "service_tagging"
-                ]
-                
-                total_fields_found = 0
-                services_checked = min(3, len(services))  # Check first 3 services
-                
-                for i, service in enumerate(services[:services_checked]):
-                    fields_present = sum(1 for field in expanded_fields if field in service)
-                    total_fields_found += fields_present
-                
-                avg_fields = total_fields_found / services_checked if services_checked > 0 else 0
-                
-                if avg_fields >= len(expanded_fields) * 0.8:  # At least 80% of fields present
-                    self.log_test("Expanded Service Schema", True, 
-                        f"Services have expanded schema. Average {avg_fields:.1f}/{len(expanded_fields)} fields per service")
-                    return True
-                else:
-                    self.log_test("Expanded Service Schema", False, 
-                        f"Insufficient expanded fields. Average {avg_fields:.1f}/{len(expanded_fields)} fields per service")
-                    return False
-                
-            else:
-                self.log_test("Expanded Service Schema", False, f"HTTP {response.status_code}: {response.text}")
-                return False
-                
-        except Exception as e:
-            self.log_test("Expanded Service Schema", False, error=e)
+            self.log_test("Lead Shows Converted Status", False, error=e)
             return False
     
     def test_no_objectid_serialization(self):
-        """Test 8: No ObjectId serialization issues or 500 errors"""
+        """Test 7: No ObjectId serialization or 500 errors"""
         try:
             endpoints_to_test = [
-                "/rate-card/",
-                "/rate-card/services",
-                "/rate-card/tiers",
-                "/assessment/pricing"
+                "/admin/leads",
+                "/admin/clients",
+                f"/admin/leads/{self.test_lead_id}" if self.test_lead_id else None,
+                f"/admin/clients/{self.test_client_id}" if self.test_client_id else None
             ]
+            
+            # Filter out None endpoints
+            endpoints_to_test = [ep for ep in endpoints_to_test if ep]
             
             all_passed = True
             tested_endpoints = []
@@ -378,63 +323,103 @@ class RateCardTester:
             self.log_test("No ObjectId Serialization", False, error=e)
             return False
     
-    def test_tier_limits_from_rate_card(self):
-        """Test 9: Tier limits used for intelligence-style reads come from rate card"""
+    def test_existing_converted_lead(self):
+        """Test 8: Verify existing converted lead mentioned in review request"""
         try:
-            # Test assessment pricing to see if it uses rate card tiers
-            response = self.session.get(f"{API_BASE}/assessment/pricing")
+            # Check for the existing converted lead mentioned in the review
+            existing_email = "lead.agent.a22d8b@example.com"
             
-            if response.status_code != 200:
-                self.log_test("Tier Limits from Rate Card", False, "Could not fetch assessment pricing")
-                return False
+            # First check if this lead exists
+            response = self.session.get(f"{API_BASE}/admin/leads")
             
-            assessment_data = response.json()
-            
-            # Get rate card directly
-            rate_card_response = self.session.get(f"{API_BASE}/rate-card/")
-            if rate_card_response.status_code != 200:
-                self.log_test("Tier Limits from Rate Card", False, "Could not fetch rate card")
-                return False
-            
-            rate_card_data = rate_card_response.json()
-            
-            # Compare tier data between assessment pricing and rate card
-            assessment_tiers = assessment_data.get("tiers", {})
-            rate_card_tiers = rate_card_data.get("tiers", {})
-            
-            matches = 0
-            total_checks = 0
-            
-            for tier_id in ["starter", "growth", "scale"]:
-                if tier_id in assessment_tiers and tier_id in rate_card_tiers:
-                    assessment_tier = assessment_tiers[tier_id]
-                    rate_card_tier = rate_card_tiers[tier_id]
+            if response.status_code == 200:
+                data = response.json()
+                leads = data.get("leads", [])
+                
+                existing_lead = None
+                for lead in leads:
+                    if lead.get("email") == existing_email:
+                        existing_lead = lead
+                        break
+                
+                if existing_lead:
+                    status = existing_lead.get("status")
+                    converted_to_user_id = existing_lead.get("converted_to_user_id")
                     
-                    # Check if monthly costs match
-                    assessment_cost = assessment_tier.get("monthly_cost", 0)
-                    rate_card_cost = rate_card_tier.get("monthly_cost", 0)
-                    
-                    if assessment_cost == rate_card_cost:
-                        matches += 1
-                    total_checks += 1
-            
-            if matches == total_checks and total_checks > 0:
-                self.log_test("Tier Limits from Rate Card", True, 
-                    f"Assessment pricing uses rate card tier data ({matches}/{total_checks} tiers match)")
-                return True
+                    if status == "converted" and converted_to_user_id:
+                        # Verify the client exists
+                        client_response = self.session.get(f"{API_BASE}/admin/clients/{converted_to_user_id}")
+                        if client_response.status_code == 200:
+                            client_data = client_response.json()
+                            client = client_data.get("client", {})
+                            tier = client.get("tier")
+                            
+                            self.log_test("Existing Converted Lead", True, 
+                                f"Found existing converted lead {existing_email} -> client {converted_to_user_id} "
+                                f"with tier '{tier}'")
+                            return True
+                        else:
+                            self.log_test("Existing Converted Lead", False, 
+                                f"Lead shows converted but client {converted_to_user_id} not found")
+                            return False
+                    else:
+                        self.log_test("Existing Converted Lead", False, 
+                            f"Lead {existing_email} found but status='{status}', not converted")
+                        return False
+                else:
+                    self.log_test("Existing Converted Lead", False, 
+                        f"Existing lead {existing_email} not found")
+                    return False
             else:
-                self.log_test("Tier Limits from Rate Card", False, 
-                    f"Tier data mismatch between assessment and rate card ({matches}/{total_checks} match)")
+                self.log_test("Existing Converted Lead", False, f"HTTP {response.status_code}: {response.text}")
                 return False
                 
         except Exception as e:
-            self.log_test("Tier Limits from Rate Card", False, error=e)
+            self.log_test("Existing Converted Lead", False, error=e)
+            return False
+    
+    def cleanup_test_data(self):
+        """Cleanup: Remove test lead and client data"""
+        try:
+            cleanup_results = []
+            
+            # Delete test client if created
+            if self.test_client_id:
+                try:
+                    response = self.session.delete(f"{API_BASE}/admin/clients/{self.test_client_id}")
+                    if response.status_code == 200:
+                        cleanup_results.append(f"✓ Deleted test client {self.test_client_id}")
+                    else:
+                        cleanup_results.append(f"⚠ Could not delete test client: {response.status_code}")
+                except Exception as e:
+                    cleanup_results.append(f"⚠ Error deleting test client: {e}")
+            
+            # Delete test lead if created
+            if self.test_lead_id:
+                try:
+                    response = self.session.delete(f"{API_BASE}/admin/leads/{self.test_lead_id}")
+                    if response.status_code == 200:
+                        cleanup_results.append(f"✓ Deleted test lead {self.test_lead_id}")
+                    else:
+                        cleanup_results.append(f"⚠ Could not delete test lead: {response.status_code}")
+                except Exception as e:
+                    cleanup_results.append(f"⚠ Error deleting test lead: {e}")
+            
+            if cleanup_results:
+                self.log_test("Cleanup Test Data", True, "; ".join(cleanup_results))
+            else:
+                self.log_test("Cleanup Test Data", True, "No test data to cleanup")
+                
+            return True
+                
+        except Exception as e:
+            self.log_test("Cleanup Test Data", False, error=e)
             return False
     
     def run_all_tests(self):
-        """Run all rate card tests"""
-        print("🚀 Starting SWAVE Rate Card Backend Testing Suite")
-        print("=" * 60)
+        """Run all lead conversion tests"""
+        print("🚀 Starting SWAVE Lead Conversion Backend Testing Suite")
+        print("=" * 70)
         print()
         
         # Test 1: Admin login
@@ -442,25 +427,27 @@ class RateCardTester:
             print("❌ Cannot proceed without admin authentication")
             return False
         
-        # Test 2-9: Rate card functionality
+        # Test 2-8: Lead conversion workflow
         tests = [
-            self.test_get_rate_card,
-            self.test_put_rate_card,
-            self.test_put_service,
-            self.test_put_tier,
-            self.test_assessment_pricing,
-            self.test_expanded_service_schema,
+            self.test_create_lead,
+            self.test_convert_lead_to_client,
+            self.test_get_clients_includes_converted,
+            self.test_get_client_profile,
+            self.test_lead_shows_converted_status,
             self.test_no_objectid_serialization,
-            self.test_tier_limits_from_rate_card
+            self.test_existing_converted_lead
         ]
         
         for test in tests:
             test()
         
+        # Cleanup
+        self.cleanup_test_data()
+        
         # Summary
-        print("=" * 60)
+        print("=" * 70)
         print("📊 TEST SUMMARY")
-        print("=" * 60)
+        print("=" * 70)
         
         passed = sum(1 for result in self.test_results if result["success"])
         total = len(self.test_results)
@@ -472,7 +459,7 @@ class RateCardTester:
         print()
         
         if passed == total:
-            print("🎉 ALL TESTS PASSED! Rate card refactor is working correctly.")
+            print("🎉 ALL TESTS PASSED! Lead conversion workflow is working correctly.")
         else:
             print("⚠️  Some tests failed. Please review the issues above.")
             
@@ -480,7 +467,7 @@ class RateCardTester:
 
 def main():
     """Main test runner"""
-    tester = RateCardTester()
+    tester = LeadConversionTester()
     success = tester.run_all_tests()
     
     # Exit with appropriate code
