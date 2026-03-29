@@ -10,7 +10,7 @@ import json
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://swave-saas-build.preview.emergentagent.com/api"
+BASE_URL = "https://growth-ops-suite-1.preview.emergentagent.com/api"
 ADMIN_EMAIL = "admin@swave.com"
 ADMIN_PASSWORD = "demoadmin"
 

@@ -49,8 +49,8 @@ export const DEFAULT_HOMEPAGE_CONTENT = {
   },
   proof: {
     badge_text: 'Proof before promises',
-    heading: 'A system built to diagnose the right growth move before execution begins.',
-    subheading: 'We do not lead with packages. We lead with clarity — then we show the kind of steady lift a starting or growing business can realistically unlock when strategy and execution line up.',
+    heading: 'A diagnostic-first system that finds the right growth lever before execution begins.',
+    subheading: 'We do not lead with packages. We lead with clarity — showing business owners the specific bottleneck holding them back and the realistic lift they can expect when strategy and execution finally align.',
     chart_eyebrow: 'Average client growth trajectory',
     chart_title: 'What better prioritization can unlock',
     chart_badge: 'Typical results over time',
@@ -63,13 +63,13 @@ export const DEFAULT_HOMEPAGE_CONTENT = {
     ],
   },
   testimonials: {
-    badge_text: 'Client perspective',
-    heading: 'The experience feels clearer when the next move finally makes sense.',
-    subheading: 'The review system stays fully dynamic here. We keep the public reviews API, the fallback testimonials, and the carousel behavior — only the presentation gets a sharper, more premium frame.',
+    badge_text: 'Founder experiences',
+    heading: 'Founders who stopped guessing and started seeing results.',
+    subheading: 'Real outcomes from real business owners — not agencies quoting vanity metrics. Here is what happens when the right move gets made at the right time.',
     fallback_items: [
-      { content: 'SWAVE transformed our social media presence. We went from struggling to post once a week to having a consistent, professional presence across all platforms.', reviewer_name: 'Maria Santos', business_type: 'Hair & Beauty Salon', result: '3x increase in bookings', rating: 5 },
-      { content: 'The team understood exactly what my fitness studio needed. Our engagement has never been higher and we’re getting new members every week.', reviewer_name: 'Andre Williams', business_type: 'Fitness Studio', result: '250% more engagement', rating: 5 },
-      { content: 'Finally, a team that gets Caribbean business! They know our market and deliver content that resonates with our audience.', reviewer_name: 'Keisha Thompson', business_type: 'Restaurant & Bar', result: '40% revenue increase', rating: 5 },
+      { content: 'Before SWAVE, we were posting randomly and hoping something stuck. Now we have a clear system — consistent content, real engagement, and bookings coming in without me chasing them.', reviewer_name: 'Maria Santos', business_type: 'Founder, Hair & Beauty Salon', result: '3x increase in bookings', rating: 5 },
+      { content: 'I knew I needed better marketing but had no idea where to start. SWAVE diagnosed the real problem in minutes and built a plan that actually made sense for my stage of growth.', reviewer_name: 'Andre Williams', business_type: 'Founder, Fitness Studio', result: '250% more engagement', rating: 5 },
+      { content: 'They did not just hand me a proposal — they showed me what was broken, why it mattered, and exactly what to fix first. That clarity changed everything for my business.', reviewer_name: 'Keisha Thompson', business_type: 'Founder, Restaurant & Bar', result: '40% revenue increase', rating: 5 },
     ],
   },
   how_it_works: {

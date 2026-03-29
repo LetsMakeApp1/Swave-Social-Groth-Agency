@@ -14,7 +14,7 @@ import requests
 import os
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-saas-build.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://growth-ops-suite-1.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_EMAIL = "admin@swave.com"

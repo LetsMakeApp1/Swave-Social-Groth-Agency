@@ -1507,7 +1507,7 @@ export const ContentSection = ({
             </CardHeader>
             <CardContent className="space-y-3">
               {auditEntries.length > 0 ? auditEntries.map((entry) => (
-                <div key={entry.id} className="rounded-xl border border-swave-border bg-swave-bg p-3" data-testid={`content-audit-entry-${entry.id}`}>
+                <div key={`${entry.id}-${entry.post_id}`} className="rounded-xl border border-swave-border bg-swave-bg p-3" data-testid={`content-audit-entry-${entry.id}-${entry.post_id}`}>
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div>
                       <p className="text-sm font-medium text-swave-text">{entry.post_title}</p>

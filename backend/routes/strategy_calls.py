@@ -359,7 +359,7 @@ async def set_call_outcome(call_id: str, request: CallOutcomeRequest):
         update_data["invoice_id"] = invoice_id
         
         # Generate payment link (using existing Stripe integration)
-        frontend_url = os.environ.get('FRONTEND_URL', 'https://swave-saas-build.preview.emergentagent.com')
+        frontend_url = os.environ.get('FRONTEND_URL', 'https://growth-ops-suite-1.preview.emergentagent.com')
         payment_link = f"{frontend_url}/pay/{invoice_id}"
         update_data["payment_link"] = payment_link
         
@@ -421,7 +421,7 @@ async def set_call_outcome(call_id: str, request: CallOutcomeRequest):
         # 1. Send follow-up scheduling link
         # 2. Add reminder to admin
         
-        frontend_url = os.environ.get('FRONTEND_URL', 'https://swave-saas-build.preview.emergentagent.com')
+        frontend_url = os.environ.get('FRONTEND_URL', 'https://growth-ops-suite-1.preview.emergentagent.com')
         reschedule_link = f"{frontend_url}/book-call?assessment={call.get('assessment_id')}&followup=true"
         update_data["follow_up_link"] = reschedule_link
         update_data["follow_up_date"] = request.follow_up_date
@@ -481,7 +481,7 @@ async def set_call_outcome(call_id: str, request: CallOutcomeRequest):
         # 1. Send thank-you email
         # 2. Offer entry-level/one-time options
         
-        frontend_url = os.environ.get('FRONTEND_URL', 'https://swave-saas-build.preview.emergentagent.com')
+        frontend_url = os.environ.get('FRONTEND_URL', 'https://growth-ops-suite-1.preview.emergentagent.com')
         services_link = f"{frontend_url}/services"
         contact_link = f"{frontend_url}/book-call"
         

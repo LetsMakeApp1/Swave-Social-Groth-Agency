@@ -1104,23 +1104,25 @@ async def bulk_update_content(request: ContentBulkActionRequest, user: dict = De
 
     bulk_updates["updated_at"] = datetime.now(timezone.utc).isoformat()
     bulk_updates["updated_by"] = user["id"]
-    audit_entry = build_content_audit_entry(
-        f"bulk_{request.action}",
-        user["id"],
-        user.get("email", "admin"),
-        {"post_ids": request.post_ids, **audit_details},
-    )
-
-    result = await db.content_posts.update_many(
-        {"id": {"$in": request.post_ids}},
-        {"$set": bulk_updates, "$push": {"audit_history": audit_entry}},
-    )
+    modified_count = 0
+    for post_id in request.post_ids:
+        audit_entry = build_content_audit_entry(
+            f"bulk_{request.action}",
+            user["id"],
+            user.get("email", "admin"),
+            {"post_ids": request.post_ids, "post_id": post_id, **audit_details},
+        )
+        result = await db.content_posts.update_one(
+            {"id": post_id},
+            {"$set": bulk_updates, "$push": {"audit_history": audit_entry}},
+        )
+        modified_count += result.modified_count
 
     updated_posts = await db.content_posts.find({"id": {"$in": request.post_ids}}, {"_id": 0}).to_list(len(request.post_ids))
     for post in updated_posts:
         await enrich_content_post(post)
 
-    return {"status": "updated", "updated_count": result.modified_count, "posts": updated_posts}
+    return {"status": "updated", "updated_count": modified_count, "posts": updated_posts}
 
 @router.delete("/admin/content/{post_id}")
 async def delete_content_post(post_id: str, user: dict = Depends(require_permission("content.delete"))):

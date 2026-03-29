@@ -66,6 +66,7 @@ Give SWAVE operators one system to:
 - **2026-03-29 Project workflow polished end-to-end for admin and client: approvals/revisions now follow proper review-stage guardrails, project events surface in the live notification center, and both dashboards show clearer next-step guidance**
 - **2026-03-29 Automations upgraded into a real operations workspace: Settings > Automations now includes editable stalled-review reminder settings, working rule editing, manual run controls, scheduler health, and live email/in-app reminder handling for review bottlenecks**
 - **2026-03-29 Campaigns and Content admin workflows upgraded to production-ready quality: campaign edits now persist cleanly, orphan campaigns are handled safely, and Content now shows rich client metadata with working previews**
+- **2026-03-29 Content moved to launch-ready operations quality: bulk actions, dedicated audit history, Canva preview links, and fixed upload preview handling now work across admin and client content flows**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -160,6 +161,9 @@ Score bands:
 - Added automated stalled-review reminder execution into the backend scheduler and manual automation run path, with reminder event persistence and health metadata in scheduler logs
 - Updated Campaigns so PATCH now returns the enriched updated campaign, legacy/orphan campaigns can still be renamed safely, client reassignment is supported, and the admin UI keeps cards/detail state in sync after edits and status changes
 - Updated Content admin data + UI so posts now include enriched client/campaign metadata, richer detail context, working auto-selected previews, normalized stale upload URLs, and updated save responses for cleaner admin editing flows
+- Added launch-ready Content operations features: bulk status updates / bulk approve / bulk scheduling / bulk client+campaign assignment, dedicated audit history, per-post audit summaries, Canva preview link support, and fixed upload preview handling for newly uploaded and existing media
+- Added content audit logging on admin updates, bulk actions, and client approval/feedback actions so review history is now traceable end to end
+- Added client-facing Canva preview access and upload URL normalization so client content previews remain usable even when older media URLs point at stale preview hosts
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -212,6 +216,9 @@ Score bands:
 - `/app/frontend/src/components/admin/ContentSection.jsx`
 - `/app/backend/routes/admin.py`
 - `/app/backend/tests/test_campaigns_content_admin.py`
+- `/app/frontend/src/components/client/ContentSection.jsx`
+- `/app/backend/routes/client.py`
+- `/app/backend/tests/test_content_upgrade_iteration70.py`
 - `/app/memory/system_flow_documentation.md`
 
 ## Testing Status
@@ -270,6 +277,8 @@ Score bands:
 - 2026-03-29: manual API verification passed for campaign save persistence and enriched content payloads (client_name/media_count/platforms)
 - 2026-03-29: browser smoke tests passed for Campaigns and Content admin sections, including fixed content preview rendering after URL normalization
 - Iteration 69: dedicated backend + frontend QA passed for Campaigns and Content admin quality — campaign name editing, orphan campaign handling, content preview, metadata display, and content edit/create/status flows all verified
+- 2026-03-29: manual API verification passed for content upload URL fixes, bulk approve actions, audit-history recording, and Canva preview link persistence
+- Iteration 70: dedicated backend + frontend QA passed for the launch-ready Content upgrade — bulk actions, audit history, Canva preview links, fixed media previews, and client-side Canva access all verified
 
 ## Known Mocked Areas
 - Social listening data

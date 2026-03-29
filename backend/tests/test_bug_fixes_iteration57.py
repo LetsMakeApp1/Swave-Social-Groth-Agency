@@ -24,7 +24,7 @@ import requests
 import os
 import time
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://swave-saas-build.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://growth-ops-suite-1.preview.emergentagent.com')
 
 # Test user/assessment IDs from the context
 TEST_USER_EMAIL = "stunner.361@gmail.com"

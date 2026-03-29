@@ -219,9 +219,9 @@
     color: white;
 }
 
-/* Theme transition - smooth but not too slow */
+/* Theme transition - color properties only for global theme switching */
 * {
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease, box-shadow 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease;
 }
 
 * {
@@ -302,13 +302,13 @@ h1, h2, h3, h4, h5, h6 {
     backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.05);
     border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-    transition: all 0.3s ease;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25), 0 1px 4px rgba(0, 0, 0, 0.15), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
 }
 
 .glass-card:hover {
-    border-color: rgba(123, 97, 255, 0.3);
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(123, 97, 255, 0.1);
+    border-color: rgba(123, 97, 255, 0.2);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(123, 97, 255, 0.06);
 }
 
 /* Card with gradient border */
@@ -348,13 +348,13 @@ h1, h2, h3, h4, h5, h6 {
     border-radius: 999px;
     border: none;
     cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 0 20px rgba(255, 122, 24, 0.4);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 2px 12px rgba(255, 122, 24, 0.3), 0 0 0 0 rgba(255, 122, 24, 0);
 }
 
 .btn-cta:hover {
-    transform: scale(1.05);
-    box-shadow: 0 0 30px rgba(255, 122, 24, 0.6);
+    transform: translateY(-1px) scale(1.02);
+    box-shadow: 0 6px 24px rgba(255, 122, 24, 0.35), 0 0 16px rgba(255, 61, 129, 0.15);
 }
 
 .btn-secondary {
@@ -373,11 +373,12 @@ h1, h2, h3, h4, h5, h6 {
     background-origin: border-box;
     background-clip: padding-box, border-box;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-secondary:hover {
-    box-shadow: 0 0 20px rgba(123, 97, 255, 0.3);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 18px rgba(123, 97, 255, 0.18);
 }
 
 /* ============================================

@@ -147,25 +147,25 @@ const HOW_IT_WORKS_STEPS = [
 const DEFAULT_TESTIMONIALS = [
   {
     id: 1,
-    content: 'SWAVE transformed our social media presence. We went from struggling to post once a week to having a consistent, professional presence across all platforms.',
+    content: 'Before SWAVE, we were posting randomly and hoping something stuck. Now we have a clear system — consistent content, real engagement, and bookings coming in without me chasing them.',
     reviewer_name: 'Maria Santos',
-    business_type: 'Hair & Beauty Salon',
+    business_type: 'Founder, Hair & Beauty Salon',
     result: '3x increase in bookings',
     rating: 5
   },
   {
     id: 2,
-    content: 'The team understood exactly what my fitness studio needed. Our engagement has never been higher and we\'re getting new members every week.',
+    content: 'I knew I needed better marketing but had no idea where to start. SWAVE diagnosed the real problem in minutes and built a plan that actually made sense for my stage of growth.',
     reviewer_name: 'Andre Williams',
-    business_type: 'Fitness Studio',
+    business_type: 'Founder, Fitness Studio',
     result: '250% more engagement',
     rating: 5
   },
   {
     id: 3,
-    content: 'Finally, a team that gets Caribbean business! They know our market and deliver content that resonates with our audience.',
+    content: 'They did not just hand me a proposal — they showed me what was broken, why it mattered, and exactly what to fix first. That clarity changed everything for my business.',
     reviewer_name: 'Keisha Thompson',
-    business_type: 'Restaurant & Bar',
+    business_type: 'Founder, Restaurant & Bar',
     result: '40% revenue increase',
     rating: 5
   }
@@ -551,7 +551,7 @@ export default function HomePage() {
       </header>
 
       <main data-testid="homepage-main">
-        <section className="relative isolate overflow-hidden px-4 pb-18 pt-24 scroll-mt-28 sm:px-6 md:pt-28 lg:px-8 lg:pb-24" data-testid="hero-section">
+        <section className="relative isolate overflow-hidden px-4 pb-16 pt-24 scroll-mt-28 sm:px-6 md:pt-28 lg:px-8 lg:pb-24" data-testid="hero-section">
           <div className="absolute inset-0">
             <div
               className="absolute inset-0 bg-cover bg-center opacity-30"
@@ -584,7 +584,7 @@ export default function HomePage() {
 
               <div className="max-w-3xl lg:max-w-none">
                 <motion.div variants={fadeInUp} className="mb-4 flex justify-center lg:justify-start">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="hero-badge">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-3 py-1.5 text-[10px] uppercase tracking-[0.22em] text-swave-text-body sm:px-4 sm:py-2 sm:text-xs sm:tracking-[0.26em]" data-testid="hero-badge">
                     <Sparkles className="h-3.5 w-3.5 text-swave-cta" />
                     {homepageContent.hero.badge_text}
                   </div>
@@ -633,7 +633,7 @@ export default function HomePage() {
 
               <motion.div variants={fadeInUp} className="relative lg:pl-6" data-testid="hero-insight-column">
                 <div className="absolute -left-4 top-10 hidden h-32 w-32 rounded-full bg-fuchsia-500/16 blur-3xl lg:block" />
-                <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(17,14,28,0.84),rgba(10,8,18,0.96))] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl md:p-7" data-testid="hero-diagnostic-panel">
+                <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(17,14,28,0.84),rgba(10,8,18,0.96))] p-6 shadow-[0_8px_32px_rgba(0,0,0,0.3),0_2px_8px_rgba(0,0,0,0.2)] backdrop-blur-2xl md:p-7" data-testid="hero-diagnostic-panel">
                   <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
                     <div>
                       <p className="text-xs uppercase tracking-[0.28em] text-swave-text-muted" data-testid="hero-panel-eyebrow">{homepageContent.hero_panel.eyebrow}</p>
@@ -673,7 +673,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="proof" className="relative scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="proof-section">
+        <section id="proof" className="relative scroll-mt-28 px-4 py-16 sm:px-6 lg:px-8 lg:py-24" data-testid="proof-section">
           <div className="mx-auto max-w-7xl">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-end">
               <div className="max-w-xl">
@@ -689,7 +689,7 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(19,15,30,0.82),rgba(9,7,16,0.96))] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.36)] md:p-8" data-testid="proof-chart-card">
+              <div className="overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(19,15,30,0.82),rgba(9,7,16,0.96))] p-6 shadow-[0_8px_32px_rgba(0,0,0,0.24),0_2px_8px_rgba(0,0,0,0.16)] md:p-8" data-testid="proof-chart-card">
                 <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-xs uppercase tracking-[0.24em] text-swave-text-muted" data-testid="proof-chart-eyebrow">{homepageContent.proof.chart_eyebrow}</p>
@@ -716,7 +716,7 @@ export default function HomePage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.08 }}
-                  className="group rounded-[28px] border border-white/10 bg-white/[0.045] p-5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.07]"
+                  className="group rounded-[28px] border border-white/10 bg-white/[0.045] p-5 backdrop-blur-xl transition-[transform,border-color,background-color,box-shadow] duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.06] hover:shadow-[0_6px_20px_rgba(0,0,0,0.2)]"
                   data-testid={`proof-stat-card-${stat.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
                 >
                   <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500/20 to-sky-500/20 text-swave-primary">
@@ -735,7 +735,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="testimonials" className="relative scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="testimonials-section">
+        <section id="testimonials" className="relative scroll-mt-28 px-4 py-16 sm:px-6 lg:px-8 lg:py-24" data-testid="testimonials-section">
           <div className="mx-auto max-w-7xl">
             <div className="grid gap-10 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:items-center">
               <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="max-w-lg">
@@ -761,7 +761,7 @@ export default function HomePage() {
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -18 }}
                       transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-                      className="relative flex min-h-[540px] flex-col overflow-hidden rounded-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,29,0.9),rgba(8,7,14,0.96))] p-7 shadow-[0_30px_80px_rgba(0,0,0,0.38)] md:min-h-[400px] md:p-10"
+                      className="relative flex min-h-[480px] flex-col overflow-hidden rounded-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,14,29,0.9),rgba(8,7,14,0.96))] p-7 shadow-[0_8px_32px_rgba(0,0,0,0.26),0_2px_8px_rgba(0,0,0,0.16)] sm:min-h-[520px] md:min-h-[400px] md:p-10"
                       data-testid="testimonial-card"
                     >
                       <div className="absolute right-0 top-0 h-44 w-44 rounded-full bg-orange-400/10 blur-3xl" />
@@ -779,7 +779,7 @@ export default function HomePage() {
                         </div>
 
                         <div className="mt-8 flex-1">
-                          <p className="min-h-[210px] text-xl leading-8 text-white/90 md:min-h-[140px] md:text-2xl" data-testid="testimonial-content">
+                          <p className="min-h-[180px] text-lg leading-8 text-white/90 sm:min-h-[210px] md:min-h-[140px] md:text-2xl" data-testid="testimonial-content">
                             “{getReviewContent(currentReview)}”
                           </p>
                         </div>
@@ -806,10 +806,10 @@ export default function HomePage() {
                 {reviews.length > 1 && (
                   <div className="mt-6 flex items-center justify-between gap-4" data-testid="testimonials-controls">
                     <div className="flex items-center gap-3">
-                      <button onClick={prevReview} className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-colors hover:bg-white/10" data-testid="testimonial-prev">
+                      <button onClick={prevReview} className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-[background-color,border-color] duration-300 ease-out hover:border-white/15 hover:bg-white/10" data-testid="testimonial-prev">
                         <ChevronLeft className="h-5 w-5" />
                       </button>
-                      <button onClick={nextReview} className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-colors hover:bg-white/10" data-testid="testimonial-next">
+                      <button onClick={nextReview} className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-[background-color,border-color] duration-300 ease-out hover:border-white/15 hover:bg-white/10" data-testid="testimonial-next">
                         <ChevronRight className="h-5 w-5" />
                       </button>
                     </div>
@@ -830,8 +830,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="how-it-works" className="relative scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="how-it-works-section">
-          <div className="mx-auto max-w-7xl rounded-[36px] border border-white/10 bg-white/[0.035] px-6 py-10 backdrop-blur-xl md:px-8 md:py-12 lg:px-10">
+        <section id="how-it-works" className="relative scroll-mt-28 px-4 py-16 sm:px-6 lg:px-8 lg:py-24" data-testid="how-it-works-section">
+          <div className="mx-auto max-w-7xl rounded-[36px] border border-white/10 bg-white/[0.035] px-6 py-10 shadow-[0_4px_24px_rgba(0,0,0,0.16)] backdrop-blur-xl md:px-8 md:py-12 lg:px-10">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="mx-auto max-w-3xl text-center">
                 <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="how-it-works-badge">
                 <Target className="h-3.5 w-3.5 text-swave-cta" />
@@ -876,7 +876,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="services" className="relative scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="services-section">
+        <section id="services" className="relative scroll-mt-28 px-4 py-16 sm:px-6 lg:px-8 lg:py-24" data-testid="services-section">
           <div className="mx-auto max-w-7xl">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="mx-auto max-w-3xl text-center">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="services-badge">
@@ -899,7 +899,7 @@ export default function HomePage() {
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.06 }}
                   onClick={() => goToManagedDestination(service.destination, { serviceId: service.service_id || service.id })}
-                  className="group relative overflow-hidden rounded-[30px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.86),rgba(10,8,18,0.94))] p-6 text-left transition-all duration-300 hover:-translate-y-1 hover:border-white/20"
+                  className="group relative overflow-hidden rounded-[30px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.86),rgba(10,8,18,0.94))] p-6 text-left transition-[transform,border-color,box-shadow] duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-white/15 hover:shadow-[0_8px_24px_rgba(0,0,0,0.22)]"
                   data-testid={`service-card-${service.id}`}
                 >
                   <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${service.color}`} />
@@ -918,8 +918,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="final-cta-section">
-          <div className="mx-auto max-w-6xl overflow-hidden rounded-[36px] border border-white/10 bg-[linear-gradient(135deg,rgba(14,11,24,0.92),rgba(8,7,14,0.98))] shadow-[0_30px_90px_rgba(0,0,0,0.42)]">
+        <section className="relative px-4 py-16 sm:px-6 lg:px-8 lg:py-24" data-testid="final-cta-section">
+          <div className="mx-auto max-w-6xl overflow-hidden rounded-[36px] border border-white/10 bg-[linear-gradient(135deg,rgba(14,11,24,0.92),rgba(8,7,14,0.98))] shadow-[0_8px_32px_rgba(0,0,0,0.28),0_2px_8px_rgba(0,0,0,0.18)]">
             <div className="relative px-6 py-12 md:px-10 md:py-14 lg:px-14">
               <div className="absolute inset-0 opacity-20" style={{ backgroundImage: finalCtaBackgroundUrl ? `url(${finalCtaBackgroundUrl})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }} />
               <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(123,97,255,0.16),transparent_40%,rgba(255,122,24,0.14))]" />
@@ -951,7 +951,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-white/10 bg-[#08060f] px-4 py-14 sm:px-6 lg:px-8" data-testid="footer-section">
+      <footer className="border-t border-white/10 bg-[#08060f] px-4 py-12 sm:px-6 lg:px-8 lg:py-14" data-testid="footer-section">
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-10 md:grid-cols-4">
             <div className="md:col-span-1" data-testid="footer-brand-column">
@@ -971,7 +971,7 @@ export default function HomePage() {
                 {homepageContent.footer.social_links.map((item) => {
                   const SocialIcon = SOCIAL_ICON_MAP[item.id] || Globe;
                   return (
-                    <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid={`footer-social-${item.id}`}>
+                    <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-[background-color,border-color] duration-300 ease-out hover:border-white/15 hover:bg-white/10" data-testid={`footer-social-${item.id}`}>
                       <SocialIcon className="h-4 w-4 text-swave-text-body" />
                     </a>
                   );
