@@ -63,6 +63,7 @@ Give SWAVE operators one system to:
 - **2026-03-29 homepage-first Public Site CMS added: Settings now includes a structured Public Site editor with draft/publish, rollback, homepage section controls, managed CTA/SEO fields, and image upload support via public-site media storage**
 - **2026-03-29 Public Site CMS extended across the remaining funnel pages: `/book-call`, `/start`, and assessment intro/help copy now use the same draft/publish/rollback workflow with dedicated admin tabs and managed SEO/media support**
 - **2026-03-29 Admin-only draft preview added for all CMS-managed public pages: editors can now open draft previews in a new tab or an inline preview panel before publishing**
+- **2026-03-29 Project workflow polished end-to-end for admin and client: approvals/revisions now follow proper review-stage guardrails, project events surface in the live notification center, and both dashboards show clearer next-step guidance**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -148,6 +149,9 @@ Score bands:
 - Updated `/app/frontend/src/pages/BookCallPage.jsx` to consume managed public CMS content for hero, expectations, scheduler labels, form copy, success-state copy, and SEO/meta
 - Updated `/app/frontend/src/pages/BusinessLanePage.jsx` and `/app/frontend/src/pages/GrowthAssessmentPage.jsx` to consume managed `/start` content for lane-selection copy plus assessment welcome/business/focus/growth/contact intro/help text
 - Added admin-session draft preview support across Homepage, Services, Book a Call, Start, and Assessment pages using `?preview=draft`, plus inline iframe preview and open-in-new-tab controls directly inside the Public Site editor
+- Strengthened the project workflow backend so client approvals/revision requests are only allowed during review/final-approval stages, empty workflow messages are rejected, and project notifications now flow into the main notification system with project-specific routing
+- Improved the client-side project experience with clearer next-action summaries, target-date visibility, last visible update context, and properly gated approve/revision controls
+- Improved the admin-side project management tab with clearer project summaries, safer stage-control states, and cleaner project update handling
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -184,6 +188,13 @@ Score bands:
 - `/app/frontend/src/components/admin/PublicSiteEditor.jsx`
 - `/app/frontend/src/lib/publicSiteDefaults.js`
 - `/app/backend/shared/public_site_defaults.py`
+- `/app/frontend/src/components/client/ProjectsSection.jsx`
+- `/app/frontend/src/components/admin/ClientProfileSection.jsx`
+- `/app/frontend/src/components/shared/NotificationCenter.jsx`
+- `/app/frontend/src/components/project/projectWorkflow.js`
+- `/app/backend/routes/projects.py`
+- `/app/backend/routes/push_notifications.py`
+- `/app/backend/tests/test_project_workflow.py`
 - `/app/memory/system_flow_documentation.md`
 
 ## Testing Status
@@ -233,6 +244,9 @@ Score bands:
 - 2026-03-29: manual smoke test passed for public `/start` and `/book-call` after CMS extension
 - Iteration 65: dedicated backend + frontend QA passed for the Public Site CMS extension to `/book-call` and `/start`, including admin draft/publish/rollback, public rendering, assessment intro/help wiring, and Homepage/Services regression coverage
 - Iteration 66: dedicated backend + frontend QA passed for admin-only draft preview across all CMS-managed public pages, including inline preview, new-tab preview URLs, assessment lane previews, and published-mode regression coverage
+- 2026-03-29: manual API verification passed for admin/client project workflow guardrails using a temporary QA client (early approval blocked, review-stage revision allowed, approval blocked while feedback open, approval succeeds after admin resolves feedback, project notifications visible in `/api/notifications`)
+- 2026-03-29: browser smoke tests passed for client My Services project workflow and admin client Projects tab
+- Iteration 67: dedicated backend + frontend QA passed for the full project workflow audit — admin project controls, client project view, approval/revision guardrails, feedback resolution, target dates, project notifications, and UI rendering all verified
 
 ## Known Mocked Areas
 - Social listening data
