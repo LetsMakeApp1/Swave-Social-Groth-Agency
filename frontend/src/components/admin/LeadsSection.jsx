@@ -147,7 +147,7 @@ function ConvertModal({ lead, onClose, onConverted, token }) {
     try {
       const res = await axios.post(`${API_URL}/admin/leads/${lead.id}/convert`, form, { headers: { Authorization: `Bearer ${token}` } });
       toast.success(res.data.message || 'Lead converted to client');
-      onConverted();
+      await onConverted?.(res.data);
       onClose();
     } catch (e) { toast.error(e.response?.data?.detail || 'Conversion failed'); }
     setSaving(false);
@@ -488,7 +488,7 @@ function LeadDetailPanel({ leadId, token, onClose, onStatusChange, onConvert, on
 
 
 // ===== MAIN COMPONENT =====
-export default function LeadsSection() {
+export default function LeadsSection({ onLeadConverted }) {
   const [leads, setLeads] = useState([]);
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
@@ -794,7 +794,19 @@ export default function LeadsSection() {
       {/* Modals */}
       <AnimatePresence>
         {showAddModal && <AddLeadModal onClose={() => setShowAddModal(false)} onCreated={loadData} token={token} />}
-        {convertLead && <ConvertModal lead={convertLead} onClose={() => setConvertLead(null)} onConverted={loadData} token={token} />}
+        {convertLead && (
+          <ConvertModal
+            lead={convertLead}
+            onClose={() => setConvertLead(null)}
+            onConverted={async (result) => {
+              await loadData();
+              if (result?.client_id && onLeadConverted) {
+                await onLeadConverted(result.client_id);
+              }
+            }}
+            token={token}
+          />
+        )}
         {pendingLostLead && <LostReasonModal lead={pendingLostLead} onClose={() => setPendingLostLead(null)} onConfirm={handleConfirmLostReason} saving={savingLostReason} />}
         {detailLeadId && <LeadDetailPanel leadId={detailLeadId} token={token} onClose={() => setDetailLeadId(null)} onStatusChange={loadData} onConvert={(l) => { setDetailLeadId(null); setConvertLead(l); }} onRequestLostReason={(lead) => { setDetailLeadId(null); openLostReasonModal(lead); }} />}
       </AnimatePresence>

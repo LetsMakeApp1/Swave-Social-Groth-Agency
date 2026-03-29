@@ -650,6 +650,14 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleLeadConverted = async (clientId) => {
+    await loadAllData();
+    setActiveTab('clients');
+    setClientDetailTab('overview');
+    await loadClientDetails(clientId);
+    toast.success('Lead converted — client profile is ready.');
+  };
+
   // Content actions
   const [postValidation, setPostValidation] = useState({ client_id: false, title: false, content: false, platforms: false });
   
@@ -1389,7 +1397,7 @@ export default function AdminDashboard() {
           )}
 
           {/* Leads Tab */}
-          {activeTab === 'leads' && <LeadsSection />}
+          {activeTab === 'leads' && <LeadsSection onLeadConverted={handleLeadConverted} />}
 
           {/* Clients Tab */}
           {activeTab === 'clients' && (

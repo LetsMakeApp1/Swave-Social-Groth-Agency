@@ -352,13 +352,27 @@ async def get_all_clients(admin: dict = Depends(require_admin), include_archived
     for client in clients:
         onboarding = await db.onboarding_progress.find_one({"user_id": client["id"]}, {"_id": 0})
         lead = await db.leads.find_one({"email": client["email"]}, {"_id": 0})
+        derived_status = "archived" if client.get("archived") else (
+            onboarding.get("status") if onboarding else (
+                client.get("onboarding_status")
+                or ("live" if client.get("subscription_status") == "active" else None)
+                or ("onboarding" if client.get("organization_status") == "onboarding" else None)
+                or "new"
+            )
+        )
+        derived_tier = (
+            (lead or {}).get("tier")
+            or client.get("recommended_tier")
+            or client.get("tier")
+            or "pending"
+        )
         
         enriched_clients.append({
             **client,
-            "status": "archived" if client.get("archived") else (onboarding.get("status", "new") if onboarding else "new"),
-            "onboarding_progress": onboarding.get("progress", 0) if onboarding else 0,
-            "tier": lead.get("tier") if lead else client.get("tier"),
-            "source": lead.get("source") if lead else "direct"
+            "status": derived_status,
+            "onboarding_progress": onboarding.get("progress", 100 if client.get("onboarding_complete") else 0) if onboarding else (100 if client.get("onboarding_complete") else 0),
+            "tier": derived_tier,
+            "source": (lead or {}).get("source") or client.get("lead_source") or "direct"
         })
     
     return {"clients": enriched_clients}
@@ -523,8 +537,11 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
     if assigned_services:
         try:
             from routes.projects import create_project_for_service
-            rate_card = await db.admin_settings.find_one({"type": "rate_card"}, {"_id": 0})
-            rc_services = {s["id"]: s["name"] for s in (rate_card or {}).get("services", [])}
+            rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
+            rc_services = {
+                service["id"]: service.get("service_name") or service.get("name") or service["id"].replace("_", " ").title()
+                for service in (rate_card or {}).get("services", [])
+            }
             for sid in assigned_services:
                 sname = rc_services.get(sid, sid.replace("_", " ").title())
                 await create_project_for_service(client_id=user_id, service_id=sid, service_name=sname)

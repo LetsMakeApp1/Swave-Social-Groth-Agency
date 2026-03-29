@@ -547,9 +547,9 @@ async def convert_lead_to_client(lead_id: str, data: ConvertLeadRequest, admin: 
             "posting_preferences": False,
             "plan_approved": data.skip_onboarding,
         },
-        "requires_strategy_call": False,
-        "strategy_call_completed": True,
-        "service_activation_approved": True,
+        "requires_strategy_call": bool(lead.get("requires_strategy_call")) and not data.skip_onboarding,
+        "strategy_call_completed": data.skip_onboarding or not bool(lead.get("requires_strategy_call")),
+        "service_activation_approved": data.skip_onboarding,
     }
     await db.users.insert_one(user_doc)
 
@@ -562,7 +562,7 @@ async def convert_lead_to_client(lead_id: str, data: ConvertLeadRequest, admin: 
             services_by_id = {service["id"]: service for service in rate_card.get("services", [])}
             for service_id in assigned_services:
                 service = services_by_id.get(service_id, {})
-                service_name = service.get("name", service_id.replace("_", " ").title())
+                service_name = service.get("service_name") or service.get("name") or service_id.replace("_", " ").title()
                 await create_project_for_service(user_id, service_id, service_name, notes=f"Created from lead {lead_id}")
         except Exception as exc:
             logger.warning(f"Could not create projects for converted lead {lead_id}: {exc}")
