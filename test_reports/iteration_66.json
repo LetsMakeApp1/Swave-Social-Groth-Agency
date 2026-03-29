@@ -1,0 +1,59 @@
+{
+  "summary": "Completed comprehensive testing of admin-only draft preview feature for public CMS pages. All backend APIs (18/18 tests passed) and frontend preview controls working correctly. Draft preview URLs load content properly with ?preview=draft parameter. Published-mode pages continue to work without regression.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_draft_preview.py",
+    "/app/test_reports/pytest/pytest_draft_preview.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_draft_preview.py"
+  ],
+  "success_rate": {
+    "backend": "100% (18/18 tests passed)",
+    "frontend": "100% (all preview controls and URLs working)"
+  },
+  "test_credentials": "admin@swave.com / demoadmin",
+  "seed_data_creation": "None required - used existing admin account",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Draft preview feature fully tested. All CMS-managed public pages (Homepage, Services, Book a Call, Assessment Funnel) support ?preview=draft URLs. Admin Public Site Editor has preview controls for all tabs with both open-in-new-tab and inline iframe preview options. Backend endpoints: /api/admin/public-site/{page} return draft content for authenticated admins, /api/public-site/{page} return published content for public access.",
+  "features_tested": {
+    "admin_public_site_editor": {
+      "homepage_tab": "✓ Preview controls present (Homepage draft option, Open draft preview, Show inline preview)",
+      "services_tab": "✓ Preview controls present (Services draft option)",
+      "book_call_tab": "✓ Preview controls present (Book a Call draft option)",
+      "assessment_tab": "✓ Preview controls present (Start page draft, Social assessment draft, Build assessment draft, Operations assessment draft)",
+      "save_publish_rollback": "✓ All controls present and functional"
+    },
+    "draft_preview_urls": {
+      "homepage": "✓ /?preview=draft loads correctly",
+      "services": "✓ /services?preview=draft loads correctly",
+      "book_call": "✓ /book-call?preview=draft loads correctly",
+      "start": "✓ /start?preview=draft loads correctly",
+      "assessment_social": "✓ /assessment?lane=social&goal=expand_online&preview=draft loads correctly",
+      "assessment_build": "✓ /assessment?lane=build&goal=build_brand&preview=draft loads correctly",
+      "assessment_operations": "✓ /assessment?lane=operations&goal=automate_ops&preview=draft loads correctly"
+    },
+    "published_mode_regression": {
+      "homepage": "✓ / loads published content correctly",
+      "book_call": "✓ /book-call loads published content correctly",
+      "start": "✓ /start loads published content correctly",
+      "assessment": "✓ /assessment?lane=social&goal=expand_online loads published content correctly"
+    },
+    "inline_preview": "✓ Book a Call inline iframe preview renders draft content correctly"
+  },
+  "mocked_apis": {
+    "has_mocked_apis": true,
+    "mocked_apis_list": ["Social listening data", "AI strategies data generation"]
+  }
+}

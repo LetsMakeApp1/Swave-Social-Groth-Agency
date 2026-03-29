@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { useNavigate, Link, useLocation, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Share2, Globe, Cog, ArrowRight, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -65,6 +65,7 @@ const renderHeadlineWithBrand = (headline) => {
 export default function BusinessLanePage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [selected, setSelected] = useState(null);
   const [pageContent, setPageContent] = useState(DEFAULT_START_PAGE_CONTENT);
   const preselectedLane = location.state?.preselectedLane || null;
@@ -75,20 +76,32 @@ export default function BusinessLanePage() {
 
   useEffect(() => {
     const loadManagedContent = async () => {
+      const previewMode = searchParams.get('preview') === 'draft';
+      const token = localStorage.getItem('swave_token');
       try {
-        const res = await axios.get(`${API_URL}/public-site/start`);
-        const normalized = normalizeStartPageContent(res.data.content);
+        const res = previewMode && token
+          ? await axios.get(`${API_URL}/admin/public-site/start`, { headers: { Authorization: `Bearer ${token}` } })
+          : await axios.get(`${API_URL}/public-site/start`);
+        const normalized = normalizeStartPageContent(previewMode && token ? res.data.draft : res.data.content);
         setPageContent(normalized);
         setPageMeta(normalized.seo);
       } catch (error) {
         console.error('Failed to load managed start content:', error);
-        setPageContent(DEFAULT_START_PAGE_CONTENT);
-        setPageMeta(DEFAULT_START_PAGE_CONTENT.seo);
+        try {
+          const fallbackRes = await axios.get(`${API_URL}/public-site/start`);
+          const normalized = normalizeStartPageContent(fallbackRes.data.content);
+          setPageContent(normalized);
+          setPageMeta(normalized.seo);
+        } catch (fallbackError) {
+          console.error('Failed to load fallback start content:', fallbackError);
+          setPageContent(DEFAULT_START_PAGE_CONTENT);
+          setPageMeta(DEFAULT_START_PAGE_CONTENT.seo);
+        }
       }
     };
 
     loadManagedContent();
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     if (!preselectedLane) return;

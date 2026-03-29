@@ -46,6 +46,18 @@ const PAGE_LABELS = {
   start: 'Assessment funnel',
 };
 
+const PREVIEW_OPTIONS_BY_PAGE = {
+  homepage: [{ label: 'Homepage draft', path: '/?preview=draft' }],
+  services: [{ label: 'Services draft', path: '/services?preview=draft' }],
+  'book-call': [{ label: 'Book a Call draft', path: '/book-call?preview=draft' }],
+  start: [
+    { label: 'Start page draft', path: '/start?preview=draft' },
+    { label: 'Social assessment draft', path: '/assessment?lane=social&goal=expand_online&preview=draft' },
+    { label: 'Build assessment draft', path: '/assessment?lane=build&goal=build_brand&preview=draft' },
+    { label: 'Operations assessment draft', path: '/assessment?lane=operations&goal=automate_ops&preview=draft' },
+  ],
+};
+
 const CTA_VARIANTS = ['primary', 'outline', 'ghost'];
 const ICON_OPTIONS = ['share2', 'camera', 'globe', 'smartphone', 'target', 'sparkles', 'message_square', 'rocket', 'eye', 'users', 'dollar_sign'];
 
@@ -104,6 +116,8 @@ export const PublicSiteEditor = () => {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [rollingBack, setRollingBack] = useState(false);
+  const [showInlinePreview, setShowInlinePreview] = useState(false);
+  const [selectedPreviewPath, setSelectedPreviewPath] = useState(PREVIEW_OPTIONS_BY_PAGE.homepage[0].path);
   const [docs, setDocs] = useState({ homepage: null, services: null, 'book-call': null, start: null });
   const [drafts, setDrafts] = useState({
     homepage: DEFAULT_HOMEPAGE_CONTENT,
@@ -128,6 +142,8 @@ export const PublicSiteEditor = () => {
 
   const currentPageKey = PAGE_KEYS_BY_TAB[activeTab] || 'homepage';
   const currentDoc = docs[currentPageKey];
+  const previewOptions = PREVIEW_OPTIONS_BY_PAGE[currentPageKey] || [];
+  const selectedPreviewUrl = `${APP_ORIGIN}${selectedPreviewPath}`;
   const contentByPage = {
     homepage,
     services: servicesContent,
@@ -138,6 +154,15 @@ export const PublicSiteEditor = () => {
   useEffect(() => {
     loadEditor();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'seo') return;
+    const nextOptions = PREVIEW_OPTIONS_BY_PAGE[currentPageKey] || [];
+    if (nextOptions.length) {
+      setSelectedPreviewPath(nextOptions[0].path);
+    }
+    setShowInlinePreview(false);
+  }, [activeTab, currentPageKey]);
 
   const applyPageResponse = (pageKey, response) => {
     setDocs((prev) => ({ ...prev, [pageKey]: response }));
@@ -464,6 +489,44 @@ export const PublicSiteEditor = () => {
           </div>
         </CardContent>
       </Card>
+
+      {activeTab !== 'seo' && previewOptions.length > 0 && (
+        <Card className="bg-swave-surface border-swave-border" data-testid="public-site-preview-card">
+          <CardHeader>
+            <CardTitle>Draft preview</CardTitle>
+            <CardDescription>Review the unpublished draft in a new tab or inline preview before you publish it live.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {previewOptions.map((option) => (
+                <Button
+                  key={option.path}
+                  type="button"
+                  variant={selectedPreviewPath === option.path ? 'default' : 'outline'}
+                  className={selectedPreviewPath === option.path ? 'bg-swave-primary hover:bg-swave-primary-glow' : 'border-swave-border'}
+                  onClick={() => setSelectedPreviewPath(option.path)}
+                  data-testid={`draft-preview-option-${option.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" onClick={() => window.open(selectedPreviewUrl, '_blank', 'noopener,noreferrer')} data-testid="draft-preview-open-new-tab-btn">
+                Open draft preview
+              </Button>
+              <Button type="button" variant="outline" className="border-swave-border" onClick={() => setShowInlinePreview((prev) => !prev)} data-testid="draft-preview-toggle-inline-btn">
+                {showInlinePreview ? 'Hide inline preview' : 'Show inline preview'}
+              </Button>
+            </div>
+            {showInlinePreview && (
+              <div className="overflow-hidden rounded-[28px] border border-swave-border bg-black/20" data-testid="draft-preview-iframe-wrap">
+                <iframe title="Draft preview" src={selectedPreviewUrl} className="h-[720px] w-full bg-white" data-testid="draft-preview-iframe" />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {activeTab === 'homepage' && (
         <div className="space-y-6">

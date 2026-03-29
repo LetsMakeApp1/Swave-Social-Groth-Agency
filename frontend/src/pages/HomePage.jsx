@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronRight,
@@ -304,6 +304,7 @@ const animateWindowScroll = (targetTop, duration = 950) => {
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { isAuthenticated, user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [reviews, setReviews] = useState([]);
@@ -312,20 +313,32 @@ export default function HomePage() {
 
   useEffect(() => {
     const fetchHomepageContent = async () => {
+      const previewMode = searchParams.get('preview') === 'draft';
+      const token = localStorage.getItem('swave_token');
       try {
-        const res = await axios.get(`${API_URL}/public-site/homepage`);
-        const normalized = normalizeHomepageContent(res.data.content);
+        const res = previewMode && token
+          ? await axios.get(`${API_URL}/admin/public-site/homepage`, { headers: { Authorization: `Bearer ${token}` } })
+          : await axios.get(`${API_URL}/public-site/homepage`);
+        const normalized = normalizeHomepageContent(previewMode && token ? res.data.draft : res.data.content);
         setHomepageContent(normalized);
         setPageMeta(normalized.seo);
       } catch (error) {
         console.error('Failed to load managed homepage content:', error);
-        setHomepageContent(DEFAULT_HOMEPAGE_CONTENT);
-        setPageMeta(DEFAULT_HOMEPAGE_CONTENT.seo);
+        try {
+          const fallbackRes = await axios.get(`${API_URL}/public-site/homepage`);
+          const normalized = normalizeHomepageContent(fallbackRes.data.content);
+          setHomepageContent(normalized);
+          setPageMeta(normalized.seo);
+        } catch (fallbackError) {
+          console.error('Failed to load fallback homepage content:', fallbackError);
+          setHomepageContent(DEFAULT_HOMEPAGE_CONTENT);
+          setPageMeta(DEFAULT_HOMEPAGE_CONTENT.seo);
+        }
       }
     };
 
     fetchHomepageContent();
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     const fetchReviews = async () => {

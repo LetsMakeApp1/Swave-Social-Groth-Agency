@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { useNavigate, Link, useLocation, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronRight, ChevronLeft, Loader2, Check, Building2, Target, Globe, 
@@ -448,8 +448,9 @@ const ADDITIONAL_INTERESTS = [
 export default function GrowthAssessmentPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const lane = location.state?.lane || null; // "social" | "build" | "operations" | null
-  const preselectedPrimaryGoal = location.state?.primaryGoal || '';
+  const [searchParams] = useSearchParams();
+  const lane = location.state?.lane || searchParams.get('lane') || null; // "social" | "build" | "operations" | null
+  const preselectedPrimaryGoal = location.state?.primaryGoal || searchParams.get('goal') || '';
   const shouldSkipWelcome = Boolean(lane && preselectedPrimaryGoal);
   
   // Reorder phases based on lane
@@ -544,20 +545,32 @@ export default function GrowthAssessmentPage() {
 
   useEffect(() => {
     const loadManagedContent = async () => {
+      const previewMode = searchParams.get('preview') === 'draft';
+      const token = localStorage.getItem('swave_token');
       try {
-        const res = await axios.get(`${API_URL}/public-site/start`);
-        const normalized = normalizeStartPageContent(res.data.content);
+        const res = previewMode && token
+          ? await axios.get(`${API_URL}/admin/public-site/start`, { headers: { Authorization: `Bearer ${token}` } })
+          : await axios.get(`${API_URL}/public-site/start`);
+        const normalized = normalizeStartPageContent(previewMode && token ? res.data.draft : res.data.content);
         setAssessmentContent(normalized);
         setPageMeta(normalized.seo);
       } catch (error) {
         console.error('Failed to load managed assessment content:', error);
-        setAssessmentContent(DEFAULT_START_PAGE_CONTENT);
-        setPageMeta(DEFAULT_START_PAGE_CONTENT.seo);
+        try {
+          const fallbackRes = await axios.get(`${API_URL}/public-site/start`);
+          const normalized = normalizeStartPageContent(fallbackRes.data.content);
+          setAssessmentContent(normalized);
+          setPageMeta(normalized.seo);
+        } catch (fallbackError) {
+          console.error('Failed to load fallback assessment content:', fallbackError);
+          setAssessmentContent(DEFAULT_START_PAGE_CONTENT);
+          setPageMeta(DEFAULT_START_PAGE_CONTENT.seo);
+        }
       }
     };
 
     loadManagedContent();
-  }, []);
+  }, [searchParams]);
 
   const toggleArrayValue = (field, value) => {
     setData(prev => {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, Loader2, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -31,6 +31,7 @@ const timeSlots = [
 export default function BookCallPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   // Support both assessment and legacy quiz references
   const { assessmentId, resultId, tier, email: passedEmail, business_name: passedBusiness, contact_name: passedName, phone: passedPhone } = location.state || {};
   const effectiveResultId = assessmentId || resultId;
@@ -51,20 +52,32 @@ export default function BookCallPage() {
 
   useEffect(() => {
     const loadManagedContent = async () => {
+      const previewMode = searchParams.get('preview') === 'draft';
+      const token = localStorage.getItem('swave_token');
       try {
-        const res = await axios.get(`${API_URL}/public-site/book-call`);
-        const normalized = normalizeBookCallPageContent(res.data.content);
+        const res = previewMode && token
+          ? await axios.get(`${API_URL}/admin/public-site/book-call`, { headers: { Authorization: `Bearer ${token}` } })
+          : await axios.get(`${API_URL}/public-site/book-call`);
+        const normalized = normalizeBookCallPageContent(previewMode && token ? res.data.draft : res.data.content);
         setPageContent(normalized);
         setPageMeta(normalized.seo);
       } catch (error) {
         console.error('Failed to load managed book-call content:', error);
-        setPageContent(DEFAULT_BOOK_CALL_PAGE_CONTENT);
-        setPageMeta(DEFAULT_BOOK_CALL_PAGE_CONTENT.seo);
+        try {
+          const fallbackRes = await axios.get(`${API_URL}/public-site/book-call`);
+          const normalized = normalizeBookCallPageContent(fallbackRes.data.content);
+          setPageContent(normalized);
+          setPageMeta(normalized.seo);
+        } catch (fallbackError) {
+          console.error('Failed to load fallback book-call content:', fallbackError);
+          setPageContent(DEFAULT_BOOK_CALL_PAGE_CONTENT);
+          setPageMeta(DEFAULT_BOOK_CALL_PAGE_CONTENT.seo);
+        }
       }
     };
 
     loadManagedContent();
-  }, []);
+  }, [searchParams]);
 
   const bookCallContent = useMemo(() => normalizeBookCallPageContent(pageContent), [pageContent]);
   const backgroundUrl = resolveManagedAsset(bookCallContent.hero.background_image) || DEFAULT_BOOK_CALL_PAGE_CONTENT.hero.background_image.url;

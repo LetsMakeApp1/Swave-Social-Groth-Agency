@@ -286,15 +286,27 @@ export default function ServicesPage() {
   const loadRateCard = async () => {
     try {
       let normalizedContent = DEFAULT_SERVICES_PAGE_CONTENT;
+      const previewMode = searchParams.get('preview') === 'draft';
+      const token = localStorage.getItem('swave_token');
       try {
-        const contentRes = await axios.get(`${API_URL}/public-site/services`);
-        normalizedContent = normalizeServicesPageContent(contentRes.data.content);
+        const contentRes = previewMode && token
+          ? await axios.get(`${API_URL}/admin/public-site/services`, { headers: { Authorization: `Bearer ${token}` } })
+          : await axios.get(`${API_URL}/public-site/services`);
+        normalizedContent = normalizeServicesPageContent(previewMode && token ? contentRes.data.draft : contentRes.data.content);
         setServicesPageContent(normalizedContent);
         setPageMeta(normalizedContent.seo);
       } catch (contentError) {
         console.error('Failed to load managed services content:', contentError);
-        setServicesPageContent(DEFAULT_SERVICES_PAGE_CONTENT);
-        setPageMeta(DEFAULT_SERVICES_PAGE_CONTENT.seo);
+        try {
+          const fallbackRes = await axios.get(`${API_URL}/public-site/services`);
+          normalizedContent = normalizeServicesPageContent(fallbackRes.data.content);
+          setServicesPageContent(normalizedContent);
+          setPageMeta(normalizedContent.seo);
+        } catch (fallbackError) {
+          console.error('Failed to load fallback services content:', fallbackError);
+          setServicesPageContent(DEFAULT_SERVICES_PAGE_CONTENT);
+          setPageMeta(DEFAULT_SERVICES_PAGE_CONTENT.seo);
+        }
       }
 
       const res = await axios.get(`${API_URL}/rate-card/`);
