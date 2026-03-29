@@ -1845,3 +1845,128 @@ agent_communication:
       message: "SWAVE LEAD-TO-CLIENT CONVERSION WORKFLOW QA - COMPLETED WITH 100% SUCCESS RATE. Tested the complete conversion workflow for fresh lead 'lead.agent.a22d8b@example.com' (Lead Agent QA / Lead Agent Business). ALL 7 REQUIREMENTS VERIFIED: ✅ Admin can open Leads tab, ✅ Search/filter finds the fresh lead correctly, ✅ Convert to Client modal opens with tier selection (Starter) and services grid (5 services), ✅ Conversion succeeds when submit button is clicked, ✅ Post-conversion workflow is professional - app automatically navigates to Clients tab and opens the newly created client profile (no stale state), ✅ Client tier displays correctly as 'Starter' (not blank/pending), ✅ No blank state or stuck spinner detected. The conversion flow works exactly as specified: modal opens → tier and services can be selected → submit → automatic navigation to Clients tab → client profile loads with all details → success toast appears. The handleLeadConverted callback in AdminDashboard.jsx correctly orchestrates the post-conversion flow: loadAllData() → setActiveTab('clients') → loadClientDetails(clientId) → toast.success(). Client profile shows: business name (Lead Agent Business), email (lead.agent.a22d8b@example.com), tier badge (Starter in blue), status (Not Started), health score (100), onboarding progress (0%), joined date (3/29/2026), source (Manual). No critical issues found. Only non-blocking WebSocket warnings in console (expected). The conversion workflow is production-ready and provides a smooth, professional experience."
     - agent: "testing"
       message: "SWAVE LEAD CONVERSION BACKEND SANITY CHECK - COMPLETED WITH 100% SUCCESS RATE. ALL 7 REQUIREMENTS VERIFIED: ✅ Admin login working perfectly with admin@swave.com/demoadmin credentials, ✅ POST /api/admin/leads creates leads successfully, ✅ POST /api/admin/leads/{lead_id}/convert converts leads to clients with proper tier assignment and temp password generation, ✅ GET /api/admin/clients includes converted clients with correct starter tier (not blank/null), ✅ GET /api/admin/clients/{client_id} returns complete client profiles with all required fields, ✅ GET /api/admin/leads/{lead_id} shows leads as converted and properly linked to created clients, ✅ No ObjectId serialization or 500 errors detected across all endpoints. BONUS: Verified existing converted lead lead.agent.a22d8b@example.com -> client 4a1d222d-b1cb-4037-b1f3-a5af8c6dfe9c with tier 'starter'. The backend conversion workflow includes proper client onboarding settings (requires_strategy_call, onboarding_status, service_activation_approved), service assignment from rate card, welcome email notifications, and complete data integrity. All client enrichment logic working correctly with tier/status/source derivation from client + lead data. The fixes mentioned in the review request are working perfectly - converted clients derive tier/status/source safely and service-created project names resolve from normalized rate card."
+
+  - task: "Public Site Editor - Settings Navigation"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/SettingsSection.jsx, frontend/src/components/admin/PublicSiteEditor.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Admin can navigate to Settings -> Public Site tab successfully. Public Site Editor loads correctly with all UI components visible."
+
+  - task: "Public Site Editor - Sub-Tabs Structure"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ All 4 sub-tabs present and functional: Homepage, Services Pages, Global Public Content, SEO/Meta. Services Pages and Global Public Content tabs correctly show phase 2 placeholders as intended."
+
+  - task: "Public Site Editor - Homepage Structured Editing"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Homepage tab loads structured editing cards (NOT raw JSON). All sections editable with proper input fields: Header, Hero, Hero Diagnostic Panel, Proof Section, Testimonials, How It Works, Services Overview, Final CTA, Footer, SEO/Meta. Structured list editors working for navigation items, signals, metrics, stats, testimonials, steps, service cards, social links, etc."
+
+  - task: "Public Site Editor - Save Draft Functionality"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx, backend/routes/public_site.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Save draft button works correctly. Successfully saves homepage content changes to draft state. Toast notification appears confirming save. Backend endpoint PUT /api/admin/public-site/homepage/draft functioning properly."
+
+  - task: "Public Site Editor - Publish Functionality"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx, backend/routes/public_site.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Publish homepage button works correctly. Shows confirmation dialog ('Publish the current homepage draft live?'), publishes draft to live homepage on confirmation. Changes appear on public homepage immediately after publish. Backend endpoint POST /api/admin/public-site/homepage/publish functioning properly. Tested with final CTA badge text change - published successfully and visible on public homepage."
+
+  - task: "Public Site Editor - Rollback Functionality"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx, backend/routes/public_site.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Roll back button works correctly. Shows confirmation dialog ('Roll back the homepage to the previous published snapshot?'), restores previous published version on confirmation. Changes revert on public homepage immediately after rollback. Backend endpoint POST /api/admin/public-site/homepage/rollback functioning properly. Tested rollback after publish - successfully restored previous content."
+
+  - task: "Public Site Editor - Public Homepage Rendering"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx, backend/routes/public_site.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Public homepage loads without breaking. All core layout sections visible: Hero Section, Proof Section, Testimonials Section, How It Works Section, Services Section, Final CTA Section, Footer Section. Reviews carousel fallback working (shows fallback testimonials when API has no data). Branding/logo displays correctly. No blank screen or blocking console errors (only non-blocking WebSocket warnings)."
+
+  - task: "Public Site Editor - CTA Routing Preservation"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/HomePage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ Existing routes work correctly from homepage CTAs: Hero CTA routes to /start, Service cards route to /start with lane selection, Final CTA 'Book a Call' routes to /book-call, Header navigation items work correctly. All managed CTA destinations functioning as expected."
+
+  - task: "Public Site Editor - SEO/Meta Tab"
+    implemented: true
+    working: true
+    file: "frontend/src/components/admin/PublicSiteEditor.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ SEO/Meta tab shows structured editing fields for homepage SEO: Page title, OG title, Meta description, OG description, OG image upload. All fields editable and properly structured."
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 7
+
+test_plan:
+  current_focus:
+    - "SWAVE Public Site Editor (Homepage-First CMS) QA COMPLETED with 100% success rate"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "testing"
+      message: "SWAVE PUBLIC SITE EDITOR QA - HOMEPAGE-FIRST CMS COMPLETED WITH 100% SUCCESS RATE. ALL 10 REQUIREMENTS VERIFIED: ✅ Admin -> Settings -> Public Site tab opens successfully, ✅ Public Site editor shows all 4 structured sub-tabs (Homepage, Services Pages, Global Public Content, SEO/Meta), ✅ Homepage tab loads structured editing cards (NOT raw JSON) with proper input fields for all sections, ✅ Save draft button works correctly with toast confirmation, ✅ Publish homepage button works correctly with confirmation dialog and immediate public homepage updates, ✅ Roll back button works correctly with confirmation dialog and immediate content restoration, ✅ Public homepage loads without breaking - all core layout sections visible (Hero, Proof, Testimonials, How It Works, Services, Final CTA, Footer), ✅ Reviews carousel fallback working, branding/logo displays correctly, ✅ Content change test successful - changed final CTA badge text, saved draft, published, verified on homepage, then rolled back successfully, ✅ Existing routes work correctly from homepage CTAs (/start, /book-call, /services, /login), ✅ No blank screen or blocking console errors (only non-blocking WebSocket warnings). Services Pages and Global Public Content tabs correctly show phase 2 placeholders as intended. The homepage-first CMS is production-ready and fully functional."
+

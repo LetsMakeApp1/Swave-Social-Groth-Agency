@@ -1,0 +1,174 @@
+from copy import deepcopy
+
+
+def get_default_homepage_content():
+    return {
+        "header": {
+            "nav_items": [
+                {"id": "results", "label": "Results", "target": "#proof", "visible": True},
+                {"id": "how_it_works", "label": "How It Works", "target": "#how-it-works", "visible": True},
+                {"id": "services", "label": "Services", "target": "#services", "visible": True},
+                {"id": "testimonials", "label": "Testimonials", "target": "#testimonials", "visible": True},
+            ],
+            "login_cta": {"label": "Login", "destination": "/login", "variant": "outline"},
+            "primary_cta": {"label": "Build My Growth Plan", "destination": "/start", "variant": "primary"},
+        },
+        "hero": {
+            "badge_text": "Diagnostic-first growth system",
+            "headline": "Stop guessing. Start growing.",
+            "headline_highlight": "Start growing.",
+            "subheadline": "We handle your social media, content, and digital presence so you can focus on what you do best — running your business.",
+            "helper_text": "Answer a few questions and we’ll show you exactly what to improve — and how to do it.",
+            "primary_cta": {"label": "Build My Growth Plan", "destination": "/start", "variant": "primary"},
+            "secondary_cta": {"label": "View Services", "destination": "#services", "variant": "outline"},
+            "helper_pills": ["Takes 2 minutes", "No credit card required"],
+            "background_image": {
+                "url": "https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png",
+                "alt": "Abstract SWAVE homepage background",
+                "label": "Homepage Hero Background",
+                "media_id": None,
+            },
+            "brand_image": {
+                "url": "https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/z2fugykt_SWAVE%20ONLINE%20GROWTH%20AGENCY%20LOGO%20WHITE%20FONT%20TRANS%20BG%20HOR.png",
+                "alt": "SWAVE Online Growth Agency lockup",
+                "label": "Homepage Brand Lockup",
+                "media_id": None,
+            },
+        },
+        "hero_panel": {
+            "eyebrow": "Inside the plan",
+            "title": "A clearer next move",
+            "outcome_label": "Outcome",
+            "outcome_value": "Prioritized action",
+            "signals": [
+                {"title": "Find the bottleneck", "description": "Spot what is actually slowing growth instead of guessing at symptoms."},
+                {"title": "Prioritize the fix", "description": "See what needs attention first, and what can wait until later."},
+                {"title": "Implement with clarity", "description": "Move from recommendation to execution without jumping between disconnected vendors."},
+            ],
+            "metrics": [
+                {"label": "Primary focus", "value": "What to fix first"},
+                {"label": "Secondary wins", "value": "What supports it next"},
+                {"label": "Implementation", "value": "How SWAVE helps deliver"},
+            ],
+        },
+        "proof": {
+            "badge_text": "Proof before promises",
+            "heading": "A system built to diagnose the right growth move before execution begins.",
+            "subheading": "We do not lead with packages. We lead with clarity — then we show the kind of steady lift a starting or growing business can realistically unlock when strategy and execution line up.",
+            "chart_eyebrow": "Average client growth trajectory",
+            "chart_title": "What better prioritization can unlock",
+            "chart_badge": "Typical results over time",
+            "chart_caption": "After SWAVE",
+            "stats": [
+                {"label": "Average Reach Growth", "before": "500", "value": "2.2K", "change": "+340%", "icon": "eye"},
+                {"label": "Monthly Engagement", "before": "50", "value": "240", "change": "+380%", "icon": "users"},
+                {"label": "Revenue Impact", "before": "Baseline", "value": "+12%", "change": "Typical lift", "icon": "dollar_sign"},
+                {"label": "Content Published", "before": "2/month", "value": "8/month", "change": "4x more", "icon": "share2"},
+            ],
+        },
+        "testimonials": {
+            "badge_text": "Client perspective",
+            "heading": "The experience feels clearer when the next move finally makes sense.",
+            "subheading": "The review system stays fully dynamic here. We keep the public reviews API, the fallback testimonials, and the carousel behavior — only the presentation gets a sharper, more premium frame.",
+            "fallback_items": [
+                {"content": "SWAVE transformed our social media presence. We went from struggling to post once a week to having a consistent, professional presence across all platforms.", "reviewer_name": "Maria Santos", "business_type": "Hair & Beauty Salon", "result": "3x increase in bookings", "rating": 5},
+                {"content": "The team understood exactly what my fitness studio needed. Our engagement has never been higher and we're getting new members every week.", "reviewer_name": "Andre Williams", "business_type": "Fitness Studio", "result": "250% more engagement", "rating": 5},
+                {"content": "Finally, a team that gets Caribbean business! They know our market and deliver content that resonates with our audience.", "reviewer_name": "Keisha Thompson", "business_type": "Restaurant & Bar", "result": "40% revenue increase", "rating": 5},
+            ],
+        },
+        "how_it_works": {
+            "badge_text": "The process",
+            "heading": "From diagnosis to delivery in four focused steps.",
+            "subheading": "SWAVE is designed to help you understand the problem, prioritize the solution, and move into execution with far less friction.",
+            "steps": [
+                {"step": 1, "title": "Build Your Growth Plan", "description": "Answer a few focused questions so we can understand where the business is getting stuck.", "detail": "Takes just 2 minutes", "icon": "target"},
+                {"step": 2, "title": "Receive Your Strategy", "description": "See the highest-priority area to fix first, plus the supporting opportunities around it.", "detail": "Prioritized recommendations", "icon": "sparkles"},
+                {"step": 3, "title": "Review & Align", "description": "If needed, we walk through the plan with you and align on the right next move.", "detail": "Clear next-step guidance", "icon": "message_square"},
+                {"step": 4, "title": "Launch & Scale", "description": "We implement the solution so your marketing and digital presence start working together.", "detail": "Execution with support", "icon": "rocket"},
+            ],
+            "cta": {"label": "Start Step 1: Build My Growth Plan", "destination": "/start", "variant": "primary"},
+        },
+        "services_overview": {
+            "badge_text": "Service areas",
+            "heading": "The solutions we implement after the diagnosis is clear.",
+            "subheading": "Every service starts the same way: first we understand what the business truly needs, then we decide what deserves attention first.",
+            "cards": [
+                {"id": "social_management", "title": "Social Media Management", "description": "Consistent content, engagement, and brand visibility across key platforms.", "icon": "share2", "image": None, "destination": "/start", "service_id": "social_management"},
+                {"id": "content_creation", "title": "Content Creation", "description": "Creative assets that make your brand look sharper and sell more clearly.", "icon": "camera", "image": None, "destination": "/start", "service_id": "content_creation"},
+                {"id": "website_development", "title": "Website Development", "description": "High-converting websites built to communicate value and move people to action.", "icon": "globe", "image": None, "destination": "/start", "service_id": "website_development"},
+                {"id": "app_development", "title": "App Development", "description": "Digital products that improve convenience, retention, and customer experience.", "icon": "smartphone", "image": None, "destination": "/start", "service_id": "app_development"},
+                {"id": "paid_advertising", "title": "Paid Advertising", "description": "Campaigns built around the right offer, audience, and conversion path.", "icon": "megaphone", "image": None, "destination": "/start", "service_id": "paid_advertising"},
+                {"id": "brand_strategy", "title": "Brand Strategy", "description": "Clarify your positioning so the market understands why you matter.", "icon": "pen_tool", "image": None, "destination": "/start", "service_id": "brand_strategy"},
+                {"id": "video_production", "title": "Video Production", "description": "Short-form and campaign video built for attention, trust, and recall.", "icon": "video", "image": None, "destination": "/start", "service_id": "video_production"},
+                {"id": "analytics_reporting", "title": "Analytics & Reporting", "description": "See what is working, what is stalling, and what should happen next.", "icon": "bar_chart_3", "image": None, "destination": "/start", "service_id": "analytics_reporting"},
+            ],
+        },
+        "final_cta": {
+            "badge_text": "Strategy-first CTA",
+            "headline": "Not sure what you need? That’s exactly why this works.",
+            "subheadline": "We’ll help you figure out what to fix before you commit to anything.",
+            "background_image": {
+                "url": "https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png",
+                "alt": "SWAVE CTA background texture",
+                "label": "Homepage Final CTA Background",
+                "media_id": None,
+            },
+            "primary_cta": {"label": "Start My Growth Plan", "destination": "/start", "variant": "primary"},
+            "secondary_cta": {"label": "Book a Call", "destination": "/book-call", "variant": "outline"},
+        },
+        "footer": {
+            "description": "Caribbean's growth operating system for businesses that need clearer priorities, better execution, and a stronger digital presence.",
+            "contact": {"email": "hello@swaveservices.com", "phone": "+1 (767) 123-4567", "location": "Caribbean"},
+            "social_links": [
+                {"id": "instagram", "label": "Instagram", "url": "https://instagram.com"},
+                {"id": "facebook", "label": "Facebook", "url": "https://facebook.com"},
+                {"id": "twitter", "label": "Twitter", "url": "https://twitter.com"},
+                {"id": "linkedin", "label": "LinkedIn", "url": "https://linkedin.com"},
+            ],
+            "footer_nav": [
+                {"id": "results", "label": "Results", "target": "#proof"},
+                {"id": "how_it_works", "label": "How It Works", "target": "#how-it-works"},
+                {"id": "services", "label": "Services", "target": "#services"},
+                {"id": "testimonials", "label": "Testimonials", "target": "#testimonials"},
+            ],
+            "footer_services": [
+                {"label": "Social Media Management", "target": "/start"},
+                {"label": "Content Creation", "target": "/start"},
+                {"label": "Website Development", "target": "/start"},
+                {"label": "Paid Advertising", "target": "/start"},
+            ],
+            "legal_links": [
+                {"label": "Privacy Policy", "target": "/privacy"},
+                {"label": "Terms of Service", "target": "/terms"},
+            ],
+            "copyright": "© 2026 SWAVE. All rights reserved.",
+        },
+        "seo": {
+            "page_title": "SWAVE — Growth Operating System",
+            "meta_description": "SWAVE helps businesses diagnose growth bottlenecks, prioritize the right next move, and execute across social, content, and digital presence.",
+            "og_title": "SWAVE — Growth Operating System",
+            "og_description": "Build your growth plan, understand what to fix first, and move into execution with SWAVE.",
+            "og_image": {
+                "url": "https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png",
+                "alt": "SWAVE open graph image",
+                "label": "Homepage OG Image",
+                "media_id": None,
+            },
+        },
+    }
+
+
+def get_default_public_page_content(page: str):
+    if page == "homepage":
+        return deepcopy(get_default_homepage_content())
+
+    return {
+        "sections": {},
+        "seo": {
+            "page_title": "",
+            "meta_description": "",
+            "og_title": "",
+            "og_description": "",
+            "og_image": {"url": "", "alt": "", "label": "", "media_id": None},
+        },
+    }

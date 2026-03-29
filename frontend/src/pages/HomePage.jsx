@@ -40,10 +40,9 @@ import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import AppLogo from '../components/AppLogo';
 import { SERVICE_LANE_ROUTING_MAP } from '../lib/assessmentFlow';
+import { DEFAULT_HOMEPAGE_CONTENT, normalizeHomepageContent, setPageMeta } from '../lib/publicSiteDefaults';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
-const HERO_BACKGROUND_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/eijv6t2o_Swave%20WEBSITE%20BG.png';
-const BRAND_LOCKUP_URL = 'https://customer-assets.emergentagent.com/job_abf6cd61-56f9-4dd5-a919-48efb083b76e/artifacts/z2fugykt_SWAVE%20ONLINE%20GROWTH%20AGENCY%20LOGO%20WHITE%20FONT%20TRANS%20BG%20HOR.png';
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 24 },
@@ -218,6 +217,48 @@ const HERO_SIGNALS = [
   }
 ];
 
+const ICON_MAP = {
+  share2: Share2,
+  camera: Camera,
+  globe: Globe,
+  smartphone: Smartphone,
+  megaphone: Megaphone,
+  pen_tool: PenTool,
+  video: Video,
+  bar_chart_3: BarChart3,
+  target: Target,
+  sparkles: Sparkles,
+  message_square: MessageSquare,
+  rocket: Rocket,
+  eye: Eye,
+  users: Users,
+  dollar_sign: DollarSign,
+};
+
+const SERVICE_COLORS = {
+  social_management: 'from-fuchsia-500 via-violet-500 to-sky-500',
+  content_creation: 'from-sky-500 via-cyan-500 to-teal-400',
+  website_development: 'from-emerald-400 via-green-500 to-lime-500',
+  app_development: 'from-orange-400 via-amber-500 to-rose-500',
+  paid_advertising: 'from-amber-400 via-orange-500 to-pink-500',
+  brand_strategy: 'from-indigo-500 via-violet-500 to-fuchsia-500',
+  video_production: 'from-pink-500 via-rose-500 to-orange-500',
+  analytics_reporting: 'from-cyan-400 via-sky-500 to-indigo-500',
+};
+
+const SOCIAL_ICON_MAP = {
+  instagram: Instagram,
+  facebook: Facebook,
+  twitter: Twitter,
+  linkedin: Linkedin,
+};
+
+const resolveManagedAsset = (asset) => {
+  const url = typeof asset === 'string' ? asset : asset?.url;
+  if (!url) return '';
+  return url.startsWith('http') ? url : `${process.env.REACT_APP_BACKEND_URL}${url}`;
+};
+
 const GrowthChart = () => (
   <svg viewBox="0 0 200 60" className="h-20 w-full" data-testid="growth-chart-visual">
     <defs>
@@ -267,20 +308,38 @@ export default function HomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
+  const [homepageContent, setHomepageContent] = useState(DEFAULT_HOMEPAGE_CONTENT);
+
+  useEffect(() => {
+    const fetchHomepageContent = async () => {
+      try {
+        const res = await axios.get(`${API_URL}/public-site/homepage`);
+        const normalized = normalizeHomepageContent(res.data.content);
+        setHomepageContent(normalized);
+        setPageMeta(normalized.seo);
+      } catch (error) {
+        console.error('Failed to load managed homepage content:', error);
+        setHomepageContent(DEFAULT_HOMEPAGE_CONTENT);
+        setPageMeta(DEFAULT_HOMEPAGE_CONTENT.seo);
+      }
+    };
+
+    fetchHomepageContent();
+  }, []);
 
   useEffect(() => {
     const fetchReviews = async () => {
       try {
         const res = await axios.get(`${API_URL}/reviews`);
         const fetchedReviews = res.data.reviews || [];
-        setReviews(fetchedReviews.length > 0 ? fetchedReviews : DEFAULT_TESTIMONIALS);
+        setReviews(fetchedReviews.length > 0 ? fetchedReviews : homepageContent.testimonials.fallback_items);
       } catch (error) {
         console.error('Failed to fetch reviews:', error);
-        setReviews(DEFAULT_TESTIMONIALS);
+        setReviews(homepageContent.testimonials.fallback_items);
       }
     };
     fetchReviews();
-  }, []);
+  }, [homepageContent.testimonials.fallback_items]);
 
   useEffect(() => {
     if (reviews.length > 1) {
@@ -323,7 +382,40 @@ export default function HomePage() {
     });
   };
 
-  const currentReview = reviews[currentReviewIndex] || DEFAULT_TESTIMONIALS[0];
+  const goToManagedDestination = (destination, options = {}) => {
+    if (!destination) return;
+    if (destination.startsWith('#')) {
+      scrollToSection(destination.replace('#', ''));
+      return;
+    }
+    if (destination === '/start' && options.serviceId) {
+      handleServiceCardClick(options.serviceId);
+      return;
+    }
+    if (destination.startsWith('http')) {
+      window.open(destination, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    navigate(destination, options.state ? { state: options.state } : undefined);
+  };
+
+  const currentReview = reviews[currentReviewIndex] || homepageContent.testimonials.fallback_items[0];
+  const heroBackgroundUrl = resolveManagedAsset(homepageContent.hero.background_image);
+  const brandLockupUrl = resolveManagedAsset(homepageContent.hero.brand_image);
+  const finalCtaBackgroundUrl = resolveManagedAsset(homepageContent.final_cta.background_image);
+  const managedServices = homepageContent.services_overview.cards.map((card) => ({
+    ...card,
+    Icon: ICON_MAP[card.icon] || Globe,
+    color: SERVICE_COLORS[card.id] || 'from-slate-500 via-slate-400 to-slate-300',
+  }));
+  const managedProofStats = homepageContent.proof.stats.map((stat) => ({
+    ...stat,
+    Icon: ICON_MAP[stat.icon] || Eye,
+  }));
+  const managedHowItWorks = homepageContent.how_it_works.steps.map((step) => ({
+    ...step,
+    Icon: ICON_MAP[step.icon] || Target,
+  }));
 
   return (
     <div className="min-h-screen overflow-hidden bg-[#06040d] text-white" data-testid="homepage-root">
@@ -340,10 +432,16 @@ export default function HomePage() {
           </Link>
 
           <nav className="hidden items-center gap-7 md:flex" data-testid="desktop-nav">
-            <a href="#proof" onClick={(e) => { e.preventDefault(); scrollToSection('proof'); }} className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-results">Results</a>
-            <a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollToSection('how-it-works'); }} className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-how-it-works">How It Works</a>
-            <a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('services'); }} className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-services">Services</a>
-            <a href="#testimonials" onClick={(e) => { e.preventDefault(); scrollToSection('testimonials'); }} className="text-sm text-swave-text-body transition-colors hover:text-white" data-testid="nav-link-testimonials">Testimonials</a>
+            {homepageContent.header.nav_items.filter((item) => item.visible !== false).map((item) => (
+              <button
+                key={item.id}
+                onClick={() => goToManagedDestination(item.target)}
+                className="text-sm text-swave-text-body transition-colors hover:text-white"
+                data-testid={`nav-link-${item.id}`}
+              >
+                {item.label}
+              </button>
+            ))}
           </nav>
 
           <div className="hidden items-center gap-3 md:flex" data-testid="desktop-auth-actions">
@@ -359,18 +457,18 @@ export default function HomePage() {
               <>
                 <Button
                   variant="ghost"
-                  onClick={() => navigate('/login')}
+                  onClick={() => goToManagedDestination(homepageContent.header.login_cta.destination)}
                   className="rounded-full border border-white/10 bg-white/5 px-5 py-2 text-sm text-swave-text-body hover:bg-white/10 hover:text-white"
                   data-testid="login-btn"
                 >
-                  Login
+                  {homepageContent.header.login_cta.label}
                 </Button>
                 <Button
-                  onClick={() => navigate('/start')}
+                  onClick={() => goToManagedDestination(homepageContent.header.primary_cta.destination)}
                   className="btn-cta px-5 py-2.5 text-sm"
                   data-testid="get-started-btn"
                 >
-                  Build My Growth Plan
+                  {homepageContent.header.primary_cta.label}
                 </Button>
               </>
             )}
@@ -395,10 +493,16 @@ export default function HomePage() {
               data-testid="mobile-menu-panel"
             >
               <div className="flex flex-col gap-3">
-                <a href="#proof" onClick={(e) => { e.preventDefault(); scrollToSection('proof'); }} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-results">Results</a>
-                <a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollToSection('how-it-works'); }} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-how-it-works">How It Works</a>
-                <a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('services'); }} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-services">Services</a>
-                <a href="#testimonials" onClick={(e) => { e.preventDefault(); scrollToSection('testimonials'); }} className="rounded-2xl px-3 py-2 text-swave-text-body transition-colors hover:bg-white/5 hover:text-white" data-testid="mobile-nav-link-testimonials">Testimonials</a>
+                {homepageContent.header.nav_items.filter((item) => item.visible !== false).map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => goToManagedDestination(item.target)}
+                    className="rounded-2xl px-3 py-2 text-left text-swave-text-body transition-colors hover:bg-white/5 hover:text-white"
+                    data-testid={`mobile-nav-link-${item.id}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
                 <div className="h-px bg-white/10" />
                 {isAuthenticated ? (
                   <Button
@@ -411,19 +515,19 @@ export default function HomePage() {
                 ) : (
                   <>
                     <Button
-                      onClick={() => { navigate('/start'); setMobileMenuOpen(false); }}
+                      onClick={() => { goToManagedDestination(homepageContent.header.primary_cta.destination); setMobileMenuOpen(false); }}
                       className="btn-cta"
                       data-testid="mobile-start-btn"
                     >
-                      Build My Growth Plan
+                      {homepageContent.header.primary_cta.label}
                     </Button>
                     <Button
                       variant="outline"
-                      onClick={() => { navigate('/login'); setMobileMenuOpen(false); }}
+                      onClick={() => { goToManagedDestination(homepageContent.header.login_cta.destination); setMobileMenuOpen(false); }}
                       className="btn-secondary"
                       data-testid="mobile-login-btn"
                     >
-                      Login
+                      {homepageContent.header.login_cta.label}
                     </Button>
                   </>
                 )}
@@ -438,7 +542,7 @@ export default function HomePage() {
           <div className="absolute inset-0">
             <div
               className="absolute inset-0 bg-cover bg-center opacity-30"
-              style={{ backgroundImage: `url(${HERO_BACKGROUND_URL})` }}
+              style={{ backgroundImage: heroBackgroundUrl ? `url(${heroBackgroundUrl})` : undefined }}
               data-testid="hero-background-image"
             />
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(123,97,255,0.38),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(255,122,24,0.24),transparent_28%),linear-gradient(180deg,rgba(6,4,13,0.08),rgba(6,4,13,0.86))]" />
@@ -457,8 +561,8 @@ export default function HomePage() {
                 <div className="absolute left-1/2 top-1/2 h-[1px] w-full max-w-[640px] -translate-x-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
                 <div className="relative z-10 w-full max-w-[380px] overflow-hidden sm:max-w-[460px] lg:max-w-[560px]" data-testid="hero-brand-lockup-frame">
                   <img
-                    src={BRAND_LOCKUP_URL}
-                    alt="SWAVE Online Growth Agency"
+                    src={brandLockupUrl}
+                    alt={homepageContent.hero.brand_image?.alt || 'SWAVE Online Growth Agency'}
                     className="h-auto w-full scale-[1.18] object-contain opacity-95 drop-shadow-[0_18px_50px_rgba(123,97,255,0.3)] sm:scale-[1.2]"
                     data-testid="hero-brand-lockup"
                   />
@@ -469,49 +573,48 @@ export default function HomePage() {
                 <motion.div variants={fadeInUp} className="mb-4 flex justify-center lg:justify-start">
                   <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="hero-badge">
                     <Sparkles className="h-3.5 w-3.5 text-swave-cta" />
-                    Diagnostic-first growth system
+                    {homepageContent.hero.badge_text}
                   </div>
                 </motion.div>
 
                 <motion.h1 variants={fadeInUp} className="text-center font-outfit text-4xl font-semibold leading-[0.96] tracking-[-0.04em] text-white sm:text-5xl lg:text-left lg:text-7xl" data-testid="hero-headline">
-                  Stop guessing. <span className="bg-gradient-to-r from-white via-fuchsia-200 to-orange-200 bg-clip-text text-transparent">Start growing.</span>
+                  {homepageContent.hero.headline.replace(homepageContent.hero.headline_highlight, '').trim()}{' '}
+                  <span className="bg-gradient-to-r from-white via-fuchsia-200 to-orange-200 bg-clip-text text-transparent">{homepageContent.hero.headline_highlight}</span>
                 </motion.h1>
 
                 <motion.p variants={fadeInUp} className="mx-auto mt-5 max-w-2xl text-center text-base leading-7 text-swave-text-body sm:text-lg lg:mx-0 lg:text-left" data-testid="hero-subtext">
-                  We handle your social media, content, and digital presence so you can focus on what you do best — running your business.
+                  {homepageContent.hero.subheadline}
                   <br className="hidden sm:block" />
                   <br className="hidden sm:block" />
-                  Answer a few questions and we’ll show you exactly what to improve — and how to do it.
+                  {homepageContent.hero.helper_text}
                 </motion.p>
 
                 <motion.div variants={fadeInUp} className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center lg:justify-start" data-testid="hero-cta-group">
                   <Button
-                    onClick={() => navigate('/start')}
+                    onClick={() => goToManagedDestination(homepageContent.hero.primary_cta.destination)}
                     className="btn-cta min-h-[56px] px-8 text-base"
                     data-testid="hero-cta-btn"
                   >
-                    Build My Growth Plan
+                    {homepageContent.hero.primary_cta.label}
                     <ChevronRight className="ml-2 h-5 w-5" />
                   </Button>
                   <Button
                     variant="outline"
-                    onClick={() => scrollToSection('services')}
+                    onClick={() => goToManagedDestination(homepageContent.hero.secondary_cta.destination)}
                     className="btn-secondary min-h-[56px] px-8 text-base"
                     data-testid="hero-secondary-btn"
                   >
-                    View Services
+                    {homepageContent.hero.secondary_cta.label}
                   </Button>
                 </motion.div>
 
                 <motion.div variants={fadeInUp} className="mt-5 flex flex-wrap justify-center gap-3 lg:justify-start" data-testid="hero-helper-row">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-swave-text-body" data-testid="hero-helper-time">
-                    <CheckCircle2 className="h-4 w-4 text-swave-success" />
-                    Takes 2 minutes
-                  </div>
-                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-swave-text-body" data-testid="hero-helper-card">
-                    <CheckCircle2 className="h-4 w-4 text-swave-success" />
-                    No credit card required
-                  </div>
+                  {(homepageContent.hero.helper_pills || []).map((pill, index) => (
+                    <div key={pill} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-swave-text-body" data-testid={`hero-helper-pill-${index + 1}`}>
+                      <CheckCircle2 className="h-4 w-4 text-swave-success" />
+                      {pill}
+                    </div>
+                  ))}
                 </motion.div>
               </div>
 
@@ -520,17 +623,17 @@ export default function HomePage() {
                 <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(17,14,28,0.84),rgba(10,8,18,0.96))] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-2xl md:p-7" data-testid="hero-diagnostic-panel">
                   <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
                     <div>
-                      <p className="text-xs uppercase tracking-[0.28em] text-swave-text-muted" data-testid="hero-panel-eyebrow">Inside the plan</p>
-                      <h2 className="mt-2 font-outfit text-2xl font-semibold text-white" data-testid="hero-panel-title">A clearer next move</h2>
+                      <p className="text-xs uppercase tracking-[0.28em] text-swave-text-muted" data-testid="hero-panel-eyebrow">{homepageContent.hero_panel.eyebrow}</p>
+                      <h2 className="mt-2 font-outfit text-2xl font-semibold text-white" data-testid="hero-panel-title">{homepageContent.hero_panel.title}</h2>
                     </div>
                     <div className="rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/10 px-3 py-2 text-right" data-testid="hero-panel-badge">
-                      <div className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">Outcome</div>
-                      <div className="text-sm font-semibold text-white">Prioritized action</div>
+                      <div className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">{homepageContent.hero_panel.outcome_label}</div>
+                      <div className="text-sm font-semibold text-white">{homepageContent.hero_panel.outcome_value}</div>
                     </div>
                   </div>
 
                   <div className="mt-6 space-y-4">
-                    {HERO_SIGNALS.map((item, index) => (
+                    {(homepageContent.hero_panel.signals || HERO_SIGNALS).map((item, index) => (
                       <div key={item.title} className="rounded-[26px] border border-white/10 bg-white/[0.04] p-4" data-testid={`hero-signal-${index + 1}`}>
                         <div className="mb-2 flex items-center gap-3">
                           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500/30 to-orange-400/20 text-sm font-semibold text-white">
@@ -544,18 +647,12 @@ export default function HomePage() {
                   </div>
 
                   <div className="mt-6 grid gap-3 sm:grid-cols-3" data-testid="hero-panel-metrics">
-                    <div className="rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="hero-panel-metric-primary">
-                      <p className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">Primary focus</p>
-                      <p className="mt-2 font-outfit text-lg font-medium text-white">What to fix first</p>
-                    </div>
-                    <div className="rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="hero-panel-metric-secondary">
-                      <p className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">Secondary wins</p>
-                      <p className="mt-2 font-outfit text-lg font-medium text-white">What supports it next</p>
-                    </div>
-                    <div className="rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="hero-panel-metric-execution">
-                      <p className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">Implementation</p>
-                      <p className="mt-2 font-outfit text-lg font-medium text-white">How SWAVE helps deliver</p>
-                    </div>
+                    {(homepageContent.hero_panel.metrics || []).map((metric, index) => (
+                      <div key={metric.label} className="rounded-2xl border border-white/10 bg-black/20 p-4" data-testid={`hero-panel-metric-${index + 1}`}>
+                        <p className="text-[10px] uppercase tracking-[0.22em] text-swave-text-muted">{metric.label}</p>
+                        <p className="mt-2 font-outfit text-lg font-medium text-white">{metric.value}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </motion.div>
@@ -569,54 +666,54 @@ export default function HomePage() {
               <div className="max-w-xl">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="proof-badge">
                   <ArrowUpRight className="h-3.5 w-3.5 text-swave-cta" />
-                  Proof before promises
+                  {homepageContent.proof.badge_text}
                 </div>
                 <h2 className="font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="proof-heading">
-                  A system built to diagnose the right growth move before execution begins.
+                  {homepageContent.proof.heading}
                 </h2>
                 <p className="mt-5 max-w-lg text-base leading-7 text-swave-text-body sm:text-lg" data-testid="proof-subtext">
-                  We do not lead with packages. We lead with clarity — then we show the kind of steady lift a starting or growing business can realistically unlock when strategy and execution line up.
+                  {homepageContent.proof.subheading}
                 </p>
               </div>
 
               <div className="overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(19,15,30,0.82),rgba(9,7,16,0.96))] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.36)] md:p-8" data-testid="proof-chart-card">
                 <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.24em] text-swave-text-muted" data-testid="proof-chart-eyebrow">Average client growth trajectory</p>
-                    <p className="mt-2 font-outfit text-xl font-medium text-white" data-testid="proof-chart-title">What better prioritization can unlock</p>
+                    <p className="text-xs uppercase tracking-[0.24em] text-swave-text-muted" data-testid="proof-chart-eyebrow">{homepageContent.proof.chart_eyebrow}</p>
+                    <p className="mt-2 font-outfit text-xl font-medium text-white" data-testid="proof-chart-title">{homepageContent.proof.chart_title}</p>
                   </div>
                   <div className="inline-flex items-center gap-2 rounded-full bg-swave-success/12 px-4 py-2 text-xs font-medium text-swave-success" data-testid="proof-chart-badge">
                     <TrendingUp className="h-4 w-4" />
-                    Typical results over time
+                    {homepageContent.proof.chart_badge}
                   </div>
                 </div>
                 <GrowthChart />
                 <div className="mt-4 flex items-center justify-between text-[11px] uppercase tracking-[0.22em] text-swave-text-muted" data-testid="proof-chart-label-row">
                   <span data-testid="proof-chart-label-before">Before</span>
-                  <span className="text-swave-primary" data-testid="proof-chart-label-after">After SWAVE</span>
+                  <span className="text-swave-primary" data-testid="proof-chart-label-after">{homepageContent.proof.chart_caption}</span>
                 </div>
               </div>
             </motion.div>
 
             <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6" data-testid="proof-stats-grid">
-              {PROOF_STATS.map((stat, i) => (
+              {managedProofStats.map((stat, i) => (
                 <motion.div
-                  key={stat.metric}
+                  key={stat.label}
                   initial={{ opacity: 0, y: 26 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.08 }}
                   className="group rounded-[28px] border border-white/10 bg-white/[0.045] p-5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.07]"
-                  data-testid={`proof-stat-card-${stat.metric.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                  data-testid={`proof-stat-card-${stat.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
                 >
                   <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500/20 to-sky-500/20 text-swave-primary">
-                    <stat.icon className="h-5 w-5" />
+                    <stat.Icon className="h-5 w-5" />
                   </div>
-                  <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted" data-testid={`proof-stat-metric-${i + 1}`}>{stat.metric}</p>
+                  <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted" data-testid={`proof-stat-metric-${i + 1}`}>{stat.label}</p>
                   <div className="mt-4 flex items-center gap-2">
                     <span className="text-sm text-swave-text-muted line-through">{stat.before}</span>
                     <ArrowRight className="h-3 w-3 text-swave-primary" />
-                    <span className="font-outfit text-2xl font-semibold text-white">{stat.after}</span>
+                    <span className="font-outfit text-2xl font-semibold text-white">{stat.value}</span>
                   </div>
                   <p className="mt-3 text-sm font-medium text-swave-success" data-testid={`proof-stat-change-${i + 1}`}>{stat.change}</p>
                 </motion.div>
@@ -631,13 +728,13 @@ export default function HomePage() {
               <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="max-w-lg">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="testimonials-badge">
                   <Quote className="h-3.5 w-3.5 text-swave-cta" />
-                  Client perspective
+                  {homepageContent.testimonials.badge_text}
                 </div>
                 <h2 className="font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="testimonials-heading">
-                  The experience feels clearer when the next move finally makes sense.
+                  {homepageContent.testimonials.heading}
                 </h2>
                 <p className="mt-5 text-base leading-7 text-swave-text-body sm:text-lg" data-testid="testimonials-subtext">
-                  The review system stays fully dynamic here. We keep the public reviews API, the fallback testimonials, and the carousel behavior — only the presentation gets a sharper, more premium frame.
+                  {homepageContent.testimonials.subheading}
                 </p>
               </motion.div>
 
@@ -723,18 +820,18 @@ export default function HomePage() {
         <section id="how-it-works" className="relative scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="how-it-works-section">
           <div className="mx-auto max-w-7xl rounded-[36px] border border-white/10 bg-white/[0.035] px-6 py-10 backdrop-blur-xl md:px-8 md:py-12 lg:px-10">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="mx-auto max-w-3xl text-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="how-it-works-badge">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="how-it-works-badge">
                 <Target className="h-3.5 w-3.5 text-swave-cta" />
-                The process
+                  {homepageContent.how_it_works.badge_text}
               </div>
-              <h2 className="mt-5 font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="how-it-works-heading">From diagnosis to delivery in four focused steps.</h2>
+              <h2 className="mt-5 font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="how-it-works-heading">{homepageContent.how_it_works.heading}</h2>
               <p className="mt-5 text-base leading-7 text-swave-text-body sm:text-lg" data-testid="how-it-works-subtext">
-                SWAVE is designed to help you understand the problem, prioritize the solution, and move into execution with far less friction.
+                {homepageContent.how_it_works.subheading}
               </p>
             </motion.div>
 
             <div className="mt-12 grid gap-5 lg:grid-cols-4" data-testid="how-it-works-grid">
-              {HOW_IT_WORKS_STEPS.map((step, i) => (
+              {managedHowItWorks.map((step, i) => (
                 <motion.div
                   key={step.step}
                   initial={{ opacity: 0, y: 24 }}
@@ -746,7 +843,7 @@ export default function HomePage() {
                 >
                   <div className="mb-6 flex items-start justify-between gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500/20 to-orange-400/20 text-white">
-                      <step.icon className="h-6 w-6 text-swave-primary" />
+                      <step.Icon className="h-6 w-6 text-swave-primary" />
                     </div>
                     <div className="rounded-full border border-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.22em] text-swave-text-muted">0{step.step}</div>
                   </div>
@@ -758,8 +855,8 @@ export default function HomePage() {
             </div>
 
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mt-12 text-center">
-              <Button onClick={() => navigate('/start')} className="btn-cta text-base" data-testid="how-it-works-cta-btn">
-                Start Step 1: Build My Growth Plan
+              <Button onClick={() => goToManagedDestination(homepageContent.how_it_works.cta.destination)} className="btn-cta text-base" data-testid="how-it-works-cta-btn">
+                {homepageContent.how_it_works.cta.label}
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
             </motion.div>
@@ -771,16 +868,16 @@ export default function HomePage() {
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} className="mx-auto max-w-3xl text-center">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="services-badge">
                 <BarChart3 className="h-3.5 w-3.5 text-swave-cta" />
-                Service areas
+                {homepageContent.services_overview.badge_text}
               </div>
-              <h2 className="mt-5 font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="services-heading">The solutions we implement after the diagnosis is clear.</h2>
+              <h2 className="mt-5 font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="services-heading">{homepageContent.services_overview.heading}</h2>
               <p className="mt-5 text-base leading-7 text-swave-text-body sm:text-lg" data-testid="services-subtext">
-                Every service starts the same way: first we understand what the business truly needs, then we decide what deserves attention first.
+                {homepageContent.services_overview.subheading}
               </p>
             </motion.div>
 
             <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4" data-testid="services-grid">
-              {SERVICES.map((service, i) => (
+              {managedServices.map((service, i) => (
                 <motion.button
                   key={service.id}
                   type="button"
@@ -788,16 +885,16 @@ export default function HomePage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.06 }}
-                  onClick={() => handleServiceCardClick(service.id)}
+                  onClick={() => goToManagedDestination(service.destination, { serviceId: service.service_id || service.id })}
                   className="group relative overflow-hidden rounded-[30px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.86),rgba(10,8,18,0.94))] p-6 text-left transition-all duration-300 hover:-translate-y-1 hover:border-white/20"
                   data-testid={`service-card-${service.id}`}
                 >
                   <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${service.color}`} />
                   <div className={`mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${service.color} text-white shadow-[0_10px_30px_rgba(0,0,0,0.2)]`} data-testid={`service-icon-${service.id}`}>
-                    <service.icon className="h-6 w-6" />
+                    <service.Icon className="h-6 w-6" />
                   </div>
-                  <h3 className="font-outfit text-2xl font-medium text-white" data-testid={`service-title-${service.id}`}>{service.name}</h3>
-                  <p className="mt-3 text-sm leading-6 text-swave-text-body" data-testid={`service-description-${service.id}`}>{service.shortDesc}</p>
+                  <h3 className="font-outfit text-2xl font-medium text-white" data-testid={`service-title-${service.id}`}>{service.title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-swave-text-body" data-testid={`service-description-${service.id}`}>{service.description}</p>
                   <div className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-white" data-testid={`service-action-${service.id}`}>
                     Build the right plan first
                     <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -811,28 +908,28 @@ export default function HomePage() {
         <section className="relative px-4 py-20 sm:px-6 lg:px-8 lg:py-24" data-testid="final-cta-section">
           <div className="mx-auto max-w-6xl overflow-hidden rounded-[36px] border border-white/10 bg-[linear-gradient(135deg,rgba(14,11,24,0.92),rgba(8,7,14,0.98))] shadow-[0_30px_90px_rgba(0,0,0,0.42)]">
             <div className="relative px-6 py-12 md:px-10 md:py-14 lg:px-14">
-              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: `url(${HERO_BACKGROUND_URL})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: finalCtaBackgroundUrl ? `url(${finalCtaBackgroundUrl})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }} />
               <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(123,97,255,0.16),transparent_40%,rgba(255,122,24,0.14))]" />
               <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)] lg:items-center">
                 <div>
                   <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.26em] text-swave-text-body" data-testid="final-cta-badge">
                     <MessageSquare className="h-3.5 w-3.5 text-swave-cta" />
-                    Strategy-first CTA
+                    {homepageContent.final_cta.badge_text}
                   </div>
-                  <h2 className="mt-5 font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="final-cta-heading">Not sure what you need? That’s exactly why this works.</h2>
+                  <h2 className="mt-5 font-outfit text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" data-testid="final-cta-heading">{homepageContent.final_cta.headline}</h2>
                   <p className="mt-5 max-w-2xl text-base leading-7 text-swave-text-body sm:text-lg" data-testid="final-cta-subtext">
-                    We’ll help you figure out what to fix before you commit to anything.
+                    {homepageContent.final_cta.subheadline}
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-4 lg:items-end" data-testid="final-cta-actions">
-                  <Button onClick={() => navigate('/start')} className="btn-cta min-h-[56px] w-full max-w-sm px-8 text-base" data-testid="final-cta-growth-plan">
-                    Start My Growth Plan
+                  <Button onClick={() => goToManagedDestination(homepageContent.final_cta.primary_cta.destination)} className="btn-cta min-h-[56px] w-full max-w-sm px-8 text-base" data-testid="final-cta-growth-plan">
+                    {homepageContent.final_cta.primary_cta.label}
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
-                  <Button variant="outline" onClick={() => navigate('/book-call')} className="btn-secondary min-h-[56px] w-full max-w-sm px-8 text-base" data-testid="final-cta-book-call">
+                  <Button variant="outline" onClick={() => goToManagedDestination(homepageContent.final_cta.secondary_cta.destination)} className="btn-secondary min-h-[56px] w-full max-w-sm px-8 text-base" data-testid="final-cta-book-call">
                     <Phone className="mr-2 h-5 w-5" />
-                    Book a Call
+                    {homepageContent.final_cta.secondary_cta.label}
                   </Button>
                 </div>
               </div>
@@ -855,41 +952,37 @@ export default function HomePage() {
                 </div>
               </div>
               <p className="max-w-xs text-sm leading-6 text-swave-text-muted" data-testid="footer-brand-copy">
-                Caribbean&apos;s growth operating system for businesses that need clearer priorities, better execution, and a stronger digital presence.
+                {homepageContent.footer.description}
               </p>
               <div className="mt-6 flex gap-3" data-testid="footer-social-links">
-                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid="footer-social-instagram">
-                  <Instagram className="h-4 w-4 text-swave-text-body" />
-                </a>
-                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid="footer-social-facebook">
-                  <Facebook className="h-4 w-4 text-swave-text-body" />
-                </a>
-                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid="footer-social-twitter">
-                  <Twitter className="h-4 w-4 text-swave-text-body" />
-                </a>
-                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid="footer-social-linkedin">
-                  <Linkedin className="h-4 w-4 text-swave-text-body" />
-                </a>
+                {homepageContent.footer.social_links.map((item) => {
+                  const SocialIcon = SOCIAL_ICON_MAP[item.id] || Globe;
+                  return (
+                    <a key={item.id} href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-white/10" data-testid={`footer-social-${item.id}`}>
+                      <SocialIcon className="h-4 w-4 text-swave-text-body" />
+                    </a>
+                  );
+                })}
               </div>
             </div>
 
             <div data-testid="footer-navigation-column">
               <h4 className="font-outfit text-lg font-medium text-white" data-testid="footer-navigation-heading">Navigation</h4>
               <ul className="mt-5 space-y-3">
-                <li><a href="#proof" onClick={(e) => { e.preventDefault(); scrollToSection('proof'); }} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-results">Results</a></li>
-                <li><a href="#how-it-works" onClick={(e) => { e.preventDefault(); scrollToSection('how-it-works'); }} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-how-it-works">How It Works</a></li>
-                <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('services'); }} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-services">Services</a></li>
-                <li><a href="#testimonials" onClick={(e) => { e.preventDefault(); scrollToSection('testimonials'); }} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-testimonials">Testimonials</a></li>
+                {homepageContent.footer.footer_nav.map((item) => (
+                  <li key={item.id || item.label}>
+                    <button onClick={() => goToManagedDestination(item.target)} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid={`footer-link-${(item.id || item.label).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{item.label}</button>
+                  </li>
+                ))}
               </ul>
             </div>
 
             <div data-testid="footer-services-column">
               <h4 className="font-outfit text-lg font-medium text-white" data-testid="footer-services-heading">Services</h4>
               <ul className="mt-5 space-y-3">
-                <li><Link to="/start" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-service-social-media">Social Media Management</Link></li>
-                <li><Link to="/start" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-service-content-creation">Content Creation</Link></li>
-                <li><Link to="/start" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-service-website-development">Website Development</Link></li>
-                <li><Link to="/start" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-service-paid-advertising">Paid Advertising</Link></li>
+                {homepageContent.footer.footer_services.map((item, index) => (
+                  <li key={`${item.label}-${index}`}><button onClick={() => goToManagedDestination(item.target)} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid={`footer-service-${index + 1}`}>{item.label}</button></li>
+                ))}
               </ul>
             </div>
 
@@ -898,25 +991,26 @@ export default function HomePage() {
               <ul className="mt-5 space-y-4">
                 <li className="flex items-center gap-3 text-sm text-swave-text-muted" data-testid="footer-contact-email">
                   <Mail className="h-4 w-4 text-swave-primary" />
-                  hello@swaveservices.com
+                  {homepageContent.footer.contact.email}
                 </li>
                 <li className="flex items-center gap-3 text-sm text-swave-text-muted" data-testid="footer-contact-phone">
                   <Phone className="h-4 w-4 text-swave-primary" />
-                  +1 (767) 123-4567
+                  {homepageContent.footer.contact.phone}
                 </li>
                 <li className="flex items-center gap-3 text-sm text-swave-text-muted" data-testid="footer-contact-location">
                   <MapPin className="h-4 w-4 text-swave-primary" />
-                  Caribbean
+                  {homepageContent.footer.contact.location}
                 </li>
               </ul>
             </div>
           </div>
 
           <div className="mt-10 flex flex-col gap-4 border-t border-white/10 pt-8 md:flex-row md:items-center md:justify-between" data-testid="footer-bottom-bar">
-            <p className="text-sm text-swave-text-muted" data-testid="footer-copyright">© 2026 SWAVE. All rights reserved.</p>
+            <p className="text-sm text-swave-text-muted" data-testid="footer-copyright">{homepageContent.footer.copyright}</p>
             <div className="flex flex-wrap gap-6" data-testid="footer-legal-links">
-              <Link to="/privacy" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-privacy">Privacy Policy</Link>
-              <Link to="/terms" className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid="footer-link-terms">Terms of Service</Link>
+              {homepageContent.footer.legal_links.map((item, index) => (
+                <button key={`${item.label}-${index}`} onClick={() => goToManagedDestination(item.target)} className="text-sm text-swave-text-muted transition-colors hover:text-white" data-testid={`footer-legal-${index + 1}`}>{item.label}</button>
+              ))}
             </div>
           </div>
         </div>

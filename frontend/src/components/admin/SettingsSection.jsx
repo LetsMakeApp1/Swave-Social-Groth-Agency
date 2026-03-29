@@ -13,6 +13,7 @@ import { Switch } from '../ui/switch';
 import { Textarea } from '../ui/textarea';
 import { DripCampaignsPanel } from './DripCampaignsPanel';
 import { EmailPreviewModal } from './EmailPreviewModal';
+import { PublicSiteEditor } from './PublicSiteEditor';
 import { useTheme } from '../../context/ThemeContext';
 import { useBranding } from '../../context/BrandingContext';
 import { toast } from 'sonner';
@@ -1593,6 +1594,7 @@ export const SettingsSection = ({
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'appearance', label: 'Appearance', icon: Palette },
+          { id: 'public-site', label: 'Public Site', icon: Globe },
           { id: 'rate-card', label: 'Rate Card', icon: DollarSign },
           { id: 'system', label: 'System Rules', icon: Settings },
           { id: 'business', label: 'Business Info', icon: Globe },
@@ -1619,6 +1621,10 @@ export const SettingsSection = ({
       {/* Rate Card Section - System Authority for Pricing */}
       {settingsTab === 'rate-card' && (
         <RateCardEditor />
+      )}
+
+      {settingsTab === 'public-site' && (
+        <PublicSiteEditor />
       )}
 
       {/* Appearance Section */}
