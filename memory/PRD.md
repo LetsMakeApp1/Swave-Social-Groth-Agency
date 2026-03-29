@@ -64,6 +64,7 @@ Give SWAVE operators one system to:
 - **2026-03-29 Public Site CMS extended across the remaining funnel pages: `/book-call`, `/start`, and assessment intro/help copy now use the same draft/publish/rollback workflow with dedicated admin tabs and managed SEO/media support**
 - **2026-03-29 Admin-only draft preview added for all CMS-managed public pages: editors can now open draft previews in a new tab or an inline preview panel before publishing**
 - **2026-03-29 Project workflow polished end-to-end for admin and client: approvals/revisions now follow proper review-stage guardrails, project events surface in the live notification center, and both dashboards show clearer next-step guidance**
+- **2026-03-29 Automations upgraded into a real operations workspace: Settings > Automations now includes editable stalled-review reminder settings, working rule editing, manual run controls, scheduler health, and live email/in-app reminder handling for review bottlenecks**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -152,6 +153,10 @@ Score bands:
 - Strengthened the project workflow backend so client approvals/revision requests are only allowed during review/final-approval stages, empty workflow messages are rejected, and project notifications now flow into the main notification system with project-specific routing
 - Improved the client-side project experience with clearer next-action summaries, target-date visibility, last visible update context, and properly gated approve/revision controls
 - Improved the admin-side project management tab with clearer project summaries, safer stage-control states, and cleaner project update handling
+- Rebuilt the Automations workspace so Settings > Automations now exposes the full rules list, rule editor, stalled-review reminder settings, health visibility, event log, and “Run all automations” controls
+- Added editable stalled-review reminder settings covering projects, content approvals, and proposal reviews, with configurable hours, channel toggles, recipient toggles, and monitored workflow toggles
+- Implemented actual email sending for automation email actions using the existing Resend setup when available, with graceful fallback to pending email records when email delivery cannot run
+- Added automated stalled-review reminder execution into the backend scheduler and manual automation run path, with reminder event persistence and health metadata in scheduler logs
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -195,6 +200,10 @@ Score bands:
 - `/app/backend/routes/projects.py`
 - `/app/backend/routes/push_notifications.py`
 - `/app/backend/tests/test_project_workflow.py`
+- `/app/frontend/src/components/admin/AutomationsSection.jsx`
+- `/app/backend/routes/automations.py`
+- `/app/backend/server.py`
+- `/app/backend/tests/test_automations_reminders.py`
 - `/app/memory/system_flow_documentation.md`
 
 ## Testing Status
@@ -247,6 +256,9 @@ Score bands:
 - 2026-03-29: manual API verification passed for admin/client project workflow guardrails using a temporary QA client (early approval blocked, review-stage revision allowed, approval blocked while feedback open, approval succeeds after admin resolves feedback, project notifications visible in `/api/notifications`)
 - 2026-03-29: browser smoke tests passed for client My Services project workflow and admin client Projects tab
 - Iteration 67: dedicated backend + frontend QA passed for the full project workflow audit — admin project controls, client project view, approval/revision guardrails, feedback resolution, target dates, project notifications, and UI rendering all verified
+- 2026-03-29: manual API verification passed for editable automations reminder settings, manual automation run, scheduler health, and live stalled-review reminder creation for the QA project
+- 2026-03-29: browser smoke test passed for Settings > Automations > Review Reminders workspace load
+- Iteration 68: dedicated backend + frontend QA passed for the upgraded Automations workspace — rules tab, reminder settings, rule editor, manual run, event log, and client notification-center reminders all verified
 
 ## Known Mocked Areas
 - Social listening data
