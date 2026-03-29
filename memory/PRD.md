@@ -60,6 +60,7 @@ Give SWAVE operators one system to:
 - **2026-03-28 login/signup funnel tightened: removed the public create-account CTA from login, redirected `/register` to `/login`, and aligned login support links to the blue assessment-first accent styling**
 - **2026-03-28 billing + proposals workflow fixed: invoice creation now reads live Rate Card entries, invoice viewing is viewport-constrained, and converted proposals can reliably open their linked invoices**
 - **2026-03-29 lead → client workflow upgraded: converting a lead now refreshes admin state professionally, opens the new client profile automatically, and preserves tier/status/source data correctly in Clients**
+- **2026-03-29 homepage-first Public Site CMS added: Settings now includes a structured Public Site editor with draft/publish, rollback, homepage section controls, managed CTA/SEO fields, and image upload support via public-site media storage**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -133,6 +134,14 @@ Score bands:
 - Fixed the lead-to-client admin workflow so successful conversion refreshes both leads and clients, switches the admin into the new client profile, and shows a success handoff instead of leaving stale UI behind
 - Corrected converted client enrichment so tier/status/source display properly in Clients instead of falling back to blank or misleading values after a lead conversion
 - Aligned backend lead conversion onboarding/strategy flags more coherently and improved service-created project naming to use normalized Rate Card service names
+- Added new backend collections / configs for public publishing:
+  - `public_site_content` for structured draft/published page content by page key
+  - `public_site_media` for homepage/public image assets with labels, alt text, and storage references
+- Added homepage-first admin publishing UI under Settings → Public Site with structured sections for header, hero, proof, testimonials, how-it-works, services overview, final CTA, footer, and homepage SEO/meta
+- Added explicit Save Draft, Publish, and Roll Back flows so homepage edits do not go live accidentally and admins can restore the previous published snapshot
+- Updated the public homepage to read managed content from the new public-site system while preserving reviews API integration, branding/logo rendering, auth-aware header behavior, and existing CTA route support
+- Added managed homepage media handling with upload / replace / remove using the existing object-storage pattern and public media serving endpoints
+- Services Pages / Global Public Content tabs were added as phase-two placeholders so the same schema/editor architecture can extend cleanly after homepage review
 
 ## File References
 - `/app/backend/routes/leads.py`
@@ -207,6 +216,10 @@ Score bands:
 - 2026-03-29: manual live-browser lead conversion QA passed for lead search → convert modal → client profile handoff using test lead `lead.ui.7331e6@example.com`
 - 2026-03-29: dedicated frontend QA passed for the full lead → client workflow, including auto-navigation into the new client profile and correct starter tier display
 - 2026-03-29: dedicated backend QA passed for lead creation, lead conversion, converted client list enrichment, client profile retrieval, and converted lead linkage
+- 2026-03-29: manual backend verification passed for `/api/admin/public-site/homepage`, `/api/public-site/homepage`, draft save, publish, rollback, and homepage media listing
+- 2026-03-29: frontend smoke test passed for Settings → Public Site editor load on live preview
+- 2026-03-29: dedicated frontend QA passed for the homepage-first Public Site CMS, including save draft, publish, rollback, public homepage rendering, and preserved CTA routing
+- 2026-03-29: dedicated backend QA passed for homepage content fetch/save/publish/rollback plus public-site media list endpoints; route conflict on `/admin/public-site/media` was corrected during verification
 
 ## Known Mocked Areas
 - Social listening data
