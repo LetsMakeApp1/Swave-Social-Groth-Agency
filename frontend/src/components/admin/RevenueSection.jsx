@@ -517,7 +517,7 @@ export const RevenueSection = ({
                     </>
                   ) : (
                     <div className="text-center py-8 text-swave-text-muted">
-                      <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500 opacity-50" />
+                      <CheckCircle className="w-8 h-8 mx-auto mb-2 text-green-500 opacity-50" />
                       <p>All services properly billed!</p>
                       <p className="text-sm">No under-billed clients detected</p>
                     </div>
@@ -637,7 +637,7 @@ export const RevenueSection = ({
         </>
       ) : (
         <div className="text-center py-12 text-swave-text-muted">
-          <BarChart3 className="w-12 h-12 mx-auto mb-3 opacity-50" />
+          <BarChart3 className="w-8 h-8 mx-auto mb-3 opacity-50" />
           <p>Unable to load revenue data</p>
           <Button onClick={loadRevenueData} variant="outline" className="mt-4">
             Retry

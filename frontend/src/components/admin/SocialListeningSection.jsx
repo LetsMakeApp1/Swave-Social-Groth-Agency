@@ -157,7 +157,7 @@ export default function SocialListeningSection({ clients }) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -230,14 +230,14 @@ export default function SocialListeningSection({ clients }) {
             <Card className="bg-swave-surface border-swave-border">
               <CardContent className="p-4 text-center">
                 <Users className="w-8 h-8 text-swave-primary mx-auto mb-2" />
-                <p className="text-2xl font-bold">{overview?.total_clients || 0}</p>
+                <p className="text-lg font-bold">{overview?.total_clients || 0}</p>
                 <p className="text-sm text-swave-text-muted">Clients Configured</p>
               </CardContent>
             </Card>
             <Card className="bg-swave-surface border-swave-border">
               <CardContent className="p-4 text-center">
                 <Search className="w-8 h-8 text-blue-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold">
+                <p className="text-lg font-bold">
                   {overview?.clients?.reduce((sum, c) => sum + c.keywords_count, 0) || 0}
                 </p>
                 <p className="text-sm text-swave-text-muted">Keywords Tracked</p>
@@ -246,7 +246,7 @@ export default function SocialListeningSection({ clients }) {
             <Card className="bg-swave-surface border-swave-border">
               <CardContent className="p-4 text-center">
                 <Hash className="w-8 h-8 text-pink-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold">
+                <p className="text-lg font-bold">
                   {overview?.clients?.reduce((sum, c) => sum + c.hashtags_count, 0) || 0}
                 </p>
                 <p className="text-sm text-swave-text-muted">Hashtags Monitored</p>
@@ -255,7 +255,7 @@ export default function SocialListeningSection({ clients }) {
             <Card className="bg-swave-surface border-swave-border">
               <CardContent className="p-4 text-center">
                 <TrendingUp className="w-8 h-8 text-green-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold">
+                <p className="text-lg font-bold">
                   {overview?.clients?.reduce((sum, c) => sum + c.total_insights, 0) || 0}
                 </p>
                 <p className="text-sm text-swave-text-muted">Insights Captured</p>
@@ -303,7 +303,7 @@ export default function SocialListeningSection({ clients }) {
                 </div>
               ) : (
                 <div className="text-center py-8 text-swave-text-muted">
-                  <Ear className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                  <Ear className="w-8 h-8 mx-auto mb-3 opacity-50" />
                   <p>No clients configured for social listening yet</p>
                   <p className="text-sm mt-1">Select a client to start monitoring</p>
                 </div>
@@ -315,7 +315,7 @@ export default function SocialListeningSection({ clients }) {
 
       {/* Configure Tab */}
       {activeTab === 'configure' && selectedClient && config && (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-2 gap-3">
           {/* Keywords */}
           <Card className="bg-swave-surface border-swave-border">
             <CardHeader>

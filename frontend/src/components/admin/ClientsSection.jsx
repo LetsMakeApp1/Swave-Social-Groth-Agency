@@ -246,7 +246,7 @@ export const ClientsSection = ({
           <Card className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border-yellow-500/30">
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-yellow-500/20 flex items-center justify-center flex-shrink-0">
+                <div className="w-7 h-7 rounded-md bg-yellow-500/20 flex items-center justify-center flex-shrink-0">
                   <AlertTriangle className="w-5 h-5 text-yellow-500" />
                 </div>
                 <div className="flex-1">
@@ -332,12 +332,12 @@ export const ClientsSection = ({
                   </button>
                 </div>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-4">
                 {createdClient ? (
                   // Success state - show credentials
                   <div className="space-y-4">
                     <div className="flex items-center gap-3 text-green-500">
-                      <div className="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center">
+                      <div className="w-7 h-7 rounded-full bg-green-500/20 flex items-center justify-center">
                         <Check className="w-5 h-5" />
                       </div>
                       <div>
@@ -591,7 +591,7 @@ export const ClientsSection = ({
                   <CardContent className="p-4">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                       <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className="w-10 h-10 rounded-lg bg-swave-primary/10 flex items-center justify-center flex-shrink-0">
+                        <div className="w-7 h-7 rounded-md bg-swave-primary/10 flex items-center justify-center flex-shrink-0">
                           <span className="font-bold text-swave-primary">
                             {client.business_name?.charAt(0) || 'C'}
                           </span>
@@ -689,7 +689,7 @@ export const ClientsSection = ({
         ) : (
           <Card className="bg-swave-surface border-swave-border">
             <CardContent className="p-8 text-center">
-              <Users className="w-12 h-12 text-swave-text-muted mx-auto mb-4" />
+              <Users className="w-8 h-8 text-swave-text-muted mx-auto mb-4" />
               <p className="text-swave-text-muted">
                 {searchTerm || filterStatus !== 'all' ? 'No clients match your filters' : 'No clients yet'}
               </p>
@@ -701,9 +701,9 @@ export const ClientsSection = ({
         {showArchiveConfirm && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowArchiveConfirm(null)}>
             <Card className="w-full max-w-sm bg-swave-surface border-swave-border" onClick={e => e.stopPropagation()} data-testid="archive-confirm-modal">
-              <CardContent className="p-6 space-y-4">
+              <CardContent className="p-4 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-slate-500/20 flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-full bg-slate-500/20 flex items-center justify-center">
                     <Archive className="w-5 h-5 text-slate-400" />
                   </div>
                   <div>
@@ -735,9 +735,9 @@ export const ClientsSection = ({
         {showDeleteConfirm && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowDeleteConfirm(null)}>
             <Card className="w-full max-w-sm bg-swave-surface border-red-900/50" onClick={e => e.stopPropagation()} data-testid="delete-confirm-modal">
-              <CardContent className="p-6 space-y-4">
+              <CardContent className="p-4 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-full bg-red-500/20 flex items-center justify-center">
                     <Trash2 className="w-5 h-5 text-red-400" />
                   </div>
                   <div>

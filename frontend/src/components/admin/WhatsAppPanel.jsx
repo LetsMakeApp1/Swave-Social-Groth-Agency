@@ -361,7 +361,7 @@ export const WhatsAppPanel = () => {
             </div>
           ) : (
             <div className="text-center py-8 text-swave-text-muted">
-              <MessageCircle className="w-12 h-12 mx-auto mb-3 opacity-50" />
+              <MessageCircle className="w-8 h-8 mx-auto mb-3 opacity-50" />
               <p>No messages sent yet</p>
             </div>
           )}

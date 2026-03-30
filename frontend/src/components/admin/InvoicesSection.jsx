@@ -630,7 +630,7 @@ const CreateInvoiceModal = ({ clients, onClose, onSave, catalog = DEFAULT_INVOIC
         </div>
         
         {/* Content */}
-        <div className="p-6 space-y-6">
+        <div className="p-6 space-y-4">
           {/* Client Selection */}
           <div className="grid md:grid-cols-3 gap-4">
             <div>
@@ -875,7 +875,7 @@ export const InvoicesSection = ({
   };
   
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Create Invoice Modal */}
       <AnimatePresence>
         {showCreateModal && (

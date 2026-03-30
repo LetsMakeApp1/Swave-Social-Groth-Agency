@@ -387,11 +387,11 @@ export default function RequestsSection() {
   }
   
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white font-outfit">Requests</h1>
+          <h1 className="text-lg font-bold text-white font-outfit">Requests</h1>
           <p className="text-swave-text-muted">
             Manage upgrade and service requests from clients
           </p>
@@ -426,7 +426,7 @@ export default function RequestsSection() {
                 <TrendingUp className="w-5 h-5 text-purple-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-white">{upgradeRequests.length}</p>
+                <p className="text-lg font-bold text-white">{upgradeRequests.length}</p>
                 <p className="text-xs text-swave-text-muted">Upgrade Requests</p>
               </div>
             </div>
@@ -440,7 +440,7 @@ export default function RequestsSection() {
                 <Package className="w-5 h-5 text-blue-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-white">{serviceRequests.length}</p>
+                <p className="text-lg font-bold text-white">{serviceRequests.length}</p>
                 <p className="text-xs text-swave-text-muted">Service Requests</p>
               </div>
             </div>
@@ -454,7 +454,7 @@ export default function RequestsSection() {
                 <Clock className="w-5 h-5 text-yellow-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-yellow-400">{totalPending}</p>
+                <p className="text-lg font-bold text-yellow-400">{totalPending}</p>
                 <p className="text-xs text-swave-text-muted">Pending Review</p>
               </div>
             </div>
@@ -468,7 +468,7 @@ export default function RequestsSection() {
                 <CheckCircle2 className="w-5 h-5 text-green-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-green-400">
+                <p className="text-lg font-bold text-green-400">
                   {upgradeRequests.filter(r => r.status === 'approved').length + 
                    serviceRequests.filter(r => r.status === 'approved').length}
                 </p>

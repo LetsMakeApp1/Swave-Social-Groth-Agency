@@ -198,19 +198,19 @@ const CampaignDetailModal = ({ campaign, isOpen, onClose, onStatusChange, client
               {/* Post Stats */}
               <div className="grid grid-cols-4 gap-3">
                 <div className="p-3 bg-swave-bg rounded-lg text-center">
-                  <p className="text-2xl font-bold text-swave-primary">{analytics.posts?.total || 0}</p>
+                  <p className="text-lg font-bold text-swave-primary">{analytics.posts?.total || 0}</p>
                   <p className="text-xs text-swave-text-muted">Total Posts</p>
                 </div>
                 <div className="p-3 bg-swave-bg rounded-lg text-center">
-                  <p className="text-2xl font-bold text-green-400">{analytics.posts?.published || 0}</p>
+                  <p className="text-lg font-bold text-green-400">{analytics.posts?.published || 0}</p>
                   <p className="text-xs text-swave-text-muted">Published</p>
                 </div>
                 <div className="p-3 bg-swave-bg rounded-lg text-center">
-                  <p className="text-2xl font-bold text-blue-400">{analytics.posts?.scheduled || 0}</p>
+                  <p className="text-lg font-bold text-blue-400">{analytics.posts?.scheduled || 0}</p>
                   <p className="text-xs text-swave-text-muted">Scheduled</p>
                 </div>
                 <div className="p-3 bg-swave-bg rounded-lg text-center">
-                  <p className="text-2xl font-bold text-yellow-400">{analytics.posts?.pending || 0}</p>
+                  <p className="text-lg font-bold text-yellow-400">{analytics.posts?.pending || 0}</p>
                   <p className="text-xs text-swave-text-muted">Pending</p>
                 </div>
               </div>
@@ -650,7 +650,7 @@ export const CampaignsSection = ({ clients }) => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-swave-text-muted">Total</p>
-                <p className="text-2xl font-bold">{stats.total}</p>
+                <p className="text-lg font-bold">{stats.total}</p>
               </div>
               <Megaphone className="w-8 h-8 text-swave-text-muted" />
             </div>
@@ -661,7 +661,7 @@ export const CampaignsSection = ({ clients }) => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-swave-text-muted">Active</p>
-                <p className="text-2xl font-bold text-green-400">{stats.active}</p>
+                <p className="text-lg font-bold text-green-400">{stats.active}</p>
               </div>
               <Play className="w-8 h-8 text-green-400" />
             </div>
@@ -672,7 +672,7 @@ export const CampaignsSection = ({ clients }) => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-swave-text-muted">Planned</p>
-                <p className="text-2xl font-bold text-gray-400">{stats.planned}</p>
+                <p className="text-lg font-bold text-gray-400">{stats.planned}</p>
               </div>
               <Clock className="w-8 h-8 text-gray-400" />
             </div>
@@ -683,7 +683,7 @@ export const CampaignsSection = ({ clients }) => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-swave-text-muted">Completed</p>
-                <p className="text-2xl font-bold text-blue-400">{stats.completed}</p>
+                <p className="text-lg font-bold text-blue-400">{stats.completed}</p>
               </div>
               <CheckCircle className="w-8 h-8 text-blue-400" />
             </div>

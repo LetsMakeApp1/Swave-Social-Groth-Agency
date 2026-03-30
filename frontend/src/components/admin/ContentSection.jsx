@@ -249,7 +249,7 @@ const CreatePostModal = ({
           </div>
           
           {/* Content */}
-          <div className="p-6 space-y-6">
+          <div className="p-6 space-y-3">
             {/* Client & Platforms */}
             <div className="grid sm:grid-cols-3 gap-4">
               <div>
@@ -1180,7 +1180,7 @@ export const ContentSection = ({
       {/* Edit Post Modal */}
       {editingPost && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4" onClick={() => setEditingPost(null)}>
-          <div className="bg-swave-surface border border-swave-border rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-swave-surface border border-swave-border rounded-xl p-4 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-outfit font-semibold text-lg">Edit Post</h3>
               <Button variant="ghost" size="sm" onClick={() => setEditingPost(null)}>

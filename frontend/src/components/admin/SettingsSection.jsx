@@ -275,7 +275,7 @@ const _LegacyRateCardEditor = () => {
   const categories = [...new Set(services.map(s => s.category))];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <Card className="bg-swave-surface border-swave-border">
         <CardHeader>
@@ -935,7 +935,7 @@ const RateCardEditor = () => {
   const currencyLabel = getRateCardCurrency(rateCard?.currency);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card className="bg-swave-surface border-swave-border overflow-hidden">
         <CardHeader className="border-b border-swave-border/70 bg-gradient-to-r from-swave-primary/10 via-transparent to-swave-cta/10">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -1491,7 +1491,7 @@ export const SettingsSection = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Email Preview Modal */}
       <EmailPreviewModal
         isOpen={emailPreviewOpen}
@@ -1540,7 +1540,7 @@ export const SettingsSection = ({
 
       {/* Appearance Section */}
       {settingsTab === 'appearance' && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Card className="bg-swave-surface border-swave-border">
             <CardHeader>
               <CardTitle className="font-outfit text-base flex items-center gap-2">
@@ -1549,7 +1549,7 @@ export const SettingsSection = ({
               </CardTitle>
               <CardDescription>Customize how the dashboard looks</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-4">
               {/* Theme Toggle */}
               <div className="space-y-4">
                 <Label className="text-sm font-medium">Color Theme</Label>
@@ -1673,7 +1673,7 @@ export const SettingsSection = ({
 
       {/* Pricing Section */}
       {settingsTab === 'pricing' && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Tier Pricing */}
           <Card className="bg-swave-surface border-swave-border">
             <CardHeader>
@@ -2031,7 +2031,7 @@ export const SettingsSection = ({
             <CardTitle className="font-outfit text-base">Posting Limits by Tier</CardTitle>
             <CardDescription>Configure content limits and rules for each client tier</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4">
             {['starter', 'growth', 'scale'].map((tier) => {
               const tc = tierConfig[tier];
               const limits = adminSettings.posting_limits[tier] || {};
@@ -2676,7 +2676,7 @@ export const SettingsSection = ({
 
       {/* Client Portal Branding Section */}
       {settingsTab === 'branding' && adminSettings?.branding && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Company Identity */}
           <Card className="bg-swave-surface border-swave-border">
             <CardHeader>

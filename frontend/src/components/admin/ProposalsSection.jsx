@@ -118,11 +118,11 @@ export const ProposalsSection = ({ clients, loadAllData, onOpenInvoice }) => {
   };
 
   return (
-    <div className="space-y-6" data-testid="proposals-section">
+    <div className="space-y-3" data-testid="proposals-section">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="font-outfit text-2xl font-bold flex items-center gap-2">
+          <h2 className="font-outfit text-lg font-bold flex items-center gap-2">
             <FileText className="w-6 h-6 text-swave-primary" />
             Custom Proposals
           </h2>
@@ -169,7 +169,7 @@ export const ProposalsSection = ({ clients, loadAllData, onOpenInvoice }) => {
       </div>
 
       {/* Main Content - Split View */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid lg:grid-cols-3 gap-3">
         {/* Proposals List */}
         <div className="lg:col-span-1 space-y-3">
           {loading ? (
@@ -256,7 +256,7 @@ export const ProposalsSection = ({ clients, loadAllData, onOpenInvoice }) => {
                 </div>
               </CardHeader>
               
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-3">
                 {/* Contact Info */}
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div className="p-4 rounded-lg bg-swave-bg border border-swave-border">

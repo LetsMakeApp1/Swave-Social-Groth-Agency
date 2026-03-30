@@ -174,11 +174,11 @@ const RuleDetailModal = ({ rule, isOpen, onClose }) => {
 
           <div className="grid grid-cols-3 gap-3">
             <div className="p-3 bg-swave-bg rounded-lg text-center">
-              <p className="text-2xl font-bold">{rule.times_triggered || 0}</p>
+              <p className="text-lg font-bold">{rule.times_triggered || 0}</p>
               <p className="text-xs text-swave-text-muted">Times Triggered</p>
             </div>
             <div className="p-3 bg-swave-bg rounded-lg text-center">
-              <p className="text-2xl font-bold">{rule.cooldown_days}</p>
+              <p className="text-lg font-bold">{rule.cooldown_days}</p>
               <p className="text-xs text-swave-text-muted">Cooldown (days)</p>
             </div>
             <div className="p-3 bg-swave-bg rounded-lg text-center">
@@ -269,7 +269,7 @@ const RuleEditorModal = ({ rule, isOpen, onClose, onSave, saving }) => {
           <DialogDescription>Refine conditions, actions, timing, and rule status without leaving the Automations workspace.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
+        <div className="space-y-3 py-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <Label className="text-xs text-swave-text-muted">Rule name</Label>
@@ -448,7 +448,7 @@ const ReminderSettingsPanel = ({ settings, health, saving, onChange, onSave, onR
   const lastReminderRun = health?.last_reminder_run?.run_at ? new Date(health.last_reminder_run.run_at).toLocaleString() : 'No run yet';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div className="grid gap-4 lg:grid-cols-4">
         <Card className="bg-swave-surface border-swave-border"><CardContent className="p-4"><p className="text-xs text-swave-text-muted">Reminder engine</p><p className="mt-2 text-xl font-semibold">{settings.enabled ? 'Enabled' : 'Paused'}</p></CardContent></Card>
         <Card className="bg-swave-surface border-swave-border"><CardContent className="p-4"><p className="text-xs text-swave-text-muted">Email delivery</p><p className="mt-2 text-xl font-semibold">{health?.email_enabled ? 'Configured' : 'In-app only'}</p></CardContent></Card>
@@ -461,7 +461,7 @@ const ReminderSettingsPanel = ({ settings, health, saving, onChange, onSave, onR
           <CardTitle>Stalled review reminder settings</CardTitle>
           <CardDescription>Control when SWAVE nudges clients and admins if projects, content approvals, or proposals sit in review too long.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-3">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="flex items-center justify-between rounded-2xl border border-swave-border bg-swave-bg px-4 py-3">
               <div>
@@ -670,7 +670,7 @@ export const AutomationsSection = () => {
   };
 
   return (
-    <div className="space-y-6" data-testid="automations-section">
+    <div className="space-y-3" data-testid="automations-section">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-outfit font-bold flex items-center gap-2"><Zap className="w-7 h-7 text-swave-primary" />Automations</h1>
@@ -682,9 +682,9 @@ export const AutomationsSection = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-swave-surface border-swave-border"><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-swave-text-muted">Total Rules</p><p className="text-2xl font-bold">{stats.total}</p></div><Zap className="w-8 h-8 text-swave-text-muted" /></div></CardContent></Card>
-        <Card className="bg-swave-surface border-swave-border"><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-swave-text-muted">Active</p><p className="text-2xl font-bold text-green-400">{stats.active}</p></div><CheckCircle className="w-8 h-8 text-green-400" /></div></CardContent></Card>
-        <Card className="bg-swave-surface border-swave-border"><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-swave-text-muted">Total Triggers</p><p className="text-2xl font-bold text-purple-400">{stats.triggered}</p></div><Activity className="w-8 h-8 text-purple-400" /></div></CardContent></Card>
+        <Card className="bg-swave-surface border-swave-border"><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-swave-text-muted">Total Rules</p><p className="text-lg font-bold">{stats.total}</p></div><Zap className="w-4 h-4 text-swave-text-muted" /></div></CardContent></Card>
+        <Card className="bg-swave-surface border-swave-border"><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-swave-text-muted">Active</p><p className="text-lg font-bold text-green-400">{stats.active}</p></div><CheckCircle className="w-4 h-4 text-green-400" /></div></CardContent></Card>
+        <Card className="bg-swave-surface border-swave-border"><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-swave-text-muted">Total Triggers</p><p className="text-lg font-bold text-purple-400">{stats.triggered}</p></div><Activity className="w-4 h-4 text-purple-400" /></div></CardContent></Card>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>

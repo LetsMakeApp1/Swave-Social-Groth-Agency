@@ -35,11 +35,12 @@ const LOST_REASON_OPTIONS = [
 ];
 const LOST_REASON_LABELS = Object.fromEntries(LOST_REASON_OPTIONS.map(option => [option.value, option.label]));
 const PIPELINE_STAGES = [
-  { value: 'new', label: 'New', description: 'Fresh in. Review fast.', accent: 'text-rose-400 border-rose-500/25 bg-rose-500/8' },
-  { value: 'contacted', label: 'Contacted', description: 'Conversation started.', accent: 'text-amber-400 border-amber-500/25 bg-amber-500/8' },
-  { value: 'qualified', label: 'Qualified', description: 'Real opportunity confirmed.', accent: 'text-sky-400 border-sky-500/25 bg-sky-500/8' },
-  { value: 'proposal_sent', label: 'Proposal Sent', description: 'Pricing or plan shared.', accent: 'text-violet-400 border-violet-500/25 bg-violet-500/8' },
+  { value: 'new', label: 'New', description: 'Fresh in.', accent: 'text-rose-400 border-rose-500/25 bg-rose-500/8' },
+  { value: 'contacted', label: 'Contacted', description: 'In conversation.', accent: 'text-amber-400 border-amber-500/25 bg-amber-500/8' },
+  { value: 'qualified', label: 'Qualified', description: 'Opportunity confirmed.', accent: 'text-sky-400 border-sky-500/25 bg-sky-500/8' },
+  { value: 'proposal_sent', label: 'Proposal Sent', description: 'Plan shared.', accent: 'text-violet-400 border-violet-500/25 bg-violet-500/8' },
   { value: 'converted', label: 'Converted', description: 'Client activated.', accent: 'text-emerald-400 border-emerald-500/25 bg-emerald-500/8' },
+  { value: 'lost', label: 'Lost', description: 'Did not close.', accent: 'text-red-400 border-red-500/25 bg-red-500/8' },
 ];
 const PIPELINE_ORDER = { new: 0, contacted: 1, qualified: 2, proposal_sent: 3, converted: 4, lost: 5 };
 
@@ -611,11 +612,11 @@ export default function LeadsSection({ onLeadConverted }) {
       </div>
 
       <Card className="bg-swave-surface border-swave-border overflow-hidden" data-testid="lead-pipeline-strip">
-        <CardContent className="p-3 space-y-3">
+        <CardContent className="p-3 space-y-2">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-[10px] uppercase tracking-[0.18em] text-swave-text-muted">SWAVE Leads Pipeline</p>
-              <p className="text-xs text-white mt-0.5">Assessment → Conversation → Strategy → Close</p>
+              <p className="text-[11px] text-white mt-0.5">Assessment → Conversation → Strategy → Close</p>
             </div>
             <button
               onClick={() => { setStatusFilter(''); setQuickFilter('all'); }}
@@ -626,48 +627,30 @@ export default function LeadsSection({ onLeadConverted }) {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr] gap-2 items-stretch">
+          <div className="flex items-stretch gap-1.5 overflow-x-auto">
             {PIPELINE_STAGES.map((stage, index) => (
-              <div key={stage.value} className="contents">
+              <div key={stage.value} className="flex items-stretch gap-1.5 flex-1 min-w-0">
                 <button
                   onClick={() => { setStatusFilter(statusFilter === stage.value ? '' : stage.value); setQuickFilter('all'); }}
-                  className={`rounded-xl border px-3 py-2.5 text-left transition ${stage.accent} ${statusFilter === stage.value ? 'ring-1 ring-white/20' : 'hover:border-white/20'}`}
+                  className={`flex-1 min-w-0 rounded-lg border px-2.5 py-2 text-left transition ${stage.accent} ${statusFilter === stage.value ? 'ring-1 ring-white/20' : 'hover:border-white/20'}`}
                   data-testid={`pipeline-stage-${stage.value}`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`h-2 w-2 rounded-full ${STATUS_OPTIONS.find(option => option.value === stage.value)?.dot || 'bg-white'}`} />
-                      <span className="font-semibold text-xs">{stage.label}</span>
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span className={`h-1.5 w-1.5 rounded-full flex-shrink-0 ${STATUS_OPTIONS.find(option => option.value === stage.value)?.dot || 'bg-white'}`} />
+                      <span className="font-semibold text-[11px] truncate">{stage.label}</span>
                     </div>
-                    <span className="font-outfit text-lg font-bold">{pipelineCounts[stage.value] || 0}</span>
+                    <span className="font-outfit text-base font-bold flex-shrink-0">{pipelineCounts[stage.value] || 0}</span>
                   </div>
-                  <p className="text-[10px] text-swave-text-muted leading-snug">{stage.description}</p>
+                  <p className="text-[9px] text-swave-text-muted mt-0.5 truncate">{stage.description}</p>
                 </button>
-
                 {index < PIPELINE_STAGES.length - 1 && (
-                  <div className="hidden xl:flex items-center justify-center text-swave-text-muted/60">
-                    <ArrowRight className="w-3 h-3" />
+                  <div className="hidden xl:flex items-center text-swave-text-muted/40 flex-shrink-0">
+                    <ArrowRight className="w-2.5 h-2.5" />
                   </div>
                 )}
               </div>
             ))}
-          </div>
-
-          <div className="flex justify-end">
-            <button
-              onClick={() => { setStatusFilter(statusFilter === 'lost' ? '' : 'lost'); setQuickFilter('all'); }}
-              className={`w-full lg:w-[200px] rounded-xl border px-3 py-2.5 text-left transition ${statusFilter === 'lost' ? 'bg-red-500/12 border-red-500/35 text-red-300' : 'bg-swave-bg border-swave-border text-swave-text-muted hover:border-red-500/25 hover:text-white'}`}
-              data-testid="pipeline-stage-lost"
-            >
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-red-400" />
-                  <span className="font-semibold text-xs">Lost</span>
-                </div>
-                <span className="font-outfit text-lg font-bold">{pipelineCounts.lost || 0}</span>
-              </div>
-              <p className="text-[10px]">No budget, not ready, or ghosted.</p>
-            </button>
           </div>
         </CardContent>
       </Card>

@@ -521,7 +521,7 @@ export const AnalyticsDashboard = ({ leads, quizResults, clients, stats, tierCon
           {!selectedClient && (
             <Card className="bg-swave-surface border-swave-border">
               <CardContent className="py-12 text-center">
-                <Target className="w-12 h-12 mx-auto mb-4 text-swave-text-muted opacity-50" />
+                <Target className="w-8 h-8 mx-auto mb-4 text-swave-text-muted opacity-50" />
                 <h3 className="text-lg font-medium mb-2">Select a Client</h3>
                 <p className="text-swave-text-muted">Choose a client above to view and manage their competitive analysis</p>
               </CardContent>
@@ -704,7 +704,7 @@ export const AnalyticsDashboard = ({ leads, quizResults, clients, stats, tierCon
           ) : !selectedClient && (
             <Card className="bg-swave-surface border-swave-border">
               <CardContent className="py-12 text-center">
-                <PieChart className="w-12 h-12 mx-auto mb-4 text-swave-text-muted opacity-50" />
+                <PieChart className="w-8 h-8 mx-auto mb-4 text-swave-text-muted opacity-50" />
                 <h3 className="text-lg font-medium mb-2">Select a Client</h3>
                 <p className="text-swave-text-muted">Choose a client above to view their advanced analytics</p>
               </CardContent>

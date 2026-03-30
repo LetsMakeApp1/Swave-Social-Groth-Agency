@@ -244,7 +244,7 @@ export const CommunicationsSection = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* Sub-tabs for Communications */}
       <div className="flex flex-wrap gap-2 border-b border-swave-border pb-4">
         {[
@@ -274,22 +274,22 @@ export const CommunicationsSection = ({
           {/* Stats Row */}
           <div className="grid grid-cols-3 gap-4">
             <Card className="bg-swave-surface border-swave-border">
-              <CardContent className="p-4 text-center">
-                <p className="text-2xl font-bold text-blue-400">{messages.length}</p>
+              <CardContent className="p-3 text-center">
+                <p className="text-lg font-bold text-blue-400">{messages.length}</p>
                 <p className="text-xs text-swave-text-muted">Total Messages</p>
               </CardContent>
             </Card>
             <Card className="bg-swave-surface border-swave-border">
-              <CardContent className="p-4 text-center">
-                <p className="text-2xl font-bold text-yellow-500">
+              <CardContent className="p-3 text-center">
+                <p className="text-lg font-bold text-yellow-500">
                   {messages.filter(m => m.status === 'open' || m.last_reply_by === 'client').length}
                 </p>
                 <p className="text-xs text-swave-text-muted">Need Response</p>
               </CardContent>
             </Card>
             <Card className="bg-swave-surface border-swave-border">
-              <CardContent className="p-4 text-center">
-                <p className="text-2xl font-bold text-green-500">{messages.filter(m => m.status === 'replied' && m.last_reply_by !== 'client').length}</p>
+              <CardContent className="p-3 text-center">
+                <p className="text-lg font-bold text-green-500">{messages.filter(m => m.status === 'replied' && m.last_reply_by !== 'client').length}</p>
                 <p className="text-xs text-swave-text-muted">Resolved</p>
               </CardContent>
             </Card>
@@ -360,7 +360,7 @@ export const CommunicationsSection = ({
                 </div>
               ) : (
                 <div className="text-center py-12">
-                  <Inbox className="w-12 h-12 mx-auto mb-4 text-swave-text-muted opacity-50" />
+                  <Inbox className="w-8 h-8 mx-auto mb-4 text-swave-text-muted opacity-50" />
                   <p className="text-swave-text-muted">No messages yet</p>
                   <p className="text-sm text-swave-text-muted mt-1">Client support requests will appear here</p>
                 </div>
@@ -420,7 +420,7 @@ export const CommunicationsSection = ({
               </div>
             ) : (
               <div className="text-center py-8">
-                <Copy className="w-12 h-12 mx-auto mb-4 text-swave-text-muted opacity-50" />
+                <Copy className="w-8 h-8 mx-auto mb-4 text-swave-text-muted opacity-50" />
                 <p className="text-swave-text-muted">No templates yet</p>
                 <Button className="mt-4 bg-swave-primary" onClick={() => setShowTemplateModal(true)}>
                   Create Your First Template
