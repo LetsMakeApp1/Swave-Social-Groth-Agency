@@ -552,9 +552,9 @@ h1, h2, h3, h4, h5, h6 {
 .sidebar-nav-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    border-radius: 12px;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
     color: var(--swave-text-muted);
     transition: all 0.3s ease;
     position: relative;

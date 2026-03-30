@@ -718,11 +718,8 @@ export const ContentSection = ({
         <TabsContent value="workspace" className="space-y-4 mt-4">
       
       {/* Header with Create Button */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-swave-primary/10 to-swave-secondary/10 rounded-xl p-4 border border-swave-primary/20">
-        <div>
-          <h2 className="font-outfit text-lg font-semibold">Content Management</h2>
-          <p className="text-sm text-swave-text-muted">{content.length} total posts • {filteredContent.length} showing</p>
-        </div>
+      <div className="flex items-center justify-between gap-4 bg-gradient-to-r from-swave-primary/10 to-swave-secondary/10 rounded-xl p-3 border border-swave-primary/20">
+        <p className="text-sm text-swave-text-muted">{content.length} total posts &bull; {filteredContent.length} showing</p>
         <Button 
           onClick={() => setShowCreateModal(true)} 
           className="bg-gradient-to-r from-swave-primary to-swave-secondary hover:opacity-90"

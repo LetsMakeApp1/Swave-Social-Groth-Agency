@@ -145,25 +145,25 @@ const HealthScoreTips = ({ clients }) => {
 // KPI Card Component
 const KPICard = ({ title, value, subValue, change, changeType, icon: Icon, color, onClick }) => (
   <motion.div
-    whileHover={{ scale: 1.02 }}
+    whileHover={{ scale: 1.01 }}
     className="cursor-pointer"
     onClick={onClick}
   >
     <Card className="bg-swave-surface border-swave-border hover:border-swave-primary/50 transition-colors">
-      <CardContent className="p-4">
+      <CardContent className="p-3">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs text-swave-text-muted uppercase tracking-wide">{title}</p>
-            <p className={`text-2xl font-bold mt-1 ${color || 'text-white'}`}>{value}</p>
-            {subValue && <p className="text-sm text-swave-text-muted">{subValue}</p>}
+            <p className="text-[10px] text-swave-text-muted uppercase tracking-wide leading-none">{title}</p>
+            <p className={`text-xl font-bold mt-1.5 leading-none ${color || 'text-white'}`}>{value}</p>
+            {subValue && <p className="text-xs text-swave-text-muted mt-1">{subValue}</p>}
           </div>
-          <div className={`p-2 rounded-lg ${color ? `bg-${color.split('-')[1]}-500/20` : 'bg-swave-primary/20'}`}>
-            <Icon className={`w-5 h-5 ${color || 'text-swave-primary'}`} />
+          <div className={`p-1.5 rounded-lg ${color ? `bg-${color.split('-')[1]}-500/20` : 'bg-swave-primary/20'}`}>
+            <Icon className={`w-4 h-4 ${color || 'text-swave-primary'}`} />
           </div>
         </div>
         {change !== undefined && (
-          <div className={`flex items-center gap-1 mt-2 text-sm ${changeType === 'positive' ? 'text-green-400' : changeType === 'negative' ? 'text-red-400' : 'text-swave-text-muted'}`}>
-            {changeType === 'positive' ? <TrendingUp className="w-4 h-4" /> : changeType === 'negative' ? <TrendingDown className="w-4 h-4" /> : null}
+          <div className={`flex items-center gap-1 mt-2 text-xs ${changeType === 'positive' ? 'text-green-400' : changeType === 'negative' ? 'text-red-400' : 'text-swave-text-muted'}`}>
+            {changeType === 'positive' ? <TrendingUp className="w-3 h-3" /> : changeType === 'negative' ? <TrendingDown className="w-3 h-3" /> : null}
             <span>{change}</span>
           </div>
         )}
@@ -314,27 +314,9 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
   const { kpis, client_health, delivery_load, revenue, upgrade_opportunities } = dashboardData || {};
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-outfit font-bold">Dashboard</h1>
-          <p className="text-swave-text-muted">Overview of your business operations</p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => fetchDashboardData(true)}
-          disabled={refreshing}
-          className="border-swave-border"
-        >
-          <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
-      </div>
-
+    <div className="space-y-4">
       {/* KPI Bar */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         <KPICard
           title="Active Clients"
           value={kpis?.active_clients?.value || 0}
@@ -444,7 +426,7 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
       )}
 
       {/* Main Grid */}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid lg:grid-cols-2 gap-4">
         {/* Client Health Panel */}
         <Card className="bg-swave-surface border-swave-border">
           <CardHeader className="pb-2">
@@ -500,20 +482,20 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             {/* Quick Stats */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-swave-bg rounded-lg">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 bg-swave-bg rounded-lg">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-blue-400" />
-                  <span className="text-2xl font-bold">{delivery_load?.scheduled_this_week || 0}</span>
+                  <Calendar className="w-4 h-4 text-blue-400" />
+                  <span className="text-xl font-bold">{delivery_load?.scheduled_this_week || 0}</span>
                 </div>
                 <p className="text-xs text-swave-text-muted mt-1">Scheduled this week</p>
               </div>
-              <div className="p-4 bg-swave-bg rounded-lg">
+              <div className="p-3 bg-swave-bg rounded-lg">
                 <div className="flex items-center gap-2">
-                  <Clock className={`w-5 h-5 ${delivery_load?.urgent_approvals > 0 ? 'text-red-400' : 'text-yellow-400'}`} />
-                  <span className="text-2xl font-bold">{delivery_load?.pending_approval || 0}</span>
+                  <Clock className={`w-4 h-4 ${delivery_load?.urgent_approvals > 0 ? 'text-red-400' : 'text-yellow-400'}`} />
+                  <span className="text-xl font-bold">{delivery_load?.pending_approval || 0}</span>
                 </div>
                 <p className="text-xs text-swave-text-muted mt-1">Pending approval {delivery_load?.urgent_approvals > 0 && <span className="text-red-400">({delivery_load.urgent_approvals} urgent)</span>}</p>
               </div>

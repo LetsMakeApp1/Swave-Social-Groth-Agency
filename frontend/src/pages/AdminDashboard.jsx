@@ -1362,7 +1362,7 @@ export default function AdminDashboard() {
       />
 
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64">
+      <main className="flex-1 lg:ml-56">
         {/* Top Bar */}
         <AdminHeader
           activeTab={activeTab}
@@ -1386,7 +1386,7 @@ export default function AdminDashboard() {
           handleLogout={handleLogout}
         />
 
-        <div className="p-4 lg:p-6">
+        <div className="p-3 lg:p-4">
           {/* Dashboard Tab - New Master Dashboard */}
           {activeTab === 'dashboard' && (
             <MasterDashboard

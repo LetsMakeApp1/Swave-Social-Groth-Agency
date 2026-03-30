@@ -22,17 +22,15 @@ export const DesktopSidebar = ({
   setFilterStatus
 }) => {
   return (
-    <aside className="hidden lg:flex flex-col w-64 fixed h-screen glass-card rounded-none border-r border-swave-border/50 z-50">
-      <div className="p-5 border-b border-swave-border/50">
-        <Link to="/" className="flex items-center gap-3 group">
-          <div className="relative">
-            <div className="w-12 h-12 flex items-center justify-center transition-all group-hover:scale-105">
-              <AppLogo className="h-12 w-12 object-contain" />
-            </div>
+    <aside className="hidden lg:flex flex-col w-56 fixed h-screen glass-card rounded-none border-r border-swave-border/50 z-50">
+      <div className="px-4 py-3 border-b border-swave-border/50">
+        <Link to="/" className="flex items-center gap-2.5 group">
+          <div className="w-9 h-9 flex items-center justify-center flex-shrink-0 transition-all group-hover:scale-105">
+            <AppLogo className="h-9 w-9 object-contain" />
           </div>
           <div>
-            <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>
-            <p className="text-xs text-swave-text-muted font-medium">Growth OS</p>
+            <span className="font-outfit font-bold text-lg gradient-text-primary leading-none">SWAVE</span>
+            <p className="text-[10px] text-swave-text-muted font-medium leading-tight">Growth OS</p>
           </div>
         </Link>
       </div>
@@ -50,8 +48,8 @@ export const DesktopSidebar = ({
                 data-testid={`admin-nav-${item.id}`}
                 className={`sidebar-nav-item w-full ${activeTab === item.id ? 'active' : ''}`}
               >
-                <item.icon className={`w-5 h-5 transition-colors ${activeTab === item.id ? 'text-swave-primary' : ''}`} strokeWidth={1.5} />
-                <span className="font-medium text-sm">{item.label}</span>
+                <item.icon className={`w-4 h-4 transition-colors ${activeTab === item.id ? 'text-swave-primary' : ''}`} strokeWidth={1.5} />
+                <span className="font-medium text-[13px]">{item.label}</span>
                 {item.id === 'approvals' && pendingApprovals.length > 0 && (
                   <span className="ml-auto badge-gradient">
                     {pendingApprovals.length}
@@ -181,16 +179,16 @@ export const AdminHeader = ({
   
   return (
     <header className="sticky top-0 z-40 bg-swave-bg/80 backdrop-blur-md border-b border-swave-border">
-      <div className="px-4 lg:px-6 py-3 flex items-center justify-between">
+      <div className="px-3 lg:px-4 py-2 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button className="lg:hidden p-2 hover:bg-swave-surface rounded-lg" onClick={() => setSidebarOpen(true)}>
             <Menu className="w-5 h-5 text-white" />
           </button>
           <div>
-            <h1 className="font-outfit text-lg lg:text-xl font-bold flex items-center gap-2">
+            <h1 className="font-outfit text-base lg:text-lg font-bold flex items-center gap-2">
               {sidebarItems.find(i => i.id === activeTab)?.label || 'Admin'}
             </h1>
-            <p className="text-xs text-swave-text-muted hidden sm:block">
+            <p className="text-[11px] text-swave-text-muted hidden sm:block leading-tight">
               {activeTab === 'dashboard' && "What needs your attention today?"}
               {activeTab === 'clients' && `${clients.length} total clients`}
               {activeTab === 'content' && `${content.length} posts total`}

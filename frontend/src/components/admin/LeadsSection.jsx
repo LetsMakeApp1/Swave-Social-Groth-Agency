@@ -587,13 +587,9 @@ export default function LeadsSection({ onLeadConverted }) {
   ];
 
   return (
-    <div className="space-y-6" data-testid="leads-section">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-outfit text-2xl font-bold">Leads</h1>
-          <p className="text-sm text-swave-text-muted">{stats.total || 0} total leads</p>
-        </div>
+    <div className="space-y-4" data-testid="leads-section">
+      {/* Header - action button only, title is in the top bar */}
+      <div className="flex items-center justify-end">
         <Button onClick={() => setShowAddModal(true)} className="bg-swave-primary hover:bg-swave-primary/90" data-testid="add-lead-btn">
           <Plus className="w-4 h-4 mr-2" /> Add Lead
         </Button>
@@ -603,11 +599,11 @@ export default function LeadsSection({ onLeadConverted }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="leads-summary-bar">
         {statCards.map(s => (
           <Card key={s.label} className="bg-swave-surface border-swave-border">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className={`p-2 rounded-lg bg-swave-bg ${s.color}`}><s.icon className="w-4 h-4" /></div>
+            <CardContent className="p-3 flex items-center gap-3">
+              <div className={`p-1.5 rounded-lg bg-swave-bg ${s.color}`}><s.icon className="w-4 h-4" /></div>
               <div>
-                <p className="text-xl font-bold font-outfit">{s.value}</p>
-                <p className="text-xs text-swave-text-muted">{s.label}</p>
+                <p className="text-lg font-bold font-outfit">{s.value}</p>
+                <p className="text-[11px] text-swave-text-muted">{s.label}</p>
               </div>
             </CardContent>
           </Card>

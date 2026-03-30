@@ -634,16 +634,9 @@ export const CampaignsSection = ({ clients }) => {
   };
 
   return (
-    <div className="space-y-6" data-testid="campaigns-section">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-outfit font-bold flex items-center gap-2">
-            <Megaphone className="w-7 h-7 text-swave-primary" />
-            Campaigns
-          </h1>
-          <p className="text-swave-text-muted">Manage campaign planning, client assignment, launch status, and performance tracking professionally.</p>
-        </div>
+    <div className="space-y-4" data-testid="campaigns-section">
+      {/* Header - action button only, title is in the top bar */}
+      <div className="flex items-center justify-end">
         <Button onClick={handleCreate} className="bg-swave-primary hover:bg-swave-primary-glow" data-testid="create-campaign-btn">
           <Plus className="w-4 h-4 mr-2" />
           New Campaign

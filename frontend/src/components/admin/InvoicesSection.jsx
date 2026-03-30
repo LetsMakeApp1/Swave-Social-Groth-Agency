@@ -905,60 +905,60 @@ export const InvoicesSection = ({
       </AnimatePresence>
       
       {/* Quick Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="bg-swave-surface border-swave-border">
-          <CardContent className="p-4">
+          <CardContent className="p-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
-                <CheckCircle2 className="w-5 h-5 text-green-500" />
+              <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center">
+                <CheckCircle2 className="w-4 h-4 text-green-500" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-green-500">
+                <p className="text-lg font-bold text-green-500">
                   {invoices.filter(i => i.status === 'paid').length}
                 </p>
-                <p className="text-xs text-swave-text-muted">Paid</p>
+                <p className="text-[11px] text-swave-text-muted">Paid</p>
               </div>
             </div>
           </CardContent>
         </Card>
         <Card className="bg-swave-surface border-swave-border">
-          <CardContent className="p-4">
+          <CardContent className="p-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center">
-                <Clock className="w-5 h-5 text-yellow-500" />
+              <div className="w-8 h-8 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+                <Clock className="w-4 h-4 text-yellow-500" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-yellow-500">
+                <p className="text-lg font-bold text-yellow-500">
                   {invoices.filter(i => i.status === 'pending').length}
                 </p>
-                <p className="text-xs text-swave-text-muted">Pending</p>
+                <p className="text-[11px] text-swave-text-muted">Pending</p>
               </div>
             </div>
           </CardContent>
         </Card>
         <Card className="bg-swave-surface border-swave-border">
-          <CardContent className="p-4">
+          <CardContent className="p-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
-                <AlertCircle className="w-5 h-5 text-red-500" />
+              <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+                <AlertCircle className="w-4 h-4 text-red-500" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-red-500">
+                <p className="text-lg font-bold text-red-500">
                   {invoices.filter(i => i.status === 'overdue').length}
                 </p>
-                <p className="text-xs text-swave-text-muted">Overdue</p>
+                <p className="text-[11px] text-swave-text-muted">Overdue</p>
               </div>
             </div>
           </CardContent>
         </Card>
         <Card className="bg-swave-surface border-swave-border">
-          <CardContent className="p-4">
+          <CardContent className="p-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-purple-500" />
+              <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                <DollarSign className="w-4 h-4 text-purple-500" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-purple-500">
+                <p className="text-lg font-bold text-purple-500">
                   EC${invoices.filter(i => i.status === 'pending' || i.status === 'overdue').reduce((sum, i) => sum + (i.amount || 0), 0).toFixed(0)}
                 </p>
                 <p className="text-xs text-swave-text-muted">Outstanding</p>
