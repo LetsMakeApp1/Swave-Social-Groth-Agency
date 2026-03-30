@@ -144,32 +144,28 @@ const HealthScoreTips = ({ clients }) => {
 
 // KPI Card Component
 const KPICard = ({ title, value, subValue, change, changeType, icon: Icon, color, onClick }) => (
-  <motion.div
-    whileHover={{ scale: 1.01 }}
-    className="cursor-pointer"
-    onClick={onClick}
-  >
+  <div className="cursor-pointer" onClick={onClick}>
     <Card className="bg-swave-surface border-swave-border hover:border-swave-primary/50 transition-colors">
-      <CardContent className="p-3">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[10px] text-swave-text-muted uppercase tracking-wide leading-none">{title}</p>
-            <p className={`text-xl font-bold mt-1.5 leading-none ${color || 'text-white'}`}>{value}</p>
-            {subValue && <p className="text-xs text-swave-text-muted mt-1">{subValue}</p>}
+      <CardContent className="px-3 py-2.5">
+        <div className="flex items-center justify-between">
+          <div className="min-w-0">
+            <p className="text-[10px] text-swave-text-muted uppercase tracking-wider leading-none">{title}</p>
+            <p className={`text-lg font-bold mt-1 leading-tight ${color || 'text-white'}`}>{value}</p>
+            {subValue && <p className="text-[11px] text-swave-text-muted mt-0.5">{subValue}</p>}
           </div>
-          <div className={`p-1.5 rounded-lg ${color ? `bg-${color.split('-')[1]}-500/20` : 'bg-swave-primary/20'}`}>
-            <Icon className={`w-4 h-4 ${color || 'text-swave-primary'}`} />
+          <div className={`p-1.5 rounded-md flex-shrink-0 ${color ? `bg-${color.split('-')[1]}-500/15` : 'bg-swave-primary/15'}`}>
+            <Icon className={`w-3.5 h-3.5 ${color || 'text-swave-primary'}`} />
           </div>
         </div>
         {change !== undefined && (
-          <div className={`flex items-center gap-1 mt-2 text-xs ${changeType === 'positive' ? 'text-green-400' : changeType === 'negative' ? 'text-red-400' : 'text-swave-text-muted'}`}>
+          <div className={`flex items-center gap-1 mt-1.5 text-[11px] ${changeType === 'positive' ? 'text-green-400' : changeType === 'negative' ? 'text-red-400' : 'text-swave-text-muted'}`}>
             {changeType === 'positive' ? <TrendingUp className="w-3 h-3" /> : changeType === 'negative' ? <TrendingDown className="w-3 h-3" /> : null}
             <span>{change}</span>
           </div>
         )}
       </CardContent>
     </Card>
-  </motion.div>
+  </div>
 );
 
 // Client Health Row
@@ -180,33 +176,28 @@ const ClientHealthRow = ({ client, onView }) => {
   
   return (
     <div 
-      className="flex items-center justify-between p-3 hover:bg-swave-bg/50 rounded-lg transition-colors cursor-pointer"
+      className="flex items-center gap-2 py-2 px-2 hover:bg-swave-bg/50 rounded-md transition-colors cursor-pointer text-sm"
       onClick={() => onView(client)}
     >
-      <div className="flex items-center gap-3 flex-1">
-        <div className="w-8 h-8 rounded-full bg-swave-primary/20 flex items-center justify-center text-sm font-medium">
-          {client.business_name?.charAt(0) || '?'}
-        </div>
-        <div className="min-w-0">
-          <p className="font-medium truncate">{client.business_name}</p>
-          <p className="text-xs text-swave-text-muted">{client.email}</p>
-        </div>
+      <div className="w-7 h-7 rounded-full bg-swave-primary/20 flex items-center justify-center text-xs font-medium flex-shrink-0">
+        {client.business_name?.charAt(0) || '?'}
       </div>
-      <Badge className={`${tierCfg.bg} ${tierCfg.color} ml-2`}>{tierCfg.label}</Badge>
-      <div className="w-24 mx-4">
-        <div className="flex items-center justify-between text-xs mb-1">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium truncate leading-tight">{client.business_name}</p>
+        <p className="text-[11px] text-swave-text-muted truncate">{client.email}</p>
+      </div>
+      <Badge className={`${tierCfg.bg} ${tierCfg.color} text-[10px] px-1.5 py-0.5 flex-shrink-0`}>{tierCfg.label}</Badge>
+      <div className="w-16 flex-shrink-0">
+        <div className="flex items-center justify-between text-[10px] mb-0.5">
           <span className={usageColor}>{client.posts_used}/{client.post_limit}</span>
-          <span className="text-swave-text-muted">{client.post_usage_percent}%</span>
         </div>
-        <Progress value={client.post_usage_percent} className="h-1.5" />
+        <Progress value={client.post_usage_percent} className="h-1" />
       </div>
-      <div className="w-20 text-center">
-        <span className="text-xs text-swave-text-muted">
-          {client.days_since_login === 999 ? 'Never' : `${client.days_since_login}d ago`}
-        </span>
-      </div>
-      <Badge className={`${riskCfg.bg} ${riskCfg.color} w-20 justify-center`}>{riskCfg.label}</Badge>
-      <ChevronRight className="w-4 h-4 text-swave-text-muted ml-2" />
+      <span className="text-[11px] text-swave-text-muted w-12 text-center flex-shrink-0">
+        {client.days_since_login === 999 ? 'Never' : `${client.days_since_login}d`}
+      </span>
+      <Badge className={`${riskCfg.bg} ${riskCfg.color} text-[10px] px-1.5 py-0.5 w-14 justify-center flex-shrink-0`}>{riskCfg.label}</Badge>
+      <ChevronRight className="w-3 h-3 text-swave-text-muted flex-shrink-0" />
     </div>
   );
 };
@@ -429,39 +420,39 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
       <div className="grid lg:grid-cols-2 gap-4">
         {/* Client Health Panel */}
         <Card className="bg-swave-surface border-swave-border">
-          <CardHeader className="pb-2">
+          <CardHeader className="px-4 py-3 pb-2">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg">Client Health</CardTitle>
-                <CardDescription>Monitor client engagement and risk</CardDescription>
+                <CardTitle className="text-sm font-semibold">Client Health</CardTitle>
+                <CardDescription className="text-[11px]">Engagement and risk</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setActiveTab('clients')}>
-                View All <ChevronRight className="w-4 h-4 ml-1" />
+              <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => setActiveTab('clients')}>
+                View All <ChevronRight className="w-3 h-3 ml-1" />
               </Button>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-3 pb-3">
             {/* Header Row */}
-            <div className="flex items-center text-xs text-swave-text-muted px-3 pb-2 border-b border-swave-border">
+            <div className="flex items-center gap-2 text-[10px] text-swave-text-muted px-2 pb-1.5 border-b border-swave-border">
               <span className="flex-1">Client</span>
-              <span className="w-16 ml-2">Tier</span>
-              <span className="w-24 mx-4">Usage</span>
-              <span className="w-20 text-center">Last Login</span>
-              <span className="w-20 text-center">Risk</span>
-              <span className="w-6"></span>
+              <span className="w-14 flex-shrink-0">Tier</span>
+              <span className="w-16 flex-shrink-0">Usage</span>
+              <span className="w-12 text-center flex-shrink-0">Login</span>
+              <span className="w-14 text-center flex-shrink-0">Risk</span>
+              <span className="w-3"></span>
             </div>
-            <div className="space-y-1 mt-2 max-h-80 overflow-y-auto">
+            <div className="space-y-0 mt-1 max-h-72 overflow-y-auto">
               {client_health?.clients?.slice(0, 8).map((client) => (
                 <ClientHealthRow key={client.id} client={client} onView={handleViewClient} />
               ))}
               {(!client_health?.clients || client_health.clients.length === 0) && (
-                <p className="text-center text-swave-text-muted py-8">No clients yet</p>
+                <p className="text-center text-swave-text-muted py-6 text-sm">No clients yet</p>
               )}
             </div>
             {/* Summary */}
-            <div className="flex items-center justify-between mt-4 pt-4 border-t border-swave-border text-sm">
-              <span className="text-swave-text-muted">{client_health?.summary?.total || 0} total clients</span>
-              <div className="flex gap-4">
+            <div className="flex items-center justify-between mt-3 pt-2 border-t border-swave-border text-xs">
+              <span className="text-swave-text-muted">{client_health?.summary?.total || 0} total</span>
+              <div className="flex gap-3">
                 <span className="text-green-400">{client_health?.summary?.healthy || 0} healthy</span>
                 <span className="text-red-400">{client_health?.summary?.at_risk || 0} at risk</span>
               </div>
@@ -471,33 +462,33 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
 
         {/* Delivery Load Panel */}
         <Card className="bg-swave-surface border-swave-border">
-          <CardHeader className="pb-2">
+          <CardHeader className="px-4 py-3 pb-2">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg">Delivery Load</CardTitle>
-                <CardDescription>Content workload this week</CardDescription>
+                <CardTitle className="text-sm font-semibold">Delivery Load</CardTitle>
+                <CardDescription className="text-[11px]">Content workload this week</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setActiveTab('content')}>
-                View Content <ChevronRight className="w-4 h-4 ml-1" />
+              <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => setActiveTab('content')}>
+                View Content <ChevronRight className="w-3 h-3 ml-1" />
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="px-4 pb-3 space-y-3">
             {/* Quick Stats */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 bg-swave-bg rounded-lg">
+              <div className="px-3 py-2 bg-swave-bg rounded-lg">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-blue-400" />
-                  <span className="text-xl font-bold">{delivery_load?.scheduled_this_week || 0}</span>
+                  <Calendar className="w-3.5 h-3.5 text-blue-400" />
+                  <span className="text-lg font-bold">{delivery_load?.scheduled_this_week || 0}</span>
                 </div>
                 <p className="text-xs text-swave-text-muted mt-1">Scheduled this week</p>
               </div>
-              <div className="p-3 bg-swave-bg rounded-lg">
+              <div className="px-3 py-2 bg-swave-bg rounded-lg">
                 <div className="flex items-center gap-2">
-                  <Clock className={`w-4 h-4 ${delivery_load?.urgent_approvals > 0 ? 'text-red-400' : 'text-yellow-400'}`} />
-                  <span className="text-xl font-bold">{delivery_load?.pending_approval || 0}</span>
+                  <Clock className={`w-3.5 h-3.5 ${delivery_load?.urgent_approvals > 0 ? 'text-red-400' : 'text-yellow-400'}`} />
+                  <span className="text-lg font-bold">{delivery_load?.pending_approval || 0}</span>
                 </div>
-                <p className="text-xs text-swave-text-muted mt-1">Pending approval {delivery_load?.urgent_approvals > 0 && <span className="text-red-400">({delivery_load.urgent_approvals} urgent)</span>}</p>
+                <p className="text-[11px] text-swave-text-muted mt-0.5">Pending approval {delivery_load?.urgent_approvals > 0 && <span className="text-red-400">({delivery_load.urgent_approvals} urgent)</span>}</p>
               </div>
             </div>
 
@@ -537,18 +528,18 @@ export default function MasterDashboard({ setActiveTab, setSelectedClient, loadC
 
         {/* Revenue Panel */}
         <Card className="bg-swave-surface border-swave-border">
-          <CardHeader className="pb-2">
+          <CardHeader className="px-4 py-3 pb-2">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg">Revenue</CardTitle>
-                <CardDescription>Financial overview</CardDescription>
+                <CardTitle className="text-sm font-semibold">Revenue</CardTitle>
+                <CardDescription className="text-[11px]">Financial overview</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setActiveTab('billing')}>
-                View Billing <ChevronRight className="w-4 h-4 ml-1" />
+              <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => setActiveTab('billing')}>
+                View Billing <ChevronRight className="w-3 h-3 ml-1" />
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="px-4 pb-3 space-y-3">
             {/* MRR by Tier */}
             <div>
               <p className="text-xs text-swave-text-muted mb-2">MRR by Tier</p>

@@ -61,11 +61,11 @@ async def get_dashboard_kpis(admin: dict = Depends(require_admin)):
     tier_pricing = {"starter": 250, "growth": 450, "scale": 750}
     mrr = sum(tier_pricing.get(t["_id"], 0) * t["count"] for t in tier_counts)
     
-    # New leads
-    leads_7d = await db.assessment_results.count_documents({
+    # New leads (from the leads collection, not assessment results)
+    leads_7d = await db.leads.count_documents({
         "created_at": {"$gte": seven_days_ago.isoformat()}
     })
-    leads_30d = await db.assessment_results.count_documents({
+    leads_30d = await db.leads.count_documents({
         "created_at": {"$gte": thirty_days_ago.isoformat()}
     })
     

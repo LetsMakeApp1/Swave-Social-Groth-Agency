@@ -611,15 +611,15 @@ export default function LeadsSection({ onLeadConverted }) {
       </div>
 
       <Card className="bg-swave-surface border-swave-border overflow-hidden" data-testid="lead-pipeline-strip">
-        <CardContent className="p-4 space-y-4">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
+        <CardContent className="p-3 space-y-3">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-swave-text-muted mb-1">SWAVE Leads Pipeline</p>
-              <p className="text-sm text-white">Assessment → Conversation → Strategy → Close</p>
+              <p className="text-[10px] uppercase tracking-[0.18em] text-swave-text-muted">SWAVE Leads Pipeline</p>
+              <p className="text-xs text-white mt-0.5">Assessment → Conversation → Strategy → Close</p>
             </div>
             <button
               onClick={() => { setStatusFilter(''); setQuickFilter('all'); }}
-              className="text-xs text-swave-text-muted hover:text-white transition"
+              className="text-[11px] text-swave-text-muted hover:text-white transition flex-shrink-0"
               data-testid="pipeline-clear-filter"
             >
               Show all leads
@@ -631,22 +631,22 @@ export default function LeadsSection({ onLeadConverted }) {
               <div key={stage.value} className="contents">
                 <button
                   onClick={() => { setStatusFilter(statusFilter === stage.value ? '' : stage.value); setQuickFilter('all'); }}
-                  className={`rounded-2xl border p-4 text-left transition ${stage.accent} ${statusFilter === stage.value ? 'ring-1 ring-white/20 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]' : 'hover:border-white/20'}`}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition ${stage.accent} ${statusFilter === stage.value ? 'ring-1 ring-white/20' : 'hover:border-white/20'}`}
                   data-testid={`pipeline-stage-${stage.value}`}
                 >
-                  <div className="flex items-center justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${STATUS_OPTIONS.find(option => option.value === stage.value)?.dot || 'bg-white'}`} />
-                      <span className="font-semibold text-sm">{stage.label}</span>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`h-2 w-2 rounded-full ${STATUS_OPTIONS.find(option => option.value === stage.value)?.dot || 'bg-white'}`} />
+                      <span className="font-semibold text-xs">{stage.label}</span>
                     </div>
-                    <span className="font-outfit text-2xl font-bold">{pipelineCounts[stage.value] || 0}</span>
+                    <span className="font-outfit text-lg font-bold">{pipelineCounts[stage.value] || 0}</span>
                   </div>
-                  <p className="text-xs text-swave-text-muted leading-relaxed">{stage.description}</p>
+                  <p className="text-[10px] text-swave-text-muted leading-snug">{stage.description}</p>
                 </button>
 
                 {index < PIPELINE_STAGES.length - 1 && (
                   <div className="hidden xl:flex items-center justify-center text-swave-text-muted/60">
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-3 h-3" />
                   </div>
                 )}
               </div>
@@ -656,17 +656,17 @@ export default function LeadsSection({ onLeadConverted }) {
           <div className="flex justify-end">
             <button
               onClick={() => { setStatusFilter(statusFilter === 'lost' ? '' : 'lost'); setQuickFilter('all'); }}
-              className={`w-full lg:w-[240px] rounded-2xl border p-4 text-left transition ${statusFilter === 'lost' ? 'bg-red-500/12 border-red-500/35 text-red-300' : 'bg-swave-bg border-swave-border text-swave-text-muted hover:border-red-500/25 hover:text-white'}`}
+              className={`w-full lg:w-[200px] rounded-xl border px-3 py-2.5 text-left transition ${statusFilter === 'lost' ? 'bg-red-500/12 border-red-500/35 text-red-300' : 'bg-swave-bg border-swave-border text-swave-text-muted hover:border-red-500/25 hover:text-white'}`}
               data-testid="pipeline-stage-lost"
             >
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
-                  <span className="font-semibold text-sm">Lost</span>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-red-400" />
+                  <span className="font-semibold text-xs">Lost</span>
                 </div>
-                <span className="font-outfit text-2xl font-bold">{pipelineCounts.lost || 0}</span>
+                <span className="font-outfit text-lg font-bold">{pipelineCounts.lost || 0}</span>
               </div>
-              <p className="text-xs">No budget, not ready, or ghosted — keep for insight.</p>
+              <p className="text-[10px]">No budget, not ready, or ghosted.</p>
             </button>
           </div>
         </CardContent>
