@@ -68,6 +68,9 @@ Give SWAVE operators one system to:
 - **2026-03-29 Campaigns and Content admin workflows upgraded to production-ready quality: campaign edits now persist cleanly, orphan campaigns are handled safely, and Content now shows rich client metadata with working previews**
 - **2026-03-29 Content moved to launch-ready operations quality: bulk actions, dedicated audit history, Canva preview links, and fixed upload preview handling now work across admin and client content flows**
 - **2026-03-30 Homepage refinement pass: softened card shadows (layered 8px+32px), button hover transitions (translateY(-1px)+scale(1.02) with smooth cubic-bezier easing), normalized mobile spacing (py-16/lg:py-24 across all sections), and rewrote proof+testimonials copy to premium founder-oriented tone**
+- **2026-03-30 Branding logo upload fixed: resolved corrupted storage file, added cache-busting to BrandingContext and SettingsSection, changed logo serve header to no-cache, added upload size validation**
+- **2026-03-30 Logo badge cleanup: removed hex-soft backgrounds, borders, and gradient containers from logo badges across all pages (sidebar, homepage, footer, services, book-call, client dashboard)**
+- **2026-03-30 Admin UI tightening: sidebar narrowed (w-56), nav items compacted, header bar reduced, KPI cards tightened (text-xl values), duplicate section headings removed across all tabs, main content padding reduced, stat cards across Leads/Billing/Content tightened for a professional, world-class look**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
