@@ -72,6 +72,7 @@ Give SWAVE operators one system to:
 - **2026-03-30 Logo badge cleanup: removed hex-soft backgrounds, borders, and gradient containers from logo badges across all pages (sidebar, homepage, footer, services, book-call, client dashboard)**
 - **2026-03-30 Admin UI tightening: sidebar narrowed (w-56), nav items compacted, header bar reduced, KPI cards tightened (text-xl values), duplicate section headings removed across all tabs, main content padding reduced, stat cards across Leads/Billing/Content tightened for a professional, world-class look**
 - **2026-03-30 Admin UI pass 2: KPI cards reduced to text-lg with px-3/py-2.5, Client Health rows compacted (7px avatars, 11px text, inline flex layout), pipeline cards tightened (text-lg counts, px-3/py-2.5 padding), all panel headers unified to text-sm/text-[11px], New Leads KPI fixed to count from leads collection instead of assessment_results**
+- **2026-03-30 Admin UI pass 3: Extended tight UI to ALL admin pages — text-2xl→text-lg on all stat numbers, space-y-6→space-y-3, gap-6→gap-3, p-6→p-4 across Communications, Automations, SocialListening, Campaigns, Proposals, Requests, Team, Clients, Content, Invoices, Settings. Pipeline Lost stage moved inline as 6th stage in single row**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
