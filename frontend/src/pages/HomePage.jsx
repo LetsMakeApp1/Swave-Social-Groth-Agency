@@ -571,12 +571,11 @@ export default function HomePage() {
             >
               <motion.div variants={fadeInUp} className="relative flex justify-center lg:col-span-2" data-testid="hero-brand-lockup-wrap">
                 <div className="absolute inset-x-12 top-1/2 h-20 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(123,97,255,0.35),rgba(255,122,24,0.16),transparent_72%)] blur-3xl" />
-                <div className="absolute left-1/2 top-1/2 h-[1px] w-full max-w-[640px] -translate-x-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-                <div className="relative z-10 w-full max-w-[380px] overflow-hidden sm:max-w-[460px] lg:max-w-[560px]" data-testid="hero-brand-lockup-frame">
+                <div className="relative z-10 w-full max-w-[440px] sm:max-w-[520px] lg:max-w-[620px]" data-testid="hero-brand-lockup-frame" style={{ WebkitMaskImage: 'radial-gradient(ellipse 85% 80% at center, black 50%, transparent 100%)', maskImage: 'radial-gradient(ellipse 85% 80% at center, black 50%, transparent 100%)' }}>
                   <img
                     src={brandLockupUrl}
                     alt={homepageContent.hero.brand_image?.alt || 'SWAVE Online Growth Agency'}
-                    className="h-auto w-full scale-[1.18] object-contain opacity-95 drop-shadow-[0_18px_50px_rgba(123,97,255,0.3)] sm:scale-[1.2]"
+                    className="h-auto w-full object-contain drop-shadow-[0_18px_50px_rgba(123,97,255,0.3)]"
                     data-testid="hero-brand-lockup"
                   />
                 </div>
