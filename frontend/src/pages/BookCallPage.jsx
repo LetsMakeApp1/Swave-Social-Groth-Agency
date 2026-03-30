@@ -169,8 +169,8 @@ export default function BookCallPage() {
       <header className="relative border-b border-white/10 bg-black/45 backdrop-blur-2xl">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-3" data-testid="book-call-logo-link">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
-              <AppLogo className="h-6 w-6 object-contain" />
+            <div className="flex h-10 w-10 items-center justify-center">
+              <AppLogo className="h-10 w-10 object-contain" />
             </div>
             <div>
               <p className="font-outfit font-semibold tracking-[0.2em] text-white">SWAVE</p>

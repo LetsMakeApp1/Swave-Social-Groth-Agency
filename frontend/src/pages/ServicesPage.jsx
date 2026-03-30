@@ -439,8 +439,8 @@ export default function ServicesPage() {
       <header className="fixed top-0 left-0 right-0 z-50 glass-card rounded-none border-b border-swave-border/30">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 group">
-            <div className="hex-soft w-9 h-9 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple">
-              <AppLogo className="h-6 w-6 object-contain" />
+            <div className="w-9 h-9 flex items-center justify-center transition-all group-hover:scale-105">
+              <AppLogo className="h-9 w-9 object-contain" />
             </div>
             <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>
           </Link>
@@ -723,8 +723,8 @@ export default function ServicesPage() {
         <div className="max-w-6xl mx-auto px-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <div className="hex-soft w-8 h-8 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center">
-                <AppLogo className="h-5 w-5 object-contain" />
+              <div className="w-8 h-8 flex items-center justify-center">
+                <AppLogo className="h-8 w-8 object-contain" />
               </div>
               <span className="font-outfit font-bold gradient-text-primary">SWAVE</span>
             </div>

@@ -26,8 +26,8 @@ export const DesktopSidebar = ({
       <div className="p-5 border-b border-swave-border/50">
         <Link to="/" className="flex items-center gap-3 group">
           <div className="relative">
-            <div className="hex-soft w-12 h-12 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple group-hover:scale-105">
-              <AppLogo className="h-7 w-7 object-contain rounded" />
+            <div className="w-12 h-12 flex items-center justify-center transition-all group-hover:scale-105">
+              <AppLogo className="h-12 w-12 object-contain" />
             </div>
           </div>
           <div>
@@ -119,7 +119,7 @@ export const MobileSidebar = ({
           >
             <div className="p-4 flex items-center justify-between border-b border-swave-border">
               <div className="flex items-center gap-2">
-                <AppLogo className="h-8 w-8 object-contain rounded" />
+                <AppLogo className="h-8 w-8 object-contain" />
                 <span className="font-outfit font-bold text-swave-secondary">Admin</span>
               </div>
               <button onClick={onClose} className="p-2 hover:bg-swave-bg rounded-lg">

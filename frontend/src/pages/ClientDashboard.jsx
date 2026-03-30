@@ -568,8 +568,8 @@ export default function DashboardPage() {
         <div className="flex h-full min-h-0 flex-col">
           <div className="p-5 border-b border-swave-border/60">
             <Link to="/" className="flex items-center gap-3 group">
-              <div className="hex-soft w-12 h-12 bg-gradient-to-br from-swave-primary to-swave-primary-blue flex items-center justify-center transition-all group-hover:shadow-glow-purple group-hover:scale-105">
-                <AppLogo className="w-7 h-7 rounded" />
+              <div className="w-12 h-12 flex items-center justify-center transition-all group-hover:scale-105">
+                <AppLogo className="w-12 h-12 object-contain" />
               </div>
               <div>
                 <span className="font-outfit font-bold text-xl gradient-text-primary">SWAVE</span>

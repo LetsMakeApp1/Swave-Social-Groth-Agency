@@ -435,8 +435,8 @@ export default function HomePage() {
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-black/45 backdrop-blur-2xl" data-testid="homepage-header">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-3" data-testid="logo-link">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/5 shadow-[0_0_24px_rgba(123,97,255,0.18)]">
-              <AppLogo className="h-6 w-6 object-contain" alt="SWAVE logo" data-testid="header-app-logo" />
+            <div className="flex h-10 w-10 items-center justify-center">
+              <AppLogo className="h-10 w-10 object-contain" alt="SWAVE logo" data-testid="header-app-logo" />
             </div>
             <div className="flex flex-col leading-none">
               <span className="font-outfit text-lg font-semibold tracking-[0.22em] text-white" data-testid="header-brand-name">SWAVE</span>
@@ -955,8 +955,8 @@ export default function HomePage() {
           <div className="grid gap-10 md:grid-cols-4">
             <div className="md:col-span-1" data-testid="footer-brand-column">
               <div className="mb-5 flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
-                  <AppLogo className="h-7 w-7 object-contain" alt="SWAVE logo" data-testid="footer-app-logo" />
+                <div className="flex h-12 w-12 items-center justify-center">
+                  <AppLogo className="h-12 w-12 object-contain" alt="SWAVE logo" data-testid="footer-app-logo" />
                 </div>
                 <div>
                   <p className="font-outfit text-xl font-semibold tracking-[0.2em] text-white" data-testid="footer-brand-name">SWAVE</p>
