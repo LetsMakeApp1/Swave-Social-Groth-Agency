@@ -25,8 +25,8 @@ export const DesktopSidebar = ({
     <aside className="hidden lg:flex flex-col w-56 fixed h-screen glass-card rounded-none border-r border-swave-border/50 z-50">
       <div className="px-4 py-3 border-b border-swave-border/50">
         <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 flex items-center justify-center flex-shrink-0 transition-all group-hover:scale-105">
-            <AppLogo className="h-9 w-9 object-contain" />
+          <div className="w-9 h-9 lg:w-10 lg:h-10 flex items-center justify-center flex-shrink-0 transition-all group-hover:scale-105">
+            <AppLogo className="h-9 w-9 lg:h-10 lg:w-10 object-contain" />
           </div>
           <div>
             <span className="font-outfit font-bold text-lg gradient-text-primary leading-none">SWAVE</span>
