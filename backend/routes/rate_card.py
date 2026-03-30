@@ -1,12 +1,15 @@
 # Rate Card Routes - System Authority for Pricing
 # All pricing throughout the application reads from this configuration
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 import uuid
 import os
+import io
+import csv
 import logging
 
 from shared.database import db, PRICING_TIERS
@@ -1011,4 +1014,274 @@ async def calculate_total_for_services(service_ids: List[str]) -> dict:
         "total_setup": total_setup,
         "total_monthly": total_monthly,
         "currency": currency
+    }
+
+
+
+# ============== CSV EXPORT / IMPORT ==============
+
+TIER_CSV_COLUMNS = [
+    "tier_id", "name", "description", "monthly_cost", "setup_cost_min", "setup_cost_max",
+    "onboarding_min", "onboarding_max", "posts_per_month", "platforms",
+    "included_services", "features", "active"
+]
+
+SERVICE_CSV_COLUMNS = [
+    "id", "service_name", "service_category", "service_type", "package_tier",
+    "price_range_min", "price_range_max", "setup_fee", "monthly_cost",
+    "commitment_period", "whats_included", "deliverables_output", "content_type",
+    "platforms_covered", "not_included", "limitations", "add_ons_available",
+    "purpose_goal", "best_for", "expected_outcome", "client_responsibilities",
+    "delivery_timeline", "workflow_stage", "assigned_team_member",
+    "payment_structure", "billing_cycle", "contract_length",
+    "renewal_review_point", "service_tagging", "description", "active",
+    "requires_strategy_call", "is_one_time"
+]
+
+
+def _list_to_csv_cell(items):
+    if not items or not isinstance(items, list):
+        return ""
+    return " | ".join(str(i) for i in items)
+
+
+def _csv_cell_to_list(cell):
+    if not cell or not cell.strip():
+        return []
+    return [item.strip() for item in cell.split("|") if item.strip()]
+
+
+def _safe_float(val, default=0.0):
+    try:
+        return float(val) if val not in (None, "", "None") else default
+    except (ValueError, TypeError):
+        return default
+
+
+def _safe_int(val, default=0):
+    try:
+        return int(float(val)) if val not in (None, "", "None") else default
+    except (ValueError, TypeError):
+        return default
+
+
+def _safe_bool(val, default=True):
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.strip().lower() in ("true", "yes", "1", "y")
+    return default
+
+
+@router.get("/export-csv")
+async def export_rate_card_csv(admin: dict = Depends(require_admin)):
+    """Export the entire rate card as a single CSV file"""
+    rate_card = await get_normalized_rate_card()
+    tiers = rate_card.get("tiers", {})
+    services = rate_card.get("services", [])
+    currency = rate_card.get("currency", "XCD")
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    # Header metadata
+    writer.writerow(["# SWAVE Rate Card Export"])
+    writer.writerow(["# Currency", currency])
+    writer.writerow(["# Exported", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")])
+    writer.writerow([])
+
+    # --- TIERS SECTION ---
+    writer.writerow(["[TIERS]"])
+    writer.writerow(TIER_CSV_COLUMNS)
+    for tier_id, tier in tiers.items():
+        limits = tier.get("limits", {})
+        writer.writerow([
+            tier_id,
+            tier.get("name", ""),
+            tier.get("description", ""),
+            tier.get("monthly_cost", 0),
+            tier.get("setup_cost_min", 0),
+            tier.get("setup_cost_max", 0),
+            tier.get("onboarding_min", 0),
+            tier.get("onboarding_max", 0),
+            limits.get("posts_per_month", 0),
+            limits.get("platforms", 0),
+            _list_to_csv_cell(tier.get("included_services", [])),
+            _list_to_csv_cell(tier.get("features", [])),
+            tier.get("active", True),
+        ])
+
+    writer.writerow([])
+
+    # --- SERVICES SECTION ---
+    writer.writerow(["[SERVICES]"])
+    writer.writerow(SERVICE_CSV_COLUMNS)
+    for svc in services:
+        price_range = svc.get("price_range_ec", {})
+        writer.writerow([
+            svc.get("id", ""),
+            svc.get("service_name", svc.get("name", "")),
+            svc.get("service_category", svc.get("category", "")),
+            svc.get("service_type", ""),
+            svc.get("package_tier", ""),
+            price_range.get("min", 0) if isinstance(price_range, dict) else 0,
+            price_range.get("max", 0) if isinstance(price_range, dict) else 0,
+            svc.get("setup_fee", svc.get("setup_cost", 0)),
+            svc.get("monthly_cost", 0),
+            svc.get("commitment_period", ""),
+            _list_to_csv_cell(svc.get("whats_included", svc.get("features", []))),
+            _list_to_csv_cell(svc.get("deliverables_output", [])),
+            svc.get("content_type", ""),
+            _list_to_csv_cell(svc.get("platforms_covered", svc.get("platforms", []))),
+            _list_to_csv_cell(svc.get("not_included", [])),
+            _list_to_csv_cell(svc.get("limitations", [])),
+            _list_to_csv_cell(svc.get("add_ons_available", [])),
+            svc.get("purpose_goal", ""),
+            svc.get("best_for", ""),
+            svc.get("expected_outcome", ""),
+            _list_to_csv_cell(svc.get("client_responsibilities", [])) if isinstance(svc.get("client_responsibilities"), list) else svc.get("client_responsibilities", ""),
+            svc.get("delivery_timeline", ""),
+            svc.get("workflow_stage", ""),
+            svc.get("assigned_team_member", ""),
+            svc.get("payment_structure", ""),
+            svc.get("billing_cycle", ""),
+            svc.get("contract_length", ""),
+            svc.get("renewal_review_point", ""),
+            _list_to_csv_cell(svc.get("service_tagging", svc.get("service_tag", []))) if isinstance(svc.get("service_tagging", svc.get("service_tag")), list) else svc.get("service_tagging", svc.get("service_tag", "")),
+            svc.get("description", ""),
+            svc.get("active", True),
+            svc.get("requires_strategy_call", False),
+            svc.get("is_one_time", False),
+        ])
+
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=swave_rate_card.csv"}
+    )
+
+
+@router.post("/import-csv")
+async def import_rate_card_csv(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
+    """Import a CSV to update the full rate card (tiers + services)"""
+    if not file.filename.endswith(".csv"):
+        raise HTTPException(status_code=400, detail="File must be a CSV")
+
+    content = (await file.read()).decode("utf-8-sig")
+    reader = csv.reader(io.StringIO(content))
+    rows = list(reader)
+
+    parsed_tiers = {}
+    parsed_services = []
+    section = None
+    headers = []
+
+    for row in rows:
+        if not row or all(c.strip() == "" for c in row):
+            continue
+        first = row[0].strip()
+        if first.startswith("#"):
+            continue
+        if first == "[TIERS]":
+            section = "tiers"
+            continue
+        if first == "[SERVICES]":
+            section = "services"
+            continue
+
+        if section == "tiers":
+            if first == "tier_id":
+                headers = [c.strip() for c in row]
+                continue
+            data = dict(zip(headers, [c.strip() for c in row]))
+            tid = data.get("tier_id", "").strip()
+            if not tid:
+                continue
+            parsed_tiers[tid] = {
+                "name": data.get("name", tid.title()),
+                "description": data.get("description", ""),
+                "monthly_cost": _safe_float(data.get("monthly_cost")),
+                "setup_cost_min": _safe_float(data.get("setup_cost_min")),
+                "setup_cost_max": _safe_float(data.get("setup_cost_max")),
+                "onboarding_min": _safe_float(data.get("onboarding_min")),
+                "onboarding_max": _safe_float(data.get("onboarding_max")),
+                "currency": "XCD",
+                "included_services": _csv_cell_to_list(data.get("included_services", "")),
+                "features": _csv_cell_to_list(data.get("features", "")),
+                "limits": {
+                    "posts_per_month": _safe_int(data.get("posts_per_month")),
+                    "platforms": _safe_int(data.get("platforms")),
+                },
+                "active": _safe_bool(data.get("active", "true")),
+            }
+
+        elif section == "services":
+            if first == "id":
+                headers = [c.strip() for c in row]
+                continue
+            data = dict(zip(headers, [c.strip() for c in row]))
+            sid = data.get("id", "").strip() or str(uuid.uuid4())[:8]
+            parsed_services.append({
+                "id": sid,
+                "service_name": data.get("service_name", ""),
+                "name": data.get("service_name", ""),
+                "service_category": data.get("service_category", ""),
+                "category": data.get("service_category", ""),
+                "service_type": data.get("service_type", ""),
+                "package_tier": data.get("package_tier", ""),
+                "price_range_ec": {
+                    "min": _safe_float(data.get("price_range_min")),
+                    "max": _safe_float(data.get("price_range_max")),
+                },
+                "setup_fee": _safe_float(data.get("setup_fee")),
+                "setup_cost": _safe_float(data.get("setup_fee")),
+                "monthly_cost": _safe_float(data.get("monthly_cost")),
+                "commitment_period": data.get("commitment_period", ""),
+                "whats_included": _csv_cell_to_list(data.get("whats_included", "")),
+                "features": _csv_cell_to_list(data.get("whats_included", "")),
+                "deliverables_output": _csv_cell_to_list(data.get("deliverables_output", "")),
+                "content_type": data.get("content_type", ""),
+                "platforms_covered": _csv_cell_to_list(data.get("platforms_covered", "")),
+                "platforms": _csv_cell_to_list(data.get("platforms_covered", "")),
+                "not_included": _csv_cell_to_list(data.get("not_included", "")),
+                "limitations": _csv_cell_to_list(data.get("limitations", "")),
+                "add_ons_available": _csv_cell_to_list(data.get("add_ons_available", "")),
+                "purpose_goal": data.get("purpose_goal", ""),
+                "best_for": data.get("best_for", ""),
+                "expected_outcome": data.get("expected_outcome", ""),
+                "client_responsibilities": _csv_cell_to_list(data.get("client_responsibilities", "")),
+                "delivery_timeline": data.get("delivery_timeline", ""),
+                "workflow_stage": data.get("workflow_stage", ""),
+                "assigned_team_member": data.get("assigned_team_member", ""),
+                "payment_structure": data.get("payment_structure", ""),
+                "billing_cycle": data.get("billing_cycle", ""),
+                "contract_length": data.get("contract_length", ""),
+                "renewal_review_point": data.get("renewal_review_point", ""),
+                "service_tagging": _csv_cell_to_list(data.get("service_tagging", "")),
+                "service_tag": data.get("service_tagging", "").split("|")[0].strip() if data.get("service_tagging") else "",
+                "description": data.get("description", ""),
+                "active": _safe_bool(data.get("active", "true")),
+                "requires_strategy_call": _safe_bool(data.get("requires_strategy_call", "false")),
+                "is_one_time": _safe_bool(data.get("is_one_time", "false")),
+            })
+
+    if not parsed_tiers and not parsed_services:
+        raise HTTPException(status_code=400, detail="CSV contained no valid tier or service rows. Ensure [TIERS] and [SERVICES] section headers are present.")
+
+    now = datetime.now(timezone.utc).isoformat()
+    update_fields = {"updated_at": now}
+    if parsed_tiers:
+        update_fields["tiers"] = parsed_tiers
+        update_fields["upgrade_pricing"] = calculate_upgrade_pricing(parsed_tiers)
+    if parsed_services:
+        update_fields["services"] = parsed_services
+
+    await ensure_rate_card_exists()
+    await db.rate_card.update_one({"type": "master"}, {"$set": update_fields})
+
+    return {
+        "status": "imported",
+        "tiers_imported": len(parsed_tiers),
+        "services_imported": len(parsed_services),
     }

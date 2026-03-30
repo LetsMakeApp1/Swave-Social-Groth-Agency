@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { 
   DollarSign, FileText, Settings, Globe, Bell, CreditCard, Eye, Zap, Mail,
   Check, CheckCircle2, Loader2, AlertTriangle, Smartphone, PauseCircle, PlayCircle,
-  Sun, Moon, Palette, Sparkles, Plus, Trash2, Edit, Save, X, Package, Upload, Image
+  Sun, Moon, Palette, Sparkles, Plus, Trash2, Edit, Save, X, Package, Upload, Image,
+  Download
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
@@ -289,8 +290,64 @@ const _LegacyRateCardEditor = () => {
                 All pricing throughout the app reads from this configuration. Changes apply immediately to assessment results, services page, invoice generation, and billing.
               </CardDescription>
             </div>
-            <div className="text-sm text-swave-text-muted">
-              Currency: {rateCard?.currency || 'XCD'}
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-swave-text-muted mr-2">
+                Currency: {rateCard?.currency || 'XCD'}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-swave-border text-xs"
+                data-testid="rate-card-download-csv"
+                onClick={async () => {
+                  try {
+                    const res = await axios.get(`${API_URL}/rate-card/export-csv`, {
+                      headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
+                      responseType: 'blob',
+                    });
+                    const url = window.URL.createObjectURL(new Blob([res.data]));
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'swave_rate_card.csv';
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    toast.success('Rate card CSV downloaded');
+                  } catch (e) {
+                    toast.error('Failed to download CSV');
+                  }
+                }}
+              >
+                <Download className="w-3.5 h-3.5 mr-1.5" />
+                Export CSV
+              </Button>
+              <div className="relative">
+                <input
+                  type="file"
+                  accept=".csv"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  data-testid="rate-card-upload-csv-input"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    try {
+                      const res = await axios.post(`${API_URL}/rate-card/import-csv`, formData, {
+                        headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
+                      });
+                      toast.success(`Imported ${res.data.tiers_imported} tiers, ${res.data.services_imported} services`);
+                      window.location.reload();
+                    } catch (err) {
+                      toast.error(err.response?.data?.detail || 'Failed to import CSV');
+                    }
+                    e.target.value = '';
+                  }}
+                />
+                <Button variant="outline" size="sm" className="border-swave-border text-xs" data-testid="rate-card-upload-csv">
+                  <Upload className="w-3.5 h-3.5 mr-1.5" />
+                  Import CSV
+                </Button>
+              </div>
             </div>
           </div>
         </CardHeader>
@@ -947,6 +1004,62 @@ const RateCardEditor = () => {
               <CardDescription className="max-w-3xl">
                 Bundles, posting capacity, delivery notes, and service pricing now live here together — without the old split between legacy pricing and posting limits.
               </CardDescription>
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-swave-border text-xs h-7"
+                  data-testid="rate-card-download-csv"
+                  onClick={async () => {
+                    try {
+                      const res = await axios.get(`${API_URL}/rate-card/export-csv`, {
+                        headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
+                        responseType: 'blob',
+                      });
+                      const url = window.URL.createObjectURL(new Blob([res.data]));
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = 'swave_rate_card.csv';
+                      a.click();
+                      window.URL.revokeObjectURL(url);
+                      toast.success('Rate card CSV downloaded');
+                    } catch (e) {
+                      toast.error('Failed to download CSV');
+                    }
+                  }}
+                >
+                  <Download className="w-3 h-3 mr-1" />
+                  Export CSV
+                </Button>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".csv"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    data-testid="rate-card-upload-csv-input"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const formData = new FormData();
+                      formData.append('file', file);
+                      try {
+                        const res = await axios.post(`${API_URL}/rate-card/import-csv`, formData, {
+                          headers: { Authorization: `Bearer ${localStorage.getItem('swave_token')}` },
+                        });
+                        toast.success(`Imported ${res.data.tiers_imported} tiers, ${res.data.services_imported} services`);
+                        window.location.reload();
+                      } catch (err) {
+                        toast.error(err.response?.data?.detail || 'Failed to import CSV');
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                  <Button variant="outline" size="sm" className="border-swave-border text-xs h-7" data-testid="rate-card-upload-csv">
+                    <Upload className="w-3 h-3 mr-1" />
+                    Import CSV
+                  </Button>
+                </div>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {[
