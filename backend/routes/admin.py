@@ -2961,6 +2961,8 @@ async def upload_branding_logo(file: UploadFile = File(...), admin: dict = Depen
     content = await file.read()
     if len(content) > 2 * 1024 * 1024:  # 2MB limit
         raise HTTPException(status_code=400, detail="File too large. Maximum 2MB")
+    if len(content) < 100:
+        raise HTTPException(status_code=400, detail="File appears to be empty or corrupted")
     
     try:
         from utils.storage import upload_file
@@ -3002,9 +3004,13 @@ async def serve_branding_logo():
     try:
         from utils.storage import get_object
         data, content_type = get_object(storage_path)
+        if len(data) < 100:
+            raise HTTPException(status_code=404, detail="Logo file is invalid")
         return Response(content=data, media_type=content_type, headers={
-            "Cache-Control": "public, max-age=3600"
+            "Cache-Control": "no-cache, must-revalidate"
         })
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to serve logo: {e}")
         raise HTTPException(status_code=500, detail="Failed to load logo")

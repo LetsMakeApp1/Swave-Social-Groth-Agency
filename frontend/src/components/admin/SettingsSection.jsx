@@ -33,11 +33,12 @@ const LogoUploadField = ({ currentLogoUrl, onUploadComplete }) => {
   const { refreshBranding, logoUrl } = useBranding();
   const token = localStorage.getItem('swave_token');
 
-  const resolvedPreview = previewUrl || (
-    currentLogoUrl && currentLogoUrl.startsWith('/')
+  const resolvedPreview = previewUrl || (() => {
+    const base = currentLogoUrl && currentLogoUrl.startsWith('/')
       ? `${process.env.REACT_APP_BACKEND_URL}${currentLogoUrl}`
-      : currentLogoUrl
-  ) || logoUrl;
+      : currentLogoUrl;
+    return base ? `${base}${base.includes('?') ? '&' : '?'}v=${Date.now()}` : logoUrl;
+  })();
 
   const handleFileSelect = async (e) => {
     const file = e.target.files?.[0];
@@ -2879,7 +2880,11 @@ export const SettingsSection = ({
                   <div className="flex items-center gap-3">
                     {adminSettings.branding.logo_url ? (
                       <img 
-                        src={adminSettings.branding.logo_url} 
+                        src={(() => {
+                          const u = adminSettings.branding.logo_url;
+                          const base = u.startsWith('/') ? `${process.env.REACT_APP_BACKEND_URL}${u}` : u;
+                          return `${base}${base.includes('?') ? '&' : '?'}v=${Date.now()}`;
+                        })()}
                         alt="Logo" 
                         className="h-8 object-contain"
                         onError={(e) => e.target.style.display = 'none'}

@@ -24,11 +24,13 @@ export const BrandingProvider = ({ children }) => {
     try {
       const res = await axios.get(`${API_URL}/public/branding`);
       const data = res.data;
-      const logoUrl = data.logo_url
-        ? (data.logo_url.startsWith('/') ? `${API_URL.replace('/api', '')}${data.logo_url}` : data.logo_url)
-        : FALLBACK_LOGO;
+      let logoUrl = FALLBACK_LOGO;
+      if (data.logo_url) {
+        const base = data.logo_url.startsWith('/') ? `${API_URL.replace('/api', '')}${data.logo_url}` : data.logo_url;
+        logoUrl = `${base}${base.includes('?') ? '&' : '?'}v=${Date.now()}`;
+      }
       setBranding({
-        logoUrl: logoUrl || FALLBACK_LOGO,
+        logoUrl,
         companyName: data.company_name || 'SWAVE',
         tagline: data.tagline || 'Growth Operating System'
       });
