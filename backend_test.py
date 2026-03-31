@@ -2,8 +2,6 @@
 
 import requests
 import sys
-import json
-from datetime import datetime
 import uuid
 
 class SWAVEAPITester:
@@ -67,14 +65,14 @@ class SWAVEAPITester:
                 self.log_test(name, True, f"Status: {response.status_code}", endpoint)
                 try:
                     return True, response.json()
-                except:
+                except Exception:
                     return True, response.text
             else:
                 error_msg = f"Expected {expected_status}, got {response.status_code}"
                 try:
                     error_detail = response.json()
                     error_msg += f" - {error_detail}"
-                except:
+                except Exception:
                     error_msg += f" - {response.text[:200]}"
                 
                 self.log_test(name, False, error_msg, endpoint)
@@ -150,22 +148,12 @@ class SWAVEAPITester:
         
         return None
 
-    def test_auth_flow(self):
-        """Test user registration and login"""
-        print("\n" + "="*50)
-        print("TESTING AUTHENTICATION FLOW")
-        print("="*50)
-        
-        # Generate unique test user
-        test_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
-        test_password = "TestPass123!"
-        test_business = "Test Business Inc"
-        
-        # Test user registration
+    def test_registration(self, email, password, business_name):
+        """Test user registration endpoint"""
         register_data = {
-            "email": test_email,
-            "password": test_password,
-            "business_name": test_business,
+            "email": email,
+            "password": password,
+            "business_name": business_name,
             "phone": "+1234567890"
         }
         
@@ -178,26 +166,46 @@ class SWAVEAPITester:
             
             # Test getting current user
             self.run_test("Get Current User", "GET", "auth/me", 200)
-            
-            # Clear token for login test
-            old_token = self.token
-            self.token = None
-            
-            # Test user login
-            login_data = {
-                "email": test_email,
-                "password": test_password
-            }
-            
-            success, login_result = self.run_test("User Login", "POST", "auth/login", 200, login_data)
-            
-            if success and login_result:
-                self.token = login_result.get('access_token')
-                print(f"   Login successful, token received")
-                return True
-            else:
-                self.token = old_token  # Restore token if login failed
+            return True
+        return False
+
+    def test_login(self, email, password):
+        """Test user login endpoint"""
+        # Clear token for login test
+        old_token = self.token
+        self.token = None
+
+        login_data = {
+            "email": email,
+            "password": password
+        }
+
+        success, login_result = self.run_test("User Login", "POST", "auth/login", 200, login_data)
+
+        if success and login_result:
+            self.token = login_result.get('access_token')
+            print("   Login successful, token received")
+            return True
+        else:
+            self.token = old_token  # Restore token if login failed
+            return False
+
+    def test_auth_flow(self):
+        """Test user registration and login"""
+        print("\n" + "="*50)
+        print("TESTING AUTHENTICATION FLOW")
+        print("="*50)
+
+        # Generate unique test user
+        self.test_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
+        self.test_password = "TestPass123!"
+        self.test_business = "Test Business Inc"
         
+        # Run registration
+        if self.test_registration(self.test_email, self.test_password, self.test_business):
+            # Run login
+            return self.test_login(self.test_email, self.test_password)
+
         return False
 
     def test_leads_and_bookings(self, quiz_result_id=None):
