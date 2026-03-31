@@ -2,8 +2,6 @@
 
 import requests
 import sys
-import json
-from datetime import datetime
 import uuid
 
 class SWAVEAPITester:
@@ -67,14 +65,14 @@ class SWAVEAPITester:
                 self.log_test(name, True, f"Status: {response.status_code}", endpoint)
                 try:
                     return True, response.json()
-                except:
+                except Exception:
                     return True, response.text
             else:
                 error_msg = f"Expected {expected_status}, got {response.status_code}"
                 try:
                     error_detail = response.json()
                     error_msg += f" - {error_detail}"
-                except:
+                except Exception:
                     error_msg += f" - {response.text[:200]}"
                 
                 self.log_test(name, False, error_msg, endpoint)
@@ -157,13 +155,13 @@ class SWAVEAPITester:
         print("="*50)
         
         # Generate unique test user
-        test_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
+        self.test_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
         test_password = "TestPass123!"
         test_business = "Test Business Inc"
         
         # Test user registration
         register_data = {
-            "email": test_email,
+            "email": self.test_email,
             "password": test_password,
             "business_name": test_business,
             "phone": "+1234567890"
@@ -185,7 +183,7 @@ class SWAVEAPITester:
             
             # Test user login
             login_data = {
-                "email": test_email,
+                "email": self.test_email,
                 "password": test_password
             }
             
@@ -193,7 +191,7 @@ class SWAVEAPITester:
             
             if success and login_result:
                 self.token = login_result.get('access_token')
-                print(f"   Login successful, token received")
+                print("   Login successful, token received")
                 return True
             else:
                 self.token = old_token  # Restore token if login failed
