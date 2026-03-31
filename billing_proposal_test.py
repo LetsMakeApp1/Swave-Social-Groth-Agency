@@ -17,7 +17,7 @@ import os
 from datetime import datetime, timedelta
 
 # Configuration
-BASE_URL = "https://meta-integration-6.preview.emergentagent.com"
+BASE_URL = "https://custody-handoff.preview.emergentagent.com"
 API_BASE = f"{BASE_URL}/api"
 
 # Test credentials

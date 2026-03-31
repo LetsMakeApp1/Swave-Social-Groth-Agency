@@ -1,50 +1,46 @@
-<analysis>Here is the handover summary based on the provided LLM message history:
-
-**original_problem_statement**: 
-The user is building SWAVE, a SaaS growth operating system for marketing services. In this session, the user requested several major workflow and content management upgrades:
-1. Extend the Public Content CMS to  and  (Assessment pages) and add an admin-only draft preview link.
-2. Audit and professionalize the Project Delivery Workflow (web, app, and other services) to ensure it is robust end-to-end for both clients and admins.
-3. Add automated emails/in-app reminders for stalled workflows (e.g., projects sitting in review/final approval) and make these editable from the Automations Settings.
-4. Fix Campaign editing (saving names was failing) and make the Content section production-ready by fixing media upload previews, adding Canva preview links, tracking audit history, and enabling bulk actions (approve, status change, schedule).
+<analysis>**original_problem_statement**: 
+The user requested a complete Migration handoff + Custody audit document to take full ownership of the SWAVE app and continue development outside of the Emergent platform. 
+PRODUCT REQUIREMENTS: 
+- STRICT RULE: Do not modify the app. Do not refactor anything. No code changes.
+- The user provided a 15-point requirement list for the document, including: Source Code Export, Environment Variables Inventory, Database Handoff, File/Object Storage Handoff, Deployment Architecture, 3rd-Party Integrations, Background Jobs, Webhooks, DNS/URL Requirements, AI Usage, Live vs Mocked systems, Emergent-Specific Dependencies, Migration Readiness Checklist, Risks/Blockers, and a Final Verdict.
 
 **User's preferred language**: English (INSTRUCT next agent to respond in English only)
 
 **what currently exists?** 
-A production-ready full-stack SaaS application featuring a dynamic funnel assessment, a centralized Rate Card pricing system, functional CRM/invoicing workflows, a newly extended Public Site CMS (with inline draft preview), a robust Project Delivery Workflow with strict approval guardrails, a background Automation/Reminder engine, and a fully featured Content/Campaign manager supporting bulk actions, Canva links, and audit histories.
+A production-ready full-stack SaaS application. The previous agent has already successfully mapped the codebase, extracted all environment variables from frontend/backend, mapped API endpoints, and consulted the  regarding Emergent-specific dependencies to prepare for writing the audit document.
 
 **Last working item**: 
-    - Last item agent was working: Finalizing the Content & Campaigns upgrade (adding bulk actions, Canva URL support, audit history, fixing upload host URLs for previews, and fixing a prop-drilling crash in the frontend). Updating the  before handing off.
-    - Status: USER VERIFICATION PENDING
-    - Agent Testing Done: Y
-    - Which testing method agent to use? NA (Testing agent already completed a successful pass in ).
-    - User Testing Done: N
+    - Last item agent was working: Gathering system information, environment variables, routing structures, and platform dependencies to compile the 15-point Migration Audit Document.
+    - Status: IN PROGRESS
+    - Agent Testing Done: N/A
+    - Which testing method agent to use?: NA
+    - User Testing Done: N/A
 
 **All Pending/In progress Issue list**: 
-  (No broken issues currently pending; all issues reported in this session were fixed and verified by the testing agent.)
+  None (No bugs or code issues to fix. Strictly an audit task).
 
 **In progress Task List**: 
-  (No tasks are currently in progress; the agent finished the requested scope.)
+  Task 1: Generate the Migration/Custody Audit Document
+     - Where to resume: The agent has collected all necessary raw data (file lists,  files mapping, endpoint mappings, and  guidance on Emergent dependencies). You must now synthesize this data into a structured markdown document (e.g., ) and provide a comprehensive response addressing all 15 points requested by the user.
+     - What will be achieved with this?: The user will have a complete blueprint to migrate SWAVE off the Emergent platform.
+     - Status: IN PROGRESS
+     - Should Test frontend/backend/both after fix?: NA
+     - Blocked on something: None.
 
 **Upcoming and Future Tasks**
+  *Note: Since the user is preparing for migration and explicitly requested NO code changes, these tasks are effectively frozen unless the user requests otherwise post-audit.*
     Upcoming Tasks:
-    - (P1) Implement real social listening data integration to replace mocked frontend data.
-    - (P1) Enhance the AI Strategies feature with real data generation.
+    - 🔴 (P0) Implement Meta/Instagram Integration (Follow Phase 1 & Phase 2 from ).
+    - 🔴 (P1) Implement real social listening data integration.
+    - 🔴 (P1) Enhance the AI Strategies feature with real data generation.
 
     Future Tasks (Post-Launch / v1.1):
-    - (P2) Add an option for clients to delete their own accounts.
-    - (P2) Implement OAuth flows for social media platforms.
-    - (P2) Create and send automated weekly performance reports to clients.
-    - (P2) Add automatic email status updates for upgrade/service requests.
-    - (P2) Add escalation rules for review reminders (e.g., escalate to a specific team member if a review sits untouched after the final reminder).
-    - (P2) Refactor large components (, ,  are extremely large).
+    - 🟡 (P2) Add an option for clients to delete their own accounts.
+    - 🟡 (P2) Implement OAuth flows for other platforms (TikTok, LinkedIn).
 
 **Completed work in this session**
-- Extended Public Site CMS (DONE): Added editable config for  and  assessment intro text.
-- Admin-only Draft Preview (DONE): Added  support for all CMS pages and an inline preview panel.
-- Project Workflow Audit (DONE): Tightened backend rules preventing premature stage approvals, added comprehensive client/admin notifications to the live notification center.
-- Automations & Reminders (DONE): Built a scheduler engine for stalled-review reminders (email + in-app), revamped the  UI to configure reminder intervals, and verified existing rules.
-- Campaign Workflow Fixes (DONE): Fixed UI persistence and backend saving for orphaned/new campaigns.
-- Content Management Upgrade (DONE): Fixed media upload hosts (restoring previews), added Canva preview link support, implemented bulk actions (approve, status change), and added detailed audit history tracking for content posts.
+- Data gathering for the migration audit (DONE): Used bash, glob, and ERROR: Please provide a comma-separated list of file or directory paths to map out env vars, files, backend endpoints, and scheduled background tasks.
+- Platform dependency research (DONE): Queried  to understand what is Emergent-specific (e.g., Object storage, LLM keys, deployment supervisor) vs. standard portable code.
 
 **Earlier issues found/mentioned but not fixed**
 None.
@@ -58,78 +54,58 @@ None.
 
 
 **Key Technical Concepts**
-- **Automations Scheduler**:  runs a background loop to evaluate  and trigger emails (via Resend) or in-app notifications. Stalled project and content review reminders are configurable via the admin UI.
-- **Content Audit History**: Content posts now maintain an  array tracking bulk actions, status changes, and edits with timestamps to provide a launch-ready paper trail.
-- **Project Delivery Engine**: Enforces strict stage transitions. Clients cannot approve a stage unless it is explicitly in review or final approval status.
+- **Emergent-Specific Dependencies (Crucial for the audit)**: The app currently relies on  (for logos/assets),  (for OpenAI GPT integration), and platform-specific internal routing (Supervisor). These must be explicitly highlighted in sections 4, 10, and 12 of the audit document.
 
 **key DB schema**
-  - : {status, stage, stages[], project_updates[], project_feedback[]}
-  - : {status, media_urls[], canva_url (NEW), audit_history[] (NEW), campaign_id}
-  - : {trigger, conditions, actions, status, execution_history[]}
-  - : {name, goal, status, target_reach, post_ids[]}
+  - , , 
 
 **changes in tech stack**
-  - None. (Resend is heavily utilized for the new automated emails).
+  - None.
 
 **All files of reference** 
--  &  (New automation settings)
--  (Scheduler loops for reminders)
--  (Major refactor for bulk tools, Canva URL, and independent campaign fetching)
--  (Content endpoints updated with bulk routes and audit tracking)
--  (Fixed save handlers)
+-  &  (For the Secrets Inventory section)
+-  tool response in the LLM history (For the Emergent dependencies section)
+- File structures mapped via  in the LLM history
 
 **Areas that need refactoring**: 
-, , and  are extremely large. The agent recently decoupled  from  to  to fix a prop-drilling crash, but further modularization is highly recommended.
+DO NOT REFACTOR ANYTHING. User strictly requested: Do not modify the app. Do not refactor anything.
 
 **key api endpoints**
--  (Manual execution of automation rules)
--  (Bulk operations for content)
--  (Updated for Canva links and audit logs)
--  (Admin draft preview)
+- All API endpoints were successfully mapped in the bash outputs in the LLM history.
 
 **Critical Info for New Agent** 
-- **Media Uploads:** The agent fixed a bug where old upload URLs were pinned to an outdated preview host. Ensure all new image/video rendering relies on  or the updated backend URL host to prevent broken previews.
-- **Content Section Props:**  now fetches  internally. Do not pass  down from  as it previously caused a strict mode violation/crash.
-- **Email Reminders:** Ensure the environment has valid  configurations when testing the stalled-review reminder workflows.
+- **ABSOLUTELY NO CODE CHANGES**: The user wants a pure documentation/audit pass. Do not touch the , , or config files. 
+- You have all the information required in the context history (bash outputs of grep searches for env variables, file lists, route endpoints, and  advice). 
+- Your immediate next step is to write a highly detailed, professional document covering exactly the 15 points outlined in the user's prompt. 
+- Save the result to a new file (e.g., ) and summarize the findings nicely for the user using the  tool (or standard markdown response).
+- Do not expose exact secret strings/values in the document; just list the variable names and their purpose as requested.
 
 **documents and test reports created in this job** 
-  -  to  (Comprehensive testing for CMS, Projects, Automations, and Content)
-  -  (Updated with latest completed features)
-  -  (New test suite for projects)
+None yet. You will create the Migration Audit document.
 
 **Last 10 User Messages and any pending HUMAN messages** 
-1. **User:** add an admin-only draft preview link for public pages so content can be reviewed before publishing (COMPLETED)
-2. **User:** (Answered multiple-choice options for preview implementation) (COMPLETED)
-3. **User:** im having difficulty locating the area for the web, app and other services workflow/update area. please verify that these are in the system and let me know." (COMPLETED - Agent verified and explained)
-4. **User:** "no, its fine, it doesnt need to be moved. please ensure that the workflow for projects is complete and professional from end to end for client and admin." (COMPLETED)
-5. **User:** (Answered options to confirm project workflow scope) (COMPLETED)
-6. **User:** "add automated emails/in-app reminders when projects or any other workflow sits in review/revisions or final approval too long, so approvals dont stall." (COMPLETED)
-7. **User:** "lets make this editable from the settings, automations may be the right place for it, while there, ensure that all the automations currently in there are professionally wired up and working." (COMPLETED)
-8. **User:** "campaigns are not able to be edited... then, the content section needs to be updated professionally, i cant see client names or much info... lets get things production ready and professional." (COMPLETED)
-9. **User:** "make Campaigns and Content even more launch-ready by adding bulk actions... tried to upload an image and a video... still didnt work. The preview is not available... add a place that I can put in a Canva preview link... (COMPLETED)
-10. **User:** Finish up before we fork the session (COMPLETED)
+1. **User**: Before all that. We are preparing a full migration handoff of the SWAVE app from Emergent-managed development into our own controlled environment for continued development elsewhere. Do not modify the app. Do not refactor anything. This is a complete handoff + custody audit only. We need a precise, exhaustive breakdown of everything required to take full ownership of SWAVE and continue development outside Emergent... *(Proceeded to list 15 specific documentation requirements)* (IN PROGRESS)
 
 **Project Health Check:**
-- **Broken**: None
-- **Mocked**: Social Listening data, AI Content strategies
+- Broken: None
+- Mocked: Social Listening data, AI Content strategies
 
 **3rd Party Integrations** 
-  • Emergent Object Storage — uses Emergent LLM Key
-  • OpenAI GPT-5.2 — uses Emergent LLM Key
+  • Emergent Object Storage — uses Emergent LLM Key (Platform Specific)
+  • OpenAI GPT-5.2 — uses Emergent LLM Key (Platform Specific)
   • Resend (Email Automations) — requires User API Key
   • Twilio (SMS/WhatsApp) — requires User API Key
   • Stripe / PayPal (Payments) — requires User API Key
 
 **Testing status**
-  - Testing agent used after significant changes: YES (Extensively used across iterations 65 to 70)
+  - Testing agent used after significant changes: NO (Documentation only)
   - Troubleshoot agent used after agent stuck in loop: NO
-  - Test files created: 
+  - Test files created: None
   - Known regressions: None
 
 **Credentials to test flow:**
 - Admin:  / 
 - Client:  / 
-- QA Workflow Client:  /  (Temporary, created by tests)
 
 **What agent forgot to execute**
-The agent successfully executed all user requests in this session.</analysis>
+The agent was in the middle of gathering all the data for the requested 15-point document. Nothing was forgotten, but the task is mid-execution. The next agent must synthesize the gathered data and generate the requested audit document.</analysis>

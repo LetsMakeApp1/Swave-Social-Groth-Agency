@@ -1,5 +1,11 @@
 # SWAVE Changelog
 
+## 2026-03-31
+
+### Migration Audit
+- Added `/app/memory/SWAVE_MIGRATION_AUDIT.md`, a documentation-only custody and migration audit covering export scope, secrets inventory, database/file handoff, integrations, schedulers, webhook URLs, mocked vs live systems, Emergent-specific dependencies, and a migration-readiness verdict.
+- No application code was changed.
+
 ## 2026-03-27
 
 ### Recurring Invoice Contracts

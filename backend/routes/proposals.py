@@ -212,7 +212,7 @@ async def create_proposal_request(
             {f'<p style="color: #7B61FF; font-size: 13px;">📎 {len(attachment_data)} attachment(s) included</p>' if attachment_data else ''}
             
             <div style="text-align: center; margin-top: 24px;">
-                <a href="{os.environ.get('FRONTEND_URL', 'https://meta-integration-6.preview.emergentagent.com')}/admin?section=proposals" 
+                <a href="{os.environ.get('FRONTEND_URL', 'https://custody-handoff.preview.emergentagent.com')}/admin?section=proposals" 
                    style="display: inline-block; background: linear-gradient(135deg, #FFB800 0%, #FF8C00 100%); color: #000; padding: 12px 24px; border-radius: 30px; text-decoration: none; font-weight: 600;">
                     View in Admin Panel
                 </a>

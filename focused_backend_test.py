@@ -9,7 +9,7 @@ import sys
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://meta-integration-6.preview.emergentagent.com/api"
+BASE_URL = "https://custody-handoff.preview.emergentagent.com/api"
 ADMIN_EMAIL = "admin@swave.com"
 ADMIN_PASSWORD = "demoadmin"
 

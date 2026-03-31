@@ -7,7 +7,7 @@ import requests
 import os
 import time
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://meta-integration-6.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://custody-handoff.preview.emergentagent.com')
 
 # Add delay between tests to avoid Resend rate limiting (2 req/sec)
 @pytest.fixture(autouse=True)
