@@ -7,7 +7,7 @@ import requests
 import json
 
 # Configuration
-BASE_URL = "https://growth-ops-suite-1.preview.emergentagent.com"
+BASE_URL = "https://meta-integration-6.preview.emergentagent.com"
 API_BASE = f"{BASE_URL}/api"
 
 # Test credentials
