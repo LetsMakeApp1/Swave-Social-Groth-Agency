@@ -15,6 +15,7 @@ class SWAVEAPITester:
         self.tests_passed = 0
         self.failed_tests = []
         self.test_results = []
+        self.session = requests.Session()
 
     def log_test(self, name, success, details="", endpoint=""):
         """Log test result"""
@@ -53,13 +54,13 @@ class SWAVEAPITester:
         
         try:
             if method == 'GET':
-                response = requests.get(url, headers=test_headers, timeout=30)
+                response = self.session.get(url, headers=test_headers, timeout=30)
             elif method == 'POST':
-                response = requests.post(url, json=data, headers=test_headers, timeout=30)
+                response = self.session.post(url, json=data, headers=test_headers, timeout=30)
             elif method == 'PUT':
-                response = requests.put(url, json=data, headers=test_headers, timeout=30)
+                response = self.session.put(url, json=data, headers=test_headers, timeout=30)
             elif method == 'DELETE':
-                response = requests.delete(url, headers=test_headers, timeout=30)
+                response = self.session.delete(url, headers=test_headers, timeout=30)
 
             success = response.status_code == expected_status
             
