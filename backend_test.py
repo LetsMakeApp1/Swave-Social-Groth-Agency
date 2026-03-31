@@ -2,8 +2,6 @@
 
 import requests
 import sys
-import json
-from datetime import datetime
 import uuid
 
 class SWAVEAPITester:
@@ -67,14 +65,14 @@ class SWAVEAPITester:
                 self.log_test(name, True, f"Status: {response.status_code}", endpoint)
                 try:
                     return True, response.json()
-                except:
+                except Exception:
                     return True, response.text
             else:
                 error_msg = f"Expected {expected_status}, got {response.status_code}"
                 try:
                     error_detail = response.json()
                     error_msg += f" - {error_detail}"
-                except:
+                except Exception:
                     error_msg += f" - {response.text[:200]}"
                 
                 self.log_test(name, False, error_msg, endpoint)
@@ -193,17 +191,17 @@ class SWAVEAPITester:
             
             if success and login_result:
                 self.token = login_result.get('access_token')
-                print(f"   Login successful, token received")
+                print("   Login successful, token received")
                 return True
             else:
                 self.token = old_token  # Restore token if login failed
         
         return False
 
-    def test_leads_and_bookings(self, quiz_result_id=None):
-        """Test leads and bookings endpoints"""
+    def test_leads(self, quiz_result_id=None):
+        """Test leads endpoints"""
         print("\n" + "="*50)
-        print("TESTING LEADS AND BOOKINGS")
+        print("TESTING LEADS")
         print("="*50)
         
         # Test creating a lead
@@ -227,6 +225,14 @@ class SWAVEAPITester:
         # Test getting leads (requires auth)
         if self.token:
             self.run_test("Get Leads", "GET", "leads", 200)
+
+        return lead_id
+
+    def test_bookings(self, lead_id):
+        """Test bookings endpoints"""
+        print("\n" + "="*50)
+        print("TESTING BOOKINGS")
+        print("="*50)
         
         # Test creating a booking
         if lead_id:
@@ -330,8 +336,11 @@ class SWAVEAPITester:
             # Test authentication
             auth_success = self.test_auth_flow()
             
-            # Test leads and bookings
-            self.test_leads_and_bookings(quiz_result_id)
+            # Test leads
+            lead_id = self.test_leads(quiz_result_id)
+
+            # Test bookings
+            self.test_bookings(lead_id)
             
             # Test payments
             self.test_payment_flow()
