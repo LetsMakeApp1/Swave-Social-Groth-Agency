@@ -7,7 +7,7 @@ import {
   Loader2, AlertCircle, Phone, Mail, ArrowRight, CheckCircle2,
   Sparkles, Target, TrendingUp, BarChart3, Clock,
   Globe, Smartphone, Share2, Zap, Play, Users,
-  Crosshair, Briefcase, Layers3
+  Crosshair, Briefcase, Layers3, FileText
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -725,11 +725,16 @@ export default function AssessmentResultsPage() {
                     <RequestProposalButton
                       assessmentId={resultId}
                       variant="outline"
-                      className="h-auto w-full justify-start rounded-[24px] border-white/10 bg-white/[0.05] p-5 text-left hover:border-swave-primary/40"
+                      className="h-auto w-full justify-start rounded-[24px] border-indigo-500/40 bg-indigo-500/10 p-5 text-left hover:bg-indigo-500/15"
                     >
-                      <div>
-                        <h3 className="font-semibold text-white">Request Proposal</h3>
-                        <p className="mt-1 text-sm leading-6 text-swave-text-body">Prefer a custom scope before the call? Send the brief.</p>
+                      <div className="flex items-start gap-4">
+                        <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 flex items-center justify-center flex-shrink-0">
+                          <FileText className="w-5 h-5 text-indigo-400" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-white">Request Proposal</h3>
+                          <p className="mt-1 text-sm leading-6 text-swave-text-body">Prefer a custom scope before the call? Send the brief.</p>
+                        </div>
                       </div>
                     </RequestProposalButton>
                   </>
@@ -758,11 +763,16 @@ export default function AssessmentResultsPage() {
                     <RequestProposalButton
                       assessmentId={resultId}
                       variant="outline"
-                      className="h-auto w-full justify-start rounded-[24px] border-white/10 bg-white/[0.05] p-5 text-left hover:border-swave-primary/40"
+                      className="h-auto w-full justify-start rounded-[24px] border-indigo-500/40 bg-indigo-500/10 p-5 text-left hover:bg-indigo-500/15"
                     >
-                      <div>
-                        <h3 className="font-semibold text-white">Request Proposal</h3>
-                        <p className="mt-1 text-sm leading-6 text-swave-text-body">Want a custom quote before you commit? Send the brief here.</p>
+                      <div className="flex items-start gap-4">
+                        <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 flex items-center justify-center flex-shrink-0">
+                          <FileText className="w-5 h-5 text-indigo-400" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-white">Request Proposal</h3>
+                          <p className="mt-1 text-sm leading-6 text-swave-text-body">Want a custom quote before you commit? Send the brief here.</p>
+                        </div>
                       </div>
                     </RequestProposalButton>
                   </>
