@@ -1,46 +1,71 @@
 <analysis>**original_problem_statement**: 
-The user requested a complete Migration handoff + Custody audit document to take full ownership of the SWAVE app and continue development outside of the Emergent platform. 
+The user reported a critical bug in the client onboarding flow: 
+1. After completing the onboarding, the app still prompts the user to complete it again (infinite loop/state mismatch). 
+2. The plan applied at the end of the onboarding is completely unrelated to the choices made in the onboarding questionnaire. 
 PRODUCT REQUIREMENTS: 
-- STRICT RULE: Do not modify the app. Do not refactor anything. No code changes.
-- The user provided a 15-point requirement list for the document, including: Source Code Export, Environment Variables Inventory, Database Handoff, File/Object Storage Handoff, Deployment Architecture, 3rd-Party Integrations, Background Jobs, Webhooks, DNS/URL Requirements, AI Usage, Live vs Mocked systems, Emergent-Specific Dependencies, Migration Readiness Checklist, Risks/Blockers, and a Final Verdict.
+- Fix the onboarding completion logic so the wizard is permanently dismissed once completed.
+- Ensure the plan suggested at the end of onboarding accurately reflects the client's questionnaire choices, utilizing the  to map their needs to the correct service tier. 
+- Ensure a professional, seamless post-login workflow for new clients.
 
 **User's preferred language**: English (INSTRUCT next agent to respond in English only)
 
 **what currently exists?** 
-A production-ready full-stack SaaS application. The previous agent has already successfully mapped the codebase, extracted all environment variables from frontend/backend, mapped API endpoints, and consulted the  regarding Emergent-specific dependencies to prepare for writing the audit document.
+A production-ready full-stack SaaS application with admin and client portals. The migration audit document has been successfully created and an earlier bug regarding Admin Approvals previews was resolved. Currently, the new client first-login experience is broken due to state/logic mismatches in the onboarding completion flow and plan assignment.
 
 **Last working item**: 
-    - Last item agent was working: Gathering system information, environment variables, routing structures, and platform dependencies to compile the 15-point Migration Audit Document.
+    - Last item agent was working: Investigating the , , and backend  /  to fix the onboarding completion state loop and map the onboarding questionnaire answers to the appropriate plans.
     - Status: IN PROGRESS
-    - Agent Testing Done: N/A
-    - Which testing method agent to use?: NA
-    - User Testing Done: N/A
+    - Agent Testing Done: N
+    - Which testing method agent to use?: Both frontend and backend testing agents (to ensure the multi-step onboarding wizard completes correctly and saves state to the backend). 
+    - User Testing Done: N
 
 **All Pending/In progress Issue list**: 
-  None (No bugs or code issues to fix. Strictly an audit task).
+  Issue 1: Client Onboarding Completion Loop (P0)
+  Issue 2: Incorrect Plan Assignment upon Onboarding (P0)
+  
+  Issues Detail:
+  - Issue 1: Client Onboarding Completion Loop
+     - Attempted fixes: Agent mapped the files but has not applied fixes yet.
+     - Next debug checklist: Check  and  for the state variable governing onboarding visibility (e.g., ). Verify if the backend endpoint (likely in  or ) correctly updates the user's  flag and returns it in the user profile fetch.
+     - Why fix this issue and what will be achieved with the fix?: Prevents users from being stuck in an infinite onboarding loop, enabling access to the actual dashboard.
+     - Status: IN PROGRESS
+     - Is recurring issue?: N
+     - Should Test frontend/backend/both after fix?: Both
+     - Blocked on other issue: None
+
+  - Issue 2: Incorrect Plan Assignment upon Onboarding
+     - Attempted fixes: Agent analyzed  to understand plan structures but hasn't updated the logic yet.
+     - Next debug checklist: Trace the payload submitted by  to the backend. Modify the logic to evaluate the questionnaire answers and map them to the corresponding tier/services defined in .
+     - Why fix this issue and what will be achieved with the fix?: Ensures users get a personalized, data-driven plan recommendation matching their actual business needs instead of a generic fallback plan.
+     - Status: IN PROGRESS
+     - Is recurring issue?: N
+     - Should Test frontend/backend/both after fix?: Both
+     - Blocked on other issue: None
 
 **In progress Task List**: 
-  Task 1: Generate the Migration/Custody Audit Document
-     - Where to resume: The agent has collected all necessary raw data (file lists,  files mapping, endpoint mappings, and  guidance on Emergent dependencies). You must now synthesize this data into a structured markdown document (e.g., ) and provide a comprehensive response addressing all 15 points requested by the user.
-     - What will be achieved with this?: The user will have a complete blueprint to migrate SWAVE off the Emergent platform.
+  Task 1: Improve first-login workflow copy and logic (P0)
+  
+ Task Detail:
+  - Task 1: 
+     - Where to resume: Review the copy and flow in  to ensure professional, clear communication of the tailored plan post-questionnaire.
+     - What will be achieved with this?: A polished initial experience for new clients.
      - Status: IN PROGRESS
-     - Should Test frontend/backend/both after fix?: NA
-     - Blocked on something: None.
+     - Should Test frontend/backend/both after fix?: Frontend
+     - Blocked on something: None
 
 **Upcoming and Future Tasks**
-  *Note: Since the user is preparing for migration and explicitly requested NO code changes, these tasks are effectively frozen unless the user requests otherwise post-audit.*
     Upcoming Tasks:
     - 🔴 (P0) Implement Meta/Instagram Integration (Follow Phase 1 & Phase 2 from ).
     - 🔴 (P1) Implement real social listening data integration.
     - 🔴 (P1) Enhance the AI Strategies feature with real data generation.
 
-    Future Tasks (Post-Launch / v1.1):
+    Future Tasks:
     - 🟡 (P2) Add an option for clients to delete their own accounts.
     - 🟡 (P2) Implement OAuth flows for other platforms (TikTok, LinkedIn).
 
 **Completed work in this session**
-- Data gathering for the migration audit (DONE): Used bash, glob, and ERROR: Please provide a comma-separated list of file or directory paths to map out env vars, files, backend endpoints, and scheduled background tasks.
-- Platform dependency research (DONE): Queried  to understand what is Emergent-specific (e.g., Object storage, LLM keys, deployment supervisor) vs. standard portable code.
+- Migration/Custody Audit Document generation () (DONE)
+- Admin Approvals Preview Bug Fix (Dead button patched to open  with correct media and fallback support) (DONE)
 
 **Earlier issues found/mentioned but not fixed**
 None.
@@ -54,58 +79,75 @@ None.
 
 
 **Key Technical Concepts**
-- **Emergent-Specific Dependencies (Crucial for the audit)**: The app currently relies on  (for logos/assets),  (for OpenAI GPT integration), and platform-specific internal routing (Supervisor). These must be explicitly highlighted in sections 4, 10, and 12 of the audit document.
+- React frontend with FastAPI backend and MongoDB.
+- Complex state management between dashboard load and onboarding status flags. 
 
 **key DB schema**
-  - , , 
+  - : Contains services and tiers (starter, growth, scale).
+  -  / : Stores the  flag and linked onboarding questionnaire data.
 
 **changes in tech stack**
-  - None.
+  - None 
 
 **All files of reference** 
--  &  (For the Secrets Inventory section)
--  tool response in the LLM history (For the Emergent dependencies section)
-- File structures mapped via  in the LLM history
+-  (Drives the dashboard/onboarding rendering)
+-  (Frontend form and logic)
+-  &  (Backend handlers for onboarding data and state)
+-  (Reference for mapping plans)
 
 **Areas that need refactoring**: 
-DO NOT REFACTOR ANYTHING. User strictly requested: Do not modify the app. Do not refactor anything.
+- Ensure  properly links questionnaire payload variables to the dynamic generation of plan suggestions.
 
 **key api endpoints**
-- All API endpoints were successfully mapped in the bash outputs in the LLM history.
+-  (or similar POST endpoint to save onboarding status)
+-  (to fetch available plans)
 
 **Critical Info for New Agent** 
-- **ABSOLUTELY NO CODE CHANGES**: The user wants a pure documentation/audit pass. Do not touch the , , or config files. 
-- You have all the information required in the context history (bash outputs of grep searches for env variables, file lists, route endpoints, and  advice). 
-- Your immediate next step is to write a highly detailed, professional document covering exactly the 15 points outlined in the user's prompt. 
-- Save the result to a new file (e.g., ) and summarize the findings nicely for the user using the  tool (or standard markdown response).
-- Do not expose exact secret strings/values in the document; just list the variable names and their purpose as requested.
+- The prior task was strictly documentation (Migration Audit), but the user then reported an Admin Bug (which was fixed) and now this Onboarding Bug.
+- The immediate priority is the infinite onboarding loop. It blocks users from accessing the app. 
+- You MUST ensure the answers provided in the onboarding flow are used algorithmically or logically to assign the suggested plan, rather than using a static default. 
 
 **documents and test reports created in this job** 
-None yet. You will create the Migration Audit document.
+  - /app/memory/SWAVE_MIGRATION_AUDIT.md
+  - /app/memory/CHANGELOG.md (Updated)
+  - /app/memory/PRD.md (Updated)
 
 **Last 10 User Messages and any pending HUMAN messages** 
-1. **User**: Before all that. We are preparing a full migration handoff of the SWAVE app from Emergent-managed development into our own controlled environment for continued development elsewhere. Do not modify the app. Do not refactor anything. This is a complete handoff + custody audit only. We need a precise, exhaustive breakdown of everything required to take full ownership of SWAVE and continue development outside Emergent... *(Proceeded to list 15 specific documentation requirements)* (IN PROGRESS)
+1. **User**: Completed the onboarding but it comes back asking to complete it anyway. Also, the plan applied at the end of the onboarding seems completely unrelated to the choices made... Please verify a professional workflow for after the client has logged on for the first time.
+2. **Agent**: [ask_human]
+3. **User**: Fix the bugs and improve the first-login workflow copy/logic
 
 **Project Health Check:**
-- Broken: None
-- Mocked: Social Listening data, AI Content strategies
+- Broken: Client Onboarding completion flow (Looping) and plan assignment logic.
+- Mocked: Social Listening data, AI Content strategies.
 
 **3rd Party Integrations** 
-  • Emergent Object Storage — uses Emergent LLM Key (Platform Specific)
-  • OpenAI GPT-5.2 — uses Emergent LLM Key (Platform Specific)
+  • Emergent Object Storage — uses Emergent LLM Key 
+  • OpenAI GPT-5.2 — uses Emergent LLM Key 
   • Resend (Email Automations) — requires User API Key
   • Twilio (SMS/WhatsApp) — requires User API Key
   • Stripe / PayPal (Payments) — requires User API Key
 
 **Testing status**
-  - Testing agent used after significant changes: NO (Documentation only)
+  - Testing agent used after significant changes: NO (Pending for the onboarding fix)
   - Troubleshoot agent used after agent stuck in loop: NO
   - Test files created: None
-  - Known regressions: None
+  - Known regressions: First-login completion logic is broken.
 
 **Credentials to test flow:**
 - Admin:  / 
 - Client:  / 
 
 **What agent forgot to execute**
-The agent was in the middle of gathering all the data for the requested 15-point document. Nothing was forgotten, but the task is mid-execution. The next agent must synthesize the gathered data and generate the requested audit document.</analysis>
+The agent just began mapping files for the onboarding bug fix. Nothing was forgotten, execution is simply mid-flight.
+
+**Debugging checklist for current issue**
+    Issue: Client Onboarding looping and ignoring user answers for plan assignment.
+
+    Frontend files to check: 
+    -  (Check how  or equivalent flag is evaluated from the user context/API).
+    -  (Check the payload submitted on finish and the logic rendering the recommended plan).
+  
+    Backend files to check:
+    -  and  (Ensure the endpoint updates the DB with  and maps the answers to  options).
+    -  (Verify the plan matching logic).</analysis>
