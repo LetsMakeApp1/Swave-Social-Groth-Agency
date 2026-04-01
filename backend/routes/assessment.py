@@ -529,39 +529,45 @@ async def email_assessment_estimate(result_id: str):
     lane = result.get("lane", "")
     service_tags = result.get("service_tags", [])
     
-    # Build recommended services from rate card
+    # Build recommended services from rate card — match by service_tag dynamically
     rate_card = await db.rate_card.find_one({"type": "master"}, {"_id": 0})
-    rc_services = {s["id"]: s for s in (rate_card or {}).get("services", [])}
+    all_services = (rate_card or {}).get("services", [])
     
-    # Map service_tags to rate card IDs
-    tag_to_rc = {
-        "social_management": ["social_starter", "social_growth"],
-        "content_creation": ["content_creation"],
-        "website_build": ["website_rapid", "website_growth"],
-        "conversion_optimization": ["website_growth"],
-        "app_development": ["app_lite"],
-        "automation_setup": ["ops_automation"],
-        "paid_advertising": ["paid_ads_setup", "paid_ads_management"],
-        "brand_strategy": ["brand_logo", "brand_full"]
-    }
+    # Build a tag→services lookup from the live rate card (not hardcoded IDs)
+    tag_to_services = {}
+    for svc in all_services:
+        if not svc.get("active", True):
+            continue
+        tag = svc.get("service_tag", "")
+        if tag:
+            tag_to_services.setdefault(tag, []).append(svc)
     
-    matched_ids = set()
+    # Collect one representative service per matched tag (prefer the cheapest active option)
+    matched_services = []
+    seen_tags = set()
     for tag in service_tags:
-        for sid in tag_to_rc.get(tag, []):
-            matched_ids.add(sid)
+        if tag in seen_tags:
+            continue
+        candidates = tag_to_services.get(tag, [])
+        if candidates:
+            # Pick the first (cheapest by setup+monthly) active service for this tag
+            candidates.sort(key=lambda s: (s.get("setup_cost", 0) + s.get("monthly_cost", 0)))
+            matched_services.append(candidates[0])
+            seen_tags.add(tag)
     
     services_html = ""
-    for sid in matched_ids:
-        svc = rc_services.get(sid)
-        if svc:
-            cost_text = ""
-            if svc.get("setup_cost", 0) > 0:
-                cost_text = f"EC${svc['setup_cost']:,} setup"
-            if svc.get("monthly_cost", 0) > 0:
-                cost_text += f"{' + ' if cost_text else ''}EC${svc['monthly_cost']:,}/mo"
-            services_html += f"""
+    for svc in matched_services:
+        svc_name = svc.get("service_name") or svc.get("name") or svc.get("id", "Service")
+        cost_text = ""
+        setup = svc.get("setup_cost", 0)
+        monthly = svc.get("monthly_cost", 0)
+        if setup > 0:
+            cost_text = f"EC${setup:,.0f} setup"
+        if monthly > 0:
+            cost_text += f"{' + ' if cost_text else ''}EC${monthly:,.0f}/mo"
+        services_html += f"""
             <div style="padding: 12px 16px; background: #1a1a2e; border-radius: 8px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: #fff; font-weight: 500;">{svc['name']}</span>
+                <span style="color: #fff; font-weight: 500;">{svc_name}</span>
                 <span style="color: #00d4aa; font-weight: bold;">{cost_text}</span>
             </div>"""
     

@@ -416,11 +416,11 @@ export default function AssessmentResultsPage() {
   const sectionDelay = (i) => ({ delay: 0.1 + i * 0.08 });
   const headerAction = requiresCall ? handleBookCall : handleStartNow;
   const headerActionLabel = requiresCall ? 'Book Strategy Call' : 'Start Now';
-  const premiumPanelClass = 'rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.9),rgba(8,7,14,0.96))] shadow-[0_30px_80px_rgba(0,0,0,0.36)] backdrop-blur-2xl';
-  const secondaryPanelClass = 'rounded-[28px] border border-white/10 bg-white/[0.045] shadow-[0_20px_50px_rgba(0,0,0,0.24)] backdrop-blur-xl';
+  const premiumPanelClass = 'rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(18,15,29,0.9),rgba(8,7,14,0.96))] shadow-[0_30px_80px_rgba(0,0,0,0.36)] backdrop-blur-2xl overflow-hidden';
+  const secondaryPanelClass = 'rounded-[28px] border border-white/10 bg-white/[0.045] shadow-[0_20px_50px_rgba(0,0,0,0.24)] backdrop-blur-xl overflow-hidden';
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#06040d] text-white">
+    <div className="min-h-screen overflow-x-hidden bg-[#06040d] text-white">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: `url(${RESULTS_BACKGROUND_URL})`, backgroundSize: 'cover', backgroundPosition: 'center top' }} />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(123,97,255,0.2),transparent_30%),radial-gradient(circle_at_top_right,rgba(255,122,24,0.14),transparent_24%),linear-gradient(180deg,rgba(6,4,13,0.1),rgba(6,4,13,0.96))]" />
@@ -484,7 +484,7 @@ export default function AssessmentResultsPage() {
         </section>
 
         <div className="max-w-6xl mx-auto mt-8 grid gap-8 xl:grid-cols-[minmax(0,1.08fr)_360px]">
-          <div className="space-y-6">
+          <div className="space-y-6 min-w-0">
             <motion.section
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -663,7 +663,7 @@ export default function AssessmentResultsPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={sectionDelay(5)}
-            className="space-y-4 xl:sticky xl:top-28 xl:self-start"
+            className="space-y-4 min-w-0 xl:sticky xl:top-28 xl:self-start"
             data-testid="next-steps-section"
           >
             <div className={`${premiumPanelClass} p-6`}>
