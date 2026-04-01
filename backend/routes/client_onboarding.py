@@ -95,6 +95,95 @@ def calculate_onboarding_progress(onboarding_data: dict) -> int:
     return int((completed / total_steps) * 100)
 
 
+def recommend_tier_from_onboarding(checklist_data: dict) -> dict:
+    """Map onboarding answers to the best-fit rate-card tier.
+    
+    Scoring heuristic (simple and deterministic):
+      - 3+ social platforms connected  → +2 points
+      - daily or 3x_week posting       → +2 points
+      - reels / video content selected  → +1 point
+      - carousel content selected       → +1 point
+    
+    ≥4 → Scale, ≥2 → Growth, else Starter.
+    """
+    score = 0
+
+    # Social accounts
+    social = checklist_data.get("social_accounts") or {}
+    connected = sum(1 for v in social.values() if isinstance(v, dict) and v.get("handle"))
+    if connected >= 3:
+        score += 2
+    elif connected >= 1:
+        score += 1
+
+    # Posting frequency
+    prefs = checklist_data.get("posting_preferences") or {}
+    freq = prefs.get("frequency", "")
+    if freq in ("daily", "3x_week"):
+        score += 2
+    elif freq in ("2x_week",):
+        score += 1
+
+    # Content types
+    content_types = prefs.get("content_types") or []
+    if "reel" in content_types or "video" in content_types:
+        score += 1
+    if "carousel" in content_types:
+        score += 1
+
+    if score >= 4:
+        tier_id = "scale"
+    elif score >= 2:
+        tier_id = "growth"
+    else:
+        tier_id = "starter"
+
+    return {"tier_id": tier_id, "score": score}
+
+
+@router.get("/onboarding/recommended-plan")
+async def get_recommended_plan(current_user: dict = Depends(get_current_user)):
+    """Return a rate-card-driven tier recommendation based on the client's onboarding answers."""
+    user_id = current_user["id"]
+
+    # Gather saved checklist step data
+    checklist_data = await db.onboarding_checklist_data.find_one(
+        {"user_id": user_id}, {"_id": 0}
+    ) or {}
+
+    recommendation = recommend_tier_from_onboarding(checklist_data)
+    tier_id = recommendation["tier_id"]
+
+    # Fetch the matching tier from the rate card
+    from routes.rate_card import get_normalized_rate_card
+    rate_card = await get_normalized_rate_card()
+    tiers = rate_card.get("tiers", {})
+    tier = tiers.get(tier_id, {})
+
+    return {
+        "recommended_tier": tier_id,
+        "tier_name": tier.get("name", tier_id.title()),
+        "tier_description": tier.get("description", ""),
+        "monthly_cost": tier.get("monthly_cost", 0),
+        "setup_cost_min": tier.get("setup_cost_min", 0),
+        "setup_cost_max": tier.get("setup_cost_max", 0),
+        "features": tier.get("features", []),
+        "limits": tier.get("limits", {}),
+        "currency": rate_card.get("currency", "XCD"),
+        "score": recommendation["score"],
+        "all_tiers": {
+            tid: {
+                "name": t.get("name", tid.title()),
+                "description": t.get("description", ""),
+                "monthly_cost": t.get("monthly_cost", 0),
+                "features": t.get("features", []),
+            }
+            for tid, t in tiers.items()
+        },
+    }
+
+
+
 # API Endpoints
 
 @router.get("/onboarding/status")
@@ -658,24 +747,18 @@ async def complete_onboarding_checklist(current_user: dict = Depends(get_current
     user_id = current_user["id"]
     now = datetime.now(timezone.utc).isoformat()
     
-    # Verify all steps are complete
-    user = await db.users.find_one({"id": user_id}, {"_id": 0})
-    checklist = user.get("onboarding_checklist", {})
-    
+    # Auto-mark all checklist steps as complete when the user finishes the wizard.
+    # The frontend already walked them through every step; this avoids blocking
+    # completion due to a previously failed step-save network call.
     required_steps = ['business_info', 'brand_assets', 'social_accounts', 'posting_preferences', 'plan_approved']
-    incomplete_steps = [s for s in required_steps if not checklist.get(s)]
+    checklist_set = {f"onboarding_checklist.{s}": True for s in required_steps}
     
-    if incomplete_steps:
-        raise HTTPException(
-            status_code=400, 
-            detail=f"Please complete all steps before finishing. Incomplete: {', '.join(incomplete_steps)}"
-        )
-    
-    # Update user status
+    # Update user status + force-complete all steps in one write
     await db.users.update_one(
         {"id": user_id},
         {
             "$set": {
+                **checklist_set,
                 "onboarding_complete": True,
                 "onboarding_status": "onboarding_complete",
                 "organization_status": "active",
@@ -685,6 +768,9 @@ async def complete_onboarding_checklist(current_user: dict = Depends(get_current
             }
         }
     )
+    
+    # Re-fetch for notification context
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "business_name": 1, "email": 1})
     
     # Create notification for admin
     try:

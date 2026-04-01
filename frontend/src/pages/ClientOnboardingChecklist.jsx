@@ -88,7 +88,7 @@ const POSTING_TIMES = [
 ];
 
 export default function ClientOnboardingChecklist() {
-  const { user } = useAuth();
+  const { user, token: authToken } = useAuth();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -174,6 +174,10 @@ export default function ClientOnboardingChecklist() {
     topics: []
   });
   
+  // Recommended plan from rate card
+  const [recommendedPlan, setRecommendedPlan] = useState(null);
+  const [loadingPlan, setLoadingPlan] = useState(false);
+  
   // Load existing checklist data on mount
   useEffect(() => {
     loadChecklistData();
@@ -196,7 +200,13 @@ export default function ClientOnboardingChecklist() {
         
         // Find first incomplete step
         const firstIncomplete = STEPS.findIndex(step => !response.data.checklist?.[step.id]);
-        if (firstIncomplete >= 0) setCurrentStep(firstIncomplete);
+        if (firstIncomplete >= 0) {
+          setCurrentStep(firstIncomplete);
+          // Pre-fetch plan recommendation if landing on or past the final step
+          if (firstIncomplete === STEPS.length - 1) {
+            fetchRecommendedPlan();
+          }
+        }
       }
     } catch (error) {
       console.log('No existing checklist data');
@@ -251,18 +261,38 @@ export default function ClientOnboardingChecklist() {
         data = postingPreferences;
         break;
       case 'plan_approved':
-        data = { approved: true, approved_at: new Date().toISOString() };
+        data = { approved: true, approved_at: new Date().toISOString(), recommended_tier: recommendedPlan?.recommended_tier || user?.tier || 'starter' };
         break;
     }
     
     const success = await saveStepData(step.id, data);
     if (success) {
       if (currentStep < STEPS.length - 1) {
-        setCurrentStep(currentStep + 1);
+        const nextStep = currentStep + 1;
+        setCurrentStep(nextStep);
+        // Pre-fetch plan recommendation when entering the final step
+        if (nextStep === STEPS.length - 1) {
+          fetchRecommendedPlan();
+        }
       } else {
         // All steps complete - mark onboarding as done
         await completeOnboarding();
       }
+    }
+  };
+  
+  const fetchRecommendedPlan = async () => {
+    setLoadingPlan(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      const res = await axios.get(`${API_URL}/onboarding/recommended-plan`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setRecommendedPlan(res.data);
+    } catch (err) {
+      console.error('Failed to load plan recommendation:', err);
+    } finally {
+      setLoadingPlan(false);
     }
   };
   
@@ -273,17 +303,18 @@ export default function ClientOnboardingChecklist() {
         headers: { Authorization: `Bearer ${token}` }
       });
       
-      toast.success('Onboarding complete! Welcome to SWAVE!', {
-        description: 'Redirecting to your dashboard...'
+      toast.success('Welcome to SWAVE!', {
+        description: 'Your dashboard is ready. Redirecting now...'
       });
       
-      // Force refresh user data and redirect
+      // Full page reload to refresh the auth context with updated user data
       setTimeout(() => {
         window.location.href = '/app/dashboard';
-      }, 1500);
+      }, 1200);
     } catch (error) {
       console.error('Failed to complete onboarding:', error);
-      toast.error('Failed to complete onboarding');
+      const detail = error.response?.data?.detail || 'Something went wrong. Please try again.';
+      toast.error('Unable to finish setup', { description: detail });
     }
   };
   
@@ -348,10 +379,10 @@ export default function ClientOnboardingChecklist() {
         {/* Progress Header */}
         <div className="mb-8">
           <h1 className="text-2xl sm:text-3xl font-bold font-outfit text-white mb-2">
-            Welcome, {user?.business_name || 'there'}! 👋
+            Welcome, {user?.business_name || 'there'}!
           </h1>
           <p className="text-swave-text-muted">
-            Let&apos;s get your account set up. Complete these steps to unlock your dashboard.
+            A few quick steps and your growth engine is live. This takes under 3 minutes.
           </p>
           
           {/* Progress Bar */}
@@ -685,43 +716,109 @@ export default function ClientOnboardingChecklist() {
                   </div>
                 )}
                 
-                {/* Step 5: Approve Plan */}
+                {/* Step 5: Approve Plan — Rate-Card Recommendation */}
                 {currentStep === 4 && (
                   <div className="space-y-6">
-                    <div className="p-4 bg-swave-bg rounded-xl">
-                      <h3 className="font-semibold mb-3">Your Plan Summary</h3>
-                      <div className="space-y-2 text-sm">
-                        <div className="flex justify-between">
-                          <span className="text-swave-text-muted">Plan</span>
-                          <span className="font-medium capitalize">{user?.tier || 'Growth'}</span>
+                    {loadingPlan ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Loader2 className="w-6 h-6 animate-spin text-swave-primary mr-3" />
+                        <span className="text-swave-text-muted">Building your recommended plan...</span>
+                      </div>
+                    ) : recommendedPlan ? (
+                      <>
+                        {/* Recommended tier card */}
+                        <div className="p-5 bg-gradient-to-br from-swave-primary/10 to-purple-500/10 border border-swave-primary/30 rounded-2xl">
+                          <div className="flex items-center gap-2 mb-3">
+                            <Sparkles className="w-5 h-5 text-swave-primary" />
+                            <span className="font-semibold text-swave-primary text-sm uppercase tracking-wide">Recommended for you</span>
+                          </div>
+                          <h3 className="text-2xl font-bold mb-1">{recommendedPlan.tier_name} Plan</h3>
+                          <p className="text-sm text-swave-text-muted mb-4">{recommendedPlan.tier_description}</p>
+                          <p className="text-3xl font-bold text-white">
+                            {recommendedPlan.currency === 'XCD' ? 'EC' : ''}${recommendedPlan.monthly_cost}
+                            <span className="text-sm font-normal text-swave-text-muted">/mo</span>
+                          </p>
+                          {recommendedPlan.features?.length > 0 && (
+                            <ul className="mt-4 space-y-1.5">
+                              {recommendedPlan.features.map((f, i) => (
+                                <li key={i} className="flex items-center gap-2 text-sm">
+                                  <Check className="w-4 h-4 text-green-400 flex-shrink-0" />
+                                  <span>{f}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-swave-text-muted">Posting Frequency</span>
-                          <span className="font-medium">
-                            {POSTING_FREQUENCIES.find(f => f.id === postingPreferences.frequency)?.label || '3x/week'}
-                          </span>
+
+                        {/* Summary of choices */}
+                        <div className="p-4 bg-swave-bg rounded-xl">
+                          <h4 className="font-semibold text-sm mb-3 text-swave-text-muted uppercase tracking-wide">Based on your choices</h4>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-swave-text-muted">Posting Frequency</span>
+                              <span className="font-medium">
+                                {POSTING_FREQUENCIES.find(f => f.id === postingPreferences.frequency)?.label || '3x/week'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-swave-text-muted">Content Types</span>
+                              <span className="font-medium">
+                                {postingPreferences.content_types.length > 0 
+                                  ? postingPreferences.content_types.map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(', ')
+                                  : 'Images, Carousels'
+                                }
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-swave-text-muted">Platforms</span>
+                              <span className="font-medium">
+                                {Object.entries(socialAccounts)
+                                  .filter(([_, v]) => v.handle)
+                                  .map(([k]) => k.charAt(0).toUpperCase() + k.slice(1))
+                                  .join(', ') || 'Instagram'
+                                }
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-swave-text-muted">Content Types</span>
-                          <span className="font-medium">
-                            {postingPreferences.content_types.length > 0 
-                              ? postingPreferences.content_types.map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(', ')
-                              : 'Images, Carousels'
-                            }
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-swave-text-muted">Platforms</span>
-                          <span className="font-medium">
-                            {Object.entries(socialAccounts)
-                              .filter(([_, v]) => v.handle)
-                              .map(([k]) => k.charAt(0).toUpperCase() + k.slice(1))
-                              .join(', ') || 'Instagram'
-                            }
-                          </span>
+
+                        {/* Other tiers (collapsed) */}
+                        {recommendedPlan.all_tiers && Object.keys(recommendedPlan.all_tiers).length > 1 && (
+                          <details className="group">
+                            <summary className="cursor-pointer text-sm text-swave-text-muted hover:text-white transition-colors select-none">
+                              View all plan options
+                            </summary>
+                            <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                              {Object.entries(recommendedPlan.all_tiers).map(([tid, t]) => (
+                                <div
+                                  key={tid}
+                                  className={`p-3 rounded-xl border transition-all ${
+                                    tid === recommendedPlan.recommended_tier
+                                      ? 'border-swave-primary bg-swave-primary/10'
+                                      : 'border-swave-border bg-swave-bg/50'
+                                  }`}
+                                >
+                                  <p className="font-semibold text-sm">{t.name}</p>
+                                  <p className="text-xs text-swave-text-muted mt-0.5">{t.description}</p>
+                                  <p className="text-lg font-bold mt-2">EC${t.monthly_cost}<span className="text-xs font-normal text-swave-text-muted">/mo</span></p>
+                                </div>
+                              ))}
+                            </div>
+                          </details>
+                        )}
+                      </>
+                    ) : (
+                      /* Fallback: static summary when recommendation fails to load */
+                      <div className="p-4 bg-swave-bg rounded-xl">
+                        <h3 className="font-semibold mb-3">Your Plan Summary</h3>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-swave-text-muted">Plan</span>
+                            <span className="font-medium capitalize">{user?.tier || 'Starter'}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    )}
                     
                     <div className="p-4 border border-green-500/30 bg-green-500/10 rounded-xl">
                       <div className="flex items-start gap-3">
@@ -729,8 +826,8 @@ export default function ClientOnboardingChecklist() {
                         <div>
                           <p className="font-medium text-green-400">Ready to Go!</p>
                           <p className="text-sm text-swave-text-muted mt-1">
-                            By clicking &quot;Complete Setup&quot;, you approve the above plan and agree to let our team 
-                            start creating content for your business.
+                            Click &quot;Complete Setup&quot; to start working with your SWAVE team.
+                            Your plan can be adjusted anytime from your dashboard.
                           </p>
                         </div>
                       </div>

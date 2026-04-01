@@ -342,8 +342,8 @@ export default function GrowthHub({
       });
     }
     
-    // Check onboarding status
-    if (!onboardingStatus?.status || onboardingStatus?.status === 'not_started') {
+    // Check onboarding status (only if checklist not yet completed)
+    if (!user?.onboarding_complete && (!onboardingStatus?.status || onboardingStatus?.status === 'not_started')) {
       items.push({
         id: 'complete-onboarding',
         title: 'Complete Account Setup',
@@ -354,7 +354,7 @@ export default function GrowthHub({
         buttonText: 'Start Setup',
         progress: 0
       });
-    } else if (onboardingStatus?.status === 'in_progress') {
+    } else if (!user?.onboarding_complete && onboardingStatus?.status === 'in_progress') {
       items.push({
         id: 'continue-onboarding',
         title: 'Continue Account Setup',
@@ -409,7 +409,7 @@ export default function GrowthHub({
   };
   
   const actionItems = getActionItems();
-  const showWelcomeBanner = !dismissedWelcome && (!onboardingStatus?.status || onboardingStatus?.status !== 'submitted');
+  const showWelcomeBanner = !dismissedWelcome && !user?.onboarding_complete && (!onboardingStatus?.status || onboardingStatus?.status !== 'submitted');
   
   // Use API data or fallback to local calculation
   const stats = hubData?.stats ? {
@@ -619,7 +619,7 @@ export default function GrowthHub({
           </div>
           
           {/* Progress indicator for new clients */}
-          {(!onboardingStatus?.status || onboardingStatus?.status !== 'submitted') && (
+          {!user?.onboarding_complete && (!onboardingStatus?.status || onboardingStatus?.status !== 'submitted') && (
             <div className="mt-3 pt-3 border-t border-swave-border/50">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-swave-text-muted">Getting Started Progress</span>

@@ -638,22 +638,25 @@ export default function DashboardPage() {
             </div>
 
             <div className="grid gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className={`justify-start rounded-xl border-swave-border text-xs ${
-                  onboardingStatus?.status === 'submitted'
-                    ? 'text-green-400 hover:text-green-300 hover:border-green-500/50'
-                    : onboardingStatus?.status === 'in_progress'
-                    ? 'text-yellow-400 hover:text-yellow-300 hover:border-yellow-500/50'
-                    : 'text-swave-secondary hover:text-swave-secondary hover:border-swave-secondary/50'
-                }`}
-                onClick={() => navigate('/app/onboarding')}
-                data-testid="account-setup-btn"
-              >
-                {onboardingStatus?.status === 'submitted' ? <CheckCircle2 className="w-3.5 h-3.5 mr-2" /> : onboardingStatus?.status === 'in_progress' ? <Clock className="w-3.5 h-3.5 mr-2" /> : <Zap className="w-3.5 h-3.5 mr-2" />}
-                {onboardingStatus?.status === 'in_progress' ? 'Continue Setup' : 'Account Setup'}
-              </Button>
+              {/* Only show Account Setup when onboarding is not yet complete */}
+              {!user?.onboarding_complete && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={`justify-start rounded-xl border-swave-border text-xs ${
+                    onboardingStatus?.status === 'submitted'
+                      ? 'text-green-400 hover:text-green-300 hover:border-green-500/50'
+                      : onboardingStatus?.status === 'in_progress'
+                      ? 'text-yellow-400 hover:text-yellow-300 hover:border-yellow-500/50'
+                      : 'text-swave-secondary hover:text-swave-secondary hover:border-swave-secondary/50'
+                  }`}
+                  onClick={() => navigate('/app/onboarding')}
+                  data-testid="account-setup-btn"
+                >
+                  {onboardingStatus?.status === 'submitted' ? <CheckCircle2 className="w-3.5 h-3.5 mr-2" /> : onboardingStatus?.status === 'in_progress' ? <Clock className="w-3.5 h-3.5 mr-2" /> : <Zap className="w-3.5 h-3.5 mr-2" />}
+                  {onboardingStatus?.status === 'in_progress' ? 'Continue Setup' : 'Account Setup'}
+                </Button>
+              )}
 
               {currentTierKey !== 'scale' && (
                 <Button
