@@ -327,7 +327,7 @@ const NotificationsDropdown = ({
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}
-        className="absolute right-0 top-full mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-[24rem] bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
+        className="fixed left-2 right-2 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
         data-testid="notifications-dropdown"
       >
         <div className="p-3 border-b border-swave-border flex items-center justify-between">
