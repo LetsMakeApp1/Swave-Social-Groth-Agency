@@ -62,9 +62,11 @@ export const CommunicationsSection = ({
     return date.toLocaleDateString();
   };
 
-  const getClientName = (userId) => {
+  const getClientName = (userId, msg) => {
     const client = clients.find(c => c.id === userId);
-    return client?.business_name || client?.email || 'Unknown Client';
+    if (client) return client.business_name || client.email;
+    // Fallback to data stored directly on the message
+    return msg?.business_name || msg?.user_email || 'Unknown Client';
   };
 
   const handleSendReply = async () => {
@@ -97,7 +99,7 @@ export const CommunicationsSection = ({
 
   // Build conversation thread from original message + replies array
   const buildConversation = (msg) => {
-    const clientName = getClientName(msg.user_id);
+    const clientName = getClientName(msg.user_id, msg);
     const thread = [{
       id: 'original',
       content: msg.message,
@@ -131,7 +133,7 @@ export const CommunicationsSection = ({
   // Message Detail View - Conversation Thread
   if (selectedMessage && currentSubTab === 'inbox') {
     const conversation = buildConversation(selectedMessage);
-    const clientName = getClientName(selectedMessage.user_id);
+    const clientName = getClientName(selectedMessage.user_id, selectedMessage);
     
     return (
       <div className="space-y-4">
@@ -307,7 +309,7 @@ export const CommunicationsSection = ({
               {messages.length > 0 ? (
                 <div className="space-y-3">
                   {messages.map((msg) => {
-                    const clientName = getClientName(msg.user_id);
+                    const clientName = getClientName(msg.user_id, msg);
                     const needsResponse = msg.status === 'open' || msg.last_reply_by === 'client';
                     
                     return (

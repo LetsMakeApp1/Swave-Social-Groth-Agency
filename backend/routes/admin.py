@@ -738,7 +738,23 @@ async def get_all_quiz_results(admin: dict = Depends(require_admin)):
 
 @router.get("/admin/messages")
 async def get_all_support_messages(admin: dict = Depends(require_admin)):
-    messages = await db.support_messages.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    messages = await db.support_messages.find({"archived": {"$ne": True}}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    # Enrich with current client info where available
+    user_ids = list({m.get("user_id") for m in messages if m.get("user_id")})
+    if user_ids:
+        clients = await db.users.find(
+            {"id": {"$in": user_ids}},
+            {"_id": 0, "id": 1, "business_name": 1, "email": 1, "tier": 1, "archived": 1}
+        ).to_list(len(user_ids))
+        client_map = {c["id"]: c for c in clients}
+        for msg in messages:
+            c = client_map.get(msg.get("user_id"))
+            if c:
+                msg["client_name"] = c.get("business_name") or c.get("email")
+                msg["client_tier"] = c.get("tier")
+                msg["client_archived"] = c.get("archived", False)
+            else:
+                msg["client_name"] = msg.get("business_name") or msg.get("user_email") or "Unknown Client"
     return {"messages": messages}
 
 @router.put("/admin/messages/{message_id}/reply")
@@ -1281,28 +1297,49 @@ async def get_admin_stats(admin: dict = Depends(require_admin)):
 
 @router.put("/admin/clients/{client_id}/archive")
 async def archive_client(client_id: str, admin: dict = Depends(require_admin)):
-    """Archive a client - hides from active lists but preserves all data"""
-    client = await db.users.find_one({"id": client_id, "role": "client"})
+    """Archive a client - hides from active lists and marks all related data as archived"""
+    client = await db.users.find_one({"id": client_id, "role": {"$in": ["client", "user"]}})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     if client.get("archived"):
         raise HTTPException(status_code=400, detail="Client is already archived")
     
     now = datetime.now(timezone.utc).isoformat()
+    archive_marker = {"archived": True, "archived_at": now}
+    
+    # Archive the user record
     await db.users.update_one({"id": client_id}, {"$set": {
         "archived": True,
         "archived_at": now,
         "archived_by": admin.get("id"),
         "pre_archive_status": client.get("subscription_status", "active")
     }})
-    logger.info(f"Client {client_id} ({client.get('email')}) archived by admin {admin.get('email')}")
-    return {"status": "archived", "message": f"{client.get('business_name')} has been archived"}
+    
+    # Cascade archive to all related collections
+    client_email = client.get("email")
+    archived_counts = {}
+    
+    for coll, query in [
+        ("content_posts", {"client_id": client_id}),
+        ("invoices", {"$or": [{"client_id": client_id}, {"client_email": client_email}]}),
+        ("proposals", {"$or": [{"client_id": client_id}, {"user_id": client_id}, {"email": client_email}, {"client_email": client_email}]}),
+        ("projects", {"client_id": client_id}),
+        ("campaigns", {"client_id": client_id}),
+        ("support_messages", {"user_id": client_id}),
+        ("upgrade_requests", {"user_id": client_id}),
+        ("service_requests", {"$or": [{"user_id": client_id}, {"client_id": client_id}]}),
+    ]:
+        r = await db[coll].update_many(query, {"$set": archive_marker})
+        archived_counts[coll] = r.modified_count
+    
+    logger.info(f"Client {client_id} ({client.get('email')}) archived by admin {admin.get('email')} — cascade: {archived_counts}")
+    return {"status": "archived", "message": f"{client.get('business_name')} has been archived", "archived_data": archived_counts}
 
 
 @router.put("/admin/clients/{client_id}/reactivate")
 async def reactivate_client(client_id: str, admin: dict = Depends(require_admin)):
-    """Reactivate an archived client"""
-    client = await db.users.find_one({"id": client_id, "role": "client"})
+    """Reactivate an archived client and all their related data"""
+    client = await db.users.find_one({"id": client_id, "role": {"$in": ["client", "user"]}})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     if not client.get("archived"):
@@ -1313,6 +1350,22 @@ async def reactivate_client(client_id: str, admin: dict = Depends(require_admin)
         "$set": {"archived": False, "subscription_status": prev_status},
         "$unset": {"archived_at": "", "archived_by": "", "pre_archive_status": ""}
     })
+    
+    # Cascade un-archive related data
+    client_email = client.get("email")
+    unarchive = {"$set": {"archived": False}, "$unset": {"archived_at": ""}}
+    for coll, query in [
+        ("content_posts", {"client_id": client_id, "archived": True}),
+        ("invoices", {"$or": [{"client_id": client_id}, {"client_email": client_email}], "archived": True}),
+        ("proposals", {"$or": [{"client_id": client_id}, {"user_id": client_id}, {"email": client_email}, {"client_email": client_email}], "archived": True}),
+        ("projects", {"client_id": client_id, "archived": True}),
+        ("campaigns", {"client_id": client_id, "archived": True}),
+        ("support_messages", {"user_id": client_id, "archived": True}),
+        ("upgrade_requests", {"user_id": client_id, "archived": True}),
+        ("service_requests", {"$or": [{"user_id": client_id}, {"client_id": client_id}], "archived": True}),
+    ]:
+        await db[coll].update_many(query, unarchive)
+    
     logger.info(f"Client {client_id} ({client.get('email')}) reactivated by admin {admin.get('email')}")
     return {"status": "reactivated", "message": f"{client.get('business_name')} has been reactivated"}
 
@@ -1321,7 +1374,7 @@ async def reactivate_client(client_id: str, admin: dict = Depends(require_admin)
 async def delete_client(client_id: str, admin: dict = Depends(require_admin)):
     """Delete a client and ALL their associated data permanently"""
     # Verify client exists
-    client = await db.users.find_one({"id": client_id, "role": "client"})
+    client = await db.users.find_one({"id": client_id, "role": {"$in": ["client", "user"]}})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     
@@ -1338,23 +1391,25 @@ async def delete_client(client_id: str, admin: dict = Depends(require_admin)):
     deleted_data["posts"] = result.deleted_count
     
     # Invoices & payments
-    result = await db.invoices.delete_many({"client_id": client_id})
+    result = await db.invoices.delete_many({"$or": [{"client_id": client_id}, {"client_email": client_email}]})
     deleted_data["invoices"] = result.deleted_count
-    result = await db.payment_transactions.delete_many({"client_id": client_id})
+    result = await db.payment_transactions.delete_many({"$or": [{"client_id": client_id}, {"user_id": client_id}]})
     deleted_data["payments"] = result.deleted_count
     
     # Notifications
-    result = await db.client_notifications.delete_many({"user_id": client_id})
+    r1 = await db.client_notifications.delete_many({"user_id": client_id})
     r2 = await db.notifications.delete_many({"user_id": client_id})
-    deleted_data["notifications"] = result.deleted_count + r2.deleted_count
+    deleted_data["notifications"] = r1.deleted_count + r2.deleted_count
     
-    # Support & messaging
-    result = await db.support_messages.delete_many({"client_id": client_id})
+    # Support & messaging (messages store user_id, not client_id)
+    result = await db.support_messages.delete_many({"user_id": client_id})
     deleted_data["support_messages"] = result.deleted_count
     
-    # Onboarding
-    result = await db.onboarding_progress.delete_many({"user_id": client_id})
-    deleted_data["onboarding"] = result.deleted_count
+    # Onboarding (all collections)
+    r1 = await db.onboarding_progress.delete_many({"user_id": client_id})
+    r2 = await db.onboarding_checklist_data.delete_many({"user_id": client_id})
+    r3 = await db.client_onboarding.delete_many({"client_id": client_id})
+    deleted_data["onboarding"] = r1.deleted_count + r2.deleted_count + r3.deleted_count
     
     # Social accounts & insights
     result = await db.social_accounts.delete_many({"client_id": client_id})
@@ -1364,12 +1419,22 @@ async def delete_client(client_id: str, admin: dict = Depends(require_admin)):
     result = await db.social_listening_configs.delete_many({"client_id": client_id})
     deleted_data["social_configs"] = result.deleted_count
     
-    # Proposals (by email since proposals may not have user_id)
-    result = await db.proposals.delete_many({"$or": [{"user_id": client_id}, {"email": client_email}]})
+    # Proposals (by client_id, user_id, or email)
+    result = await db.proposals.delete_many({"$or": [
+        {"client_id": client_id}, {"user_id": client_id}, {"email": client_email}, {"client_email": client_email}
+    ]})
     deleted_data["proposals"] = result.deleted_count
     
+    # Projects
+    result = await db.projects.delete_many({"client_id": client_id})
+    deleted_data["projects"] = result.deleted_count
+    
+    # Campaigns
+    result = await db.campaigns.delete_many({"client_id": client_id})
+    deleted_data["campaigns"] = result.deleted_count
+    
     # Strategy calls
-    result = await db.strategy_calls.delete_many({"client_id": client_id})
+    result = await db.strategy_calls.delete_many({"$or": [{"client_id": client_id}, {"email": client_email}]})
     deleted_data["strategy_calls"] = result.deleted_count
     
     # Client assets
@@ -1382,17 +1447,45 @@ async def delete_client(client_id: str, admin: dict = Depends(require_admin)):
     result = await db.automation_events.delete_many({"client_id": client_id})
     deleted_data["automation_events"] = result.deleted_count
     
-    # User streaks
+    # User streaks & achievements
     result = await db.user_streaks.delete_many({"user_id": client_id})
     deleted_data["streaks"] = result.deleted_count
+    result = await db.user_achievements.delete_many({"user_id": client_id})
+    deleted_data["achievements"] = result.deleted_count
+    
+    # Upgrade & service requests
+    result = await db.upgrade_requests.delete_many({"user_id": client_id})
+    deleted_data["upgrade_requests"] = result.deleted_count
+    result = await db.service_requests.delete_many({"$or": [{"user_id": client_id}, {"client_id": client_id}]})
+    deleted_data["service_requests"] = result.deleted_count
+    
+    # Growth plans
+    result = await db.growth_plans.delete_many({"client_id": client_id})
+    deleted_data["growth_plans"] = result.deleted_count
+    
+    # Reviews
+    result = await db.reviews.delete_many({"submitted_by": client_id})
+    deleted_data["reviews"] = result.deleted_count
     
     # Leads by email
     result = await db.leads.delete_many({"email": client_email})
     deleted_data["leads"] = result.deleted_count
     
     # Password resets
-    result = await db.password_resets.delete_many({"email": client_email})
+    result = await db.password_resets.delete_many({"$or": [{"email": client_email}, {"user_id": client_id}]})
     deleted_data["password_resets"] = result.deleted_count
+    
+    # Credential access logs
+    result = await db.credential_access_logs.delete_many({"client_id": client_id})
+    deleted_data["credential_logs"] = result.deleted_count
+    
+    # Pending emails
+    result = await db.pending_emails.delete_many({"$or": [{"user_id": client_id}, {"to_email": client_email}]})
+    deleted_data["pending_emails"] = result.deleted_count
+    
+    # Workflow reminder events
+    result = await db.workflow_reminder_events.delete_many({"client_id": client_id})
+    deleted_data["workflow_reminders"] = result.deleted_count
     
     logger.info(f"Client {client_id} ({client_email}) permanently deleted by admin {admin.get('email')} - {deleted_data}")
     

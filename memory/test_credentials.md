@@ -8,9 +8,7 @@
 - Email: info@swaveservices.com
 - Password: Swave2026!
 - Name: Ketisha Leon
-- Note: Password was manually reset on 2026-04-01
 
 ## Test Client
-- Email: testclient@swave.com
-- Password: client123
-- Tier: starter
+- Note: testclient@swave.com was permanently deleted during test data cleanup.
+- To test client flows, create a new client via Admin > Clients > Create or convert a lead.
