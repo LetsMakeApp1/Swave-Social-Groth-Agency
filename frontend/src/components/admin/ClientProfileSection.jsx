@@ -6,7 +6,7 @@ import {
   Instagram, Facebook, Twitter, Linkedin, Music, ExternalLink, Share2,
   FileText, BarChart2, CreditCard, Zap, StickyNote, Building, Globe,
   Smartphone, TrendingUp, AlertTriangle, CheckCircle, Clock, Eye,
-  DollarSign, Package, Settings, Bell, Send, Plus, Edit2, Lock, BarChart3, X
+  DollarSign, Package, Settings, Bell, Send, Plus, Edit2, Lock, BarChart3, X, Star
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Button } from '../ui/button';
@@ -52,8 +52,16 @@ const ServiceCard = ({ service, tierConfig }) => {
   const getServiceIcon = (type) => {
     const icons = {
       smm: FileText,
+      social_management: Share2,
+      content_creation: FileText,
+      website_build: Globe,
       website: Globe,
-      app: Smartphone
+      app_development: Smartphone,
+      app: Smartphone,
+      brand_strategy: Star,
+      paid_advertising: TrendingUp,
+      conversion_optimization: BarChart3,
+      automation_setup: Zap,
     };
     return icons[type] || Package;
   };
@@ -69,8 +77,10 @@ const ServiceCard = ({ service, tierConfig }) => {
               <Icon className={`w-5 h-5 ${tierConfig?.color || 'text-swave-primary'}`} />
             </div>
             <div>
-              <h4 className="font-medium capitalize">{service.type} Service</h4>
-              <p className="text-xs text-swave-text-muted capitalize">{service.package_level || 'Standard'} Package</p>
+              <h4 className="font-medium">{service.name || `${service.type} Service`}</h4>
+              {service.package_level && (
+                <p className="text-xs text-swave-text-muted capitalize">{service.package_level} Package</p>
+              )}
             </div>
           </div>
           <Badge className={getStatusColor(service.status)}>
@@ -820,34 +830,61 @@ export const ClientProfileSection = ({
     try {
       switch (tab) {
         case 'services':
-          // Services would be loaded from a services endpoint
-          // For now, construct from client data
-          const clientServices = [];
-          if (client?.tier) {
-            clientServices.push({
-              type: 'smm',
-              status: 'active',
-              package_level: client.tier,
-              monthly_price: TIER_CONFIG[client.tier]?.price || 0
-            });
+          // Fetch live pricing from rate card instead of hardcoded config
+          try {
+            const rcRes = await axios.get(`${API_URL}/rate-card/`, { headers });
+            const rcTiers = rcRes.data?.tiers || {};
+            const rcServices = rcRes.data?.services || [];
+            const rcServiceMap = {};
+            for (const svc of rcServices) {
+              rcServiceMap[svc.id] = svc;
+            }
+
+            const clientServices = [];
+
+            // 1. Show the tier-level subscription service
+            if (client?.tier && rcTiers[client.tier]) {
+              const tier = rcTiers[client.tier];
+              clientServices.push({
+                type: 'smm',
+                name: `${tier.name || client.tier} Plan`,
+                status: 'active',
+                package_level: client.tier,
+                monthly_price: tier.monthly_cost || 0
+              });
+            }
+
+            // 2. Show individually assigned services from rate card
+            const assignedIds = client?.assigned_services || [];
+            for (const sid of assignedIds) {
+              const svc = rcServiceMap[sid];
+              if (svc) {
+                clientServices.push({
+                  type: svc.service_tag || svc.category || 'service',
+                  name: svc.service_name || svc.name || sid.replace(/_/g, ' '),
+                  status: 'active',
+                  package_level: svc.package_tier || '',
+                  monthly_price: svc.monthly_cost || 0,
+                  build_price: svc.is_one_time ? (svc.setup_cost || 0) : 0
+                });
+              }
+            }
+
+            setServices(clientServices);
+          } catch (rcErr) {
+            console.error('Rate card fetch failed, using fallback:', rcErr);
+            const clientServices = [];
+            if (client?.tier) {
+              clientServices.push({
+                type: 'smm',
+                name: `${TIER_CONFIG[client.tier]?.label || client.tier} Plan`,
+                status: 'active',
+                package_level: client.tier,
+                monthly_price: TIER_CONFIG[client.tier]?.price || 0
+              });
+            }
+            setServices(clientServices);
           }
-          if (client?.wants_website || client?.has_website) {
-            clientServices.push({
-              type: 'website',
-              status: client.has_website ? 'completed' : 'building',
-              progress: client.has_website ? 100 : 50,
-              build_price: 2500
-            });
-          }
-          if (client?.wants_app || client?.has_app) {
-            clientServices.push({
-              type: 'app',
-              status: client.has_app ? 'completed' : 'building',
-              progress: client.has_app ? 100 : 30,
-              build_price: 5000
-            });
-          }
-          setServices(clientServices);
           break;
 
         case 'automations':
