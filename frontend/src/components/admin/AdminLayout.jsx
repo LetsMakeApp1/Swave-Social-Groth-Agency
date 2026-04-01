@@ -97,7 +97,9 @@ export const MobileSidebar = ({
   activeTab, 
   setActiveTab,
   setSearchTerm,
-  setFilterStatus
+  setFilterStatus,
+  user,
+  handleLogout
 }) => {
   return (
     <AnimatePresence>
@@ -113,9 +115,9 @@ export const MobileSidebar = ({
             initial={{ x: -280 }}
             animate={{ x: 0 }}
             exit={{ x: -280 }}
-            className="absolute left-0 top-0 bottom-0 w-72 bg-swave-surface border-r border-swave-border overflow-y-auto"
+            className="absolute left-0 top-0 bottom-0 w-72 bg-swave-surface border-r border-swave-border flex flex-col"
           >
-            <div className="p-4 flex items-center justify-between border-b border-swave-border">
+            <div className="p-4 flex items-center justify-between border-b border-swave-border flex-shrink-0">
               <div className="flex items-center gap-2">
                 <AppLogo className="h-8 w-8 object-contain" />
                 <span className="font-outfit font-bold text-swave-secondary">Admin</span>
@@ -124,7 +126,7 @@ export const MobileSidebar = ({
                 <X className="w-5 h-5 text-swave-text-muted" />
               </button>
             </div>
-            <nav className="px-3 py-4">
+            <nav className="flex-1 px-3 py-4 overflow-y-auto">
               <ul className="space-y-1">
                 {sidebarItems.map((item) => (
                   <li key={item.id}>
@@ -146,6 +148,26 @@ export const MobileSidebar = ({
                 ))}
               </ul>
             </nav>
+            {/* User info + Sign Out */}
+            <div className="p-3 border-t border-swave-border flex-shrink-0">
+              {user && (
+                <div className="px-3 py-2 mb-2 rounded-xl bg-swave-bg/60">
+                  <p className="text-xs text-swave-text-muted truncate">{user.email}</p>
+                  <p className="text-xs font-semibold text-swave-secondary">Administrator</p>
+                </div>
+              )}
+              {handleLogout && (
+                <Button
+                  variant="ghost"
+                  onClick={() => { onClose(); handleLogout(); }}
+                  className="w-full justify-start text-swave-text-muted hover:text-swave-error hover:bg-swave-error/10 rounded-xl"
+                  data-testid="admin-mobile-sidebar-logout-btn"
+                >
+                  <LogOut className="w-4 h-4 mr-3" />
+                  Sign Out
+                </Button>
+              )}
+            </div>
           </motion.aside>
         </motion.div>
       )}
@@ -305,7 +327,7 @@ const NotificationsDropdown = ({
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}
-        className="absolute right-0 top-full mt-2 w-96 bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
+        className="absolute right-0 top-full mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-[24rem] bg-swave-surface border border-swave-border rounded-lg shadow-xl z-50"
         data-testid="notifications-dropdown"
       >
         <div className="p-3 border-b border-swave-border flex items-center justify-between">

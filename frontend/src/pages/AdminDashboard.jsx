@@ -1359,6 +1359,8 @@ export default function AdminDashboard() {
         setActiveTab={setActiveTab}
         setSearchTerm={setSearchTerm}
         setFilterStatus={setFilterStatus}
+        user={user}
+        handleLogout={handleLogout}
       />
 
       {/* Main Content */}
