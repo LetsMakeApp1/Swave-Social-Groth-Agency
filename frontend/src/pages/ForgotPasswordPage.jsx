@@ -31,8 +31,15 @@ export default function ForgotPasswordPage() {
       setSent(true);
       toast.success('Check your email for reset instructions');
     } catch (error) {
-      // Always show success to prevent email enumeration
-      setSent(true);
+      if (error.response) {
+        // Backend responded — show success to prevent email enumeration
+        setSent(true);
+      } else {
+        // Network error — backend is down or unreachable
+        toast.error('Unable to reach the server', {
+          description: 'Please check your connection or try again in a moment.'
+        });
+      }
     } finally {
       setIsLoading(false);
     }
