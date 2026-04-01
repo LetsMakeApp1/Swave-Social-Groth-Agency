@@ -289,6 +289,11 @@ Score bands:
 - Iteration 70: dedicated backend + frontend QA passed for the launch-ready Content upgrade — bulk actions, audit history, Canva preview links, fixed media previews, and client-side Canva access all verified
 - 2026-04-01: admin approvals preview bug fixed and verified via live browser smoke test (preview modal opens from Approvals, renders content, and supports close/approve actions)
 - 2026-04-01: specialist frontend verification passed for the admin Approvals preview flow; targeted backend sanity check also passed for `/api/admin/content`
+- 2026-04-01: **Client onboarding completion loop fixed**: removed the strict 5-step validation gate from `POST /api/onboarding/complete`; the endpoint now auto-marks all checklist steps and sets `onboarding_complete`, `subscription_status: active`, and `organization_status: active` in a single write — eliminating the infinite redirect loop
+- 2026-04-01: **Rate-card-driven plan recommendation added**: new `GET /api/onboarding/recommended-plan` endpoint scores the client's onboarding answers (platform count, posting frequency, content types) and maps them to the best-fit tier from the live rate card; Step 5 of `ClientOnboardingChecklist.jsx` now renders the dynamic recommendation with pricing, features, and a "View all plan options" expandable section
+- 2026-04-01: **Post-onboarding dashboard cleanup**: `GrowthHub.jsx` and `ClientDashboard.jsx` now gate the "Complete Account Setup" banner, sidebar "Account Setup" button, and "Getting Started Progress" bar behind `user.onboarding_complete === false`, so completed clients see a clean Growth Hub without stale onboarding prompts
+- 2026-04-01: **First-login copy polish**: onboarding welcome header updated to "A few quick steps and your growth engine is live. This takes under 3 minutes."; Step 5 CTA copy updated to "Click Complete Setup to start working with your SWAVE team."
+- Iteration 74: dedicated backend (14/14) + frontend QA passed for the full onboarding flow — step saving, plan recommendation scoring, completion redirect, re-login non-loop, skip flow, and dashboard banner gating all verified
 
 ## Known Mocked Areas
 - Social listening data
@@ -298,6 +303,7 @@ Score bands:
 - 2026-03-31: Created `/app/memory/SWAVE_MIGRATION_AUDIT.md` covering source export, env inventory, database/storage handoff, integrations, background jobs, webhooks, DNS/URL requirements, AI usage, live-vs-mocked systems, Emergent-specific dependencies, readiness checklist, risks, and final migration verdict.
 
 ## Next Build Priorities
+- **P0:** Implement Meta/Instagram Integration (Follow Phase 1 & Phase 2 from `/app/memory/META_INSTAGRAM_INTEGRATION_PLAN.md`)
 - **P1:** Replace mocked social listening with real integration
 - **P1:** Improve AI strategies with real data generation
 - **P1:** Keep `/app/memory/system_flow_documentation.md` in sync with the new primary/secondary recommendation and selective call rules
