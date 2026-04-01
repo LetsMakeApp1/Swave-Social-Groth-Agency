@@ -6,6 +6,13 @@
 - Added `/app/memory/SWAVE_MIGRATION_AUDIT.md`, a documentation-only custody and migration audit covering export scope, secrets inventory, database/file handoff, integrations, schedulers, webhook URLs, mocked vs live systems, Emergent-specific dependencies, and a migration-readiness verdict.
 - No application code was changed.
 
+## 2026-04-01
+
+### Admin Approvals Preview Fix
+- Fixed the dead Preview button in the admin Approvals tab by adding a working modal preview flow.
+- The modal now shows title, caption, status, schedule/meta, optional Canva preview access, normalized media URLs, and a fallback state if media cannot render.
+- Verified with live browser smoke testing plus focused frontend/backend specialist checks.
+
 ## 2026-03-27
 
 ### Recurring Invoice Contracts

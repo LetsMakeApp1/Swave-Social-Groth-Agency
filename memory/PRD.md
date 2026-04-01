@@ -74,6 +74,7 @@ Give SWAVE operators one system to:
 - **2026-03-30 Admin UI pass 2: KPI cards reduced to text-lg with px-3/py-2.5, Client Health rows compacted (7px avatars, 11px text, inline flex layout), pipeline cards tightened (text-lg counts, px-3/py-2.5 padding), all panel headers unified to text-sm/text-[11px], New Leads KPI fixed to count from leads collection instead of assessment_results**
 - **2026-03-30 Admin UI pass 3: Extended tight UI to ALL admin pages — text-2xl→text-lg on all stat numbers, space-y-6→space-y-3, gap-6→gap-3, p-6→p-4 across Communications, Automations, SocialListening, Campaigns, Proposals, Requests, Team, Clients, Content, Invoices, Settings. Pipeline Lost stage moved inline as 6th stage in single row**
 - **2026-03-30 Rate Card CSV export/import: Added `GET /api/rate-card/export-csv` and `POST /api/rate-card/import-csv` endpoints. Single CSV with [TIERS] and [SERVICES] sections, pipe-delimited lists. Frontend Export CSV + Import CSV buttons added to Rate Card settings header. Full round-trip tested.**
+- **2026-04-01 Admin approvals preview fix: restored the dead Preview action in the admin Approvals tab by adding a working modal preview with caption/status/media metadata, Canva-link access, resilient media URL normalization, and a graceful fallback when media cannot render.**
 
 ## Leads Feature Scope
 This is intentionally a lightweight CRM layer, not a full pipeline CRM.
@@ -286,6 +287,8 @@ Score bands:
 - Iteration 69: dedicated backend + frontend QA passed for Campaigns and Content admin quality — campaign name editing, orphan campaign handling, content preview, metadata display, and content edit/create/status flows all verified
 - 2026-03-29: manual API verification passed for content upload URL fixes, bulk approve actions, audit-history recording, and Canva preview link persistence
 - Iteration 70: dedicated backend + frontend QA passed for the launch-ready Content upgrade — bulk actions, audit history, Canva preview links, fixed media previews, and client-side Canva access all verified
+- 2026-04-01: admin approvals preview bug fixed and verified via live browser smoke test (preview modal opens from Approvals, renders content, and supports close/approve actions)
+- 2026-04-01: specialist frontend verification passed for the admin Approvals preview flow; targeted backend sanity check also passed for `/api/admin/content`
 
 ## Known Mocked Areas
 - Social listening data
