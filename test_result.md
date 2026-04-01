@@ -2256,6 +2256,18 @@ agent_communication:
           agent: "testing"
           comment: "✓ No critical console errors detected related to the Approvals preview flow. Only non-blocking WebSocket error present (expected in preview environment). No UI regressions found - Approvals section remains intact after modal interactions, all approval cards remain visible, and navigation continues to work correctly."
 
+  - task: "Admin Approvals Preview API - Backend Sanity Check"
+    implemented: true
+    working: true
+    file: "backend/routes/admin.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✓ BACKEND API SANITY CHECK COMPLETED WITH 100% SUCCESS RATE (3/3 tests passed). ALL REQUIREMENTS VERIFIED: ✅ Admin login works perfectly with admin@swave.com/demoadmin credentials and returns valid JWT token, ✅ GET /api/admin/content returns structured content data with 11 total items and 4 pending review items, ✅ Preview modal field validation passed - all required fields present with 100% coverage for id, title, content, status, platform, client_id, client_name, media_urls fields. Optional canva_preview_link field present in 25% of items (1/4). No critical contract issues detected that would break the preview modal. The admin approvals preview API backend is fully functional and production-ready."
+
 metadata:
   created_by: "testing_agent"
   version: "1.0"
@@ -2263,7 +2275,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "SWAVE Admin Approvals Preview Flow COMPLETED with 100% success rate"
+    - "SWAVE Admin Approvals Preview API Backend Sanity Check COMPLETED with 100% success rate"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -2277,4 +2289,6 @@ agent_communication:
       message: "SWAVE PUBLIC SITE CMS - SERVICES PAGES EXTENSION BACKEND VERIFICATION COMPLETED WITH 100% SUCCESS RATE. ALL 7 REQUIREMENTS VERIFIED: ✅ Admin login works perfectly with admin@swave.com/demoadmin credentials and returns valid JWT token, ✅ GET /api/admin/public-site/services returns structured draft/published services-page content with all 4 expected sections (list_page, detail_defaults, service_overrides, seo), ✅ PUT /api/admin/public-site/services/draft saves services-page draft content successfully with proper content merging and persistence verification, ✅ POST /api/admin/public-site/services/publish publishes the current services draft correctly, moving draft content to published state with proper timestamps, ✅ POST /api/admin/public-site/services/rollback restores the previous published snapshot successfully, removing test changes and restoring previous state, ✅ GET /api/public-site/services returns the published services-page content for public rendering with 3/3 expected sections (list_page, detail_defaults, service_overrides), ✅ No ObjectId serialization issues or 500 errors detected across all content-management endpoints. The Services Pages extension backend APIs are fully functional and production-ready. This extends the same public_site_content system used for homepage, with services page content including list-page copy, detail-page defaults, service overrides, and services SEO/meta defaults as specified."
     - agent: "testing"
       message: "SWAVE ADMIN APPROVALS PREVIEW FLOW QA - COMPLETED WITH 100% SUCCESS RATE. ALL 8 REQUIREMENTS VERIFIED: ✅ 1. Login succeeds with admin@swave.com/demoadmin and admin dashboard loads correctly, ✅ 2. Successfully navigated to Approvals section (found 6 pending approvals), ✅ 3. Preview button opens modal every time - previously dead button is now fully functional, ✅ 4. Modal shows all core content without silent failures: title ('Bulk QA Post 1'), caption ('Launch-ready content QA post'), status ('Pending Review'), client info ('Workflow QA Client • instagram'), scheduled date ('Not scheduled'), media count ('1'), ✅ 5. Media rendering verified: image media displays correctly (visible: True), and fallback empty-state is properly implemented for missing/failed media with helpful messages ('Media preview unavailable' or 'No media attached'), ✅ 6. Close button works perfectly - both header and footer close buttons successfully close modal with smooth animation, ✅ 7. Approve button present and enabled ('Approve Post' with checkmark icon), modal interaction is stable with no issues on repeated open/close, ✅ 8. No console errors or UI regressions - only non-blocking WebSocket error (expected), Approvals section remains intact after interactions. ADDITIONAL FEATURES VERIFIED: Optional Canva preview button displays when canva_preview_link is attached, hashtags section shows when present, platform icon displays correctly, modal has proper framer-motion animations, all data-testid attributes implemented for robust testing. The admin Approvals preview flow is production-ready and fully functional."
+    - agent: "testing"
+      message: "SWAVE ADMIN APPROVALS PREVIEW API BACKEND SANITY CHECK - COMPLETED WITH 100% SUCCESS RATE. ALL 3 REQUIREMENTS VERIFIED: ✅ 1. Admin login works perfectly with admin@swave.com/demoadmin credentials and returns valid JWT token for accessing admin content endpoints, ✅ 2. GET /api/admin/content returns structured content data with 11 total items and 4 pending review items that include all fields needed by the preview modal, ✅ 3. Preview modal field validation passed with 100% coverage for all required and recommended fields (id, title, content, status, platform, client_id, client_name, media_urls). Optional canva_preview_link field present in 25% of items (1/4). No critical contract issues detected that would break the preview modal functionality. The admin approvals preview API backend is fully functional and production-ready for supporting the approvals dashboard preview screen."
 
