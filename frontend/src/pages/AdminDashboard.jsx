@@ -71,6 +71,9 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   
+  // Scroll to top on tab change
+  useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
+  
   // WebSocket for real-time updates
   const { isConnected: wsConnected, lastMessage: wsMessage } = useWebSocket(token);
   

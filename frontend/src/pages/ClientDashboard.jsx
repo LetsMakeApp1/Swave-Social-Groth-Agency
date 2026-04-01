@@ -39,6 +39,9 @@ export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   
+  // Scroll to top on tab change
+  useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
+  
   // Data states
   const [profile, setProfile] = useState(null);
   const [tierUsage, setTierUsage] = useState(null);
