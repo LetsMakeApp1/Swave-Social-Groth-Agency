@@ -563,7 +563,8 @@ async def convert_lead_to_client(lead_id: str, data: ConvertLeadRequest, admin: 
             for service_id in assigned_services:
                 service = services_by_id.get(service_id, {})
                 service_name = service.get("service_name") or service.get("name") or service_id.replace("_", " ").title()
-                await create_project_for_service(user_id, service_id, service_name, notes=f"Created from lead {lead_id}")
+                lead_label = lead.get("business_name") or lead.get("name") or lead.get("email") or lead_id
+                await create_project_for_service(user_id, service_id, service_name, notes=f"Created from lead: {lead_label}")
         except Exception as exc:
             logger.warning(f"Could not create projects for converted lead {lead_id}: {exc}")
 
