@@ -25,9 +25,9 @@ const STATUS_CONFIG = {
 };
 
 const TIER_CONFIG = {
-  starter: { label: 'Starter', color: 'text-blue-400', bg: 'bg-blue-500/20', price: 250 },
-  growth: { label: 'Growth', color: 'text-purple-400', bg: 'bg-purple-500/20', price: 350 },
-  scale: { label: 'Scale', color: 'text-orange-400', bg: 'bg-orange-500/20', price: 550 },
+  starter: { label: 'Starter', color: 'text-blue-400', bg: 'bg-blue-500/20', price: 500 },
+  growth: { label: 'Growth', color: 'text-purple-400', bg: 'bg-purple-500/20', price: 800 },
+  scale: { label: 'Scale', color: 'text-orange-400', bg: 'bg-orange-500/20', price: 1200 },
 };
 
 // Request Card Component

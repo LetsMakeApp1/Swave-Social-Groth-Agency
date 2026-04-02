@@ -158,10 +158,10 @@ export const AnalyticsDashboard = ({ leads, quizResults, clients, stats, tierCon
         <div className="space-y-6">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { label: 'Total Leads', value: leads?.length || 0, change: '+12%', up: true, icon: Users, color: 'text-blue-500' },
-              { label: 'Conversion Rate', value: `${stats?.conversion_rate || 0}%`, change: '+5%', up: true, icon: TrendingUp, color: 'text-green-500' },
-              { label: 'Avg. Response Time', value: '2.4h', change: '-18%', up: true, icon: Clock, color: 'text-purple-500' },
-              { label: 'Client Satisfaction', value: '94%', change: '+2%', up: true, icon: ThumbsUp, color: 'text-amber-500' },
+              { label: 'Total Leads', value: leads?.length || 0, icon: Users, color: 'text-blue-500' },
+              { label: 'Conversion Rate', value: `${stats?.conversion_rate || 0}%`, icon: TrendingUp, color: 'text-green-500' },
+              { label: 'Active Clients', value: stats?.active_clients || clients?.length || 0, icon: Clock, color: 'text-purple-500' },
+              { label: 'Total Content', value: stats?.total_content || 0, icon: ThumbsUp, color: 'text-amber-500' },
             ].map((stat, i) => (
               <Card key={i} className="bg-swave-surface border-swave-border">
                 <CardContent className="p-4">
@@ -169,13 +169,7 @@ export const AnalyticsDashboard = ({ leads, quizResults, clients, stats, tierCon
                     <p className="text-xs text-swave-text-muted">{stat.label}</p>
                     <stat.icon className={`w-4 h-4 ${stat.color}`} />
                   </div>
-                  <div className="flex items-end justify-between">
-                    <p className="text-2xl font-bold">{stat.value}</p>
-                    <span className={`text-xs flex items-center ${stat.up ? 'text-green-500' : 'text-red-500'}`}>
-                      {stat.up ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                      {stat.change}
-                    </span>
-                  </div>
+                  <p className="text-2xl font-bold">{stat.value}</p>
                 </CardContent>
               </Card>
             ))}

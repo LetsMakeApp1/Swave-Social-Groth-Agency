@@ -616,7 +616,7 @@ async def get_at_risk_clients(admin: dict = Depends(require_admin)):
 
 # Tier progression
 TIER_ORDER = ["starter", "growth", "scale"]
-TIER_MONTHLY_COSTS = {"starter": 150, "growth": 350, "scale": 550}
+TIER_MONTHLY_COSTS = {"starter": 500, "growth": 800, "scale": 1200}
 
 async def get_tier_limits() -> Dict[str, Any]:
     """Get tier limits from the rate card."""
@@ -639,9 +639,9 @@ async def get_tier_limits() -> Dict[str, Any]:
         logger.warning(f"Falling back to default tier limits because rate card lookup failed: {exc}")
     
     return {
-        "starter": {"posts_per_month": 12, "reels_enabled": False, "carousels_enabled": False, "monthly_cost": 150},
-        "growth": {"posts_per_month": 20, "reels_enabled": True, "carousels_enabled": True, "monthly_cost": 350},
-        "scale": {"posts_per_month": -1, "reels_enabled": True, "carousels_enabled": True, "monthly_cost": 550}
+        "starter": {"posts_per_month": 12, "reels_enabled": False, "carousels_enabled": False, "monthly_cost": 500},
+        "growth": {"posts_per_month": 30, "reels_enabled": True, "carousels_enabled": True, "monthly_cost": 800},
+        "scale": {"posts_per_month": -1, "reels_enabled": True, "carousels_enabled": True, "monthly_cost": 1200}
     }
 
 
@@ -2138,8 +2138,8 @@ async def get_roi_analytics(client_id: str, admin: dict = Depends(require_admin)
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     
-    tier_costs = {"starter": 150, "growth": 250, "scale": 550}
-    monthly_cost = tier_costs.get(client.get("tier", "starter"), 150)
+    tier_limits = await get_tier_limits()
+    monthly_cost = tier_limits.get(client.get("tier", "starter"), {}).get("monthly_cost", 150)
     
     # Get content metrics
     ninety_days_ago = (now - timedelta(days=90)).isoformat()
