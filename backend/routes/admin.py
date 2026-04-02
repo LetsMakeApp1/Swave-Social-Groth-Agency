@@ -922,14 +922,45 @@ async def get_all_content(user: dict = Depends(require_permission("content.read"
 
 @router.get("/admin/client/{client_id}/usage")
 async def get_client_usage(client_id: str, user: dict = Depends(require_admin)):
-    """Get client usage against tier limits"""
+    """Get client usage against tier limits — reads live rate card"""
     client = await db.users.find_one({"id": client_id}, {"_id": 0})
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     
     client_tier = client.get("tier", "starter")
-    tier_config = PRICING_TIERS.get(client_tier, PRICING_TIERS["starter"])
-    tier_limits = tier_config.get("limits", {})
+
+    # Try live rate card first
+    from routes.rate_card import get_normalized_rate_card
+    try:
+        rate_card = await get_normalized_rate_card()
+        rc_tier = rate_card.get("tiers", {}).get(client_tier, {})
+    except Exception:
+        rc_tier = {}
+
+    if rc_tier:
+        tier_name = rc_tier.get("name", client_tier.title())
+        monthly_cost = rc_tier.get("monthly_cost", 0)
+        tier_limits = rc_tier.get("limits", {})
+        tier_rank = {"starter": 0, "growth": 1, "scale": 2}.get(client_tier, 0)
+        if "reels_enabled" not in tier_limits:
+            tier_limits["reels_enabled"] = tier_rank >= 1
+        if "carousels_enabled" not in tier_limits:
+            tier_limits["carousels_enabled"] = tier_rank >= 1
+        if "analytics_depth" not in tier_limits:
+            tier_limits["analytics_depth"] = ["basic", "advanced", "full"][tier_rank]
+        if "auto_approve" not in tier_limits:
+            tier_limits["auto_approve"] = tier_rank >= 1
+        if "funnels_enabled" not in tier_limits:
+            tier_limits["funnels_enabled"] = tier_rank >= 1
+        if "automations_enabled" not in tier_limits:
+            tier_limits["automations_enabled"] = tier_rank >= 2
+        if "support_priority" not in tier_limits:
+            tier_limits["support_priority"] = ["standard", "priority", "vip"][tier_rank]
+    else:
+        fallback = PRICING_TIERS.get(client_tier, PRICING_TIERS["starter"])
+        tier_name = fallback.get("name", "Unknown")
+        monthly_cost = fallback.get("monthly_cost", 0)
+        tier_limits = fallback.get("limits", {})
     
     # Count posts this month
     now = datetime.now(timezone.utc)
@@ -953,16 +984,23 @@ async def get_client_usage(client_id: str, user: dict = Depends(require_admin)):
     })
     
     posts_limit = tier_limits.get("posts_per_month", 12)
+    total_posts = await db.content_posts.count_documents({"client_id": client_id})
     
     return {
         "client_id": client_id,
         "tier": client_tier,
-        "tier_name": tier_config.get("name", "Unknown"),
+        "tier_name": tier_name,
+        "monthly_cost": monthly_cost,
+        "posts_this_month": monthly_posts,
+        "post_limit": posts_limit,
+        "total_posts": total_posts,
+        "total_reach": 0,
+        "avg_engagement": 0,
         "usage": {
             "posts_used": monthly_posts,
-            "posts_limit": posts_limit if posts_limit != -1 else "Unlimited",
-            "posts_remaining": (posts_limit - monthly_posts) if posts_limit != -1 else "Unlimited",
-            "posts_percentage": round((monthly_posts / posts_limit) * 100, 1) if posts_limit != -1 else 0,
+            "posts_limit": posts_limit,
+            "posts_remaining": (posts_limit - monthly_posts) if posts_limit != -1 else -1,
+            "posts_percentage": round((monthly_posts / posts_limit) * 100, 1) if posts_limit > 0 else 0,
             "reels_count": reels_count,
             "carousels_count": carousels_count
         },

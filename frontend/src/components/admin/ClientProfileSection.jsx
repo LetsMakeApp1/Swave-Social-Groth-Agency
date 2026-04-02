@@ -820,6 +820,10 @@ export const ClientProfileSection = ({
       axios.get(`${API_URL}/admin/client/${client.id}/assessment`, { headers })
         .then(res => setAssessmentData(res.data || {}))
         .catch(() => setAssessmentData({}));
+      // Pre-load usage data (used by Analytics + Billing tabs)
+      axios.get(`${API_URL}/admin/client/${client.id}/usage`, { headers })
+        .then(res => setClientAnalytics(res.data))
+        .catch(() => {});
     }
   }, [client?.id]);
 
@@ -1408,7 +1412,9 @@ export const ClientProfileSection = ({
                     <CardContent className="p-4 text-center">
                       <p className="text-3xl font-bold text-blue-400">{clientAnalytics.posts_this_month || 0}</p>
                       <p className="text-xs text-swave-text-muted">Posts This Month</p>
-                      <p className="text-xs mt-1">of {clientAnalytics.post_limit || 12} limit</p>
+                      <p className="text-xs mt-1">
+                        {clientAnalytics.post_limit === -1 ? 'Unlimited' : `of ${clientAnalytics.post_limit || '?'} limit`}
+                      </p>
                     </CardContent>
                   </Card>
                   <Card className="bg-swave-bg border-swave-border">
@@ -1446,7 +1452,7 @@ export const ClientProfileSection = ({
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs text-swave-text-muted">Monthly Recurring Revenue</p>
-                      <p className="text-2xl font-bold text-green-400">EC${client.mrr || tierCfg.price || 0}</p>
+                      <p className="text-2xl font-bold text-green-400">EC${client.mrr || clientAnalytics?.monthly_cost || tierCfg.price || 0}</p>
                     </div>
                     <DollarSign className="w-8 h-8 text-green-400/30" />
                   </div>
