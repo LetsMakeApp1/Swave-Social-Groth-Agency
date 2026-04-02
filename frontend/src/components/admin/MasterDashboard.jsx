@@ -189,7 +189,7 @@ const ClientHealthRow = ({ client, onView }) => {
       <Badge className={`${tierCfg.bg} ${tierCfg.color} text-[10px] px-1.5 py-0.5 flex-shrink-0`}>{tierCfg.label}</Badge>
       <div className="w-16 flex-shrink-0">
         <div className="flex items-center justify-between text-[10px] mb-0.5">
-          <span className={usageColor}>{client.posts_used}/{client.post_limit}</span>
+          <span className={usageColor}>{client.posts_used}/{client.post_limit === -1 ? '∞' : client.post_limit}</span>
         </div>
         <Progress value={client.post_usage_percent} className="h-1" />
       </div>

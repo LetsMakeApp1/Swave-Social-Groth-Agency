@@ -32,6 +32,28 @@ async def require_admin(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Admin access required")
     return current_user
 
+
+async def _get_tier_pricing() -> Dict[str, float]:
+    """Get monthly tier costs from the live rate card."""
+    try:
+        from routes.rate_card import get_normalized_rate_card
+        rc = await get_normalized_rate_card()
+        tiers = rc.get("tiers", {})
+        return {tid: t.get("monthly_cost", 0) for tid, t in tiers.items()}
+    except Exception:
+        return {"starter": 500, "growth": 800, "scale": 1200}
+
+
+async def _get_tier_post_limits() -> Dict[str, int]:
+    """Get post-per-month limits from the live rate card. -1 = unlimited."""
+    try:
+        from routes.rate_card import get_normalized_rate_card
+        rc = await get_normalized_rate_card()
+        tiers = rc.get("tiers", {})
+        return {tid: t.get("limits", {}).get("posts_per_month", 12) for tid, t in tiers.items()}
+    except Exception:
+        return {"starter": 12, "growth": 30, "scale": -1}
+
 # ============== MASTER DASHBOARD KPIs ==============
 
 @router.get("/dashboard/kpis")
@@ -47,7 +69,7 @@ async def get_dashboard_kpis(admin: dict = Depends(require_admin)):
         "status": {"$ne": "churned"}
     })
     
-    # Calculate MRR from active subscriptions/clients
+    # Calculate MRR from active subscriptions/clients using live rate card
     mrr_pipeline = [
         {"$match": {"role": "client", "tier": {"$exists": True}}},
         {"$group": {
@@ -57,16 +79,17 @@ async def get_dashboard_kpis(admin: dict = Depends(require_admin)):
     ]
     tier_counts = await db.users.aggregate(mrr_pipeline).to_list(100)
     
-    # Tier pricing (approximate)
-    tier_pricing = {"starter": 250, "growth": 450, "scale": 750}
+    tier_pricing = await _get_tier_pricing()
     mrr = sum(tier_pricing.get(t["_id"], 0) * t["count"] for t in tier_counts)
     
-    # New leads (from the leads collection, not assessment results)
+    # New leads (exclude already-converted leads)
     leads_7d = await db.leads.count_documents({
-        "created_at": {"$gte": seven_days_ago.isoformat()}
+        "created_at": {"$gte": seven_days_ago.isoformat()},
+        "status": {"$ne": "converted"}
     })
     leads_30d = await db.leads.count_documents({
-        "created_at": {"$gte": thirty_days_ago.isoformat()}
+        "created_at": {"$gte": thirty_days_ago.isoformat()},
+        "status": {"$ne": "converted"}
     })
     
     # Pending approvals
@@ -152,6 +175,7 @@ async def get_client_health(
     ).sort("priority_score", -1).limit(limit).to_list(limit)
     
     # Enrich with usage data
+    tier_post_limits = await _get_tier_post_limits()
     enriched_clients = []
     for client in clients:
         client_id = client.get("id")
@@ -178,9 +202,8 @@ async def get_client_health(
         else:
             days_since_login = 999
         
-        # Get post limit based on tier
-        tier_limits = {"starter": 12, "growth": 30, "scale": 50}
-        post_limit = tier_limits.get(client.get("tier", "starter"), 12)
+        # Get post limit from live rate card
+        post_limit = tier_post_limits.get(client.get("tier", "starter"), 12)
         
         # Calculate churn risk if not set
         churn_risk = client.get("churn_risk", "low")
@@ -196,7 +219,7 @@ async def get_client_health(
             "tier": client.get("tier", "starter"),
             "posts_used": posts_this_month,
             "post_limit": post_limit,
-            "post_usage_percent": round((posts_this_month / post_limit) * 100, 1),
+            "post_usage_percent": round((posts_this_month / post_limit) * 100, 1) if post_limit > 0 else 0,
             "pending_approvals": pending,
             "days_since_login": days_since_login,
             "last_login": client.get("last_login_at"),
@@ -313,9 +336,9 @@ async def get_revenue_panel(admin: dict = Depends(require_admin)):
     now = datetime.now(timezone.utc)
     start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     
-    # Revenue by tier
+    # Revenue by tier — live rate card pricing
     tier_revenue = {}
-    tier_pricing = {"starter": 250, "growth": 450, "scale": 750}
+    tier_pricing = await _get_tier_pricing()
     
     for tier, price in tier_pricing.items():
         count = await db.users.count_documents({
@@ -404,7 +427,7 @@ async def get_upgrade_opportunities(admin: dict = Depends(require_admin)):
     start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     
     opportunities = []
-    tier_limits = {"starter": 12, "growth": 30, "scale": 50}
+    tier_limits = await _get_tier_post_limits()
     tier_next = {"starter": "growth", "growth": "scale"}
     
     # Get all clients

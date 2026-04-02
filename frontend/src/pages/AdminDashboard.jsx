@@ -261,9 +261,9 @@ export default function AdminDashboard() {
       });
     }
     
-    // New leads (last 24 hours)
+    // New leads (last 24 hours, exclude already converted)
     const yesterday = new Date(now - 24 * 60 * 60 * 1000);
-    const newLeads = data.leads?.filter(l => new Date(l.created_at) > yesterday) || [];
+    const newLeads = data.leads?.filter(l => new Date(l.created_at) > yesterday && l.status !== 'converted') || [];
     if (newLeads.length > 0) {
       newNotifications.push({
         id: 'new-leads',
