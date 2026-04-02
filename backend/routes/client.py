@@ -783,11 +783,37 @@ async def client_reply_to_message(message_id: str, reply: MessageReply, current_
 
 @router.get("/client/usage")
 async def get_client_usage(current_user: dict = Depends(get_current_user)):
-    """Get client's usage against tier limits"""
+    """Get client's usage against tier limits — reads live rate card"""
     client_tier = current_user.get("tier", "starter")
-    tier_config = PRICING_TIERS.get(client_tier, PRICING_TIERS["starter"])
-    tier_limits = tier_config.get("limits", {})
-    
+
+    # Try live rate card first, fall back to PRICING_TIERS
+    from routes.rate_card import get_normalized_rate_card
+    try:
+        rate_card = await get_normalized_rate_card()
+        rc_tier = rate_card.get("tiers", {}).get(client_tier, {})
+    except Exception:
+        rc_tier = {}
+
+    if rc_tier:
+        tier_name = rc_tier.get("name", client_tier.title())
+        monthly_cost = rc_tier.get("monthly_cost", 0)
+        tier_limits = rc_tier.get("limits", {})
+        # Infer missing feature flags from tier level if not in rate card
+        tier_rank = {"starter": 0, "growth": 1, "scale": 2}.get(client_tier, 0)
+        if "reels_enabled" not in tier_limits:
+            tier_limits["reels_enabled"] = tier_rank >= 1
+        if "carousels_enabled" not in tier_limits:
+            tier_limits["carousels_enabled"] = tier_rank >= 1
+        if "funnels_enabled" not in tier_limits:
+            tier_limits["funnels_enabled"] = tier_rank >= 1
+        if "analytics_depth" not in tier_limits:
+            tier_limits["analytics_depth"] = ["basic", "advanced", "full"][tier_rank]
+    else:
+        fallback = PRICING_TIERS.get(client_tier, PRICING_TIERS["starter"])
+        tier_name = fallback.get("name", "Unknown")
+        monthly_cost = fallback.get("monthly_cost", 0)
+        tier_limits = fallback.get("limits", {})
+
     # Count posts this month
     now = datetime.now(timezone.utc)
     start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -795,19 +821,30 @@ async def get_client_usage(current_user: dict = Depends(get_current_user)):
         "client_id": current_user["id"],
         "created_at": {"$gte": start_of_month.isoformat()}
     })
-    
+
     posts_limit = tier_limits.get("posts_per_month", 12)
-    
+
+    # Return a flat structure the frontend can consume directly
     return {
         "tier": client_tier,
-        "tier_name": tier_config.get("name", "Unknown"),
-        "monthly_cost": tier_config.get("monthly_cost", 0),
-        "currency": tier_config.get("currency", "EC$"),
+        "tier_name": tier_name,
+        "monthly_cost": monthly_cost,
+        "currency": "EC$",
+        # Flat fields for GrowthHub / dashboard consumption
+        "posts_used": monthly_posts,
+        "posts_limit": posts_limit,  # -1 means unlimited (number, not string)
+        "posts_remaining": (posts_limit - monthly_posts) if posts_limit != -1 else -1,
+        "posts_percentage": round((monthly_posts / posts_limit) * 100, 1) if posts_limit > 0 else 0,
+        "allow_reels": tier_limits.get("reels_enabled", False),
+        "allow_carousels": tier_limits.get("carousels_enabled", False),
+        "allow_funnels": tier_limits.get("funnels_enabled", False),
+        "analytics_depth": tier_limits.get("analytics_depth", "basic"),
+        # Also nest for any consumers expecting old shape
         "usage": {
             "posts_used": monthly_posts,
-            "posts_limit": posts_limit if posts_limit != -1 else "Unlimited",
-            "posts_remaining": (posts_limit - monthly_posts) if posts_limit != -1 else "Unlimited",
-            "posts_percentage": round((monthly_posts / posts_limit) * 100, 1) if posts_limit != -1 else 0
+            "posts_limit": posts_limit,
+            "posts_remaining": (posts_limit - monthly_posts) if posts_limit != -1 else -1,
+            "posts_percentage": round((monthly_posts / posts_limit) * 100, 1) if posts_limit > 0 else 0
         },
         "features": {
             "reels_enabled": tier_limits.get("reels_enabled", False),

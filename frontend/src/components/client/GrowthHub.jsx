@@ -343,27 +343,23 @@ export default function GrowthHub({
     }
     
     // Check onboarding status (only if checklist not yet completed)
-    if (!user?.onboarding_complete && (!onboardingStatus?.status || onboardingStatus?.status === 'not_started')) {
+    // Calculate progress from user.onboarding_checklist to match the onboarding page
+    const checklistSteps = ['business_info', 'brand_assets', 'social_accounts', 'posting_preferences', 'plan_approved'];
+    const completedSteps = checklistSteps.filter(s => user?.onboarding_checklist?.[s]).length;
+    const checklistProgress = Math.round((completedSteps / checklistSteps.length) * 100);
+
+    if (!user?.onboarding_complete && completedSteps < checklistSteps.length) {
       items.push({
-        id: 'complete-onboarding',
-        title: 'Complete Account Setup',
-        description: 'Share your brand details and social accounts so we can start creating content',
+        id: completedSteps > 0 ? 'continue-onboarding' : 'complete-onboarding',
+        title: completedSteps > 0 ? 'Continue Account Setup' : 'Complete Account Setup',
+        description: completedSteps > 0
+          ? `You're ${checklistProgress}% done — let's finish setting up your account`
+          : 'Share your brand details and social accounts so we can start creating content',
         priority: 'high',
-        icon: Zap,
+        icon: completedSteps > 0 ? Clock : Zap,
         action: () => onOpenOnboarding?.(),
-        buttonText: 'Start Setup',
-        progress: 0
-      });
-    } else if (!user?.onboarding_complete && onboardingStatus?.status === 'in_progress') {
-      items.push({
-        id: 'continue-onboarding',
-        title: 'Continue Account Setup',
-        description: `You're ${onboardingStatus.progress}% done - let's finish setting up your account`,
-        priority: 'high',
-        icon: Clock,
-        action: () => onOpenOnboarding?.(),
-        buttonText: 'Continue',
-        progress: onboardingStatus.progress
+        buttonText: completedSteps > 0 ? 'Continue' : 'Start Setup',
+        progress: checklistProgress
       });
     }
     
@@ -619,18 +615,24 @@ export default function GrowthHub({
           </div>
           
           {/* Progress indicator for new clients */}
-          {!user?.onboarding_complete && (!onboardingStatus?.status || onboardingStatus?.status !== 'submitted') && (
+          {!user?.onboarding_complete && (
             <div className="mt-3 pt-3 border-t border-swave-border/50">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-swave-text-muted">Getting Started Progress</span>
                 <span className="text-swave-primary font-medium">
-                  {onboardingStatus?.status === 'submitted' ? '100%' : 
-                   onboardingStatus?.status === 'in_progress' ? `${onboardingStatus.progress}%` : '0%'}
+                  {(() => {
+                    const steps = ['business_info', 'brand_assets', 'social_accounts', 'posting_preferences', 'plan_approved'];
+                    const done = steps.filter(s => user?.onboarding_checklist?.[s]).length;
+                    return `${Math.round((done / steps.length) * 100)}%`;
+                  })()}
                 </span>
               </div>
               <Progress 
-                value={onboardingStatus?.status === 'submitted' ? 100 : 
-                       onboardingStatus?.status === 'in_progress' ? onboardingStatus.progress : 0} 
+                value={(() => {
+                  const steps = ['business_info', 'brand_assets', 'social_accounts', 'posting_preferences', 'plan_approved'];
+                  const done = steps.filter(s => user?.onboarding_checklist?.[s]).length;
+                  return Math.round((done / steps.length) * 100);
+                })()}
                 className="h-2 mt-2" 
               />
             </div>
