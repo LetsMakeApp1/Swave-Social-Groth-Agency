@@ -370,25 +370,34 @@ async def get_all_clients(admin: dict = Depends(require_admin), include_archived
     for client in clients:
         onboarding = await db.onboarding_progress.find_one({"user_id": client["id"]}, {"_id": 0})
         lead = await db.leads.find_one({"email": client["email"]}, {"_id": 0})
-        derived_status = "archived" if client.get("archived") else (
-            onboarding.get("status") if onboarding else (
-                client.get("onboarding_status")
-                or ("live" if client.get("subscription_status") == "active" else None)
-                or ("onboarding" if client.get("organization_status") == "onboarding" else None)
-                or "new"
-            )
-        )
-        derived_tier = (
-            (lead or {}).get("tier")
-            or client.get("recommended_tier")
-            or client.get("tier")
-            or "pending"
-        )
+
+        # Derive display status from the authoritative user fields first
+        if client.get("archived"):
+            derived_status = "archived"
+        elif client.get("onboarding_complete") or client.get("subscription_status") == "active":
+            derived_status = "live"
+        elif client.get("onboarding_skipped"):
+            derived_status = "onboarding"
+        elif client.get("organization_status") == "onboarding":
+            derived_status = "onboarding"
+        elif onboarding:
+            derived_status = onboarding.get("status") or "onboarding"
+        else:
+            derived_status = client.get("onboarding_status") or "new"
+
+        # The client's own tier is authoritative — lead tier is only a recommendation
+        derived_tier = client.get("tier") or client.get("recommended_tier") or (lead or {}).get("tier") or "pending"
         
+        # Progress: checklist-based if available, else from onboarding_progress
+        checklist = client.get("onboarding_checklist", {})
+        checklist_steps = ['business_info', 'brand_assets', 'social_accounts', 'posting_preferences', 'plan_approved']
+        checklist_done = sum(1 for s in checklist_steps if checklist.get(s))
+        onboarding_progress = 100 if client.get("onboarding_complete") else round((checklist_done / len(checklist_steps)) * 100)
+
         enriched_clients.append({
             **client,
             "status": derived_status,
-            "onboarding_progress": onboarding.get("progress", 100 if client.get("onboarding_complete") else 0) if onboarding else (100 if client.get("onboarding_complete") else 0),
+            "onboarding_progress": onboarding_progress,
             "tier": derived_tier,
             "source": (lead or {}).get("source") or client.get("lead_source") or "direct"
         })
