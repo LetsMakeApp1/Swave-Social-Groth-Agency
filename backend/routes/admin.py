@@ -2765,8 +2765,10 @@ async def reset_admin_settings(admin: dict = Depends(require_admin)):
 class MessageTemplate(BaseModel):
     name: str
     category: str  # welcome, follow_up, reminder, promotion, custom
+    channel: Optional[str] = "all"  # email, whatsapp, sms, all
+    subject: Optional[str] = None  # Email subject line
     content: str
-    variables: Optional[List[str]] = None  # e.g., ["client_name", "service", "date"]
+    variables: Optional[List[str]] = None
 
 @router.get("/admin/templates")
 async def get_message_templates(admin: dict = Depends(require_team_member)):
@@ -2788,6 +2790,8 @@ async def create_message_template(template: MessageTemplate, admin: dict = Depen
         "id": template_id,
         "name": template.name,
         "category": template.category,
+        "channel": template.channel or "all",
+        "subject": template.subject or "",
         "content": template.content,
         "variables": list(set(variables)),
         "created_by": admin["id"],
@@ -2813,6 +2817,8 @@ async def update_message_template(template_id: str, template: MessageTemplate, a
         {"$set": {
             "name": template.name,
             "category": template.category,
+            "channel": template.channel or "all",
+            "subject": template.subject or "",
             "content": template.content,
             "variables": list(set(variables)),
             "updated_at": datetime.now(timezone.utc).isoformat()
@@ -2841,6 +2847,68 @@ async def render_message_template(template_id: str, variables: Dict[str, str], a
         content = content.replace(f"{{{{{key}}}}}", value)
     
     return {"rendered": content, "template": template}
+
+
+# ============== DIRECT EMAIL SENDING ==============
+
+class DirectEmailRequest(BaseModel):
+    to_email: str
+    subject: str
+    body: str  # HTML body
+    client_id: Optional[str] = None  # Link to client if applicable
+
+@router.post("/admin/send-email")
+async def send_direct_email(req: DirectEmailRequest, admin: dict = Depends(require_admin)):
+    """Send a direct email to any address or a client, logged for audit."""
+    now = datetime.now(timezone.utc).isoformat()
+
+    if not RESEND_API_KEY:
+        raise HTTPException(status_code=503, detail="Email service not configured (RESEND_API_KEY missing)")
+
+    # Send via Resend
+    try:
+        result = resend.Emails.send({
+            "from": SENDER_EMAIL,
+            "to": req.to_email,
+            "subject": req.subject,
+            "html": req.body,
+        })
+        resend_id = result.get("id") if isinstance(result, dict) else str(result)
+        status = "sent"
+    except Exception as exc:
+        logger.error(f"Direct email send failed: {exc}")
+        resend_id = None
+        status = "failed"
+
+    # Log
+    log_doc = {
+        "id": str(uuid.uuid4()),
+        "type": "direct_email",
+        "to": req.to_email,
+        "subject": req.subject,
+        "body_preview": req.body[:200],
+        "client_id": req.client_id,
+        "sent_by": admin["id"],
+        "sent_by_email": admin.get("email"),
+        "resend_id": resend_id,
+        "status": status,
+        "created_at": now,
+    }
+    await db.email_logs.insert_one(log_doc)
+    log_doc.pop("_id", None)
+
+    if status == "failed":
+        raise HTTPException(status_code=502, detail="Email delivery failed")
+
+    return {"status": "sent", "email_log": log_doc}
+
+
+@router.get("/admin/email-logs")
+async def get_email_logs(admin: dict = Depends(require_admin), limit: int = 50):
+    """Get recent email logs."""
+    logs = await db.email_logs.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return {"logs": logs}
+
 
 # ============== SOCIAL ACCOUNTS ==============
 
