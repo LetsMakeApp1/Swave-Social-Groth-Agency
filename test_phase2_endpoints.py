@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 
 import requests
-import json
-import uuid
 
 # Test credentials from the requirements
 TEST_EMAIL = "testclient@swave.com"
@@ -88,7 +86,7 @@ def test_phase2_endpoints():
             results.append({"endpoint": name, "success": False, "error": str(e)})
     
     # Test support message sending
-    print(f"\n🔍 Testing Send Support Message...")
+    print("\n🔍 Testing Send Support Message...")
     try:
         message_data = {
             "subject": "Test Support Message",
