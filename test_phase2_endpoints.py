@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 
 import requests
-import json
-import uuid
+import concurrent.futures
 
 # Test credentials from the requirements
 TEST_EMAIL = "testclient@swave.com"
@@ -36,6 +35,39 @@ def get_auth_token():
     
     return None
 
+def test_single_endpoint(endpoint_tuple, headers, timeout=30):
+    name, method, endpoint, payload = endpoint_tuple
+    url = f"{BASE_URL}{endpoint}"
+    buffer = f"\n🔍 Testing {name}...\n"
+    result = {"endpoint": name, "success": False}
+
+    try:
+        if method == "GET":
+            response = requests.get(url, headers=headers, timeout=timeout)
+        elif method == "POST":
+            response = requests.post(url, headers=headers, json=payload, timeout=timeout)
+
+        result["status"] = response.status_code
+        if response.status_code == 200:
+            buffer += f"✅ {name} - PASSED (Status: {response.status_code})\n"
+            try:
+                data = response.json()
+                keys = list(data.keys()) if isinstance(data, dict) else 'Non-dict response'
+                buffer += f"   Response keys: {keys}\n"
+            except ValueError:
+                buffer += "   Non-JSON response\n"
+            result["success"] = True
+        else:
+            buffer += f"❌ {name} - FAILED (Status: {response.status_code})\n"
+            buffer += f"   Error: {response.text[:200]}\n"
+            result["error"] = response.text[:200]
+
+    except Exception as e:
+        buffer += f"❌ {name} - ERROR: {str(e)}\n"
+        result["error"] = str(e)
+
+    return result, buffer
+
 def test_phase2_endpoints():
     """Test Phase 2 specific endpoints"""
     print("🚀 Testing SWAVE Phase 2 Endpoints")
@@ -54,58 +86,26 @@ def test_phase2_endpoints():
     
     # Test endpoints
     endpoints = [
-        ("Dashboard Analytics", "GET", "/dashboard/analytics"),
-        ("Client Profile", "GET", "/client/profile"),
-        ("Client Invoices", "GET", "/client/invoices"),
-        ("Monthly Report", "GET", "/reports/monthly"),
-        ("Support Messages", "GET", "/support/messages")
+        ("Dashboard Analytics", "GET", "/dashboard/analytics", None),
+        ("Client Profile", "GET", "/client/profile", None),
+        ("Client Invoices", "GET", "/client/invoices", None),
+        ("Monthly Report", "GET", "/reports/monthly", None),
+        ("Support Messages", "GET", "/support/messages", None),
+        ("Send Support Message", "POST", "/support/message", {
+            "subject": "Test Support Message",
+            "message": "This is a test message from the API testing suite.",
+            "category": "general"
+        })
     ]
     
     results = []
     
-    for name, method, endpoint in endpoints:
-        try:
-            print(f"\n🔍 Testing {name}...")
-            url = f"{BASE_URL}{endpoint}"
-            
-            if method == "GET":
-                response = requests.get(url, headers=headers, timeout=30)
-            elif method == "POST":
-                response = requests.post(url, headers=headers, timeout=30)
-            
-            if response.status_code == 200:
-                print(f"✅ {name} - PASSED (Status: {response.status_code})")
-                data = response.json()
-                print(f"   Response keys: {list(data.keys()) if isinstance(data, dict) else 'Non-dict response'}")
-                results.append({"endpoint": name, "success": True, "status": response.status_code})
-            else:
-                print(f"❌ {name} - FAILED (Status: {response.status_code})")
-                print(f"   Error: {response.text[:200]}")
-                results.append({"endpoint": name, "success": False, "status": response.status_code, "error": response.text[:200]})
-                
-        except Exception as e:
-            print(f"❌ {name} - ERROR: {str(e)}")
-            results.append({"endpoint": name, "success": False, "error": str(e)})
-    
-    # Test support message sending
-    print(f"\n🔍 Testing Send Support Message...")
-    try:
-        message_data = {
-            "subject": "Test Support Message",
-            "message": "This is a test message from the API testing suite.",
-            "category": "general"
-        }
-        response = requests.post(f"{BASE_URL}/support/message", json=message_data, headers=headers, timeout=30)
-        
-        if response.status_code == 200:
-            print(f"✅ Send Support Message - PASSED (Status: {response.status_code})")
-            results.append({"endpoint": "Send Support Message", "success": True, "status": response.status_code})
-        else:
-            print(f"❌ Send Support Message - FAILED (Status: {response.status_code})")
-            results.append({"endpoint": "Send Support Message", "success": False, "status": response.status_code})
-    except Exception as e:
-        print(f"❌ Send Support Message - ERROR: {str(e)}")
-        results.append({"endpoint": "Send Support Message", "success": False, "error": str(e)})
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(10, len(endpoints))) as executor:
+        futures = [executor.submit(test_single_endpoint, ep, headers) for ep in endpoints]
+        for future in concurrent.futures.as_completed(futures):
+            result, buffer = future.result()
+            print(buffer, end='')
+            results.append(result)
     
     # Print summary
     print("\n" + "="*50)
