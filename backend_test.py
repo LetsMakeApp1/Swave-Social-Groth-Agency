@@ -61,7 +61,10 @@ class SWAVEAPITester:
             elif method == 'DELETE':
                 response = requests.delete(url, headers=test_headers, timeout=30)
 
-            success = response.status_code == expected_status
+            if isinstance(expected_status, (list, tuple)):
+                success = response.status_code in expected_status
+            else:
+                success = response.status_code == expected_status
             
             if success:
                 self.log_test(name, True, f"Status: {response.status_code}", endpoint)
@@ -312,6 +315,10 @@ class SWAVEAPITester:
                 "business_name": "Duplicate Business"
             }
             self.run_test("Duplicate Registration", "POST", "auth/register", 400, duplicate_register)
+
+        # Test missing data in POST and PUT
+        self.run_test("Missing Data in POST", "POST", "auth/login", [400, 415, 422], data=None)
+        self.run_test("Missing Data in PUT", "PUT", "client/profile", [400, 405, 415, 422], data=None)
 
     def run_all_tests(self):
         """Run all API tests"""
