@@ -9,6 +9,6 @@
 - Password: Swave2026!
 - Name: Ketisha Leon
 
-## Test Client
-- Note: testclient@swave.com was permanently deleted during test data cleanup.
-- To test client flows, create a new client via Admin > Clients > Create or convert a lead.
+## Notes
+- All email addresses are now case-insensitive for login (normalized to lowercase)
+- Existing uppercase emails in the DB have been normalized

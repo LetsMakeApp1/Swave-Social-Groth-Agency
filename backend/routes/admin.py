@@ -417,8 +417,11 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
     import secrets
     import string
     
+    # Normalize email to lowercase
+    client_email = client_data.email.strip().lower()
+    
     # Check if email already exists
-    existing = await db.users.find_one({"email": client_data.email})
+    existing = await db.users.find_one({"email": client_email})
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
     
@@ -458,7 +461,7 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
     
     user_doc = {
         "id": user_id,
-        "email": client_data.email,
+        "email": client_email,
         "password_hash": hash_password(temp_password),
         "business_name": client_data.business_name,
         "business_type": client_data.business_type,
@@ -511,7 +514,7 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
             message=f"{admin.get('email')} added {client_data.business_name} ({client_data.tier} tier)",
             data={
                 "client_id": user_id,
-                "email": client_data.email,
+                "email": client_email,
                 "business_name": client_data.business_name,
                 "tier": client_data.tier,
                 "created_by": admin.get("email")
@@ -526,7 +529,7 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
         try:
             resend.Emails.send({
                 "from": SENDER_EMAIL,
-                "to": client_data.email,
+                "to": client_email,
                 "subject": "Welcome to SWAVE - Your Account is Ready! 🚀",
                 "html": f"""
                 <html>
@@ -537,7 +540,7 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
                         <p style="color: #a0a0b0;">Your SWAVE account has been created for <strong style="color: #fff;">{client_data.business_name}</strong>.</p>
                         
                         <div style="background: #1a1a2e; border-radius: 10px; padding: 20px; margin: 20px 0;">
-                            <p style="margin: 0;"><strong>Email:</strong> {client_data.email}</p>
+                            <p style="margin: 0;"><strong>Email:</strong> {client_email}</p>
                             <p style="margin: 10px 0 0 0;"><strong>Temporary Password:</strong> <code style="background: #333; padding: 4px 8px; border-radius: 4px;">{temp_password}</code></p>
                             <p style="margin: 10px 0 0 0;"><strong>Plan:</strong> {client_data.tier.title()}</p>
                         </div>
@@ -580,7 +583,7 @@ async def admin_create_client(client_data: AdminClientCreate, admin: dict = Depe
         "status": "created",
         "message": f"Client {client_data.business_name} created successfully",
         "user_id": user_id,
-        "email": client_data.email,
+        "email": client_email,
         "temp_password": temp_password,  # Return for admin reference
         "tier": client_data.tier
     }

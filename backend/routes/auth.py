@@ -259,8 +259,11 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 @router.post("/register", response_model=TokenResponse)
 @limiter.limit("30/minute")
 async def register(request: Request, user_data: UserCreate, background_tasks: BackgroundTasks):
+    # Normalize email to lowercase (industry standard)
+    normalized_email = user_data.email.strip().lower()
+    
     # Check if user exists
-    existing = await db.users.find_one({"email": user_data.email})
+    existing = await db.users.find_one({"email": normalized_email})
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
     
@@ -281,9 +284,8 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
     
     user_doc = {
         "id": user_id,
-        "email": user_data.email,
+        "email": normalized_email,
         "password_hash": hash_password(user_data.password),
-        "business_name": user_data.business_name,
         "phone": user_data.phone,
         "tier": tier,
         "role": user_data.role,
@@ -340,7 +342,7 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
         
         # Update lead status if exists
         await db.leads.update_one(
-            {"email": user_data.email},
+            {"email": normalized_email},
             {"$set": {"converted": True, "user_id": user_id, "converted_at": now}}
         )
     
@@ -357,20 +359,20 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
     # Send welcome email in background (don't block registration)
     background_tasks.add_task(
         send_welcome_email,
-        user_data.email,
+        normalized_email,
         user_data.business_name,
         user_data.password,  # Send the plain password they used to register
         tier
     )
     
-    token = create_token(user_id, user_data.email)
+    token = create_token(user_id, normalized_email)
     
     return {
         "access_token": token,
         "token_type": "bearer",
         "user": {
             "id": user_id,
-            "email": user_data.email,
+            "email": normalized_email,
             "business_name": user_data.business_name,
             "phone": user_data.phone,
             "created_at": now,
@@ -386,7 +388,8 @@ async def register(request: Request, user_data: UserCreate, background_tasks: Ba
 @router.post("/login", response_model=TokenResponse)
 @limiter.limit("30/minute")
 async def login(request: Request, credentials: UserLogin):
-    user = await db.users.find_one({"email": credentials.email})
+    email = credentials.email.strip().lower()
+    user = await db.users.find_one({"email": email})
     if not user or not verify_password(credentials.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     
@@ -451,7 +454,8 @@ async def get_me(current_user: dict = Depends(get_current_user)):
 @limiter.limit("10/minute")  # More restrictive for sensitive endpoint
 async def forgot_password(request: Request, body: ForgotPasswordRequest, background_tasks: BackgroundTasks):
     """Send password reset email"""
-    user = await db.users.find_one({"email": body.email})
+    email = body.email.strip().lower()
+    user = await db.users.find_one({"email": email})
     
     # Always return success to prevent email enumeration
     if not user:
@@ -466,7 +470,7 @@ async def forgot_password(request: Request, body: ForgotPasswordRequest, backgro
     await db.password_resets.insert_one({
         "id": str(uuid.uuid4()),
         "user_id": user["id"],
-        "email": body.email,
+        "email": email,
         "token": reset_token,
         "expires_at": expires_at.isoformat(),
         "created_at": datetime.now(timezone.utc).isoformat(),

@@ -515,7 +515,7 @@ async def convert_lead_to_client(lead_id: str, data: ConvertLeadRequest, admin: 
 
     user_doc = {
         "id": user_id,
-        "email": lead["email"],
+        "email": lead["email"].strip().lower(),
         "password_hash": hash_password(temp_password),
         "business_name": first_non_empty(lead.get("business_name"), assessment.get("business_name"), submission.get("business_name")) or "",
         "business_type": primary_business_type,
