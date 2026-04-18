@@ -295,6 +295,8 @@ Score bands:
 - 2026-04-01: **Post-onboarding dashboard cleanup**: `GrowthHub.jsx` and `ClientDashboard.jsx` now gate the "Complete Account Setup" banner, sidebar "Account Setup" button, and "Getting Started Progress" bar behind `user.onboarding_complete === false`, so completed clients see a clean Growth Hub without stale onboarding prompts
 - 2026-04-01: **First-login copy polish**: onboarding welcome header updated to "A few quick steps and your growth engine is live. This takes under 3 minutes."; Step 5 CTA copy updated to "Click Complete Setup to start working with your SWAVE team."
 - Iteration 74: dedicated backend (14/14) + frontend QA passed for the full onboarding flow — step saving, plan recommendation scoring, completion redirect, re-login non-loop, skip flow, and dashboard banner gating all verified
+- **2026-04-18: Multi-user client team access (Growth=2, Scale=5)**: new `/api/team/*` endpoints with 4 roles (Manager, Marketing, Accountant, Viewer), role-based permission matrix, owner-only invite/remove/role-change, Resend welcome emails, new `TeamSection.jsx` UI with seat counter + role reference + invite modal, sidebar nav filtered by permissions (billing/profile/plan/team hidden from team members), team members scoped to owner's data via `parent_user_id` + `is_client_team_member` flag, admin tier downgrade blocked if team count exceeds new tier's seat limit, cascade delete extended to team members.
+- Iteration 75: dedicated backend (16/17 passed, 1 skipped) + frontend QA passed for client team access — roles, invite, permissions, seat limits, scoping, role restrictions, UI filtering, and downgrade blocking all verified. Testing agent fixed a missing `is_client_team_member` field on `/api/auth/me` response.
 
 ## Known Mocked Areas
 - Social listening data
@@ -308,6 +310,7 @@ Score bands:
 - **P1:** Replace mocked social listening with real integration
 - **P1:** Improve AI strategies with real data generation
 - **P1:** Keep `/app/memory/system_flow_documentation.md` in sync with the new primary/secondary recommendation and selective call rules
+- **P2:** Team member — "must change password" forced flow on first login
 - **P2:** Add client self-delete account option
 - **P2:** Implement OAuth flows for social media platforms
 - **P2:** Create and send automated weekly performance reports
