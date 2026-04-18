@@ -648,11 +648,47 @@ export const ContentSection = ({
       return;
     }
 
-    const payload = { post_ids: selectedPostIds, action: bulkAction };
-    if (bulkAction === 'set_status') payload.status = bulkStatus;
-    if (bulkAction === 'schedule') payload.scheduled_date = bulkScheduledDate;
-    if (bulkAction === 'assign_client') payload.client_id = bulkClientId === 'none' ? null : bulkClientId;
-    if (bulkAction === 'assign_campaign') payload.campaign_id = bulkCampaignId === 'none' ? null : bulkCampaignId;
+    // Handle delete separately
+    if (bulkAction === 'delete') {
+      if (!window.confirm(`Permanently delete ${selectedPostIds.length} post(s)?`)) return;
+      setBulkApplying(true);
+      try {
+        const token = localStorage.getItem('swave_token');
+        let deleted = 0;
+        for (const id of selectedPostIds) {
+          await axios.delete(`${API_URL}/admin/content/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+          deleted++;
+        }
+        toast.success(`${deleted} post(s) deleted`);
+        setSelectedPostIds([]);
+        await loadAllData();
+      } catch (error) {
+        toast.error('Failed to delete some posts');
+      } finally {
+        setBulkApplying(false);
+      }
+      return;
+    }
+
+    // Map friendly action names to backend actions
+    let action = bulkAction;
+    const payload = { post_ids: selectedPostIds, action };
+
+    if (bulkAction === 'send_review') {
+      payload.action = 'set_status';
+      payload.status = 'pending_review';
+    } else if (bulkAction === 'publish') {
+      payload.action = 'set_status';
+      payload.status = 'published';
+    } else if (bulkAction === 'set_status') {
+      payload.status = bulkStatus;
+    } else if (bulkAction === 'schedule') {
+      payload.scheduled_date = bulkScheduledDate;
+    } else if (bulkAction === 'assign_client') {
+      payload.client_id = bulkClientId === 'none' ? null : bulkClientId;
+    } else if (bulkAction === 'assign_campaign') {
+      payload.campaign_id = bulkCampaignId === 'none' ? null : bulkCampaignId;
+    }
 
     if (bulkAction === 'schedule' && !bulkScheduledDate) {
       toast.error('Choose a schedule date first');
@@ -779,8 +815,11 @@ export const ContentSection = ({
                     <SelectItem value="set_status">Change status</SelectItem>
                     <SelectItem value="approve">Bulk approve</SelectItem>
                     <SelectItem value="schedule">Bulk schedule</SelectItem>
+                    <SelectItem value="send_review">Send for review</SelectItem>
+                    <SelectItem value="publish">Mark as published</SelectItem>
                     <SelectItem value="assign_client">Assign client</SelectItem>
                     <SelectItem value="assign_campaign">Assign campaign</SelectItem>
+                    <SelectItem value="delete">Delete selected</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

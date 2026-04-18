@@ -1152,7 +1152,7 @@ async def bulk_update_content(request: ContentBulkActionRequest, user: dict = De
     elif request.action == "assign_client":
         if not request.client_id:
             raise HTTPException(status_code=400, detail="Client is required")
-        client = await db.users.find_one({"id": request.client_id, "role": "client"}, {"_id": 0, "id": 1})
+        client = await db.users.find_one({"id": request.client_id, "role": {"$in": ["client", "user"]}}, {"_id": 0, "id": 1})
         if not client:
             raise HTTPException(status_code=404, detail="Client not found")
         bulk_updates["client_id"] = request.client_id
