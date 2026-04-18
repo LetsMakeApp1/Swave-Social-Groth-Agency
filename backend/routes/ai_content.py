@@ -273,15 +273,25 @@ async def generate_hashtags(request: HashtagRequest, user: dict = Depends(requir
     platform_spec = PLATFORM_SPECS.get(request.platform, PLATFORM_SPECS["instagram"])
     industry_context = INDUSTRY_CONTEXTS.get(request.industry, INDUSTRY_CONTEXTS["general"])
     
-    prompt = f"""Generate {request.count} highly relevant hashtags for this {request.platform} post.
+    prompt = f"""Generate exactly {request.count} hashtags for this {request.platform} post.
 
-Caption: {request.caption}
-Industry: {request.industry or 'general'}
+CAPTION:
+\"\"\"{request.caption}\"\"\"
+
+IMPORTANT: The hashtags MUST be directly relevant to the specific topic, message, and themes in the caption above. Do NOT return generic marketing hashtags like #smallbusiness, #entrepreneur, #business, #marketing unless the caption is explicitly about those topics.
+
+Analyze the caption for:
+- Specific subjects, products, or services mentioned
+- Industry or niche references
+- Emotions, values, or themes expressed
+- Key phrases that could be hashtagged
+
+Industry context (use only if relevant to caption): {request.industry or 'general'}
 
 Mix of:
-- 3-4 high-volume hashtags (500K+ posts)
-- 5-6 medium-volume hashtags (50K-500K posts)  
-- 5-6 niche hashtags (10K-50K posts)
+- 3-4 high-volume hashtags directly related to the caption topic
+- 5-6 medium-volume hashtags specific to the caption theme
+- 5-6 niche hashtags unique to the message or industry
 
 Respond with ONLY a JSON array of hashtags without # symbol:
 ["hashtag1", "hashtag2", ...]"""
@@ -290,7 +300,7 @@ Respond with ONLY a JSON array of hashtags without # symbol:
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
             session_id=f"hashtags-{datetime.now().timestamp()}",
-            system_message="You are a social media hashtag expert. Only respond with valid JSON arrays."
+            system_message="You are a social media hashtag expert. Generate hashtags that are specifically relevant to the content of the caption provided. Never return generic marketing hashtags unless the caption is about generic marketing. Only respond with valid JSON arrays."
         ).with_model("openai", "gpt-5.2")
         
         response = await chat.send_message(UserMessage(text=prompt))
@@ -311,10 +321,16 @@ Respond with ONLY a JSON array of hashtags without # symbol:
         }
         
     except Exception as e:
-        # Fallback hashtags
+        # Extract keywords from caption for smarter fallback
+        import re
+        words = re.findall(r'[a-zA-Z]{4,}', request.caption.lower())
+        # Remove common stop words
+        stop_words = {'this', 'that', 'with', 'from', 'your', 'have', 'been', 'they', 'will', 'when', 'what', 'about', 'just', 'like', 'more', 'some', 'than', 'them', 'then', 'into', 'also', 'only', 'very', 'every', 'being'}
+        unique_words = list(dict.fromkeys(w for w in words if w not in stop_words))[:request.count]
+        fallback = unique_words if len(unique_words) >= 3 else ["contentcreation", "socialmedia", "brandgrowth", "digital", "strategy"]
         return {
             "success": False,
-            "hashtags": ["business", "smallbusiness", "local", "quality", "service"],
+            "hashtags": fallback[:request.count],
             "error": str(e)
         }
 

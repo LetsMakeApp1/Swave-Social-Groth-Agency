@@ -42,6 +42,17 @@ const resolveMediaUrl = (value) => {
 
 const resolveClientName = (post, clients) => post.client_name || clients.find((client) => client.id === post.client_id)?.business_name || 'Unknown Client';
 
+// Format date as local datetime string (YYYY-MM-DDTHH:MM) to avoid UTC timezone shift
+const formatLocalDateTime = (date) => {
+  if (!date) return '';
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const h = String(date.getHours()).padStart(2, '0');
+  const min = String(date.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${d}T${h}:${min}`;
+};
+
 // Video Preview Modal Component
 const VideoPreviewModal = ({ src, isOpen, onClose }) => {
   if (!isOpen || !src) return null;
@@ -229,7 +240,7 @@ const CreatePostModal = ({
           initial={{ scale: 0.95, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.95, opacity: 0, y: 20 }}
-          className="bg-swave-surface border border-swave-border rounded-2xl max-w-4xl w-full my-8 shadow-2xl max-h-[90vh] overflow-y-auto"
+          className="bg-swave-surface border border-swave-border rounded-2xl w-full max-w-lg sm:max-w-2xl lg:max-w-4xl my-4 sm:my-8 shadow-2xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto mx-2 sm:mx-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -447,7 +458,7 @@ const CreatePostModal = ({
                 <div className="mt-1">
                   <DatePicker
                     date={newPost.scheduled_date ? new Date(newPost.scheduled_date) : undefined}
-                    onDateChange={(date) => setNewPost({...newPost, scheduled_date: date ? date.toISOString().slice(0, 16) : '', status: date ? 'scheduled' : 'draft'})}
+                    onDateChange={(date) => setNewPost({...newPost, scheduled_date: date ? formatLocalDateTime(date) : '', status: date ? 'scheduled' : 'draft'})}
                     placeholder="Schedule post"
                     minDate={new Date()}
                     showTime={true}
@@ -963,7 +974,7 @@ export const ContentSection = ({
           content={content} 
           clients={clients}
           onDateClick={(date) => {
-            setNewPost({...newPost, scheduled_date: date.toISOString().slice(0, 16)});
+            setNewPost({...newPost, scheduled_date: formatLocalDateTime(date)});
             setShowCreateModal(true);
           }}
           onPostClick={(post) => setEditingPost(post)}
@@ -1246,8 +1257,8 @@ export const ContentSection = ({
 
       {/* Edit Post Modal */}
       {editingPost && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4" onClick={() => setEditingPost(null)}>
-          <div className="bg-swave-surface border border-swave-border rounded-xl p-4 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-2 sm:p-4" onClick={() => setEditingPost(null)}>
+          <div className="bg-swave-surface border border-swave-border rounded-xl p-3 sm:p-4 w-full max-w-lg sm:max-w-2xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto mx-1 sm:mx-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-outfit font-semibold text-lg">Edit Post</h3>
               <Button variant="ghost" size="sm" onClick={() => setEditingPost(null)}>
@@ -1407,7 +1418,7 @@ export const ContentSection = ({
                   <div className="mt-1">
                     <DatePicker
                       date={editingPost.scheduled_date ? new Date(editingPost.scheduled_date) : undefined}
-                      onDateChange={(date) => setEditingPost({...editingPost, scheduled_date: date ? date.toISOString().slice(0, 16) : ''})}
+                      onDateChange={(date) => setEditingPost({...editingPost, scheduled_date: date ? formatLocalDateTime(date) : ''})}
                       placeholder="Select date"
                       minDate={new Date()}
                       showTime={true}
@@ -1500,47 +1511,18 @@ export const ContentSection = ({
                   onClick={async () => {
                     try {
                       const mediaUrls = (editingPost.media_urls || []).map(m => typeof m === 'string' ? m : m.url).filter(Boolean);
-                      const originalPlatform = editingPost.platform;
-                      const newPlatforms = editingPost.platforms || [originalPlatform];
+                      const platforms = editingPost.platforms || [editingPost.platform].filter(Boolean);
+                      const primaryPlatform = platforms[0] || editingPost.platform;
                       
-                      // Update the existing post (keep original platform)
+                      // Update the existing post only — no duplicate creation
                       const updateRes = await axios.put(`${API_URL}/admin/content/${editingPost.id}`, { 
                         ...editingPost, 
-                        platform: originalPlatform,
+                        platform: primaryPlatform,
+                        platforms: platforms,
                         media_urls: mediaUrls 
                       });
                       
-                      // Create new posts for any newly added platforms
-                      const additionalPlatforms = newPlatforms.filter(p => p !== originalPlatform);
-                      let newPostsCreated = 0;
-                      
-                      for (const platform of additionalPlatforms) {
-                        try {
-                          await axios.post(`${API_URL}/admin/content`, {
-                            client_id: editingPost.client_id,
-                            title: editingPost.title,
-                            content: editingPost.content,
-                            platform: platform,
-                            platforms: [platform],
-                            status: editingPost.status || 'draft',
-                            scheduled_date: editingPost.scheduled_date || '',
-                            media_urls: mediaUrls,
-                            hashtags: editingPost.hashtags || '',
-                            cta: editingPost.cta || '',
-                            content_type: editingPost.content_type || 'image',
-                            campaign_id: editingPost.campaign_id || null,
-                          });
-                          newPostsCreated++;
-                        } catch (err) {
-                          console.error(`Failed to create post for ${platform}:`, err);
-                        }
-                      }
-                      
-                      if (newPostsCreated > 0) {
-                        toast.success(`Post updated + ${newPostsCreated} new post(s) created for additional platforms!`);
-                      } else {
-                        toast.success('Post updated!');
-                      }
+                      toast.success('Post updated!');
                       
                       await loadAllData();
                       setSelectedPost(updateRes.data.post || null);
@@ -1593,8 +1575,8 @@ export const ContentSection = ({
       </Tabs>
 
       {showCanvaPreview && selectedPost?.canva_preview_link && (
-        <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4" onClick={() => setShowCanvaPreview(false)}>
-          <div className="bg-swave-surface border border-swave-border rounded-xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-2 sm:p-4" onClick={() => setShowCanvaPreview(false)}>
+          <div className="bg-swave-surface border border-swave-border rounded-xl w-full max-w-sm sm:max-w-md overflow-hidden mx-2 sm:mx-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b border-swave-border">
               <div>
                 <h3 className="font-outfit font-semibold">Canva Link</h3>
