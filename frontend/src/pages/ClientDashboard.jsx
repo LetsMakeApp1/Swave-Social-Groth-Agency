@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 
 // Import extracted components
-import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, GrowthHub, TeamSection } from '../components/client';
+import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, GrowthHub, TeamSection, ForcePasswordChangeModal } from '../components/client';
 import ProjectsSection from '../components/client/ProjectsSection';
 import { API_URL, navItems, tierConfig, platformConfig } from '../components/client/constants';
 import AppLogo from '../components/AppLogo';
@@ -33,7 +33,7 @@ import NotificationCenter from '../components/shared/NotificationCenter';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { user, token, logout, isAuthenticated, loading: authLoading } = useAuth();
+  const { user, token, logout, isAuthenticated, loading: authLoading, refreshUser } = useAuth();
   const { theme, toggleTheme, isDark } = useTheme();
   const [activeTab, setActiveTab] = useState('hub');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -477,6 +477,11 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-swave-bg to-swave-bg-deep flex overflow-hidden">
+      {/* Force password change (first-login flow for team members) */}
+      {user?.must_change_password && (
+        <ForcePasswordChangeModal onComplete={() => refreshUser?.()} />
+      )}
+      
       {/* Upgrade Modal */}
       <AnimatePresence>
         {showUpgradeModal && (

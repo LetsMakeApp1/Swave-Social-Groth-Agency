@@ -320,3 +320,123 @@ async def remove_member(member_id: str, current_user: dict = Depends(get_current
         raise HTTPException(status_code=404, detail="Team member not found")
     logger.info("Team member removed: owner=%s member=%s", owner_id, member_id)
     return {"status": "removed", "id": member_id}
+
+
+
+# ============================== Audit Trail ==================================
+
+@router.get("/audit")
+async def team_audit_log(
+    limit: int = 100,
+    current_user: dict = Depends(get_current_user),
+):
+    """Owner-only: a unified audit trail of actions taken by the owner and
+    each team member across content approvals, content feedback, invoice
+    payments, and login activity.
+    """
+    await _require_owner(current_user)
+    owner_id = current_user["id"]
+
+    # Build a lookup of actors: owner + team members
+    members = await db.users.find(
+        {"parent_user_id": owner_id},
+        {"_id": 0, "password_hash": 0},
+    ).to_list(100)
+
+    actor_ids = [owner_id] + [m["id"] for m in members]
+    actor_map = {owner_id: {
+        "id": owner_id,
+        "email": current_user.get("email"),
+        "name": current_user.get("business_name", "Owner"),
+        "role_label": "Owner",
+    }}
+    for m in members:
+        actor_map[m["id"]] = {
+            "id": m["id"],
+            "email": m.get("email"),
+            "name": m.get("business_name") or "",
+            "role_label": role_label(m.get("team_role", "")),
+        }
+
+    events = []
+
+    # --- Content approvals / feedback --------------------------------------
+    posts = await db.content_posts.find(
+        {
+            "client_id": owner_id,
+            "audit_history": {"$exists": True, "$ne": []},
+        },
+        {"_id": 0, "id": 1, "caption": 1, "title": 1, "audit_history": 1, "status": 1},
+    ).to_list(300)
+
+    for post in posts:
+        post_title = (post.get("title") or post.get("caption") or "").strip()[:80]
+        if not post_title:
+            post_title = f"Post {post['id'][:8]}"
+        for entry in post.get("audit_history", []):
+            action = entry.get("action") or entry.get("type") or ""
+            actor_id = entry.get("actor_id") or entry.get("user_id")
+            if actor_id not in actor_map:
+                continue  # Skip SWAVE-side actions
+            if action not in {"client_approved", "client_feedback"}:
+                continue
+            ts = entry.get("timestamp") or entry.get("at")
+            events.append({
+                "type": action,
+                "summary": (
+                    f"Approved content \u2014 \u201c{post_title}\u201d"
+                    if action == "client_approved"
+                    else f"Requested changes on \u201c{post_title}\u201d"
+                ),
+                "detail": entry.get("meta", {}).get("feedback") if action == "client_feedback" else None,
+                "actor": actor_map.get(actor_id),
+                "timestamp": ts,
+                "resource": {"type": "content_post", "id": post["id"]},
+            })
+
+    # --- Invoice payments --------------------------------------------------
+    payments = await db.payment_transactions.find(
+        {"user_id": {"$in": actor_ids}, "status": {"$in": ["succeeded", "completed", "paid"]}},
+        {"_id": 0, "user_id": 1, "invoice_id": 1, "amount_ec": 1, "amount": 1, "created_at": 1, "updated_at": 1},
+    ).to_list(200)
+    for p in payments:
+        actor = actor_map.get(p.get("user_id"))
+        if not actor:
+            continue
+        amount = p.get("amount_ec") or p.get("amount")
+        events.append({
+            "type": "invoice_paid",
+            "summary": f"Paid invoice EC${amount}" if amount else "Paid invoice",
+            "detail": None,
+            "actor": actor,
+            "timestamp": p.get("updated_at") or p.get("created_at"),
+            "resource": {"type": "invoice", "id": p.get("invoice_id")},
+        })
+
+    # --- Logins (from user records) ----------------------------------------
+    for mid, actor in actor_map.items():
+        if mid == owner_id:
+            # Owner last login
+            last_login = current_user.get("last_login_at")
+        else:
+            member = next((m for m in members if m["id"] == mid), None)
+            last_login = member.get("last_login_at") if member else None
+        if last_login:
+            events.append({
+                "type": "login",
+                "summary": f"Signed in as {actor['role_label']}",
+                "detail": None,
+                "actor": actor,
+                "timestamp": last_login,
+                "resource": None,
+            })
+
+    # Sort newest first and cap
+    def _key(e):
+        return e.get("timestamp") or ""
+    events.sort(key=_key, reverse=True)
+
+    return {
+        "events": events[:limit],
+        "actor_count": len(actor_map),
+    }

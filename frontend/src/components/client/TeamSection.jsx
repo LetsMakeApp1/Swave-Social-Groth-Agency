@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users, UserPlus, Trash2, Shield, Mail, Loader2, X, CheckCircle2,
-  AlertCircle, Lock, Copy, Eye, EyeOff, UserCheck, UserX
+  AlertCircle, Lock, Copy, Eye, EyeOff, UserCheck, UserX,
+  History, LogIn, CreditCard, MessageSquare, ThumbsUp
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -28,6 +29,9 @@ export default function TeamSection({ user }) {
   const [loading, setLoading] = useState(true);
   const [rolesData, setRolesData] = useState(null);
   const [members, setMembers] = useState([]);
+  const [tab, setTab] = useState('members'); // 'members' | 'audit'
+  const [auditEvents, setAuditEvents] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [inviteForm, setInviteForm] = useState({ email: '', name: '', team_role: 'manager' });
   const [inviting, setInviting] = useState(false);
@@ -43,6 +47,10 @@ export default function TeamSection({ user }) {
     loadAll();
   }, []);
 
+  useEffect(() => {
+    if (tab === 'audit') loadAudit();
+  }, [tab]);
+
   const loadAll = async () => {
     setLoading(true);
     try {
@@ -57,6 +65,19 @@ export default function TeamSection({ user }) {
       toast.error('Could not load team data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadAudit = async () => {
+    setAuditLoading(true);
+    try {
+      const res = await axios.get(`${API_URL}/team/audit`);
+      setAuditEvents(res.data?.events || []);
+    } catch (err) {
+      console.error('Failed to load audit log:', err);
+      toast.error('Could not load audit trail');
+    } finally {
+      setAuditLoading(false);
     }
   };
 
@@ -192,6 +213,35 @@ export default function TeamSection({ user }) {
         </CardContent>
       </Card>
 
+      {/* Tabs */}
+      <div className="flex items-center gap-1 p-1 rounded-xl bg-swave-surface border border-swave-border w-full sm:w-fit">
+        <button
+          onClick={() => setTab('members')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            tab === 'members' ? 'bg-swave-primary/10 text-white border border-swave-primary/25' : 'text-swave-text-muted hover:text-white'
+          }`}
+          data-testid="team-tab-members"
+        >
+          <Users className="w-4 h-4 inline mr-2" />
+          Members
+        </button>
+        <button
+          onClick={() => setTab('audit')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            tab === 'audit' ? 'bg-swave-primary/10 text-white border border-swave-primary/25' : 'text-swave-text-muted hover:text-white'
+          }`}
+          data-testid="team-tab-audit"
+        >
+          <History className="w-4 h-4 inline mr-2" />
+          Audit Trail
+        </button>
+      </div>
+
+      {tab === 'audit' && (
+        <AuditTrail events={auditEvents} loading={auditLoading} onRefresh={loadAudit} />
+      )}
+
+      {tab === 'members' && (<>
       {/* Last invite credentials callout */}
       <AnimatePresence>
         {lastInvite && (
@@ -379,6 +429,7 @@ export default function TeamSection({ user }) {
           })}
         </CardContent>
       </Card>
+      </>)}
 
       {/* Invite modal */}
       <AnimatePresence>
@@ -477,5 +528,96 @@ export default function TeamSection({ user }) {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+
+// ---------- Audit Trail subcomponent ----------------------------------------
+
+function formatRelative(ts) {
+  if (!ts) return '—';
+  const date = new Date(ts);
+  const diff = Date.now() - date.getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+const EVENT_ICON = {
+  client_approved: { Icon: ThumbsUp, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+  client_feedback: { Icon: MessageSquare, color: 'text-amber-400', bg: 'bg-amber-500/10' },
+  invoice_paid:    { Icon: CreditCard, color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
+  login:           { Icon: LogIn, color: 'text-slate-400', bg: 'bg-slate-500/10' },
+};
+
+function AuditTrail({ events, loading, onRefresh }) {
+  return (
+    <Card className="bg-swave-surface border-swave-border" data-testid="team-audit-list">
+      <CardHeader className="pb-3 flex flex-row items-center justify-between">
+        <div>
+          <CardTitle className="text-base">Audit Trail</CardTitle>
+          <CardDescription className="text-xs">
+            Who did what, across content approvals, invoice payments, and sign-ins. Newest first.
+          </CardDescription>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onRefresh}
+          className="border-swave-border text-xs"
+          data-testid="audit-refresh-btn"
+          disabled={loading}
+        >
+          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Refresh'}
+        </Button>
+      </CardHeader>
+      <CardContent className="p-0">
+        {loading && (
+          <div className="p-8 flex items-center justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-swave-text-muted" />
+          </div>
+        )}
+        {!loading && events.length === 0 && (
+          <div className="p-8 text-center text-sm text-swave-text-muted">
+            No audit events yet. Once your team approves content, pays invoices, or signs in, activity will appear here.
+          </div>
+        )}
+        {!loading && events.length > 0 && (
+          <ul className="divide-y divide-swave-border/60">
+            {events.map((e, idx) => {
+              const cfg = EVENT_ICON[e.type] || EVENT_ICON.login;
+              const { Icon } = cfg;
+              return (
+                <li key={idx} className="px-5 py-3 flex items-start gap-3" data-testid={`audit-event-${e.type}`}>
+                  <div className={`w-8 h-8 rounded-lg ${cfg.bg} ${cfg.color} flex items-center justify-center shrink-0`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-white leading-snug">{e.summary}</p>
+                    {e.detail && (
+                      <p className="text-xs text-swave-text-muted italic mt-0.5 truncate">&ldquo;{e.detail}&rdquo;</p>
+                    )}
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                      <span className="text-xs text-swave-text-muted">
+                        {e.actor?.name || e.actor?.email || 'Unknown'}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-wide text-purple-300 bg-purple-500/10 border border-purple-500/30 rounded-full px-1.5 py-0.5">
+                        {e.actor?.role_label}
+                      </span>
+                      <span className="text-[10px] text-swave-text-muted">· {formatRelative(e.timestamp)}</span>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -229,6 +229,10 @@ class ResetPasswordRequest(BaseModel):
     token: str
     new_password: str
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
 # ============== AUTH HELPERS ==============
 
 def hash_password(password: str) -> str:
@@ -551,6 +555,51 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "subscription_status": current_user.get("subscription_status", "pending"),
         "organization_status": current_user.get("organization_status", "onboarding")
     }
+
+@router.post("/change-password")
+async def change_password(
+    body: ChangePasswordRequest,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+):
+    """Authenticated password change. Verifies current password, updates hash,
+    and clears the `must_change_password` flag (used by team members on first login).
+    Operates on the real signed-in user (bypasses the team-member owner-scope merge).
+    """
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    try:
+        payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = payload["user_id"]
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    # Fetch raw user record (no owner-merge)
+    user = await db.users.find_one({"id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if not verify_password(body.current_password, user["password_hash"]):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+
+    if len(body.new_password) < 8:
+        raise HTTPException(status_code=400, detail="New password must be at least 8 characters")
+    if body.new_password == body.current_password:
+        raise HTTPException(status_code=400, detail="New password must be different from the current password")
+
+    await db.users.update_one(
+        {"id": user_id},
+        {
+            "$set": {
+                "password_hash": hash_password(body.new_password),
+                "must_change_password": False,
+                "password_changed_at": datetime.now(timezone.utc).isoformat(),
+            }
+        },
+    )
+    return {"status": "password_changed"}
+
 
 # ============== PASSWORD RESET ==============
 

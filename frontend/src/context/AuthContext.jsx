@@ -212,7 +212,8 @@ export function AuthProvider({ children }) {
       isAuthenticated: !!user,
       sessionStatus,
       refreshToken,
-      checkSession
+      checkSession,
+      refreshUser: fetchUser
     }}>
       {children}
     </AuthContext.Provider>
