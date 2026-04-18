@@ -3,7 +3,7 @@ import {
   DollarSign, FileText, Settings, Globe, Bell, CreditCard, Eye, Zap, Mail,
   Check, CheckCircle2, Loader2, AlertTriangle, Smartphone, PauseCircle, PlayCircle,
   Sun, Moon, Palette, Sparkles, Plus, Trash2, Edit, Save, X, Package, Upload, Image,
-  Download
+  Download, RefreshCw
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
@@ -1577,6 +1577,145 @@ const tierConfig = {
 // Automations Settings Card Component
 const AutomationsSettingsCard = () => <AutomationsSection />;
 
+
+// Google Sheets Config Component
+const GoogleSheetsConfig = () => {
+  const [sheetUrl, setSheetUrl] = useState('');
+  const [status, setStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const token = localStorage.getItem('swave_token');
+        const res = await axios.get(`${API_URL}/sheets-sync/status`, { headers: { Authorization: `Bearer ${token}` } });
+        setStatus(res.data);
+        if (res.data.sheet_url) setSheetUrl(res.data.sheet_url);
+      } catch {}
+      finally { setLoading(false); }
+    })();
+  }, []);
+
+  const handleSave = async () => {
+    if (!sheetUrl.includes('docs.google.com/spreadsheets')) {
+      toast.error('Please enter a valid Google Sheets URL');
+      return;
+    }
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.post(`${API_URL}/sheets-sync/configure`, { sheet_url: sheetUrl }, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success('Google Sheet configured!');
+      const res = await axios.get(`${API_URL}/sheets-sync/status`, { headers: { Authorization: `Bearer ${token}` } });
+      setStatus(res.data);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to save');
+    } finally { setSaving(false); }
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      const token = localStorage.getItem('swave_token');
+      const res = await axios.post(`${API_URL}/sheets-sync/sync-now`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      const d = res.data;
+      if (d.status === 'ok') {
+        toast.success(`Sync complete: ${d.created} new, ${d.updated} updated, ${d.skipped} skipped`);
+      } else {
+        toast.error(d.detail || 'Sync returned no data');
+      }
+      const st = await axios.get(`${API_URL}/sheets-sync/status`, { headers: { Authorization: `Bearer ${token}` } });
+      setStatus(st.data);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Sync failed');
+    } finally { setSyncing(false); }
+  };
+
+  const handleRemove = async () => {
+    try {
+      const token = localStorage.getItem('swave_token');
+      await axios.delete(`${API_URL}/sheets-sync/configure`, { headers: { Authorization: `Bearer ${token}` } });
+      setStatus(null);
+      setSheetUrl('');
+      toast.success('Sheet connection removed');
+    } catch { toast.error('Failed to remove'); }
+  };
+
+  if (loading) return <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-swave-primary" /></div>;
+
+  return (
+    <div className="space-y-4">
+      <Card className="bg-swave-surface border-swave-border">
+        <CardHeader>
+          <CardTitle className="font-outfit text-base">Google Sheets Sync</CardTitle>
+          <CardDescription>Connect a Google Sheet to auto-import content posts. The sheet must be shared as "Anyone with link can view".</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label className="text-xs">Google Sheets URL</Label>
+            <Input value={sheetUrl} onChange={e => setSheetUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." className="mt-1" data-testid="sheets-url-input" />
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={handleSave} disabled={saving} className="bg-swave-primary" data-testid="sheets-save-btn">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <FileText className="w-4 h-4 mr-1" />}
+              {status?.configured ? 'Update' : 'Connect Sheet'}
+            </Button>
+            {status?.configured && (
+              <>
+                <Button variant="outline" onClick={handleSync} disabled={syncing} className="border-swave-border" data-testid="sheets-sync-now-btn">
+                  {syncing ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <RefreshCw className="w-4 h-4 mr-1" />}
+                  Sync Now
+                </Button>
+                <Button variant="outline" onClick={handleRemove} className="border-red-500/50 text-red-400 hover:bg-red-500/10">
+                  <Trash2 className="w-4 h-4 mr-1" />
+                  Remove
+                </Button>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {status?.configured && (
+        <Card className="bg-swave-surface border-swave-border">
+          <CardContent className="p-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-swave-text-muted">Status</span>
+              <Badge className="bg-green-500/20 text-green-400">Connected</Badge>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-swave-text-muted">Last Sync</span>
+              <span className="text-xs">{status.last_sync ? new Date(status.last_sync).toLocaleString() : 'Never'}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-swave-text-muted">Last Result</span>
+              <span className="text-xs">{status.last_sync_result || '—'}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-swave-text-muted">Rows Synced</span>
+              <span className="text-xs">{status.rows_synced || 0}</span>
+            </div>
+            <p className="text-[10px] text-swave-text-muted pt-2 border-t border-swave-border">Auto-syncs weekly. Use "Sync Now" in Content section for immediate updates.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card className="bg-swave-bg/50 border-swave-border">
+        <CardContent className="p-4">
+          <p className="text-xs font-medium mb-2">Expected Sheet Columns</p>
+          <p className="text-[10px] text-swave-text-muted leading-relaxed">
+            Post ID, Client, Campaign Name, Platform, Format, Hook / First Line, Canva Link, Caption Draft, Final Caption, Hashtags, CTA, Status, Scheduled Date, Posted, Publish Link
+          </p>
+          <p className="text-[10px] text-swave-text-muted mt-2">The "Client" column should match client business names in the system. Posts are matched by "Post ID" for deduplication.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+
 export const SettingsSection = ({
   settingsTab,
   setSettingsTab,
@@ -1627,6 +1766,7 @@ export const SettingsSection = ({
           { id: 'branding', label: 'Branding', icon: Eye },
           { id: 'automations', label: 'Automations', icon: Zap },
           { id: 'drip', label: 'Drip Campaigns', icon: Mail },
+          { id: 'sheets', label: 'Google Sheets', icon: FileText },
         ].map((tab) => (
           <Button
             key={tab.id}
@@ -3118,6 +3258,11 @@ export const SettingsSection = ({
       {settingsTab === 'drip' && (
         <DripCampaignsPanel />
       )}
+
+      {settingsTab === 'sheets' && (
+        <GoogleSheetsConfig />
+      )}
+
 
       {/* Danger Zone */}
       <Card className="bg-red-500/5 border-red-500/20">

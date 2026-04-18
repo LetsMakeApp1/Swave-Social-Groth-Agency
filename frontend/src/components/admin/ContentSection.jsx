@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, FileText, Zap, Hash, Clock, Grid, List, Edit, Trash2, X,
   Instagram, Facebook, Twitter, Linkedin, Music, Loader2, Image, Upload, Play, Video,
-  Youtube, Calendar as CalendarIcon, Sparkles, Smile
+  Youtube, Calendar as CalendarIcon, Sparkles, Smile, ExternalLink, RefreshCw
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
@@ -717,17 +717,45 @@ export const ContentSection = ({
 
         <TabsContent value="workspace" className="space-y-4 mt-4">
       
-      {/* Header with Create Button */}
+      {/* Header with Create Button + Sync */}
       <div className="flex items-center justify-between gap-4 bg-gradient-to-r from-swave-primary/10 to-swave-secondary/10 rounded-xl p-3 border border-swave-primary/20">
         <p className="text-sm text-swave-text-muted">{content.length} total posts &bull; {filteredContent.length} showing</p>
-        <Button 
-          onClick={() => setShowCreateModal(true)} 
-          className="bg-gradient-to-r from-swave-primary to-swave-secondary hover:opacity-90"
-          data-testid="create-post-btn"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Create Post
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              try {
+                const token = localStorage.getItem('swave_token');
+                toast.info('Syncing from Google Sheets...');
+                const res = await axios.post(`${API_URL}/sheets-sync/sync-now`, {}, { headers: { Authorization: `Bearer ${token}` } });
+                const d = res.data;
+                if (d.status === 'ok') {
+                  toast.success(`Sync complete: ${d.created} new, ${d.updated} updated`);
+                  loadAllData?.();
+                } else {
+                  toast.error(d.detail || 'Sync returned no data');
+                }
+              } catch (err) {
+                const detail = err.response?.data?.detail || 'Sync failed';
+                toast.error(detail);
+              }
+            }}
+            className="border-swave-border"
+            data-testid="sheets-sync-btn"
+          >
+            <RefreshCw className="w-4 h-4 mr-1" />
+            Sync Sheets
+          </Button>
+          <Button 
+            onClick={() => setShowCreateModal(true)} 
+            className="bg-gradient-to-r from-swave-primary to-swave-secondary hover:opacity-90"
+            data-testid="create-post-btn"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Create Post
+          </Button>
+        </div>
       </div>
 
       {contentView === 'list' && filteredContent.length > 0 && (
@@ -1527,17 +1555,29 @@ export const ContentSection = ({
 
       {showCanvaPreview && selectedPost?.canva_preview_link && (
         <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4" onClick={() => setShowCanvaPreview(false)}>
-          <div className="bg-swave-surface border border-swave-border rounded-xl w-full max-w-5xl h-[85vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-swave-surface border border-swave-border rounded-xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b border-swave-border">
               <div>
-                <h3 className="font-outfit font-semibold">Canva Preview</h3>
-                <p className="text-sm text-swave-text-muted">Review the linked Canva view without exposing edit tools.</p>
+                <h3 className="font-outfit font-semibold">Canva Link</h3>
+                <p className="text-sm text-swave-text-muted">Canva blocks iframe embeds. Open the design in a new tab.</p>
               </div>
               <Button variant="ghost" size="sm" onClick={() => setShowCanvaPreview(false)} data-testid="close-canva-preview-btn">
                 <X className="w-5 h-5" />
               </Button>
             </div>
-            <iframe title="Canva Preview" src={selectedPost.canva_preview_link} className="w-full h-[calc(85vh-80px)] bg-white" data-testid="content-canva-preview-iframe" />
+            <div className="p-6 text-center space-y-4">
+              <p className="text-xs text-swave-text-muted break-all">{selectedPost.canva_preview_link}</p>
+              <a
+                href={selectedPost.canva_preview_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-swave-primary text-white font-medium hover:bg-swave-primary-glow transition-all"
+                data-testid="open-canva-link-btn"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Open in Canva
+              </a>
+            </div>
           </div>
         </div>
       )}
