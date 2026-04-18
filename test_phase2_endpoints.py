@@ -7,7 +7,7 @@ import uuid
 # Test credentials from the requirements
 TEST_EMAIL = "testclient@swave.com"
 TEST_PASSWORD = "Test1234!"
-BASE_URL = "https://meta-sync-preview.preview.emergentagent.com/api"
+BASE_URL = "https://team-invite-hub.preview.emergentagent.com/api"
 
 def get_auth_token():
     """Get authentication token"""

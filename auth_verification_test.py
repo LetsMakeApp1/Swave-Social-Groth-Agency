@@ -10,7 +10,7 @@ import json
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://meta-sync-preview.preview.emergentagent.com/api"
+BASE_URL = "https://team-invite-hub.preview.emergentagent.com/api"
 ADMIN_EMAIL = "admin@swave.com"
 ADMIN_PASSWORD = "demoadmin"
 
