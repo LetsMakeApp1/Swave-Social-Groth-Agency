@@ -297,6 +297,8 @@ Score bands:
 - Iteration 74: dedicated backend (14/14) + frontend QA passed for the full onboarding flow — step saving, plan recommendation scoring, completion redirect, re-login non-loop, skip flow, and dashboard banner gating all verified
 - **2026-04-18: Multi-user client team access (Growth=2, Scale=5)**: new `/api/team/*` endpoints with 4 roles (Manager, Marketing, Accountant, Viewer), role-based permission matrix, owner-only invite/remove/role-change, Resend welcome emails, new `TeamSection.jsx` UI with seat counter + role reference + invite modal, sidebar nav filtered by permissions (billing/profile/plan/team hidden from team members), team members scoped to owner's data via `parent_user_id` + `is_client_team_member` flag, admin tier downgrade blocked if team count exceeds new tier's seat limit, cascade delete extended to team members.
 - Iteration 75: dedicated backend (16/17 passed, 1 skipped) + frontend QA passed for client team access — roles, invite, permissions, seat limits, scoping, role restrictions, UI filtering, and downgrade blocking all verified. Testing agent fixed a missing `is_client_team_member` field on `/api/auth/me` response.
+- **2026-04-18: Team Audit Trail tab + Force Password Change flow**: new `GET /api/team/audit` aggregates content approvals/feedback, invoice payments, and logins for the owner + each team member with actor metadata and relative timestamps; `TeamSection.jsx` now has Members / Audit Trail tabs with icons per event type. New `POST /api/auth/change-password` (verifies current, enforces 8+ chars, clears `must_change_password`). New `ForcePasswordChangeModal` blocks the client dashboard for team members with temp passwords until they set a new one; `AuthContext` exposes `refreshUser` for post-change refresh.
+- Iteration 76: dedicated backend (13/13) + frontend QA passed for the audit trail + force-password-change features — audit endpoint owner-only, events sorted newest-first with full actor metadata, change-password validations, blocking modal on first login, successful re-login without modal, all verified.
 
 ## Known Mocked Areas
 - Social listening data
@@ -310,7 +312,7 @@ Score bands:
 - **P1:** Replace mocked social listening with real integration
 - **P1:** Improve AI strategies with real data generation
 - **P1:** Keep `/app/memory/system_flow_documentation.md` in sync with the new primary/secondary recommendation and selective call rules
-- **P2:** Team member — "must change password" forced flow on first login
+- **P2:** Team member — self-serve change password (already available via `/auth/change-password`; just add a voluntary UI entry in the avatar menu)
 - **P2:** Add client self-delete account option
 - **P2:** Implement OAuth flows for social media platforms
 - **P2:** Create and send automated weekly performance reports
