@@ -69,6 +69,9 @@ class InvoicePaymentRequest(BaseModel):
 @router.post("/payments/invoice-checkout")
 async def create_invoice_checkout(request: Request, payment_data: InvoicePaymentRequest, current_user: dict = Depends(get_current_user)):
     """Create a Stripe checkout session for paying an invoice"""
+    # Team member permission check: only roles with `pay_invoices` can initiate payments
+    if current_user.get("is_client_team_member") and not (current_user.get("permissions") or {}).get("pay_invoices"):
+        raise HTTPException(status_code=403, detail="Your role doesn't have access to pay invoices.")
     # Get the invoice
     invoice = await db.invoices.find_one({"id": payment_data.invoice_id})
     if not invoice:
@@ -511,6 +514,9 @@ class ServiceRequest(BaseModel):
 @router.post("/payments/upgrade")
 async def upgrade_plan(request: UpgradeRequest, current_user: dict = Depends(get_current_user)):
     """Request plan upgrade"""
+    # Only the account owner can request plan changes
+    if current_user.get("is_client_team_member"):
+        raise HTTPException(status_code=403, detail="Only the account owner can request plan changes.")
     tier = request.tier
     valid_tiers = ["growth", "scale"]
     if tier not in valid_tiers:

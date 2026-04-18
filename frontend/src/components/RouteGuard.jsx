@@ -41,6 +41,11 @@ export function PublicOnlyGuard({ children }) {
       return <Navigate to="/admin" replace />;
     }
     
+    // Client team member — always go straight to client dashboard, no onboarding
+    if (user.is_client_team_member) {
+      return <Navigate to="/app/dashboard" replace />;
+    }
+    
     // Client - check onboarding status
     if (!user.onboarding_complete) {
       return <Navigate to="/app/onboarding" replace />;
@@ -89,6 +94,11 @@ export function ClientGuard({ children, requireOnboarding = true, allowedStatuse
   // Admin trying to access client app - redirect to admin
   if (user?.role === 'admin' || user?.is_admin) {
     return <Navigate to="/admin" replace />;
+  }
+  
+  // Client team members always have full dashboard access — bypass onboarding + subscription gates
+  if (user?.is_client_team_member) {
+    return children;
   }
   
   // Check onboarding status
@@ -155,10 +165,15 @@ export function AuthGuard({ children }) {
 export function getPostLoginRedirect(user) {
   if (!user) return '/login';
   
-  // Admin users and team members go to admin dashboard
+  // Admin users and admin team members go to admin dashboard
   const teamRoles = ['admin', 'content_manager', 'account_manager', 'viewer'];
   if (user.role === 'admin' || user.is_admin || user.is_team_member || teamRoles.includes(user.role)) {
     return '/admin';
+  }
+  
+  // Client team members — always go to client dashboard, bypass onboarding + billing gates
+  if (user.is_client_team_member) {
+    return '/app/dashboard';
   }
   
   // Client users - check onboarding status

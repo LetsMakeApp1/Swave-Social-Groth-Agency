@@ -1,20 +1,22 @@
 // Client Dashboard Constants and Configurations
 import { 
   LayoutDashboard, FileText, BarChart3, CreditCard, MessageSquare,
-  Instagram, Facebook, Twitter, Music, Rocket, Briefcase
+  Instagram, Facebook, Twitter, Music, Rocket, Briefcase, Users
 } from 'lucide-react';
 
 export const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
 // Navigation items for the cockpit
-// Note: Performance tab removed - insights are now delivered via email after invoice payment
+// `permission` — if set, a team member needs this permission key to see the item.
+// `ownerOnly` — if true, hidden for all team members (owner-only action).
 export const navItems = [
-  { id: 'hub', icon: Rocket, label: 'Growth Hub', color: 'text-swave-primary' },
-  { id: 'cockpit', icon: LayoutDashboard, label: 'Dashboard', color: 'text-[#FF6B6B]' },
-  { id: 'services', icon: Briefcase, label: 'My Services', color: 'text-emerald-500' },
-  { id: 'content', icon: FileText, label: 'Content Hub', color: 'text-pink-500' },
-  { id: 'billing', icon: CreditCard, label: 'Billing', color: 'text-cyan-500' },
-  { id: 'support', icon: MessageSquare, label: 'Support', color: 'text-purple-500' },
+  { id: 'hub',      icon: Rocket,          label: 'Growth Hub',  color: 'text-swave-primary', permission: 'view_growth_hub' },
+  { id: 'cockpit',  icon: LayoutDashboard, label: 'Dashboard',   color: 'text-[#FF6B6B]',     permission: 'view_dashboard' },
+  { id: 'services', icon: Briefcase,       label: 'My Services', color: 'text-emerald-500',   permission: 'view_services' },
+  { id: 'content',  icon: FileText,        label: 'Content Hub', color: 'text-pink-500',      permission: 'view_content' },
+  { id: 'billing',  icon: CreditCard,      label: 'Billing',     color: 'text-cyan-500',      permission: 'view_billing' },
+  { id: 'team',     icon: Users,           label: 'Team',        color: 'text-purple-500',    ownerOnly: true, growthOrScaleOnly: true },
+  { id: 'support',  icon: MessageSquare,   label: 'Support',     color: 'text-purple-500',    permission: 'contact_support' },
 ];
 
 // Tier configurations

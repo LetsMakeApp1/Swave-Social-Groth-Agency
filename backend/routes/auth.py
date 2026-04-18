@@ -208,6 +208,14 @@ class UserResponse(BaseModel):
     organization_status: Optional[str] = "onboarding"
     is_admin: Optional[bool] = False
     is_team_member: Optional[bool] = False
+    is_client_team_member: Optional[bool] = False
+    # Team access fields (populated when caller is a client team member)
+    team_role: Optional[str] = None
+    permissions: Optional[dict] = None
+    member_id: Optional[str] = None
+    member_email: Optional[str] = None
+    member_name: Optional[str] = None
+    must_change_password: Optional[bool] = False
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -248,6 +256,33 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         user = await db.users.find_one({"id": payload["user_id"]}, {"_id": 0, "password_hash": 0})
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
+
+        # Team member scoping: if this user is a client team member, merge owner's
+        # account-scope fields so existing routes that use current_user["id"]
+        # automatically read/write against the owner's data.
+        if user.get("is_client_team_member") and user.get("parent_user_id"):
+            if user.get("is_active") is False:
+                raise HTTPException(status_code=403, detail="Your team access has been deactivated. Please contact the account owner.")
+            owner = await db.users.find_one(
+                {"id": user["parent_user_id"]},
+                {"_id": 0, "password_hash": 0},
+            )
+            if not owner:
+                raise HTTPException(status_code=401, detail="Owner account not found")
+            # Preserve identity of the real signed-in user
+            user["member_id"] = user["id"]
+            user["member_email"] = user.get("email")
+            user["member_name"] = user.get("business_name", "")
+            # Re-scope to owner for data queries
+            user["id"] = owner["id"]
+            user["business_name"] = owner.get("business_name", "")
+            user["tier"] = owner.get("tier")
+            user["subscription_status"] = owner.get("subscription_status")
+            user["organization_status"] = owner.get("organization_status")
+            user["onboarding_status"] = owner.get("onboarding_status")
+            user["onboarding_complete"] = owner.get("onboarding_complete", True)
+            user["onboarding_skipped"] = owner.get("onboarding_skipped", False)
+            user["onboarding_checklist"] = owner.get("onboarding_checklist", {})
         return user
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
@@ -255,6 +290,37 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         raise HTTPException(status_code=401, detail="Invalid token")
 
 # ============== ROUTES ==============
+
+
+def require_permission(permission_key: str):
+    """FastAPI dependency factory: ensure the caller has a permission.
+
+    Owners (non client-team members) always pass. Client team members must have the key
+    set to True in their stored permissions.
+    """
+    async def _checker(current_user: dict = Depends(get_current_user)):
+        if not current_user.get("is_client_team_member"):
+            return current_user
+        perms = current_user.get("permissions") or {}
+        if not perms.get(permission_key):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Your role doesn't have access to this action ({permission_key.replace('_', ' ')}).",
+            )
+        return current_user
+    return _checker
+
+
+def require_owner():
+    """FastAPI dependency: ensure the caller is the account owner (not a client team member)."""
+    async def _checker(current_user: dict = Depends(get_current_user)):
+        if current_user.get("is_client_team_member"):
+            raise HTTPException(
+                status_code=403,
+                detail="This action is reserved for the account owner.",
+            )
+        return current_user
+    return _checker
 
 @router.post("/register", response_model=TokenResponse)
 @limiter.limit("30/minute")
@@ -393,6 +459,10 @@ async def login(request: Request, credentials: UserLogin):
     if not user or not verify_password(credentials.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     
+    # Block deactivated client team members at login
+    if user.get("is_client_team_member") and user.get("is_active") is False:
+        raise HTTPException(status_code=403, detail="Your team access has been deactivated. Please contact the account owner.")
+    
     # Update last login timestamp
     await db.users.update_one(
         {"id": user["id"]},
@@ -406,33 +476,60 @@ async def login(request: Request, credentials: UserLogin):
         role=user.get("role", "user")
     )
     
+    # Build response: team members see the OWNER's business/tier/status but keep their own identity
+    is_team = bool(user.get("is_client_team_member"))
+    response_user = {
+        "id": user["id"],
+        "email": user["email"],
+        "business_name": user.get("business_name", ""),
+        "phone": user.get("phone"),
+        "created_at": user.get("created_at", ""),
+        "tier": user.get("tier", "starter"),
+        "role": user.get("role", "client"),
+        "is_admin": user.get("is_admin", False),
+        "is_team_member": user.get("is_team_member", False),
+        "is_client_team_member": is_team,
+        "team_role": user.get("team_role"),
+        "permissions": user.get("permissions"),
+        "must_change_password": user.get("must_change_password", False),
+        "onboarding_status": user.get("onboarding_status", "converted"),
+        "onboarding_complete": user.get("onboarding_complete", False),
+        "onboarding_skipped": user.get("onboarding_skipped", False),
+        "onboarding_checklist": user.get("onboarding_checklist", {}),
+        "subscription_status": user.get("subscription_status", "pending"),
+        "organization_status": user.get("organization_status", "onboarding"),
+    }
+    
+    if is_team and user.get("parent_user_id"):
+        owner = await db.users.find_one(
+            {"id": user["parent_user_id"]},
+            {"_id": 0, "password_hash": 0},
+        )
+        if owner:
+            # Re-scope display + data to owner account
+            response_user["member_id"] = user["id"]
+            response_user["member_email"] = user["email"]
+            response_user["member_name"] = user.get("business_name", "")
+            response_user["id"] = owner["id"]
+            response_user["business_name"] = owner.get("business_name", "")
+            response_user["tier"] = owner.get("tier", "starter")
+            response_user["subscription_status"] = owner.get("subscription_status", "active")
+            response_user["organization_status"] = owner.get("organization_status", "active")
+            response_user["onboarding_status"] = owner.get("onboarding_status", "converted")
+            response_user["onboarding_complete"] = owner.get("onboarding_complete", True)
+            response_user["onboarding_skipped"] = owner.get("onboarding_skipped", False)
+    
     return {
         "access_token": token,
         "token_type": "bearer",
-        "user": {
-            "id": user["id"],
-            "email": user["email"],
-            "business_name": user.get("business_name", ""),
-            "phone": user.get("phone"),
-            "created_at": user.get("created_at", ""),
-            "tier": user.get("tier", "starter"),
-            "role": user.get("role", "client"),
-            "is_admin": user.get("is_admin", False),
-            "is_team_member": user.get("is_team_member", False),
-            "onboarding_status": user.get("onboarding_status", "converted"),
-            "onboarding_complete": user.get("onboarding_complete", False),
-            "onboarding_skipped": user.get("onboarding_skipped", False),
-            "onboarding_checklist": user.get("onboarding_checklist", {}),
-            "subscription_status": user.get("subscription_status", "pending"),
-            "organization_status": user.get("organization_status", "onboarding")
-        }
+        "user": response_user,
     }
 
 @router.get("/me", response_model=UserResponse)
 async def get_me(current_user: dict = Depends(get_current_user)):
     return {
         "id": current_user["id"],
-        "email": current_user["email"],
+        "email": current_user.get("member_email") or current_user["email"],
         "business_name": current_user.get("business_name", ""),
         "phone": current_user.get("phone"),
         "created_at": current_user.get("created_at", ""),
@@ -440,6 +537,13 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "role": current_user.get("role", "client"),
         "is_admin": current_user.get("is_admin", False),
         "is_team_member": current_user.get("is_team_member", False),
+        "is_client_team_member": current_user.get("is_client_team_member", False),
+        "team_role": current_user.get("team_role"),
+        "permissions": current_user.get("permissions"),
+        "member_id": current_user.get("member_id"),
+        "member_email": current_user.get("member_email"),
+        "member_name": current_user.get("member_name"),
+        "must_change_password": current_user.get("must_change_password", False),
         "onboarding_status": current_user.get("onboarding_status", "converted"),
         "onboarding_complete": current_user.get("onboarding_complete", False),
         "onboarding_skipped": current_user.get("onboarding_skipped", False),

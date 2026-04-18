@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 
 // Import extracted components
-import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, GrowthHub } from '../components/client';
+import { PostPreviewModal, SupportSection, BillingSection, ContentCalendar, ProfileSettings, CockpitSection, ContentSection, GrowthHub, TeamSection } from '../components/client';
 import ProjectsSection from '../components/client/ProjectsSection';
 import { API_URL, navItems, tierConfig, platformConfig } from '../components/client/constants';
 import AppLogo from '../components/AppLogo';
@@ -427,14 +427,15 @@ export default function DashboardPage() {
     }
   };
 
-  // Check URL for upgrade parameter (from admin suggestion email)
+  // Check URL for upgrade parameter (from admin suggestion email) — owners only
   useEffect(() => {
+    if (user?.is_client_team_member) return;
     const params = new URLSearchParams(window.location.search);
     const upgradeParam = params.get('upgrade');
     if (upgradeParam && ['growth', 'scale'].includes(upgradeParam)) {
       setShowUpgradeModal(true);
     }
-  }, []);
+  }, [user?.is_client_team_member]);
 
   // Computed values
   const tier = tierConfig[profile?.user?.tier] || tierConfig.growth;
@@ -443,6 +444,27 @@ export default function DashboardPage() {
   const approvedPosts = contentPosts.filter(p => p.status === 'approved');
   const publishedPosts = contentPosts.filter(p => p.status === 'published');
   const pendingInvoices = invoices.filter(i => i.status === 'pending' || i.status === 'overdue');
+
+  // Team-member aware capabilities
+  const isTeamMember = !!user?.is_client_team_member;
+  const permissions = user?.permissions || {};
+  const can = (key) => !isTeamMember || permissions[key] === true;
+  const canInviteTeam = !isTeamMember && ['growth', 'scale'].includes(currentTierKey);
+
+  // Filter nav items by role/permissions/tier
+  const visibleNavItems = navItems.filter((item) => {
+    if (item.ownerOnly && isTeamMember) return false;
+    if (item.growthOrScaleOnly && !['growth', 'scale'].includes(currentTierKey)) return false;
+    if (item.permission && !can(item.permission)) return false;
+    return true;
+  });
+  // Guard against landing on a now-hidden tab (e.g., team member deep-linked to billing)
+  useEffect(() => {
+    if (!visibleNavItems.find(n => n.id === activeTab) && visibleNavItems.length > 0) {
+      setActiveTab(visibleNavItems[0].id);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.is_client_team_member]);
 
   if (authLoading || loading) {
     return (
@@ -583,7 +605,7 @@ export default function DashboardPage() {
 
           <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4">
             <div className="space-y-1">
-              {navItems.map((item) => {
+              {visibleNavItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
@@ -611,9 +633,10 @@ export default function DashboardPage() {
           <div className="p-3 border-t border-swave-border/60 bg-swave-surface/95 space-y-3">
             <div className="flex items-center gap-3 px-3 py-2 rounded-xl bg-swave-bg/60 border border-swave-border/60">
               <button
-                onClick={() => setShowProfileSettings(true)}
+                onClick={() => !isTeamMember && setShowProfileSettings(true)}
                 className="relative group"
                 data-testid="sidebar-avatar-btn"
+                disabled={isTeamMember}
               >
                 {profile?.avatar_url ? (
                   <img
@@ -630,19 +653,30 @@ export default function DashboardPage() {
                     {user?.business_name?.charAt(0) || 'U'}
                   </div>
                 )}
-                <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-swave-surface border border-swave-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Settings className="w-2.5 h-2.5 text-swave-text-muted" />
-                </div>
+                {!isTeamMember && (
+                  <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-swave-surface border border-swave-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Settings className="w-2.5 h-2.5 text-swave-text-muted" />
+                  </div>
+                )}
               </button>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{user?.business_name}</p>
-                <p className="text-xs text-swave-text-muted truncate">{user?.email}</p>
+                {isTeamMember ? (
+                  <p className="text-xs text-swave-text-muted truncate flex items-center gap-1">
+                    <span className="truncate">{user?.member_name || user?.member_email || user?.email}</span>
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-purple-500/15 text-purple-300 text-[10px] uppercase tracking-wide shrink-0 border border-purple-500/30">
+                      {user?.team_role}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="text-xs text-swave-text-muted truncate">{user?.email}</p>
+                )}
               </div>
             </div>
 
             <div className="grid gap-2">
-              {/* Only show Account Setup when onboarding is not yet complete */}
-              {!user?.onboarding_complete && (
+              {/* Only show Account Setup when onboarding is not yet complete AND caller is the owner */}
+              {!user?.onboarding_complete && !isTeamMember && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -661,7 +695,7 @@ export default function DashboardPage() {
                 </Button>
               )}
 
-              {currentTierKey !== 'scale' && (
+              {currentTierKey !== 'scale' && !isTeamMember && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -675,16 +709,18 @@ export default function DashboardPage() {
                 </Button>
               )}
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="justify-start border-swave-border text-swave-text-muted hover:text-swave-primary hover:border-swave-primary/50 rounded-xl transition-all text-xs"
-                onClick={() => setShowProfileSettings(true)}
-                data-testid="profile-settings-btn"
-              >
-                <User className="w-3.5 h-3.5 mr-2" />
-                Profile Settings
-              </Button>
+              {!isTeamMember && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="justify-start border-swave-border text-swave-text-muted hover:text-swave-primary hover:border-swave-primary/50 rounded-xl transition-all text-xs"
+                  onClick={() => setShowProfileSettings(true)}
+                  data-testid="profile-settings-btn"
+                >
+                  <User className="w-3.5 h-3.5 mr-2" />
+                  Profile Settings
+                </Button>
+              )}
 
               <Button
                 variant="ghost"
@@ -719,7 +755,7 @@ export default function DashboardPage() {
                 <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
               <div>
-                <h1 className="font-outfit text-lg lg:text-xl font-bold">{navItems.find(n => n.id === activeTab)?.label}</h1>
+                <h1 className="font-outfit text-lg lg:text-xl font-bold">{visibleNavItems.find(n => n.id === activeTab)?.label || navItems.find(n => n.id === activeTab)?.label}</h1>
                 <p className="text-xs sm:text-sm text-swave-text-muted hidden sm:block">
                   {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
                 </p>
@@ -872,6 +908,11 @@ export default function DashboardPage() {
               payingInvoiceId={payingInvoiceId}
               handlePayInvoice={handlePayInvoice}
             />
+          )}
+          
+          {/* ============== TEAM ============== */}
+          {activeTab === 'team' && (
+            <TeamSection user={user} />
           )}
           
           {/* ============== SUPPORT ============== */}

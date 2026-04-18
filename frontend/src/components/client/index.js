@@ -9,4 +9,5 @@ export { default as ContentSection } from './ContentSection';
 export { default as OnboardingWizard } from './OnboardingWizard';
 export { default as GrowthHub } from './GrowthHub';
 export { default as ClientOnboardingForm } from './ClientOnboardingForm';
+export { default as TeamSection } from './TeamSection';
 export { API_URL, navItems, tierConfig, platformConfig } from './constants';

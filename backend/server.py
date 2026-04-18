@@ -52,6 +52,7 @@ from routes.proposals import router as proposals_router
 from routes.projects import router as projects_router
 from routes.public_site import router as public_site_router
 from routes.sheets_sync import router as sheets_sync_router
+from routes.team import router as team_router
 
 # Import error logger
 from middleware.error_logger import log_error, log_frontend_error, get_error_stats, init_sentry
@@ -272,6 +273,7 @@ api_router.include_router(proposals_router)
 api_router.include_router(projects_router)
 api_router.include_router(public_site_router)
 api_router.include_router(sheets_sync_router)
+api_router.include_router(team_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"

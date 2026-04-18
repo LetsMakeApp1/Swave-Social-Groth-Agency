@@ -1436,6 +1436,10 @@ async def delete_client(client_id: str, admin: dict = Depends(require_admin)):
     result = await db.users.delete_one({"id": client_id})
     deleted_data["user"] = result.deleted_count
     
+    # Team members under this owner
+    result = await db.users.delete_many({"parent_user_id": client_id})
+    deleted_data["team_members"] = result.deleted_count
+    
     # Content & posts
     result = await db.content_posts.delete_many({"client_id": client_id})
     deleted_data["posts"] = result.deleted_count
@@ -3309,6 +3313,19 @@ async def activate_client(client_id: str, data: ActivateClientRequest, admin: di
     user = await db.users.find_one({"id": client_id}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=404, detail="Client not found")
+    
+    # Enforce team seat limit on the new tier
+    from shared.team_roles import max_team_seats_for_tier
+    new_seats_max = max_team_seats_for_tier(data.tier)
+    current_team_count = await db.users.count_documents({"parent_user_id": client_id})
+    if current_team_count > new_seats_max:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"This client has {current_team_count} team member(s). The {data.tier.capitalize()} plan "
+                f"allows only {new_seats_max} additional seat(s). Please remove team members before downgrading."
+            ),
+        )
     
     now = datetime.now(timezone.utc).isoformat()
     

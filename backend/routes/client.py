@@ -866,20 +866,27 @@ async def get_client_content(current_user: dict = Depends(get_current_user)):
 @router.post("/client/content/{post_id}/approve")
 async def approve_content_post(post_id: str, current_user: dict = Depends(get_current_user)):
     """Client approves a content post"""
+    # Team member permission check
+    if current_user.get("is_client_team_member") and not (current_user.get("permissions") or {}).get("approve_content"):
+        raise HTTPException(status_code=403, detail="Your role doesn't have access to approve content.")
     post = await db.content_posts.find_one({"id": post_id, "client_id": current_user["id"]})
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
+    
+    actor_id = current_user.get("member_id") or current_user["id"]
+    actor_email = current_user.get("member_email") or current_user.get("email", "client")
     
     await db.content_posts.update_one(
         {"id": post_id},
         {
             "$set": {
                 "status": "approved",
-                "approved_by": current_user["id"],
+                "approved_by": actor_id,
+                "approved_by_email": actor_email,
                 "approved_at": datetime.now(timezone.utc).isoformat()
             },
             "$push": {
-                "audit_history": build_content_audit_entry("client_approved", current_user["id"], current_user.get("email", "client"), {})
+                "audit_history": build_content_audit_entry("client_approved", actor_id, actor_email, {})
             }
         }
     )
@@ -888,9 +895,15 @@ async def approve_content_post(post_id: str, current_user: dict = Depends(get_cu
 @router.post("/client/content/{post_id}/feedback")
 async def submit_content_feedback(post_id: str, feedback: ContentFeedback, current_user: dict = Depends(get_current_user)):
     """Client requests changes to a content post"""
+    # Team member permission check (feedback counts as an approval-type action)
+    if current_user.get("is_client_team_member") and not (current_user.get("permissions") or {}).get("approve_content"):
+        raise HTTPException(status_code=403, detail="Your role doesn't have access to request content changes.")
     post = await db.content_posts.find_one({"id": post_id, "client_id": current_user["id"]})
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
+    
+    actor_id = current_user.get("member_id") or current_user["id"]
+    actor_email = current_user.get("member_email") or current_user.get("email", "client")
     
     await db.content_posts.update_one(
         {"id": post_id},
@@ -901,7 +914,7 @@ async def submit_content_feedback(post_id: str, feedback: ContentFeedback, curre
                 "status": "draft"
             },
             "$push": {
-                "audit_history": build_content_audit_entry("client_feedback", current_user["id"], current_user.get("email", "client"), {"feedback": feedback.feedback})
+                "audit_history": build_content_audit_entry("client_feedback", actor_id, actor_email, {"feedback": feedback.feedback})
             }
         }
     )
@@ -1327,6 +1340,9 @@ async def get_user_profile(current_user: dict = Depends(get_current_user)):
 @router.put("/profile")
 async def update_user_profile(updates: ProfileUpdate, current_user: dict = Depends(get_current_user)):
     """Update user profile"""
+    # Team members cannot edit the owner's profile
+    if current_user.get("is_client_team_member"):
+        raise HTTPException(status_code=403, detail="Only the account owner can edit the profile.")
     update_data = {"updated_at": datetime.now(timezone.utc).isoformat()}
     
     if updates.business_name is not None:
@@ -1365,6 +1381,9 @@ async def upload_avatar(
     current_user: dict = Depends(get_current_user)
 ):
     """Upload profile avatar"""
+    # Team members cannot modify the owner's avatar
+    if current_user.get("is_client_team_member"):
+        raise HTTPException(status_code=403, detail="Only the account owner can update the avatar.")
     allowed_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
     
     if file.content_type not in allowed_types:
