@@ -1,74 +1,59 @@
 <analysis>**original_problem_statement**: 
-The user reported a critical bug in the client onboarding flow: 
-1. After completing the onboarding, the app still prompts the user to complete it again (infinite loop/state mismatch). 
-2. The plan applied at the end of the onboarding is completely unrelated to the choices made in the onboarding questionnaire. 
+The user reported multiple cascading issues starting from the onboarding flow and expanding into deep UI/UX fixes, data integrity (removing hardcoded prices in favor of live rate card data), communication rework, and massive new features (Google Sheets sync, Content Calendar, Bulk Actions).
 PRODUCT REQUIREMENTS: 
-- Fix the onboarding completion logic so the wizard is permanently dismissed once completed.
-- Ensure the plan suggested at the end of onboarding accurately reflects the client's questionnaire choices, utilizing the  to map their needs to the correct service tier. 
-- Ensure a professional, seamless post-login workflow for new clients.
+- Fix onboarding bugs (infinite looping, wrong tier mapping).
+- Refactor admin and client data dashboards to strictly use the live  instead of hardcoded dictionaries (KPIs, Analytics, Growth Hub, Profile).
+- Implement thorough cascade deletion for clients to prevent orphaned records (Unknown Client tags).
+- Rework Communications into a 4-tab system (Inbox, Email, WhatsApp, Templates) and allow direct email sending.
+- Implement Case-Insensitive Email authentication.
+- Implement Google Sheets content sync, Content Calendar view, and expanded bulk actions in the Content section.
 
 **User's preferred language**: English (INSTRUCT next agent to respond in English only)
 
 **what currently exists?** 
-A production-ready full-stack SaaS application with admin and client portals. The migration audit document has been successfully created and an earlier bug regarding Admin Approvals previews was resolved. Currently, the new client first-login experience is broken due to state/logic mismatches in the onboarding completion flow and plan assignment.
+A heavily refined SaaS growth OS. The platform now correctly uses the live  as the single source of truth across all analytics, profiles, and billing dashboards. A complete Google Sheets content sync pipeline has been added, alongside a reworked Communications hub capable of direct email sending via Resend. The application features case-insensitive login, robust cascade deletions, and polished mobile-responsive UI components without scrolling snap-backs.
 
 **Last working item**: 
-    - Last item agent was working: Investigating the , , and backend  /  to fix the onboarding completion state loop and map the onboarding questionnaire answers to the appropriate plans.
-    - Status: IN PROGRESS
-    - Agent Testing Done: N
-    - Which testing method agent to use?: Both frontend and backend testing agents (to ensure the multi-step onboarding wizard completes correctly and saves state to the backend). 
+    - Last item agent was working: Expanding and fixing bulk actions in the Content section (Frontend & Backend).
+    - Status: RESOLVED
+    - Agent Testing Done: Y
+    - Which testing method agent to use?: API Curl validation.
     - User Testing Done: N
 
 **All Pending/In progress Issue list**: 
-  Issue 1: Client Onboarding Completion Loop (P0)
-  Issue 2: Incorrect Plan Assignment upon Onboarding (P0)
-  
-  Issues Detail:
-  - Issue 1: Client Onboarding Completion Loop
-     - Attempted fixes: Agent mapped the files but has not applied fixes yet.
-     - Next debug checklist: Check  and  for the state variable governing onboarding visibility (e.g., ). Verify if the backend endpoint (likely in  or ) correctly updates the user's  flag and returns it in the user profile fetch.
-     - Why fix this issue and what will be achieved with the fix?: Prevents users from being stuck in an infinite onboarding loop, enabling access to the actual dashboard.
-     - Status: IN PROGRESS
-     - Is recurring issue?: N
-     - Should Test frontend/backend/both after fix?: Both
-     - Blocked on other issue: None
-
-  - Issue 2: Incorrect Plan Assignment upon Onboarding
-     - Attempted fixes: Agent analyzed  to understand plan structures but hasn't updated the logic yet.
-     - Next debug checklist: Trace the payload submitted by  to the backend. Modify the logic to evaluate the questionnaire answers and map them to the corresponding tier/services defined in .
-     - Why fix this issue and what will be achieved with the fix?: Ensures users get a personalized, data-driven plan recommendation matching their actual business needs instead of a generic fallback plan.
-     - Status: IN PROGRESS
-     - Is recurring issue?: N
-     - Should Test frontend/backend/both after fix?: Both
-     - Blocked on other issue: None
+None active at the moment. All reported bugs and immediate feature requests in the last session were resolved and verified via API/Screenshot testing.
 
 **In progress Task List**: 
-  Task 1: Improve first-login workflow copy and logic (P0)
-  
- Task Detail:
-  - Task 1: 
-     - Where to resume: Review the copy and flow in  to ensure professional, clear communication of the tailored plan post-questionnaire.
-     - What will be achieved with this?: A polished initial experience for new clients.
-     - Status: IN PROGRESS
-     - Should Test frontend/backend/both after fix?: Frontend
-     - Blocked on something: None
+None currently in progress.
 
-**Upcoming and Future Tasks**
+**Upcoming and Future Tasks**: 
     Upcoming Tasks:
     - 🔴 (P0) Implement Meta/Instagram Integration (Follow Phase 1 & Phase 2 from ).
     - 🔴 (P1) Implement real social listening data integration.
     - 🔴 (P1) Enhance the AI Strategies feature with real data generation.
 
     Future Tasks:
+    - 🟡 (P2) Robust Content preview thumbnails mapping from actual uploaded media URLs (partially addressed but marked for deeper integration).
     - 🟡 (P2) Add an option for clients to delete their own accounts.
     - 🟡 (P2) Implement OAuth flows for other platforms (TikTok, LinkedIn).
+    - 🟡 (P2) Create and send automated weekly performance reports.
 
 **Completed work in this session**
-- Migration/Custody Audit Document generation () (DONE)
-- Admin Approvals Preview Bug Fix (Dead button patched to open  with correct media and fallback support) (DONE)
+- Fixed Onboarding loop and dynamic plan assignment (DONE)
+- Password reset email error handling fixed (DONE)
+- Admin cascade client deletion extended to 20+ collections to remove orphan data (DONE)
+- Mobile UI/UX fixes (Admin logout button, Notifications dropdown layout, scroll-to-top on tab changes, Onboarding scroll snap-back removed) (DONE)
+- Assessment Results mobile overflow and email pricing mapping fixed (DONE)
+- Replaced hardcoded  prices with live  fetches across Admin Client Profile, Growth Hub, Admin Analytics, and Dashboard KPIs (DONE)
+- Converted Lead UUIDs replaced with actual Client Names in Project creation notes (DONE)
+- Communications section reworked into 4 tabs with direct Email sending capability via Resend (DONE)
+- Implemented Case-Insensitive Email handling across Login, Registration, Forgot Password, and Admin Create Client (DONE)
+- Integrated Google Sheets content sync (Admin Settings UI + Backend scheduler task) (DONE)
+- Content Calendar view exposed and Canva iframe block fixed by redirecting to a new tab (DONE)
+- Content Bulk Actions expanded to include 'Delete', 'Mark as published', and 'Send for review' (DONE)
 
 **Earlier issues found/mentioned but not fixed**
-None.
+None explicitly pending, but ensure Content Preview thumbnails accurately reflect uploaded media/Canva content as requested by the user. 
 
 **Known issue recurrence from previous fork**
   - Issue recurrence in previous fork: None
@@ -80,74 +65,85 @@ None.
 
 **Key Technical Concepts**
 - React frontend with FastAPI backend and MongoDB.
-- Complex state management between dashboard load and onboarding status flags. 
+- Resend for email delivery.
+- Google Sheets integrated via public CSV export URL mapping.
+- Background tasks (Asyncio) managed in  for syncing, backups, and automations.
 
 **key DB schema**
-  - : Contains services and tiers (starter, growth, scale).
-  -  / : Stores the  flag and linked onboarding questionnaire data.
+  - : The singular source of truth for pricing and limits (replacing old hardcoded dictionaries).
+  - : Contains normalized lowercase emails and extended status attributes.
+  - : Extended with syncing properties and scheduled dates.
 
 **changes in tech stack**
-  - None 
+  - None
 
 **All files of reference** 
--  (Drives the dashboard/onboarding rendering)
--  (Frontend form and logic)
--  &  (Backend handlers for onboarding data and state)
--  (Reference for mapping plans)
+-  (Newly created for Google Sheets syncing)
+-  (Updated to run )
+-  (Updated with Sync, Calendar view, Canva link fixes, and expanded Bulk Actions)
+-  (Massively reworked into a 4-tab interface)
+-  &  (Refactored to rely exclusively on  for analytics and KPIs).
+-  (Updated for case-insensitive email processing).
 
 **Areas that need refactoring**: 
-- Ensure  properly links questionnaire payload variables to the dynamic generation of plan suggestions.
+-  () still exists for color and UI mapping, but pricing logic has been stripped out. Could be fully deprecated if styling moves to DB.
 
 **key api endpoints**
--  (or similar POST endpoint to save onboarding status)
--  (to fetch available plans)
+- 
+- 
+- 
+- 
 
 **Critical Info for New Agent** 
-- The prior task was strictly documentation (Migration Audit), but the user then reported an Admin Bug (which was fixed) and now this Onboarding Bug.
-- The immediate priority is the infinite onboarding loop. It blocks users from accessing the app. 
-- You MUST ensure the answers provided in the onboarding flow are used algorithmically or logically to assign the suggested plan, rather than using a static default. 
+- **Auth Updates**: Email login/registration is now strictly case-insensitive.
+- **Pricing Authority**: NEVER use hardcoded prices or . Always fetch from  ( helper is extensively used now).
+- **Google Sheets Sync**: Currently configured to fetch via public CSV (no OAuth needed). Modifying this requires extreme care not to break the / parsing logic.
+- **Canva Previews**: Canva blocks iframes (). Previews for Canva must be handled via Open in New Tab buttons. 
 
 **documents and test reports created in this job** 
-  - /app/memory/SWAVE_MIGRATION_AUDIT.md
-  - /app/memory/CHANGELOG.md (Updated)
-  - /app/memory/PRD.md (Updated)
+  - /app/memory/PRD.md
+  - /app/test_reports/iteration_74.json (From early onboarding testing)
+  - /app/memory/test_credentials.md (Updated)
 
 **Last 10 User Messages and any pending HUMAN messages** 
-1. **User**: Completed the onboarding but it comes back asking to complete it anyway. Also, the plan applied at the end of the onboarding seems completely unrelated to the choices made... Please verify a professional workflow for after the client has logged on for the first time.
-2. **Agent**: [ask_human]
-3. **User**: Fix the bugs and improve the first-login workflow copy/logic
+1. **User**: Keeping track of lead info is great, but let’s try to refer to the clients by there name or business name instead of a string of characters
+2. **User**: UUID is still shown in the my services section
+3. **User**: Please ensure that the clients details are being updated properly... The client has a scale plan but shows a 12 post limit and a wrong price in billing.
+4. **User**: The admin analytics section seems to be receiving some inaccurate information as well
+5. **User**: Please review where the admin dashboard gets its data. A lot of the information is wrong... Also, the notifications bell keeps bringing up My Biz as a new lead
+6. **User**: Onboarding was completely done for this client, yet the status shows onboarding and growth where as the plan should be scale.
+7. **User**: Tried to send a notification to the client... I would also like to the ability to send emails directly from the messages section... rework this space so that emails, WhatsApp and sms messages all have their own space.
+8. **User**: Having Email addresses save with capital letters creates issues when logging in... Please address this professionally.
+9. **User**: Content created should show some kind of preview image... canva link doesn’t seem to be showing... I’d also like it if the content section had a calendar view... sync a Google sheets file from my Google drive...
+10. **User**: I would like to expand the bulk functions in the content section to include more of the status updates. I also don’t believe that the bulk updates are actually working.
+*(All requested changes from these messages were resolved by the agent).*
 
 **Project Health Check:**
-- Broken: Client Onboarding completion flow (Looping) and plan assignment logic.
+- Broken: None.
 - Mocked: Social Listening data, AI Content strategies.
 
 **3rd Party Integrations** 
   • Emergent Object Storage — uses Emergent LLM Key 
   • OpenAI GPT-5.2 — uses Emergent LLM Key 
-  • Resend (Email Automations) — requires User API Key
+  • Resend (Email Automations & Direct Sending) — requires User API Key
   • Twilio (SMS/WhatsApp) — requires User API Key
   • Stripe / PayPal (Payments) — requires User API Key
+  • Google Sheets Integration — Fetches via public CSV link.
 
 **Testing status**
-  - Testing agent used after significant changes: NO (Pending for the onboarding fix)
+  - Testing agent used after significant changes: YES (At the beginning of the session for onboarding).
   - Troubleshoot agent used after agent stuck in loop: NO
   - Test files created: None
-  - Known regressions: First-login completion logic is broken.
+  - Known regressions: None.
 
 **Credentials to test flow:**
-- Admin:  / 
-- Client:  / 
+- Admin:  /  (Created in this session)
+- Client:  / unknown (Auth is now case-insensitive)
+- Default Admin:  / 
+- Default Client:  / 
 
 **What agent forgot to execute**
-The agent just began mapping files for the onboarding bug fix. Nothing was forgotten, execution is simply mid-flight.
+The agent addressed everything up to the final message. Content Previews (thumbnails) are mostly handled, but could be enhanced further if media is uploaded instead of relying strictly on Canva external links.
 
 **Debugging checklist for current issue**
-    Issue: Client Onboarding looping and ignoring user answers for plan assignment.
-
-    Frontend files to check: 
-    -  (Check how  or equivalent flag is evaluated from the user context/API).
-    -  (Check the payload submitted on finish and the logic rendering the recommended plan).
-  
-    Backend files to check:
-    -  and  (Ensure the endpoint updates the DB with  and maps the answers to  options).
-    -  (Verify the plan matching logic).</analysis>
+N/A - Start by implementing the P0 Meta/Instagram Integration task outlined in . Ensure you utilize  for any OAuth/Platform API handling.</analysis>

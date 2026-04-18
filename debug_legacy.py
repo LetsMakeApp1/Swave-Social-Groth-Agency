@@ -7,7 +7,7 @@ import requests
 import json
 
 # Configuration
-BASE_URL = "https://first-login-flow-3.preview.emergentagent.com"
+BASE_URL = "https://meta-sync-preview.preview.emergentagent.com"
 API_BASE = f"{BASE_URL}/api"
 
 # Test credentials

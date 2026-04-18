@@ -3,7 +3,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://first-login-flow-3.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://meta-sync-preview.preview.emergentagent.com')
 
 class TestAssessmentAPI:
     """Tests for the Assessment API endpoints"""

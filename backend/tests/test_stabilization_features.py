@@ -8,7 +8,7 @@ import requests
 import os
 import time
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://first-login-flow-3.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://meta-sync-preview.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_EMAIL = "admin@swave.com"
@@ -247,7 +247,7 @@ class TestErrorLogging:
         error_report = {
             "error_message": "Test error from stabilization test suite",
             "component": "TestComponent",
-            "url": "https://first-login-flow-3.preview.emergentagent.com/test",
+            "url": "https://meta-sync-preview.preview.emergentagent.com/test",
             "user_agent": "pytest-test-agent",
             "extra_data": {
                 "test_id": "stabilization_test_001",
@@ -269,7 +269,7 @@ class TestErrorLogging:
         error_report = {
             "error_message": "Test error without auth",
             "component": "LoginPage",
-            "url": "https://first-login-flow-3.preview.emergentagent.com/login"
+            "url": "https://meta-sync-preview.preview.emergentagent.com/login"
         }
         
         response = requests.post(f"{BASE_URL}/api/errors/frontend", json=error_report)
