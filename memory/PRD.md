@@ -302,6 +302,13 @@ Score bands:
 - **2026-04-18: Content management bug fixes (4 issues)**: (1) Hashtag generator now uses topic-specific AI prompt instead of generic marketing hashtags, with smarter keyword-based fallback; (2) Date/time picker preserves local time using formatLocalDateTime() instead of UTC-shifting toISOString(); (3) Create/Edit Post modals now use responsive sizing (max-w-lg → sm:max-w-2xl → lg:max-w-4xl) for proper mobile usability; (4) Edit save handler no longer creates duplicate posts for additional platforms — only updates the existing post. Duplicate posts in DB cleaned up.
 - Iteration 77: dedicated backend (7/7) + frontend QA passed for all 4 content management bug fixes — topic-specific hashtags, timezone-preserving dates, responsive modals, and non-duplicating edit saves all verified.
 - **2026-04-19: Logo flash fix**: BrandingContext now caches logo URL in localStorage for instant load on subsequent visits; AppLogo renders invisible placeholder while branding loads instead of flashing the old fallback logo.
+- **2026-04-19: Meta/Instagram Integration Foundation (Phase 1 + Phase 2)**: Production-grade integration layer scaffolded and ready for activation once Meta Developer App credentials are configured.
+  - **Backend** (`/app/backend/routes/meta_integration.py`): 12 new endpoints — OAuth connect/callback flow, connection status, disconnect, admin reconnect-request, admin connection health dashboard, publish job creation, publish eligibility check, retry-publish, publish status. Background jobs for scheduled publishing (every 2min) and token health/refresh (daily).
+  - **Data model**: `connected_accounts` collection with encrypted token storage, readiness classification, platform metadata. `content_posts` extended with `platform_publish_status`, `platform_post_id`, `platform_error`, `platform_published_at`, `platform_container_id`, `publish_attempt_count`, `last_publish_attempt_at`.
+  - **Content workflow**: Extended with `publishing` and `publish_failed` states. Existing non-platform workflow unchanged.
+  - **Frontend**: `ConnectedAccounts.jsx` in client ProfileSettings, `PlatformStatusCard.jsx` in admin client profiles, `PublishStatusBadge.jsx` on content items, "Publish to IG" button on approved posts, "Connect Instagram" CTA in onboarding step 3.
+  - **Security**: Fernet-encrypted token storage, CSRF state validation on OAuth, no token leakage to frontend.
+- Iteration 78: dedicated backend (17/17) + frontend QA passed for Meta integration — all endpoints validated, UI components verified, no regressions to auth/content/onboarding.
 
 ## Known Mocked Areas
 - Social listening data
@@ -311,13 +318,23 @@ Score bands:
 - 2026-03-31: Created `/app/memory/SWAVE_MIGRATION_AUDIT.md` covering source export, env inventory, database/storage handoff, integrations, background jobs, webhooks, DNS/URL requirements, AI usage, live-vs-mocked systems, Emergent-specific dependencies, readiness checklist, risks, and final migration verdict.
 
 ## Next Build Priorities
-- **P0:** Implement Meta/Instagram Integration (Follow Phase 1 & Phase 2 from `/app/memory/META_INSTAGRAM_INTEGRATION_PLAN.md`)
-- **P1:** Replace mocked social listening with real integration
+- **P0:** Meta/Instagram Integration — Activation: Configure META_APP_ID + META_APP_SECRET, complete Business Verification, submit App Review for Advanced Access
+- **P1:** Phase 3 — Instagram Insights & Reporting (replace mocked social listening with real metrics)
 - **P1:** Improve AI strategies with real data generation
 - **P1:** Keep `/app/memory/system_flow_documentation.md` in sync with the new primary/secondary recommendation and selective call rules
 - **P2:** Team member — self-serve change password (already available via `/auth/change-password`; just add a voluntary UI entry in the avatar menu)
 - **P2:** Add client self-delete account option
-- **P2:** Implement OAuth flows for social media platforms
+- **P2:** Implement OAuth flows for social media platforms (TikTok, LinkedIn)
 - **P2:** Create and send automated weekly performance reports
 - **P2:** Add automatic email status updates for upgrade/service requests
 - **P2:** Refactor large client components (`SettingsSection.jsx`, `ClientProfileSection.jsx`)
+
+## Meta Integration Activation Checklist
+Once Meta Developer App setup is complete:
+1. Set `META_APP_ID` and `META_APP_SECRET` in `/app/backend/.env`
+2. Set `FRONTEND_URL` to production domain
+3. Configure OAuth redirect URI in Meta Developer Console: `https://{domain}/api/integrations/meta/callback`
+4. Complete Business Verification in Meta Business Manager
+5. Submit App Review for: `instagram_basic`, `pages_show_list`, `pages_read_engagement`, `instagram_content_publish`, `pages_manage_posts`
+6. Test with dev-mode test users (up to 5)
+7. Once approved: publish goes live with zero code changes
