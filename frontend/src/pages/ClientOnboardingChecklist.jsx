@@ -608,6 +608,43 @@ export default function ClientOnboardingChecklist() {
                     <p className="text-sm text-swave-text-muted">
                       Enter your social media handles. We&apos;ll use these to manage your content.
                     </p>
+                    
+                    {/* Connect Instagram CTA */}
+                    <div className="p-3 rounded-lg border border-pink-500/20 bg-pink-500/5">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-pink-500 to-purple-500 flex items-center justify-center flex-shrink-0">
+                          <Instagram className="w-5 h-5 text-white" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium">Connect Instagram for Direct Publishing</p>
+                          <p className="text-xs text-swave-text-muted">Enable SWAVE to publish content directly to your Instagram account</p>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-pink-500/30 text-pink-400 hover:bg-pink-500/10 flex-shrink-0"
+                          data-testid="onboarding-connect-ig-btn"
+                          onClick={async () => {
+                            try {
+                              const token = localStorage.getItem('swave_token');
+                              const res = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/integrations/meta/connect`, {
+                                headers: { Authorization: `Bearer ${token}` }
+                              });
+                              if (res.data.auth_url) {
+                                window.location.href = res.data.auth_url;
+                              } else {
+                                toast?.info?.('Instagram connection will be available once your account is fully set up.') || alert('Instagram connection will be available soon.');
+                              }
+                            } catch {
+                              toast?.info?.('Instagram connection will be available once configured.') || alert('Instagram connection will be available soon.');
+                            }
+                          }}
+                        >
+                          Connect
+                        </Button>
+                      </div>
+                    </div>
+                    
                     {PLATFORMS.map(platform => {
                       const Icon = platform.icon;
                       return (

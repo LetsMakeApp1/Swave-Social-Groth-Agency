@@ -8,6 +8,7 @@ import {
   Smartphone, TrendingUp, AlertTriangle, CheckCircle, Clock, Eye,
   DollarSign, Package, Settings, Bell, Send, Plus, Edit2, Lock, BarChart3, X, Star
 } from 'lucide-react';
+import { PlatformStatusCard } from './PlatformStatusCard';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -1110,6 +1111,9 @@ export const ClientProfileSection = ({
           </div>
         </CardHeader>
       </Card>
+
+      {/* Platform Connection Status */}
+      <PlatformStatusCard clientId={client?.id} />
 
       {/* Tabbed Content */}
       <Card className="bg-swave-surface border-swave-border">

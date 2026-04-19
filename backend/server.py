@@ -53,6 +53,7 @@ from routes.projects import router as projects_router
 from routes.public_site import router as public_site_router
 from routes.sheets_sync import router as sheets_sync_router
 from routes.team import router as team_router
+from routes.meta_integration import router as meta_integration_router
 
 # Import error logger
 from middleware.error_logger import log_error, log_frontend_error, get_error_stats, init_sentry
@@ -274,6 +275,7 @@ api_router.include_router(projects_router)
 api_router.include_router(public_site_router)
 api_router.include_router(sheets_sync_router)
 api_router.include_router(team_router)
+api_router.include_router(meta_integration_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
@@ -1554,6 +1556,30 @@ async def sheets_sync_scheduler_task():
         await asyncio.sleep(7 * 24 * 3600)  # Sleep 7 days
 
 
+async def meta_publish_scheduler_task():
+    """Check for scheduled posts ready to publish every 2 minutes."""
+    await asyncio.sleep(30)  # Initial delay
+    while True:
+        try:
+            from routes.meta_integration import run_scheduled_publish_job
+            await run_scheduled_publish_job()
+        except Exception as e:
+            logger.error(f"Meta publish scheduler error: {e}")
+        await asyncio.sleep(120)  # Every 2 minutes
+
+async def meta_token_health_task():
+    """Check token health and refresh daily."""
+    await asyncio.sleep(3600)  # Wait 1 hour after startup
+    while True:
+        try:
+            from routes.meta_integration import run_token_refresh_job
+            await run_token_refresh_job()
+        except Exception as e:
+            logger.error(f"Meta token health check error: {e}")
+        await asyncio.sleep(86400)  # Daily
+
+
+
 @app.on_event("startup")
 async def startup_tasks():
     logger.info("Starting background tasks...")
@@ -1572,6 +1598,8 @@ async def startup_tasks():
     asyncio.create_task(automation_rules_scheduler_task())
     asyncio.create_task(daily_backup_scheduler_task())  # NEW: Daily backup scheduler
     asyncio.create_task(sheets_sync_scheduler_task())
+    asyncio.create_task(meta_publish_scheduler_task())
+    asyncio.create_task(meta_token_health_task())
     logger.info("Background tasks started")
 
 @app.on_event("shutdown")

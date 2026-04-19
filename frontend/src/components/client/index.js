@@ -11,4 +11,5 @@ export { default as GrowthHub } from './GrowthHub';
 export { default as ClientOnboardingForm } from './ClientOnboardingForm';
 export { default as TeamSection } from './TeamSection';
 export { default as ForcePasswordChangeModal } from './ForcePasswordChangeModal';
+export { ConnectedAccounts } from './ConnectedAccounts';
 export { API_URL, navItems, tierConfig, platformConfig } from './constants';

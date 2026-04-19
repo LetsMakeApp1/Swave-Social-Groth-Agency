@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui
 import { Badge } from '../ui/badge';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { ConnectedAccounts } from './ConnectedAccounts';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -358,6 +359,9 @@ export default function ProfileSettings({ user, profile, onClose, onProfileUpdat
               </div>
             </CardContent>
           </Card>
+
+          {/* Connected Accounts */}
+          <ConnectedAccounts />
         </div>
 
         {/* Footer */}

@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { DatePicker } from '../ui/date-picker';
 import { EmojiPicker } from '../ui/emoji-picker';
 import { ContentCalendar } from './ContentCalendar';
+import { PublishStatusBadge } from '../shared/PublishStatusBadge';
 import axios from 'axios';
 import { toast } from 'sonner';
 
@@ -195,7 +196,9 @@ const statusConfig = {
   pending_review: { bg: 'bg-yellow-500/10', text: 'text-yellow-500', label: 'Pending Review', border: 'border-l-4 border-l-yellow-500' },
   approved: { bg: 'bg-green-500/10', text: 'text-green-500', label: 'Approved', border: 'border-l-4 border-l-green-500' },
   scheduled: { bg: 'bg-blue-500/10', text: 'text-blue-500', label: 'Scheduled', border: 'border-l-4 border-l-blue-500' },
+  publishing: { bg: 'bg-purple-500/10', text: 'text-purple-400', label: 'Publishing...', border: 'border-l-4 border-l-purple-400' },
   published: { bg: 'bg-emerald-500/10', text: 'text-emerald-500', label: 'Published', border: 'border-l-4 border-l-emerald-500' },
+  publish_failed: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Publish Failed', border: 'border-l-4 border-l-red-500' },
   failed: { bg: 'bg-red-500/10', text: 'text-red-500', label: 'Failed', border: 'border-l-4 border-l-red-500' },
 };
 
@@ -1032,6 +1035,9 @@ export const ContentSection = ({
                           {post.campaign_name && <Badge className="bg-swave-bg text-xs">{post.campaign_name}</Badge>}
                           {post.media_count > 0 && <Badge className="bg-swave-bg text-xs">{post.media_count} media</Badge>}
                           {post.content_type && <Badge className="bg-swave-bg text-xs capitalize">{post.content_type}</Badge>}
+                          {post.platform_publish_status && post.platform_publish_status !== 'not_connected' && (
+                            <PublishStatusBadge status={post.platform_publish_status} compact />
+                          )}
                         </div>
                         {post.scheduled_date && (
                           <p className="text-xs text-swave-text-muted mt-1 flex items-center gap-1">
@@ -1216,11 +1222,54 @@ export const ContentSection = ({
                   )}
                   
                   {/* Actions */}
-                  <div className="flex gap-2 pt-4 border-t border-swave-border">
+                  <div className="flex flex-wrap gap-2 pt-4 border-t border-swave-border">
+                    {/* Publish Status & Actions */}
+                    {selectedPost.platform_publish_status && selectedPost.platform_publish_status !== 'not_connected' && (
+                      <PublishStatusBadge 
+                        status={selectedPost.platform_publish_status} 
+                        error={selectedPost.platform_error}
+                        showRetry={true}
+                        onRetry={async () => {
+                          try {
+                            const token = localStorage.getItem('swave_token');
+                            const res = await axios.post(`${API_URL}/integrations/meta/retry-publish`, { post_id: selectedPost.id }, { headers: { Authorization: `Bearer ${token}` } });
+                            toast.success(res.data.message || 'Retry initiated');
+                            loadAllData?.();
+                          } catch (err) {
+                            toast.error(err.response?.data?.detail || 'Retry failed');
+                          }
+                        }}
+                      />
+                    )}
+                    {selectedPost.status === 'approved' && !selectedPost.platform_publish_status && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-pink-500/30 text-pink-400 hover:bg-pink-500/10"
+                        data-testid="publish-to-ig-btn"
+                        onClick={async () => {
+                          try {
+                            const token = localStorage.getItem('swave_token');
+                            const res = await axios.post(`${API_URL}/integrations/meta/publish`, { post_id: selectedPost.id }, { headers: { Authorization: `Bearer ${token}` } });
+                            if (res.data.status === 'published') {
+                              toast.success('Published to Instagram!');
+                            } else {
+                              toast.error(res.data.message || 'Publish failed');
+                            }
+                            loadAllData?.();
+                          } catch (err) {
+                            toast.error(err.response?.data?.detail || 'Publish failed');
+                          }
+                        }}
+                      >
+                        <Instagram className="w-4 h-4 mr-1" />
+                        Publish to IG
+                      </Button>
+                    )}
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      className="border-red-500/50 text-red-500 hover:bg-red-500/10"
+                      className="border-red-500/50 text-red-500 hover:bg-red-500/10 ml-auto"
                       onClick={() => { deletePost(selectedPost.id); setSelectedPost(null); }}
                     >
                       <Trash2 className="w-4 h-4 mr-1" />
