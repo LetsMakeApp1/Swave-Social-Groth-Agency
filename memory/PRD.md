@@ -301,6 +301,7 @@ Score bands:
 - Iteration 76: dedicated backend (13/13) + frontend QA passed for the audit trail + force-password-change features — audit endpoint owner-only, events sorted newest-first with full actor metadata, change-password validations, blocking modal on first login, successful re-login without modal, all verified.
 - **2026-04-18: Content management bug fixes (4 issues)**: (1) Hashtag generator now uses topic-specific AI prompt instead of generic marketing hashtags, with smarter keyword-based fallback; (2) Date/time picker preserves local time using formatLocalDateTime() instead of UTC-shifting toISOString(); (3) Create/Edit Post modals now use responsive sizing (max-w-lg → sm:max-w-2xl → lg:max-w-4xl) for proper mobile usability; (4) Edit save handler no longer creates duplicate posts for additional platforms — only updates the existing post. Duplicate posts in DB cleaned up.
 - Iteration 77: dedicated backend (7/7) + frontend QA passed for all 4 content management bug fixes — topic-specific hashtags, timezone-preserving dates, responsive modals, and non-duplicating edit saves all verified.
+- **2026-04-19: Logo flash fix**: BrandingContext now caches logo URL in localStorage for instant load on subsequent visits; AppLogo renders invisible placeholder while branding loads instead of flashing the old fallback logo.
 
 ## Known Mocked Areas
 - Social listening data
