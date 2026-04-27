@@ -309,10 +309,17 @@ Score bands:
   - **Frontend**: `ConnectedAccounts.jsx` in client ProfileSettings, `PlatformStatusCard.jsx` in admin client profiles, `PublishStatusBadge.jsx` on content items, "Publish to IG" button on approved posts, "Connect Instagram" CTA in onboarding step 3.
   - **Security**: Fernet-encrypted token storage, CSRF state validation on OAuth, no token leakage to frontend.
 - Iteration 78: dedicated backend (17/17) + frontend QA passed for Meta integration — all endpoints validated, UI components verified, no regressions to auth/content/onboarding.
+- **2026-04-27: Real Platform Insights (replaces mocked social listening)**:
+  - **Backend** (`/app/backend/routes/platform_insights.py`): New `platform_insights` collection for daily metric snapshots. 4 new endpoints: account insights, summary, sync-now, client-metrics. Sync engine pulls real data from Meta Graph API (followers, media count, impressions, reach, post-level likes/comments). Background job runs every 6 hours + manual sync for admin.
+  - **Mocked data removal**: Replaced `social_listening_scraper_task` (random.choice/random.randint fake data) with real platform sync job. The old mocked scraper no longer generates any fake social insights.
+  - **Admin**: SocialListeningSection.jsx completely rewritten to show real Platform Insights — connected accounts overview, per-client metrics grid (followers, impressions, reach, likes, comments), published content performance, follower trend chart. Clean "No Connected Accounts" empty state.
+  - **Client**: GrowthHub.jsx now fetches real platform metrics and displays Instagram connection card with followers, impressions, and SWAVE-published post count.
+  - **Content**: Post-level `platform_metrics` (likes, comments) synced from real Instagram data for published posts.
+- Iteration 79: dedicated backend (18/18) + frontend QA passed — all platform insights endpoints validated, admin/client UI verified, no mocked data remains in replaced sections, no regressions.
 
 ## Known Mocked Areas
-- Social listening data
-- AI strategies data generation
+- ~~Social listening data~~ — **REPLACED** with real platform insights from connected Instagram accounts (2026-04-27)
+- AI strategies data generation (still rule-based, not using real insight data yet)
 
 ## Documentation Deliverables
 - 2026-03-31: Created `/app/memory/SWAVE_MIGRATION_AUDIT.md` covering source export, env inventory, database/storage handoff, integrations, background jobs, webhooks, DNS/URL requirements, AI usage, live-vs-mocked systems, Emergent-specific dependencies, readiness checklist, risks, and final migration verdict.
