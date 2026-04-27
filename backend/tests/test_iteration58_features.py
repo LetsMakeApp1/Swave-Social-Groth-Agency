@@ -11,7 +11,7 @@ import os
 import uuid
 import time
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://team-invite-hub.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://meta-compliance.preview.emergentagent.com')
 
 class TestAdminClientActivation:
     """Tests for the admin client activation endpoint"""

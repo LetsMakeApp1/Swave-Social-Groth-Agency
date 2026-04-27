@@ -26,9 +26,9 @@ These work NOW for testing in Dev Mode with test users:
 
 | Purpose | Dev URL |
 |---------|---------|
-| OAuth Redirect URI | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/callback` |
-| Deauthorize | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/deauthorize` |
-| Data Deletion | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/data-deletion` |
+| OAuth Redirect URI | `https://meta-compliance.preview.emergentagent.com/api/integrations/meta/callback` |
+| Deauthorize | `https://meta-compliance.preview.emergentagent.com/api/integrations/meta/deauthorize` |
+| Data Deletion | `https://meta-compliance.preview.emergentagent.com/api/integrations/meta/data-deletion` |
 
 > **Important:** Meta allows multiple Valid OAuth Redirect URIs. You can add BOTH the dev URL and production URL during setup, then remove the dev one before going live.
 
@@ -68,7 +68,7 @@ In App Dashboard → **Add Products**:
 | Deauthorize Callback URL | `https://{DOMAIN}/api/integrations/meta/deauthorize` |
 | Data Deletion Request URL | `https://{DOMAIN}/api/integrations/meta/data-deletion` |
 
-> For dev testing, also add: `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/callback`
+> For dev testing, also add: `https://meta-compliance.preview.emergentagent.com/api/integrations/meta/callback`
 
 #### D. Settings → Basic
 
