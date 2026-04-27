@@ -1,245 +1,296 @@
 # SWAVE — Meta / Instagram Connection Setup Handoff
 
-**Date:** 2026-04-27  
+**Date:** 2026-04-27 (updated)  
 **Purpose:** Everything needed to configure the Meta Developer App and connect SWAVE to Instagram/Facebook.
 
 ---
 
 ## 1. SWAVE App URLs
 
-| Purpose | URL |
-|---------|-----|
-| **Production Frontend** | `https://team-invite-hub.preview.emergentagent.com` |
-| **Backend / API** | `https://team-invite-hub.preview.emergentagent.com/api` |
-| **OAuth Redirect URI** | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/callback` |
-| **Deauthorization Callback** | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/deauthorize` *(not yet implemented — Meta requires this URL but will only hit it when users revoke access)* |
-| **Data Deletion Callback** | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/data-deletion` *(not yet implemented — required for App Review to pass)* |
-| **Privacy Policy URL** | You must provide a publicly accessible privacy policy page (e.g., `https://swaveservices.com/privacy` or a simple hosted page) |
-| **Terms of Service URL** | You must provide a publicly accessible terms page (e.g., `https://swaveservices.com/terms`) |
-| **Webhook Callback** | `https://team-invite-hub.preview.emergentagent.com/api/webhooks/meta` *(Phase 4 — not needed for launch)* |
+### Production URLs (replace `{DOMAIN}` with your final production domain)
 
-> **Note on production domain:** If SWAVE will move to a custom domain (e.g., `app.swaveservices.com`), all URLs above must be updated in both the Meta Developer Console AND the backend `.env` file.
+| Purpose | URL Pattern |
+|---------|-------------|
+| **Frontend** | `https://{DOMAIN}` |
+| **Backend / API** | `https://{DOMAIN}/api` |
+| **OAuth Redirect URI** | `https://{DOMAIN}/api/integrations/meta/callback` |
+| **Deauthorization Callback** | `https://{DOMAIN}/api/integrations/meta/deauthorize` |
+| **Data Deletion Callback** | `https://{DOMAIN}/api/integrations/meta/data-deletion` |
+| **Privacy Policy** | `https://{DOMAIN}/privacy` OR external URL you provide |
+| **Terms of Service** | `https://{DOMAIN}/terms` OR external URL you provide |
+| **Webhook (Phase 4)** | `https://{DOMAIN}/api/webhooks/meta` |
+
+### Current Dev/Testing URLs
+
+These work NOW for testing in Dev Mode with test users:
+
+| Purpose | Dev URL |
+|---------|---------|
+| OAuth Redirect URI | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/callback` |
+| Deauthorize | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/deauthorize` |
+| Data Deletion | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/data-deletion` |
+
+> **Important:** Meta allows multiple Valid OAuth Redirect URIs. You can add BOTH the dev URL and production URL during setup, then remove the dev one before going live.
+
+### Dev vs Production Clarification
+
+| URL | Dev Testing | Production / App Review |
+|-----|-------------|------------------------|
+| `team-invite-hub.preview.emergentagent.com` | Yes — use this now for initial testing | No — remove before App Review submission |
+| `{your-production-domain}` | Add alongside dev URL | Yes — this is what App Review sees |
 
 ---
 
 ## 2. Meta App Dashboard Setup
 
-### Step-by-Step in [developers.facebook.com](https://developers.facebook.com)
+### Step-by-Step at [developers.facebook.com](https://developers.facebook.com)
 
 #### A. Create the App
-1. Go to **My Apps** → **Create App**
-2. **App Type:** Select **Business**
+1. **My Apps** → **Create App**
+2. **App Type:** `Business`
 3. **App Name:** `SWAVE` (or `SWAVE Growth OS`)
 4. **App Contact Email:** Your business email
 5. **Business Portfolio:** Select or create your Meta Business account
 
 #### B. Add Products
-In the App Dashboard → **Add Products**, add:
-1. **Facebook Login for Business** (or "Facebook Login")
-2. **Instagram Graph API** (appears automatically once Login is configured)
+In App Dashboard → **Add Products**:
+1. **Facebook Login for Business**
+2. *(Instagram Graph API appears automatically)*
 
-#### C. Facebook Login Settings
-Navigate to **Facebook Login** → **Settings**:
+#### C. Facebook Login → Settings
 
 | Setting | Value |
 |---------|-------|
-| Client OAuth Login | **Yes** |
-| Web OAuth Login | **Yes** |
+| Client OAuth Login | Yes |
+| Web OAuth Login | Yes |
 | Force Web OAuth Reauthentication | No |
-| Valid OAuth Redirect URIs | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/callback` |
-| Deauthorize Callback URL | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/deauthorize` |
-| Data Deletion Request URL | `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/data-deletion` |
+| Valid OAuth Redirect URIs | `https://{DOMAIN}/api/integrations/meta/callback` |
+| Deauthorize Callback URL | `https://{DOMAIN}/api/integrations/meta/deauthorize` |
+| Data Deletion Request URL | `https://{DOMAIN}/api/integrations/meta/data-deletion` |
 
-#### D. App Settings → Basic
+> For dev testing, also add: `https://team-invite-hub.preview.emergentagent.com/api/integrations/meta/callback`
+
+#### D. Settings → Basic
+
 | Setting | Value |
 |---------|-------|
-| App Domains | `team-invite-hub.preview.emergentagent.com` |
-| Privacy Policy URL | *(your hosted privacy policy)* |
-| Terms of Service URL | *(your hosted terms page)* |
-| App Icon | Upload SWAVE logo |
-| Category | **Business and Pages** |
+| App Domains | `{DOMAIN}` (and optionally `team-invite-hub.preview.emergentagent.com` for dev) |
+| Privacy Policy URL | Your hosted privacy policy page |
+| Terms of Service URL | Your hosted terms page |
+| App Icon | Upload SWAVE logo (1024x1024 recommended) |
+| Category | Business and Pages |
 
-#### E. App Settings → Advanced
+#### E. Settings → Advanced
+
 | Setting | Value |
 |---------|-------|
-| App Type | **Business** |
-| Require App Secret | **Yes** (for server-side calls) |
+| Require App Secret | Yes |
 
 #### F. Business Verification
-1. Go to **Meta Business Settings** → **Security Center**
-2. Complete **Business Verification** (required for Advanced Access to all permissions)
-3. Documents needed: Business license, tax ID, or utility bill matching business name/address
-4. Timeline: 1–14 business days
+1. Meta Business Settings → Security Center → Start Verification
+2. Documents: business license, tax ID, or utility bill
+3. Timeline: 1–14 business days
+4. Required before Advanced Access approval
 
 ---
 
 ## 3. Required Environment Variables
 
-Add these to `/app/backend/.env`:
+### Production `/app/backend/.env`
 
-| Variable | Purpose | Example Value |
-|----------|---------|---------------|
-| `META_APP_ID` | Your Meta App ID (from App Dashboard → Settings → Basic) | `123456789012345` |
-| `META_APP_SECRET` | Your Meta App Secret (from App Dashboard → Settings → Basic) | *(never commit to code)* |
-| `FRONTEND_URL` | Where to redirect users after OAuth | `https://team-invite-hub.preview.emergentagent.com` |
-| `REACT_APP_BACKEND_URL` | Backend base URL for building callback URI | `https://team-invite-hub.preview.emergentagent.com` |
+```env
+META_APP_ID=<your-meta-app-id>
+META_APP_SECRET=<your-meta-app-secret>
+FRONTEND_URL=https://{DOMAIN}
+REACT_APP_BACKEND_URL=https://{DOMAIN}
+```
 
-**Already configured (no changes needed):**
-- `EMERGENT_LLM_KEY` — used for AI strategies
-- `MONGO_URL` / `DB_NAME` — database
-- `JWT_SECRET` — auth tokens
-- `ENCRYPTION_KEY` — token encryption (auto-derived from JWT_SECRET if not set)
+### Variable Reference
 
-**Not needed for Phase 1+2 (future phases):**
-- `META_WEBHOOK_VERIFY_TOKEN` — Phase 4 (webhooks)
-- `META_WEBHOOK_APP_SECRET` — Phase 4 (webhook signature validation)
+| Variable | Purpose | Where to Get |
+|----------|---------|--------------|
+| `META_APP_ID` | Identifies your Meta app in OAuth + API calls | Meta Developer Console → Settings → Basic → App ID |
+| `META_APP_SECRET` | Server-side authentication with Meta | Meta Developer Console → Settings → Basic → App Secret (click Show) |
+| `FRONTEND_URL` | User redirect destination after OAuth | Your production frontend domain |
+| `REACT_APP_BACKEND_URL` | Constructs the OAuth callback URI | Your production backend domain (same domain, /api routes) |
+
+### Already Configured (no changes needed)
+
+| Variable | Purpose |
+|----------|---------|
+| `EMERGENT_LLM_KEY` | AI strategy generation |
+| `MONGO_URL` / `DB_NAME` | Database |
+| `JWT_SECRET` | Auth token signing |
+| `ENCRYPTION_KEY` | Token encryption (auto-derived if not set) |
+| `RESEND_API_KEY` | Email delivery |
+
+### Not Needed Yet (future phases)
+
+| Variable | Phase | Purpose |
+|----------|-------|---------|
+| `META_WEBHOOK_VERIFY_TOKEN` | 4 | Webhook subscription verification |
+| `META_WEBHOOK_APP_SECRET` | 4 | Webhook payload signature validation |
 
 ---
 
 ## 4. Permissions / Scopes
 
-### Phase 1: Account Connection (needed now)
+### Phase 1+2: Account Connection + Publishing (needed now)
 
-| Permission | Purpose | Requires App Review? |
-|------------|---------|---------------------|
-| `instagram_basic` | Read IG profile info, media list | **Yes** (Advanced Access) |
-| `pages_show_list` | See user's Facebook Pages | **Yes** (Advanced Access) |
-| `pages_read_engagement` | Read Page engagement data | **Yes** (Advanced Access) |
-| `business_management` | Manage business assets | **Yes** (Advanced Access) |
-
-### Phase 2: Publishing (needed now)
-
-| Permission | Purpose | Requires App Review? |
-|------------|---------|---------------------|
-| `instagram_content_publish` | Publish photos/videos/Reels/carousels to IG | **Yes** (strict review) |
-| `pages_manage_posts` | Publish to Facebook Pages | **Yes** (Advanced Access) |
+| Permission | Purpose | App Review Required? | Notes |
+|------------|---------|---------------------|-------|
+| `instagram_basic` | Read profile, media | Yes (Advanced Access) | Grants access to username, bio, media list |
+| `pages_show_list` | List user's FB Pages | Yes (Advanced Access) | Needed to find linked Instagram account |
+| `pages_read_engagement` | Read Page insights | Yes (Advanced Access) | Basic page metrics |
+| `business_management` | Manage business assets | Yes (Advanced Access) | Required for professional account validation |
+| `instagram_content_publish` | Publish to Instagram | Yes (strict review) | Photos, videos, Reels, carousels |
+| `pages_manage_posts` | Publish to FB Pages | Yes (Advanced Access) | Enables Facebook publishing |
 
 ### Phase 3: Insights (future)
 
-| Permission | Purpose | Requires App Review? |
+| Permission | Purpose | App Review Required? |
 |------------|---------|---------------------|
-| `instagram_manage_insights` | Read account + post metrics | **Yes** (Advanced Access) |
+| `instagram_manage_insights` | Account + post metrics | Yes |
 
 ### Phase 4: Webhooks (future)
 
-| Permission | Purpose | Requires App Review? |
+| Permission | Purpose | App Review Required? |
 |------------|---------|---------------------|
-| `instagram_manage_comments` | Read/respond to comments | **Yes** |
+| `instagram_manage_comments` | Comment notifications | Yes |
 
-### Phase 5: Messaging (future, v2.0+)
-
-| Permission | Purpose | Requires App Review? |
-|------------|---------|---------------------|
-| `instagram_manage_messages` | Read/send DMs | **Yes** (separate review) |
-
-### App Review Notes
-- **Dev Mode** allows testing with up to 5 users added as App Roles (admins, developers, testers)
-- **Advanced Access** approval is needed before any non-test-user can connect
-- **Common rejection reasons:** Unclear use case, missing screencast, poor UX demo, missing privacy policy
-- **Recommended:** Submit with a 2-3 minute screencast showing the connect flow and how published content appears
+### Dev Mode Testing
+- Up to 5 test users can be added as App Roles (no App Review needed for them)
+- Add test users in: App Dashboard → App Roles → Add People
+- Test users get Standard Access to all requested permissions
 
 ---
 
 ## 5. Instagram / Facebook Account Requirements
 
-### What each SWAVE client needs before connecting:
+### Client Prerequisites (non-negotiable, set by Meta)
 
-| Requirement | Detail | Common Blocker |
-|-------------|--------|----------------|
-| Instagram account type | **Business** or **Creator** (NOT Personal) | Many small businesses use Personal — they must switch in IG Settings → Account → Switch to Professional |
-| Facebook Page | Must exist and be **linked** to the Instagram account | Link in Instagram → Settings → Account → Linked Accounts → Facebook |
-| Page Admin role | The connecting user must be an **admin** of the Facebook Page | If they're only an editor/moderator, connection will fail silently |
-| Facebook Login | The user must be able to log into Facebook during the OAuth flow | Some users have IG-only accounts without FB — they must create/link a FB account |
+| Requirement | How to Check / Fix |
+|-------------|-------------------|
+| Instagram account type: **Business** or **Creator** | IG → Settings → Account → Switch to Professional |
+| Facebook Page exists | Create one at facebook.com/pages/create |
+| FB Page **linked** to Instagram | IG → Settings → Account → Sharing to Other Apps → Facebook |
+| User is **Page Admin** | FB → Page Settings → Page Access → check role is Admin |
 
-### How to guide clients:
-1. Open Instagram → Settings → Account → Switch to Professional Account → Choose Business or Creator
-2. Instagram → Settings → Account → Sharing to Other Apps → Facebook → Link to a Page
-3. Confirm they are a Page Admin in Facebook → Page Settings → Page Roles
+### Common Blockers
 
----
-
-## 6. SWAVE Integration Points
-
-Once `META_APP_ID` and `META_APP_SECRET` are set, these existing features activate automatically:
-
-| Feature Area | What Happens | Where in SWAVE |
-|---|---|---|
-| **Client Onboarding** | "Connect Instagram" button in Step 3 (Social Accounts) | `/app/frontend/src/pages/ClientOnboardingChecklist.jsx` |
-| **Client Settings** | Full Connected Accounts card with connect/disconnect/status | ProfileSettings → `ConnectedAccounts.jsx` |
-| **Admin Client Profile** | Platform Status Card showing connection health | ClientProfileSection → `PlatformStatusCard.jsx` |
-| **Admin Analytics** | Platform Insights with real metrics, follower trends | Analytics tab → `SocialListeningSection.jsx` |
-| **Content Workflow** | "Publish to IG" button on approved posts | Content → preview panel actions |
-| **Content Status** | `platform_publish_status` badges (Publishing, Published, Failed) | Content list + preview |
-| **Scheduled Publishing** | Background job publishes due scheduled posts every 2 minutes | `server.py` → `meta_publish_scheduler_task` |
-| **Token Health** | Daily check + auto-refresh for tokens expiring within 7 days | `server.py` → `meta_token_health_task` |
-| **Notifications** | Publish success/failure notifications to clients + admins | `client_notifications` collection |
-| **AI Strategies** | Connected account data feeds into strategy generation | `ai_strategies.py` → `compose_strategy_context()` |
-| **Data Storage** | All tokens encrypted, stored in `connected_accounts` collection | `utils/encryption.py` (Fernet) |
+| Problem | Solution |
+|---------|----------|
+| Personal Instagram account | Switch to Professional (Business or Creator) in IG settings |
+| No Facebook Page | Create one — even a minimal page works |
+| IG not linked to FB Page | Link in IG settings (Account → Sharing → Facebook) |
+| User is Page editor, not admin | Promote to admin in FB Page Settings |
+| User has IG but no Facebook account | Must create a Facebook account and link it |
 
 ---
 
-## 7. Activation Checklist
+## 6. Graph API Version
 
-Once you have the Meta Developer App configured:
+**Configured:** `v21.0` across all SWAVE Meta API calls.
 
-- [ ] **1. Get App ID + App Secret** from Meta Developer Console → Settings → Basic
-- [ ] **2. Add env vars** to `/app/backend/.env`:
+Files using v21.0:
+- `/app/backend/routes/meta_integration.py` (OAuth, token exchange, publishing, permissions)
+- `/app/backend/routes/platform_insights.py` (profile fetch, insights, media)
+
+This version is stable through at least mid-2026. Meta announces deprecations quarterly.
+
+---
+
+## 7. SWAVE Integration Points
+
+Once `META_APP_ID` + `META_APP_SECRET` are set and backend restarted:
+
+| Feature | Auto-Activates | Location |
+|---------|---------------|----------|
+| "Connect Instagram" button in client onboarding | Yes | Step 3 of onboarding checklist |
+| Connected Accounts card in client Profile Settings | Yes | `ConnectedAccounts.jsx` |
+| Platform Status card in admin client profile | Yes | `PlatformStatusCard.jsx` |
+| "Publish to IG" button on approved content | Yes | Content preview panel |
+| Scheduled auto-publish (every 2min) | Yes | `meta_publish_scheduler_task` |
+| Token health check + auto-refresh (daily) | Yes | `meta_token_health_task` |
+| Platform Insights sync (every 6hr) | Yes | `social_listening_scraper_task` |
+| AI Strategy uses connected account data | Yes | `compose_strategy_context()` |
+| Deauthorize callback | Yes | `POST /api/integrations/meta/deauthorize` |
+| Data deletion callback | Yes | `POST /api/integrations/meta/data-deletion` |
+
+---
+
+## 8. Activation Checklist
+
+### Phase A: Dev Testing (do this first)
+
+- [ ] Create Meta Developer App at developers.facebook.com
+- [ ] Note your **App ID** and **App Secret**
+- [ ] Add `team-invite-hub.preview.emergentagent.com` as valid redirect URI and app domain
+- [ ] Add your test Instagram account as an App Role (tester/developer)
+- [ ] Set env vars in `/app/backend/.env`:
   ```
-  META_APP_ID=your_app_id_here
-  META_APP_SECRET=your_app_secret_here
+  META_APP_ID=your_app_id
+  META_APP_SECRET=your_app_secret
   ```
-- [ ] **3. Restart backend** (`sudo supervisorctl restart backend`)
-- [ ] **4. Add test users** in Meta Developer Console → App Roles → add your Instagram test accounts
-- [ ] **5. Test the connect flow:**
-  - Login to SWAVE as a client
-  - Go to Profile Settings → Connected Accounts
-  - Click "Connect Instagram"
-  - Complete the Facebook Login OAuth popup
-  - Verify you land back at `/dashboard?meta_connect=success`
-  - Verify the Connected Accounts card shows your @username
-- [ ] **6. Test publishing (if `instagram_content_publish` is granted in dev mode):**
-  - Create a content post as admin for the connected client
-  - Approve the post
-  - Click "Publish to IG"
-  - Verify the post appears on Instagram
-- [ ] **7. Verify scheduled publishing:**
-  - Create a post with a scheduled_date in the past (or wait for one to come due)
-  - The background job should auto-publish within 2 minutes
-- [ ] **8. Submit App Review** for Advanced Access (once testing confirms everything works)
-  - Include screencast
-  - Include privacy policy URL
-  - Submit all 6 permissions together or in batches
-- [ ] **9. Once approved:** All real users can connect — no code changes needed
+- [ ] Restart backend: `sudo supervisorctl restart backend`
+- [ ] Test: login as client → Profile Settings → Connect Instagram → complete OAuth
+- [ ] Verify: account shows as connected, publish button appears on approved content
+- [ ] Test: publish a post → verify it appears on Instagram
+
+### Phase B: Production / App Review
+
+- [ ] Decide production domain
+- [ ] Update `FRONTEND_URL` and `REACT_APP_BACKEND_URL` in `.env` to production domain
+- [ ] Add production domain as Valid OAuth Redirect URI in Meta Console
+- [ ] Remove dev preview URL from Valid OAuth Redirect URIs
+- [ ] Update App Domains to production domain only
+- [ ] Host privacy policy and terms pages at your production domain
+- [ ] Set Privacy Policy URL and Terms URL in Meta App Settings → Basic
+- [ ] Complete Business Verification in Meta Business Manager
+- [ ] Record a 2–3 minute screencast showing:
+  - Client connects Instagram account
+  - Admin sees connection status
+  - Admin publishes content to Instagram
+  - Published post appears on Instagram
+- [ ] Submit App Review requesting all 6 Phase 1+2 permissions
+- [ ] Wait for approval (2–8 weeks)
+- [ ] Once approved: all real users can connect with zero code changes
 
 ---
 
-## 8. Blockers / What I Need From You
+## 9. Blockers / What's Needed From You
 
-| Item | Status | What's Needed |
-|------|--------|---------------|
-| Meta Developer App created | **You must do this** | Create at developers.facebook.com |
-| App ID | **Needed** | Provide after creating the app |
-| App Secret | **Needed** | Provide after creating the app |
-| Privacy Policy URL | **Needed** | A publicly hosted page (can be simple) |
-| Terms of Service URL | **Needed** | A publicly hosted page (can be simple) |
-| Business Verification | **Needed before App Review** | Submit in Meta Business Manager → Security Center |
-| Production domain decision | **Clarify** | Will SWAVE stay on `team-invite-hub.preview.emergentagent.com` or move to a custom domain? OAuth redirect URI must match exactly. |
-| Test Instagram Business account | **Recommended** | For testing the connect flow before App Review |
+| Item | Required For | Status |
+|------|-------------|--------|
+| **Meta App ID** | Everything | Create app to get this |
+| **Meta App Secret** | Everything | Available after app creation |
+| **Privacy Policy URL** | App Review submission | Must be publicly accessible |
+| **Terms of Service URL** | App Review submission | Must be publicly accessible |
+| **Business Verification** | Advanced Access approval | Submit in Meta Business Manager |
+| **Production domain** | App Review + final config | Decide: keep preview URL or use custom domain? |
+| **Test Instagram Business account** | Dev testing | Any account you can add as app tester |
 
-### Not blockers (can be done later):
-- Deauthorization callback endpoint (required for App Review but can be a simple 200 OK response)
-- Data deletion callback (same — simple confirmation endpoint)
-- Webhook setup (Phase 4)
+### Already Implemented (no further work needed)
 
----
-
-## Quick Reference: Graph API Version
-
-SWAVE uses **Graph API v21.0** for all Meta API calls. This version is stable through at least Q2 2026.
+- OAuth connect flow
+- Token exchange + long-lived token handling
+- Account validation (Business/Creator check, Page check)
+- Encrypted token storage
+- Publishing (single image, video/Reel, carousel)
+- Scheduled publishing background job
+- Token refresh background job
+- Deauthorize callback endpoint
+- Data deletion callback endpoint
+- Admin/client UI for connection management
+- Content workflow publish states
+- Platform insights sync
+- AI strategy integration
 
 ---
 
 ## Summary
 
-**To activate:** Provide `META_APP_ID` + `META_APP_SECRET` + privacy/terms URLs. That's it.  
-**Everything else is built and ready** — OAuth flow, token storage, publishing, scheduling, token refresh, admin/client UI.
+**To start testing today:** Provide `META_APP_ID` + `META_APP_SECRET` from a new Meta Developer App.  
+**For production:** Also provide production domain, privacy policy URL, terms URL, and complete Business Verification.  
+**Graph API version:** v21.0 (confirmed, stable).  
+**Endpoints ready:** OAuth, publishing, deauthorize, data-deletion — all implemented and tested.

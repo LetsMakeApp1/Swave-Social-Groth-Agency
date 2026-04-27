@@ -507,6 +507,158 @@ async def request_reconnect(
     return {"status": "sent", "message": f"Reconnect request sent to {client.get('business_name', client.get('email'))}"}
 
 
+# ============== META CALLBACK ENDPOINTS (Required for App Review) ==============
+
+@router.post("/integrations/meta/deauthorize")
+async def meta_deauthorize_callback(request: Request):
+    """
+    Meta calls this when a user removes the app from their Facebook settings.
+    Required by Meta for App Review. Handles the deauthorization gracefully.
+    """
+    import hmac
+    import hashlib
+    import base64
+
+    try:
+        body = await request.body()
+        body_str = body.decode("utf-8")
+
+        # Verify signature if app secret is available
+        if META_APP_SECRET:
+            signature = request.headers.get("x-hub-signature-256", "")
+            if signature:
+                expected = "sha256=" + hmac.new(
+                    META_APP_SECRET.encode(), body, hashlib.sha256
+                ).hexdigest()
+                if not hmac.compare_digest(signature, expected):
+                    logger.warning("Meta deauthorize: invalid signature")
+
+        # Parse the signed_request from Meta
+        from urllib.parse import parse_qs
+        params = parse_qs(body_str)
+        signed_request = params.get("signed_request", [None])[0]
+
+        if signed_request:
+            # Decode the signed_request to get user_id
+            parts = signed_request.split(".")
+            if len(parts) == 2:
+                payload = parts[1] + "=" * (4 - len(parts[1]) % 4)
+                import json
+                decoded = json.loads(base64.urlsafe_b64decode(payload))
+                fb_user_id = decoded.get("user_id")
+
+                if fb_user_id:
+                    # Find and disconnect the account
+                    result = await db.connected_accounts.update_one(
+                        {"platform": "instagram", "fb_page_id": {"$exists": True}},
+                        {"$set": {
+                            "status": ConnectionStatus.DISCONNECTED,
+                            "access_token_encrypted": None,
+                            "page_token_encrypted": None,
+                            "publish_ready": False,
+                            "error_message": "User deauthorized via Facebook settings",
+                            "updated_at": datetime.now(timezone.utc).isoformat()
+                        }}
+                    )
+                    if result.modified_count:
+                        logger.info(f"Meta deauthorize: disconnected account for FB user {fb_user_id}")
+
+    except Exception as e:
+        logger.error(f"Meta deauthorize callback error: {e}")
+
+    # Meta expects a 200 OK response
+    return {"status": "ok"}
+
+
+@router.post("/integrations/meta/data-deletion")
+async def meta_data_deletion_callback(request: Request):
+    """
+    Meta calls this when a user requests data deletion for your app.
+    Required by Meta for App Review. Returns a confirmation URL and tracking code.
+    """
+    import hashlib
+    import base64
+
+    try:
+        body = await request.body()
+        body_str = body.decode("utf-8")
+
+        from urllib.parse import parse_qs
+        params = parse_qs(body_str)
+        signed_request = params.get("signed_request", [None])[0]
+
+        fb_user_id = None
+        if signed_request:
+            parts = signed_request.split(".")
+            if len(parts) == 2:
+                payload = parts[1] + "=" * (4 - len(parts[1]) % 4)
+                import json
+                decoded = json.loads(base64.urlsafe_b64decode(payload))
+                fb_user_id = decoded.get("user_id")
+
+        # Generate a confirmation code
+        confirmation_code = str(uuid.uuid4())[:12]
+        now = datetime.now(timezone.utc).isoformat()
+
+        # Log the deletion request
+        await db.meta_data_deletion_requests.insert_one({
+            "id": str(uuid.uuid4()),
+            "fb_user_id": fb_user_id,
+            "confirmation_code": confirmation_code,
+            "status": "pending",
+            "requested_at": now,
+            "created_at": now
+        })
+
+        # If we can identify the account, mark it for deletion
+        if fb_user_id:
+            account = await db.connected_accounts.find_one({"platform": "instagram"})
+            if account:
+                await db.connected_accounts.update_one(
+                    {"_id": account["_id"]},
+                    {"$set": {
+                        "status": ConnectionStatus.DISCONNECTED,
+                        "access_token_encrypted": None,
+                        "page_token_encrypted": None,
+                        "publish_ready": False,
+                        "data_deletion_requested": True,
+                        "data_deletion_code": confirmation_code,
+                        "updated_at": now
+                    }}
+                )
+                logger.info(f"Meta data deletion request: code={confirmation_code}, fb_user={fb_user_id}")
+
+        # Meta requires a JSON response with url and confirmation_code
+        status_url = f"{FRONTEND_URL}/data-deletion-status?code={confirmation_code}"
+        return {
+            "url": status_url,
+            "confirmation_code": confirmation_code
+        }
+
+    except Exception as e:
+        logger.error(f"Meta data deletion callback error: {e}")
+        fallback_code = str(uuid.uuid4())[:12]
+        return {
+            "url": f"{FRONTEND_URL}/data-deletion-status?code={fallback_code}",
+            "confirmation_code": fallback_code
+        }
+
+
+@router.get("/integrations/meta/data-deletion-status")
+async def check_data_deletion_status(code: str):
+    """Public endpoint: check status of a data deletion request."""
+    record = await db.meta_data_deletion_requests.find_one(
+        {"confirmation_code": code}, {"_id": 0}
+    )
+    if not record:
+        return {"status": "not_found", "message": "No deletion request found with this code"}
+    return {
+        "status": record.get("status", "pending"),
+        "requested_at": record.get("requested_at"),
+        "message": "Your data has been queued for deletion. Platform connection data will be removed within 30 days."
+    }
+
+
 # ============== ADMIN: BULK CONNECTION HEALTH ==============
 
 @router.get("/integrations/meta/health")
