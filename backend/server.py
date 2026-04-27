@@ -54,6 +54,7 @@ from routes.public_site import router as public_site_router
 from routes.sheets_sync import router as sheets_sync_router
 from routes.team import router as team_router
 from routes.meta_integration import router as meta_integration_router
+from routes.platform_insights import router as platform_insights_router
 
 # Import error logger
 from middleware.error_logger import log_error, log_frontend_error, get_error_stats, init_sentry
@@ -276,6 +277,7 @@ api_router.include_router(public_site_router)
 api_router.include_router(sheets_sync_router)
 api_router.include_router(team_router)
 api_router.include_router(meta_integration_router)
+api_router.include_router(platform_insights_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
@@ -661,162 +663,29 @@ async def auto_invoice_scheduler_task():
 
 async def social_listening_scraper_task():
     """
-    Background task to capture social listening data for clients.
-    Runs every 4 hours to collect insights based on configured keywords, hashtags, and competitors.
+    Background task to sync real platform insights for connected accounts.
+    Replaces the previous mocked social listening scraper.
+    Runs every 6 hours to pull real account metrics and post performance.
     """
-    import random
-    
-    # Wait a bit before starting
-    await asyncio.sleep(120)  # 2 minutes initial delay
-    
-    logger.info("Social listening scraper started")
-    
-    # Sample trending topics and sentiment data for simulation
-    trending_topics = [
-        "digital marketing trends", "social media growth", "content strategy",
-        "brand awareness", "influencer marketing", "video content", "reels",
-        "engagement tactics", "community building", "viral content"
-    ]
-    
-    sentiment_options = ["positive", "negative", "neutral"]
-    platforms = ["instagram", "facebook", "twitter", "tiktok"]
+    await asyncio.sleep(180)  # 3 minutes initial delay
+    logger.info("Platform insights sync task started")
     
     while True:
         try:
-            # Get all clients with social listening configured
-            configs = await db.social_listening_configs.find({}).to_list(100)
+            from routes.platform_insights import run_insights_sync_job, sync_post_metrics_job
+            results = await run_insights_sync_job()
+            synced = len([r for r in results if r.get("status") == "synced"])
+            cached = len([r for r in results if r.get("status") == "cached_snapshot"])
+            errors = len([r for r in results if r.get("status") == "error"])
+            if synced or cached or errors:
+                logger.info(f"Platform insights sync: {synced} synced, {cached} cached, {errors} errors")
             
-            for config in configs:
-                client_id = config.get("client_id")
-                keywords = config.get("keywords", [])
-                hashtags = config.get("hashtags", [])
-                competitors = config.get("competitors", [])
-                active_platforms = config.get("platforms", platforms)
-                
-                if not keywords and not hashtags and not competitors:
-                    continue
-                
-                # Get client info
-                client = await db.users.find_one({"id": client_id}, {"_id": 0, "business_name": 1})
-                client_name = client.get("business_name", "Unknown") if client else "Unknown"
-                
-                insights_generated = 0
-                now = datetime.now(timezone.utc)
-                
-                # Generate keyword-based insights (mentions)
-                for keyword in keywords[:5]:  # Limit to 5 keywords per run
-                    # Simulate finding mentions (30% chance per keyword)
-                    if random.random() < 0.3:
-                        platform = random.choice(active_platforms)
-                        sentiment = random.choices(
-                            sentiment_options, 
-                            weights=[0.5, 0.2, 0.3]  # 50% positive, 20% negative, 30% neutral
-                        )[0]
-                        
-                        insight = {
-                            "id": str(uuid.uuid4()),
-                            "client_id": client_id,
-                            "type": "mention",
-                            "platform": platform,
-                            "content": f"New mention found for '{keyword}' on {platform.capitalize()}. User discussed {random.choice(trending_topics)} related to your brand.",
-                            "sentiment": sentiment,
-                            "engagement": random.randint(10, 500),
-                            "source_url": f"https://{platform}.com/post/{uuid.uuid4().hex[:8]}",
-                            "captured_at": now.isoformat(),
-                            "created_at": now.isoformat()
-                        }
-                        
-                        await db.social_insights.insert_one(insight)
-                        insights_generated += 1
-                
-                # Generate hashtag-based insights (trends)
-                for hashtag in hashtags[:3]:  # Limit to 3 hashtags per run
-                    # Simulate trending detection (20% chance)
-                    if random.random() < 0.2:
-                        platform = random.choice(active_platforms)
-                        
-                        insight = {
-                            "id": str(uuid.uuid4()),
-                            "client_id": client_id,
-                            "type": "trend",
-                            "platform": platform,
-                            "content": f"Hashtag {hashtag} is trending on {platform.capitalize()}! Current engagement spike detected with {random.randint(1000, 50000):,} posts in the last 24 hours.",
-                            "sentiment": "positive",
-                            "engagement": random.randint(1000, 50000),
-                            "source_url": f"https://{platform}.com/explore/tags/{hashtag.replace('#', '')}",
-                            "captured_at": now.isoformat(),
-                            "created_at": now.isoformat()
-                        }
-                        
-                        await db.social_insights.insert_one(insight)
-                        insights_generated += 1
-                
-                # Generate competitor insights
-                for competitor in competitors[:3]:  # Limit to 3 competitors per run
-                    # Simulate competitor activity detection (25% chance)
-                    if random.random() < 0.25:
-                        platform = random.choice(active_platforms)
-                        activity_types = [
-                            f"posted new content about {random.choice(trending_topics)}",
-                            f"launched a new campaign",
-                            f"saw {random.randint(10, 50)}% engagement increase",
-                            f"published a viral post with {random.randint(1000, 10000):,} likes"
-                        ]
-                        
-                        insight = {
-                            "id": str(uuid.uuid4()),
-                            "client_id": client_id,
-                            "type": "competitor",
-                            "platform": platform,
-                            "content": f"Competitor {competitor} {random.choice(activity_types)} on {platform.capitalize()}.",
-                            "sentiment": "neutral",
-                            "engagement": random.randint(500, 5000),
-                            "source_url": f"https://{platform}.com/{competitor.replace('@', '')}",
-                            "captured_at": now.isoformat(),
-                            "created_at": now.isoformat()
-                        }
-                        
-                        await db.social_insights.insert_one(insight)
-                        insights_generated += 1
-                
-                # Generate overall sentiment insight (once per client per run)
-                if keywords or hashtags:
-                    # Calculate simulated overall sentiment
-                    recent_insights = await db.social_insights.find({
-                        "client_id": client_id,
-                        "captured_at": {"$gte": (now - timedelta(days=7)).isoformat()}
-                    }).to_list(100)
-                    
-                    positive_count = len([i for i in recent_insights if i.get("sentiment") == "positive"])
-                    negative_count = len([i for i in recent_insights if i.get("sentiment") == "negative"])
-                    total = len(recent_insights) or 1
-                    
-                    sentiment_score = (positive_count - negative_count) / total
-                    overall_sentiment = "positive" if sentiment_score > 0.2 else ("negative" if sentiment_score < -0.2 else "neutral")
-                    
-                    insight = {
-                        "id": str(uuid.uuid4()),
-                        "client_id": client_id,
-                        "type": "sentiment",
-                        "platform": "all",
-                        "content": f"Weekly sentiment analysis: {client_name}'s overall brand sentiment is {overall_sentiment}. Analyzed {total} data points across platforms.",
-                        "sentiment": overall_sentiment,
-                        "engagement": total,
-                        "captured_at": now.isoformat(),
-                        "created_at": now.isoformat()
-                    }
-                    
-                    await db.social_insights.insert_one(insight)
-                    insights_generated += 1
-                
-                if insights_generated > 0:
-                    logger.info(f"Social listening: Generated {insights_generated} insights for {client_name}")
-            
+            # Also sync post-level metrics
+            await sync_post_metrics_job()
         except Exception as e:
-            logger.error(f"Social listening scraper error: {e}")
+            logger.error(f"Platform insights sync error: {e}")
         
-        # Run every 4 hours
-        await asyncio.sleep(14400)
+        await asyncio.sleep(21600)  # Every 6 hours
 
 
 async def automation_rules_scheduler_task():

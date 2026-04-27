@@ -45,6 +45,7 @@ import {
   ProposalsSection,
   LeadsSection
 } from '../components/admin';
+import SocialListeningSection from '../components/admin/SocialListeningSection';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -1508,16 +1509,19 @@ export default function AdminDashboard() {
             />
           )}
 
-          {/* Social Listening Tab */}
+          {/* Social Listening Tab → Platform Insights */}
           {/* Analytics Tab */}
           {activeTab === 'analytics' && (
-            <AnalyticsDashboard 
-              leads={leads} 
-              quizResults={quizResults} 
-              clients={clients}
-              stats={stats}
-              tierConfig={tierConfig}
-            />
+            <div className="space-y-6">
+              <SocialListeningSection clients={clients} />
+              <AnalyticsDashboard 
+                leads={leads} 
+                quizResults={quizResults} 
+                clients={clients}
+                stats={stats}
+                tierConfig={tierConfig}
+              />
+            </div>
           )}
 
           {/* Revenue Tab */}

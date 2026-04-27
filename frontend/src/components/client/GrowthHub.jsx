@@ -322,6 +322,23 @@ export default function GrowthHub({
     fetchHubData();
   }, [contentPosts.length]); // Refetch when posts change
   
+  // Fetch real platform metrics
+  const [platformMetrics, setPlatformMetrics] = useState(null);
+  useEffect(() => {
+    const fetchPlatformMetrics = async () => {
+      try {
+        const token = localStorage.getItem('swave_token');
+        const res = await axios.get(`${API_URL}/platform-insights/client-metrics`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setPlatformMetrics(res.data);
+      } catch {
+        // Silent — platform metrics are optional
+      }
+    };
+    fetchPlatformMetrics();
+  }, []);
+  
   // Determine what actions the client needs to take
   const getActionItems = () => {
     const items = [];
@@ -749,6 +766,52 @@ export default function GrowthHub({
               </Card>
             ))}
           </div>
+          
+          {/* Platform Metrics (real data from connected Instagram) */}
+          {platformMetrics?.connected && platformMetrics.account && (
+            <Card className="bg-swave-surface border-pink-500/20">
+              <CardContent className="p-3">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-pink-500 to-purple-500 flex items-center justify-center">
+                    {platformMetrics.account.profile_picture_url ? (
+                      <img src={platformMetrics.account.profile_picture_url} alt="" className="w-7 h-7 rounded-full" />
+                    ) : (
+                      <Users className="w-4 h-4 text-white" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold" data-testid="client-ig-username">@{platformMetrics.account.username}</p>
+                    <p className="text-[10px] text-swave-text-muted">Instagram Connected</p>
+                  </div>
+                  {platformMetrics.last_sync_at && (
+                    <span className="text-[10px] text-swave-text-muted">
+                      Synced {new Date(platformMetrics.last_sync_at).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="text-center p-2 rounded-lg bg-swave-bg">
+                    <p className="text-lg font-bold text-pink-400" data-testid="client-followers">
+                      {(platformMetrics.account.followers_count || 0).toLocaleString()}
+                    </p>
+                    <p className="text-[10px] text-swave-text-muted">Followers</p>
+                  </div>
+                  <div className="text-center p-2 rounded-lg bg-swave-bg">
+                    <p className="text-lg font-bold text-blue-400">
+                      {platformMetrics.metrics?.impressions?.toLocaleString() || '—'}
+                    </p>
+                    <p className="text-[10px] text-swave-text-muted">Impressions</p>
+                  </div>
+                  <div className="text-center p-2 rounded-lg bg-swave-bg">
+                    <p className="text-lg font-bold text-green-400">
+                      {platformMetrics.posts_published_via_swave || 0}
+                    </p>
+                    <p className="text-[10px] text-swave-text-muted">Published via SWAVE</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
         
         {/* Right Column */}
