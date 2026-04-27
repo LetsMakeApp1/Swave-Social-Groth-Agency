@@ -17,6 +17,7 @@ import BusinessLanePage from "./pages/BusinessLanePage";
 import ClientOnboardingChecklist from "./pages/ClientOnboardingChecklist";
 import JoinTeamPage from "./pages/JoinTeamPage";
 import PrivacyPage from "./pages/PrivacyPage";
+import TermsPage from "./pages/TermsPage";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { BrandingProvider } from "./context/BrandingContext";
@@ -52,6 +53,7 @@ function App() {
                 <Route path="/quiz/edit" element={<Navigate to="/assessment" replace />} />
                 <Route path="/results/:resultId" element={<Navigate to="/assessment" replace />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
                 <Route path="/book-call" element={<BookCallPage />} />
                 {/* Legacy onboarding routes - redirect to funnel start */}
                 <Route path="/onboarding" element={<Navigate to="/start" replace />} />
