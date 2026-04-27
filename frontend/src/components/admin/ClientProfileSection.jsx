@@ -9,6 +9,7 @@ import {
   DollarSign, Package, Settings, Bell, Send, Plus, Edit2, Lock, BarChart3, X, Star
 } from 'lucide-react';
 import { PlatformStatusCard } from './PlatformStatusCard';
+import { AIStrategyPanel } from '../shared/AIStrategyPanel';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -1114,6 +1115,9 @@ export const ClientProfileSection = ({
 
       {/* Platform Connection Status */}
       <PlatformStatusCard clientId={client?.id} />
+
+      {/* AI Strategy (compact) */}
+      <AIStrategyPanel clientId={client?.id} compact />
 
       {/* Tabbed Content */}
       <Card className="bg-swave-surface border-swave-border">

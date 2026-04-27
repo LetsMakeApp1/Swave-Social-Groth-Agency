@@ -11,6 +11,7 @@ import { Badge } from '../ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { toast } from 'sonner';
 import axios from 'axios';
+import { AIStrategyPanel } from '../shared/AIStrategyPanel';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -312,15 +313,22 @@ export default function SocialListeningSection({ clients }) {
                   Showing cached data. Live API metrics will be available once Meta credentials are configured.
                 </p>
               )}
+
+              {/* AI Strategy for this client */}
+              <AIStrategyPanel clientId={selectedClient} />
             </>
           ) : (
-            <Card className="bg-swave-surface border-swave-border">
-              <CardContent className="py-8 text-center">
-                <XCircle className="w-8 h-8 text-swave-text-muted mx-auto mb-3" />
-                <p className="text-sm text-swave-text-muted">No platform data available for this client.</p>
-                <p className="text-xs text-swave-text-muted mt-1">Client needs to connect their Instagram account first.</p>
-              </CardContent>
-            </Card>
+            <div className="space-y-4">
+              <Card className="bg-swave-surface border-swave-border">
+                <CardContent className="py-8 text-center">
+                  <XCircle className="w-8 h-8 text-swave-text-muted mx-auto mb-3" />
+                  <p className="text-sm text-swave-text-muted">No platform data available for this client.</p>
+                  <p className="text-xs text-swave-text-muted mt-1">Client needs to connect their Instagram account first.</p>
+                </CardContent>
+              </Card>
+              {/* Still show strategy even without platform data */}
+              <AIStrategyPanel clientId={selectedClient} />
+            </div>
           )}
         </div>
       )}

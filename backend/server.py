@@ -55,6 +55,7 @@ from routes.sheets_sync import router as sheets_sync_router
 from routes.team import router as team_router
 from routes.meta_integration import router as meta_integration_router
 from routes.platform_insights import router as platform_insights_router
+from routes.ai_strategies import router as ai_strategies_router
 
 # Import error logger
 from middleware.error_logger import log_error, log_frontend_error, get_error_stats, init_sentry
@@ -278,6 +279,7 @@ api_router.include_router(sheets_sync_router)
 api_router.include_router(team_router)
 api_router.include_router(meta_integration_router)
 api_router.include_router(platform_insights_router)
+api_router.include_router(ai_strategies_router)
 
 # Setup uploads directory
 UPLOADS_DIR = ROOT_DIR / "uploads"
