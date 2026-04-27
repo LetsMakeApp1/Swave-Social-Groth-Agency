@@ -316,10 +316,12 @@ Score bands:
   - **Client**: GrowthHub.jsx now fetches real platform metrics and displays Instagram connection card with followers, impressions, and SWAVE-published post count.
   - **Content**: Post-level `platform_metrics` (likes, comments) synced from real Instagram data for published posts.
 - Iteration 79: dedicated backend (18/18) + frontend QA passed — all platform insights endpoints validated, admin/client UI verified, no mocked data remains in replaced sections, no regressions.
+- **2026-04-27: Real-Data AI Strategy Engine**: New `/app/backend/routes/ai_strategies.py` module replaces the old rule-based social-listening strategies with a GPT-5.2 powered engine that composes context from 7 live data sources (client profile, assessment results, connected accounts, platform insights, content performance, projects, rate card services). Strategies are grounded, specific, and never invent metrics. Frontend `AIStrategyPanel.jsx` shows strategies in admin client profiles (compact) and Analytics > Platform Insights (full). Client endpoint `GET /client/my-strategy` provides simplified view. Rule-based fallback ensures output even if LLM fails.
+- Iteration 80: dedicated backend (21/21) + frontend QA passed — AI strategy engine verified with real GPT-5.2 calls, different clients get different strategies, missing data properly identified in confidence_notes, no invented metrics.
 
 ## Known Mocked Areas
 - ~~Social listening data~~ — **REPLACED** with real platform insights from connected Instagram accounts (2026-04-27)
-- AI strategies data generation (still rule-based, not using real insight data yet)
+- ~~AI strategies data generation~~ — **REPLACED** with real-data AI strategy engine using GPT-5.2 (2026-04-27). Composes context from 7 live data sources, never invents metrics.
 
 ## Documentation Deliverables
 - 2026-03-31: Created `/app/memory/SWAVE_MIGRATION_AUDIT.md` covering source export, env inventory, database/storage handoff, integrations, background jobs, webhooks, DNS/URL requirements, AI usage, live-vs-mocked systems, Emergent-specific dependencies, readiness checklist, risks, and final migration verdict.
