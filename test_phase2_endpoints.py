@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 
 import requests
-import json
-import uuid
 
 # Test credentials from the requirements
 TEST_EMAIL = "testclient@swave.com"
@@ -36,6 +34,29 @@ def get_auth_token():
     
     return None
 
+def test_endpoint(name, method, url, headers, json_payload=None):
+    """Helper function to test an endpoint and handle logging/errors"""
+    try:
+        print(f"\n🔍 Testing {name}...")
+        response = requests.request(method, url, headers=headers, json=json_payload, timeout=30)
+
+        if response.status_code == 200:
+            print(f"✅ {name} - PASSED (Status: {response.status_code})")
+            try:
+                data = response.json()
+                print(f"   Response keys: {list(data.keys()) if isinstance(data, dict) else 'Non-dict response'}")
+            except ValueError:
+                pass
+            return {"endpoint": name, "success": True, "status": response.status_code}
+        else:
+            print(f"❌ {name} - FAILED (Status: {response.status_code})")
+            print(f"   Error: {response.text[:200]}")
+            return {"endpoint": name, "success": False, "status": response.status_code, "error": response.text[:200]}
+
+    except requests.exceptions.RequestException as e:
+        print(f"❌ {name} - ERROR: {str(e)}")
+        return {"endpoint": name, "success": False, "error": str(e)}
+
 def test_phase2_endpoints():
     """Test Phase 2 specific endpoints"""
     print("🚀 Testing SWAVE Phase 2 Endpoints")
@@ -64,48 +85,18 @@ def test_phase2_endpoints():
     results = []
     
     for name, method, endpoint in endpoints:
-        try:
-            print(f"\n🔍 Testing {name}...")
-            url = f"{BASE_URL}{endpoint}"
-            
-            if method == "GET":
-                response = requests.get(url, headers=headers, timeout=30)
-            elif method == "POST":
-                response = requests.post(url, headers=headers, timeout=30)
-            
-            if response.status_code == 200:
-                print(f"✅ {name} - PASSED (Status: {response.status_code})")
-                data = response.json()
-                print(f"   Response keys: {list(data.keys()) if isinstance(data, dict) else 'Non-dict response'}")
-                results.append({"endpoint": name, "success": True, "status": response.status_code})
-            else:
-                print(f"❌ {name} - FAILED (Status: {response.status_code})")
-                print(f"   Error: {response.text[:200]}")
-                results.append({"endpoint": name, "success": False, "status": response.status_code, "error": response.text[:200]})
-                
-        except Exception as e:
-            print(f"❌ {name} - ERROR: {str(e)}")
-            results.append({"endpoint": name, "success": False, "error": str(e)})
+        url = f"{BASE_URL}{endpoint}"
+        result = test_endpoint(name, method, url, headers)
+        results.append(result)
     
     # Test support message sending
-    print(f"\n🔍 Testing Send Support Message...")
-    try:
-        message_data = {
-            "subject": "Test Support Message",
-            "message": "This is a test message from the API testing suite.",
-            "category": "general"
-        }
-        response = requests.post(f"{BASE_URL}/support/message", json=message_data, headers=headers, timeout=30)
-        
-        if response.status_code == 200:
-            print(f"✅ Send Support Message - PASSED (Status: {response.status_code})")
-            results.append({"endpoint": "Send Support Message", "success": True, "status": response.status_code})
-        else:
-            print(f"❌ Send Support Message - FAILED (Status: {response.status_code})")
-            results.append({"endpoint": "Send Support Message", "success": False, "status": response.status_code})
-    except Exception as e:
-        print(f"❌ Send Support Message - ERROR: {str(e)}")
-        results.append({"endpoint": "Send Support Message", "success": False, "error": str(e)})
+    message_data = {
+        "subject": "Test Support Message",
+        "message": "This is a test message from the API testing suite.",
+        "category": "general"
+    }
+    result = test_endpoint("Send Support Message", "POST", f"{BASE_URL}/support/message", headers, json_payload=message_data)
+    results.append(result)
     
     # Print summary
     print("\n" + "="*50)
