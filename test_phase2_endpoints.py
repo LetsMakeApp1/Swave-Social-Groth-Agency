@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 
 import requests
-import json
-import uuid
 
 # Test credentials from the requirements
 TEST_EMAIL = "testclient@swave.com"
@@ -31,7 +29,7 @@ def get_auth_token():
             response = requests.post(f"{BASE_URL}/auth/register", json=register_data)
             if response.status_code == 200:
                 return response.json().get('access_token')
-    except Exception as e:
+    except requests.exceptions.RequestException as e:
         print(f"Auth error: {e}")
     
     return None
@@ -83,12 +81,12 @@ def test_phase2_endpoints():
                 print(f"   Error: {response.text[:200]}")
                 results.append({"endpoint": name, "success": False, "status": response.status_code, "error": response.text[:200]})
                 
-        except Exception as e:
+        except requests.exceptions.RequestException as e:
             print(f"❌ {name} - ERROR: {str(e)}")
             results.append({"endpoint": name, "success": False, "error": str(e)})
     
     # Test support message sending
-    print(f"\n🔍 Testing Send Support Message...")
+    print("\n🔍 Testing Send Support Message...")
     try:
         message_data = {
             "subject": "Test Support Message",
@@ -103,7 +101,7 @@ def test_phase2_endpoints():
         else:
             print(f"❌ Send Support Message - FAILED (Status: {response.status_code})")
             results.append({"endpoint": "Send Support Message", "success": False, "status": response.status_code})
-    except Exception as e:
+    except requests.exceptions.RequestException as e:
         print(f"❌ Send Support Message - ERROR: {str(e)}")
         results.append({"endpoint": "Send Support Message", "success": False, "error": str(e)})
     
