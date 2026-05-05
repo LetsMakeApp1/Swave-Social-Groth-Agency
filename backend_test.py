@@ -2,6 +2,7 @@
 
 import requests
 import sys
+import os
 import json
 from datetime import datetime
 import uuid
@@ -158,7 +159,10 @@ class SWAVEAPITester:
         
         # Generate unique test user
         test_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
-        test_password = "TestPass123!"
+        self.test_password = os.environ.get("TEST_PASSWORD")
+        if not self.test_password:
+            raise EnvironmentError("Missing required environment variable: TEST_PASSWORD")
+        test_password = self.test_password
         test_business = "Test Business Inc"
         
         # Test user registration
@@ -308,7 +312,7 @@ class SWAVEAPITester:
         if hasattr(self, 'test_email'):
             duplicate_register = {
                 "email": self.test_email,
-                "password": "TestPass123!",
+                "password": self.test_password,
                 "business_name": "Duplicate Business"
             }
             self.run_test("Duplicate Registration", "POST", "auth/register", 400, duplicate_register)
