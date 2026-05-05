@@ -67,14 +67,14 @@ class SWAVEAPITester:
                 self.log_test(name, True, f"Status: {response.status_code}", endpoint)
                 try:
                     return True, response.json()
-                except:
+                except Exception:
                     return True, response.text
             else:
                 error_msg = f"Expected {expected_status}, got {response.status_code}"
                 try:
                     error_detail = response.json()
                     error_msg += f" - {error_detail}"
-                except:
+                except Exception:
                     error_msg += f" - {response.text[:200]}"
                 
                 self.log_test(name, False, error_msg, endpoint)
