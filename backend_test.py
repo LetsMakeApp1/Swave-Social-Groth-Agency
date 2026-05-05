@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import requests
-import sys
 import json
 from datetime import datetime
 import uuid
@@ -387,4 +386,4 @@ def main():
         return 1
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
